@@ -10,9 +10,13 @@ A Roblox game. These are the working guidelines for anyone, human or agent, work
 ## Layout
 
 - `src/`: game source
-- `docs/`: project documentation
-- `docs/agents/`: currently empty
+- `docs/agents/`: all project documentation, including these guidelines
 - `docs/concept_art/`: concept art, screenshots and other visual references
+
+## Documentation
+
+- Put all documentation in `docs/agents/`.
+- The root `CLAUDE.md` only points here. Do not put guidelines in it.
 
 ## Concept art and Git LFS
 
