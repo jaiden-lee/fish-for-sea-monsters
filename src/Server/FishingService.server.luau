@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local FishingMath = require(Shared.FishingMath)
+local Inventory = require(script.Parent:WaitForChild("Inventory"))
 
 local castZone = Workspace:WaitForChild("Map"):WaitForChild("FishingHole"):WaitForChild("CastZone") :: BasePart
 
@@ -70,6 +71,7 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 	end
 
 	lastCast[player] = now
+	Inventory.add(player, fishId)
 	return { FishId = fishId, Depth = depth }
 end
 

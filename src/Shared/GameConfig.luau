@@ -12,6 +12,14 @@ export type Fish = {
 	Region: number, -- index in Regions
 	Rarity: string,
 	Weight: number, -- chance compared to the other fish in the same region
+	Pond: PondLook,
+}
+
+-- How a fish looks in a pond.
+export type PondLook = {
+	Scale: number, -- size compared to its model, so small fish can be made chunky
+	Sink: number, -- how much of its height is under the water, from 0 to 1
+	Motion: "Swim" | "Loiter", -- Swim circles its spot and hops, Loiter sways in place
 }
 
 local GameConfig = {}
@@ -41,6 +49,23 @@ GameConfig.Fishing = {
 	CastDistance = 30, -- studs from the player to where the hook lands
 }
 
+GameConfig.Pond = {
+	Reach = 48, -- studs from the middle of the pond where you can still place and pick up
+	MinSecondsBetweenActions = 0.2,
+
+	-- Movement. Every fish stays around its own spot.
+	SwimRadius = 4, -- studs
+	SwimSpeed = 0.7, -- radians per second around the spot
+	HopEvery = 7, -- seconds
+	HopTime = 0.9,
+	HopHeight = 4,
+	LoiterRadius = 0.8,
+	LoiterTurn = 18, -- degrees to each side
+	BobHeight = 0.25,
+	DropTime = 0.5, -- how long a placed fish takes to fall in
+	DropHeight = 12,
+}
+
 -- Top to bottom. Each region uses the layer with the same number in
 -- Workspace.Map.FishingHole.Shaft. The depths are squeezed so that one
 -- hardcoded cast can reach all three. The real depths are in GAME_DESIGN.md.
@@ -54,12 +79,30 @@ GameConfig.DeepestWater = Color3.fromRGB(28, 65, 150) -- color at the bottom of 
 
 -- Each key matches a model in ReplicatedStorage.FishModels.
 GameConfig.Fish = {
-	Minnow = { Name = "Minnow", Region = 1, Rarity = "Common", Weight = 2 },
-	BabySerpent = { Name = "Baby Serpent", Region = 1, Rarity = "Mythic", Weight = 1 },
-	KelpGuppy = { Name = "Kelp Guppy", Region = 2, Rarity = "Common", Weight = 2 },
-	ReefShark = { Name = "Reef Shark", Region = 2, Rarity = "Epic", Weight = 1 },
-	BlueTuna = { Name = "Blue Tuna", Region = 3, Rarity = "Common", Weight = 2 },
-	CaptainKraken = { Name = "Captain Kraken", Region = 3, Rarity = "Mythic", Weight = 1 },
+	Minnow = {
+		Name = "Minnow", Region = 1, Rarity = "Common", Weight = 2,
+		Pond = { Scale = 1.7, Sink = 0.2, Motion = "Swim" },
+	},
+	BabySerpent = {
+		Name = "Baby Serpent", Region = 1, Rarity = "Mythic", Weight = 1,
+		Pond = { Scale = 1, Sink = 0.2, Motion = "Loiter" },
+	},
+	KelpGuppy = {
+		Name = "Kelp Guppy", Region = 2, Rarity = "Common", Weight = 2,
+		Pond = { Scale = 1.6, Sink = 0.2, Motion = "Swim" },
+	},
+	ReefShark = {
+		Name = "Reef Shark", Region = 2, Rarity = "Epic", Weight = 1,
+		Pond = { Scale = 1, Sink = 0.2, Motion = "Loiter" },
+	},
+	BlueTuna = {
+		Name = "Blue Tuna", Region = 3, Rarity = "Common", Weight = 2,
+		Pond = { Scale = 1.2, Sink = 0.2, Motion = "Swim" },
+	},
+	CaptainKraken = {
+		Name = "Captain Kraken", Region = 3, Rarity = "Mythic", Weight = 1,
+		Pond = { Scale = 1, Sink = 0.1, Motion = "Loiter" },
+	},
 } :: { [string]: Fish }
 
 GameConfig.RarityColors = {

@@ -240,10 +240,21 @@ Sizes are placeholders. Default walk speed is 16 studs per second.
 
 - Fish in your pen earn money every second.
 - Open pens with ankle-deep water and rope fences. No glass tanks.
-- Fish don't swim. Each one is anchored to a slot, like the animals in Snipe For Animals.
+- Every fish rides high at the surface, so most of its body shows. Small fish are scaled up.
+- Each fish keeps its own slot but moves around it. Small fish swim in a circle and hop. Big ones sway in place.
 - Heads, fins and tentacles can stick out past the ropes. Only the base has to fit the slot.
 - Make small fish chunky and have them jump, so they're easy to see.
 - Turn off collisions on fish so players can't get stuck.
+
+### Collection (prototype)
+
+In progress. Players see the pen called a "pond".
+
+- A catch goes into the player's inventory, called "My Fish". Nothing is saved yet, so it's gone when they leave.
+- Near their pond, players place a fish from My Fish, or walk up to a slot to choose that spot. They can pick a placed fish up again.
+- Every model in `Workspace.Map` with a `Slots` folder is a pond. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
+- The server owns the inventory and what is placed. Each client draws and moves the fish itself.
+- A fish's size, height in the water and movement are its `Pond` entry in `src/Shared/GameConfig.luau`.
 
 ## Making money (proposed)
 

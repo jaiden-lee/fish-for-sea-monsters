@@ -1,0 +1,112 @@
+--!strict
+-- One fish in a pond, drawn on this player's own screen.
+-- It rides high in the water so most of it shows, and moves around its own spot.
+-- Movement follows the server's clock, so everyone sees roughly the same thing.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+
+local settings = GameConfig.Pond
+local fishModels = ReplicatedStorage:WaitForChild("FishModels")
+
+local PondFish = {}
+PondFish.__index = PondFish
+
+-- home is the spot at the water surface, facing the entrance.
+function PondFish.new(fishId: string, home: CFrame, seed: number, labelTemplate: BillboardGui, parent: Instance)
+	local fish = GameConfig.Fish[fishId]
+	local look = fish.Pond
+
+	local model = (fishModels:WaitForChild(fishId) :: Model):Clone()
+	model:ScaleTo(model:GetScale() * look.Scale)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+		end
+	end
+	local size = model:GetExtentsSize()
+	model.Parent = parent
+
+	local ripple = Instance.new("Part")
+	ripple.Name = "Ripple"
+	ripple.Shape = Enum.PartType.Cylinder
+	ripple.Size = Vector3.new(0.1, size.Z + 1, size.Z + 1)
+	ripple.Color = Color3.new(1, 1, 1)
+	ripple.Material = Enum.Material.SmoothPlastic
+	ripple.Transparency = 0.6
+	ripple.Anchored = true
+	ripple.CanCollide = false
+	ripple.CanQuery = false
+	ripple.CanTouch = false
+	ripple.CastShadow = false
+	ripple.Parent = parent
+
+	local label = labelTemplate:Clone() :: any
+	label.Title.Text = fish.Name
+	label.Subtitle.Text = fish.Rarity
+	label.Subtitle.TextColor3 = GameConfig.RarityColors[fish.Rarity]
+	-- The ripple is a cylinder on its side, so its X axis points up.
+	label.StudsOffsetWorldSpace = Vector3.new(size.Y * (1 - look.Sink) + 2, 0, 0)
+	label.Adornee = ripple
+	label.Enabled = true
+	label.Parent = ripple
+
+	return setmetatable({
+		model = model,
+		ripple = ripple,
+		home = home,
+		motion = look.Motion,
+		height = size.Y * (0.5 - look.Sink), -- from the surface to the middle of the fish
+		seed = seed,
+		placedAt = os.clock(),
+	}, PondFish)
+end
+
+export type PondFish = typeof(PondFish.new(...))
+
+function PondFish.step(self: PondFish)
+	local now = Workspace:GetServerTimeNow() % 100000 + self.seed * 2.3
+	local offset: Vector3
+	local turn: CFrame
+	local lift = math.sin(now * 2) * settings.BobHeight
+
+	if self.motion == "Swim" then
+		local angle = now * settings.SwimSpeed
+		offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * settings.SwimRadius
+		-- Fish models face -Z. Look along the circle, with a little wiggle.
+		turn = CFrame.Angles(0, math.pi - angle + math.sin(now * 9) * 0.12, 0)
+
+		local hop = (now % settings.HopEvery) / settings.HopTime
+		if hop < 1 then
+			lift += math.sin(hop * math.pi) * settings.HopHeight
+			turn *= CFrame.Angles(math.cos(hop * math.pi) * 0.7, 0, 0) -- nose up, then down
+		end
+	else
+		offset = Vector3.new(math.sin(now * 0.6), 0, math.sin(now * 0.9)) * settings.LoiterRadius
+		turn = CFrame.Angles(
+			math.sin(now * 1.1) * 0.04,
+			math.sin(now * 0.7) * math.rad(settings.LoiterTurn),
+			math.sin(now * 1.4) * 0.05
+		)
+	end
+
+	local drop = 1 - math.min((os.clock() - self.placedAt) / settings.DropTime, 1)
+	lift += drop * settings.DropHeight
+
+	local spot = self.home * CFrame.new(offset)
+	self.model:PivotTo(spot * CFrame.new(0, self.height + lift, 0) * turn)
+	self.ripple.CFrame = spot * CFrame.Angles(0, 0, math.pi / 2)
+end
+
+function PondFish.destroy(self: PondFish)
+	self.model:Destroy()
+	self.ripple:Destroy()
+end
+
+return PondFish

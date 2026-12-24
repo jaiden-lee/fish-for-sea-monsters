@@ -60,6 +60,7 @@ local function stopFishing()
 	GuiService.TouchControlsEnabled = true
 	mustStepOff = true
 	state = "Idle"
+	player:SetAttribute("IsFishing", false) -- PondController hides its button while this is true
 end
 
 local function startAiming()
@@ -78,6 +79,7 @@ local function startAiming()
 	GuiService.TouchControlsEnabled = false
 	aimStarted = os.clock()
 	state = "Aiming"
+	player:SetAttribute("IsFishing", true)
 end
 
 local function showDepth(depth: number)
