@@ -8,9 +8,9 @@ These are the working guidelines for anyone, human or agent, working in this rep
 
 ## How to treat the design
 
-- Only the gameplay loop is final, which is the five steps under "Core loop". Ask before changing it.
+- The gameplay loop is final, which is the five steps under "Core loop". Ask before changing it.
 - The regions, which fish are in each region, and all numbers are placeholders. Use them to build and test, but make them easy to replace.
-- Items under "Decided" were agreed by the team, but those outside the loop may still change. Ask before changing them.
+- Items under "Decided" are agreed by the team, though some are only "sort of finalized" and say so. Ask before changing them.
 - Items marked "Proposed" can be tuned.
 - When a decision changes, update `docs/agents/GAME_DESIGN.md` in the same commit as the code.
 - If something isn't in the design, ask instead of inventing a feature.
@@ -24,9 +24,11 @@ These are the working guidelines for anyone, human or agent, working in this rep
 
 Before building anything a player can see, open the matching image. Paths are from the top of this repo.
 
+**Don't copy the art style of these images.** Use them for what things are, where they go and what a screen contains. The real style is cartoony, low fidelity and follows the Roblox stud design. More details will come, so ask before making final art.
+
 | Working on | Open |
 | --- | --- |
-| Overall style | `docs/concept_art/key-art.jpg` |
+| Overall mood, not the art style | `docs/concept_art/key-art.jpg` |
 | Map positions and sizes | `docs/concept_art/map/layout-a.jpg` |
 | Map look in 3D | `docs/concept_art/map/birds-eye.jpg` |
 | Cast spot, training crane, waterfalls, bridges | `docs/concept_art/map/cast-and-training-spot.jpg` |
@@ -40,7 +42,7 @@ Before building anything a player can see, open the matching image. Paths are fr
 | All fish together | `docs/concept_art/fish/all-fish.jpg` |
 
 - Open only what the task needs, not the whole folder.
-- The design doc wins over images for numbers and rules. A fish's own image wins over how it looks in other pictures.
+- The design doc wins over images for numbers and rules. For which creature a fish is and its colors, its own image wins over other pictures.
 - The images are in Git LFS. If one opens as a few lines of text starting with `version https://git-lfs.github.com`, it hasn't been downloaded. Run `git lfs pull` and open it again. Don't guess what it shows.
 - When you add a fish, add its image to `docs/concept_art/fish/` and link it in the fish table in `docs/agents/GAME_DESIGN.md`.
 

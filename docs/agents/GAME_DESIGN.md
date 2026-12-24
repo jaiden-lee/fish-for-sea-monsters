@@ -4,23 +4,29 @@ Last updated: December 24, 2026
 
 This file is the source of truth for how the game works. If the code and this file disagree, ask the team which one is right, then fix the other.
 
-**Only the gameplay loop is final.** That is the five steps under [Core loop](#core-loop). The rest of this file is not fully planned yet.
+**The gameplay loop is final.** That is the five steps under [Core loop](#core-loop). The points under [Decided](#decided) are settled or close to it, as each one says. The rest of this file is not fully planned yet.
 
 - **Final** means it's settled. Don't change it without asking.
-- **Decided** means the team agreed earlier. Don't change it without asking. Items here that aren't part of the loop may still change, so check before building something big on them.
+- **Decided** means the team agreed. Don't change it without asking. Some items are only "sort of finalized", and say so.
 - **Proposed** means it's a starting point. Tune it freely, then update this file.
 - **Placeholder** means it only stands in until the real version is designed. Use it to build and test, but expect it to be replaced. The regions, which fish are in each region, and every number in this file are placeholders.
 
+## Art style
+
+The concept art does **not** show the real art style. The game should be cartoony and low fidelity, and follow the Roblox stud design. More details will come when work on the art starts, so ask before making final art.
+
 ## Using the concept art
+
+Use the images for what things are, where they go and what a screen contains, not for the art style.
 
 Images are in `docs/concept_art/`, stored in Git LFS. Each section below says which image to open. Paths are written from the top of the repo.
 
 - Open only the images your task needs.
 - **Numbers and rules:** this text wins over any image.
-- **What a fish looks like:** its own image in `docs/concept_art/fish/` wins over every other picture.
+- **Which creature a fish is, and its colors:** its own image in `docs/concept_art/fish/` wins over every other picture.
 - **Don't build these, they're only decoration:** the purple monster in the hole ([`docs/concept_art/key-art.jpg`](../concept_art/key-art.jpg) and the map images), and the recolored monsters in other players' pens. The Kraken is blue, even though it's red in the pen image.
 
-Mood and overall style: [`docs/concept_art/key-art.jpg`](../concept_art/key-art.jpg)
+Mood only, not the art style: [`docs/concept_art/key-art.jpg`](../concept_art/key-art.jpg)
 
 Original canvas, which only the owner can open until they share it: https://claude.ai/artifact/QsdJVceYU7HUW3U4ykzXbo
 
@@ -35,11 +41,10 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 
 ## Decided
 
-- One giant hole in the middle of the map. Deeper regions have rarer fish.
-- Map is Layout A: a ring island around the hole, with player pens on the outside.
+- One giant hole in the middle of the map. This is not a placeholder. Deeper regions have rarer fish.
+- Map is Layout A: a ring island around the hole, with player pens on the outside. This high-level layout is sort of finalized. How it is designed and built in detail is not.
 - **Rods** increase training speed. **Bait** increases luck.
-- Every fish in the game is its own bait.
-- Catching a fish unlocks its bait in the bait shop. You then buy it there.
+- Every fish in the game is its own bait. Catching a fish unlocks its bait in the bait shop, and you then buy it there. This bait system is sort of finalized.
 - The bait shop is grouped by region.
 
 ## Core loop
@@ -194,7 +199,7 @@ Region 6 comes fast, so plan the next regions early.
 
 **Look at:**
 
-- [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg) for the top-down plan with measurements. Build positions from this one.
+- [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg) for the top-down plan with measurements. Use this one for positions, but the detailed design is not final.
 - [`docs/concept_art/map/birds-eye.jpg`](../concept_art/map/birds-eye.jpg) for how it looks in 3D, with each part labeled.
 - [`docs/concept_art/map/cast-and-training-spot.jpg`](../concept_art/map/cast-and-training-spot.jpg) for a close-up of the cast spot, anchor crane, waterfall and bridge.
 - [`docs/concept_art/map/bait-shop-building.jpg`](../concept_art/map/bait-shop-building.jpg) for the shop building. The rod shop is the same building in red.
@@ -245,8 +250,9 @@ Sizes are placeholders. Default walk speed is 16 studs per second.
 
 Build this in small, separate steps, and test each one before starting the next.
 
-Region 1 only, with grey-box art. The images to match are [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg), [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg), [`docs/concept_art/screens/bait-shop.jpg`](../concept_art/screens/bait-shop.jpg) and [`docs/concept_art/regions/1-sunny-shallows.jpg`](../concept_art/regions/1-sunny-shallows.jpg).
+Region 1 only, with grey-box art. The images to use for layout and content, not art style, are [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg), [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg), [`docs/concept_art/screens/bait-shop.jpg`](../concept_art/screens/bait-shop.jpg) and [`docs/concept_art/regions/1-sunny-shallows.jpg`](../concept_art/regions/1-sunny-shallows.jpg).
 
+- [ ] Very basic map to prototype on: a part you can fish in and an example pen, with no functionality. It doesn't have to look good.
 - [ ] Cast, wait, catch
 - [ ] Train with the starter rod and one upgrade
 - [ ] Six fish and their six baits
