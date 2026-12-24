@@ -65,8 +65,11 @@ Each folder in `src/` syncs to a Folder of the same name in Studio, not to a who
 | `src/Server/` | `ServerScriptService.Server` | Game logic the server controls |
 | `src/Shared/` | `ReplicatedStorage.Shared` | Shared modules, including all balance numbers |
 | `src/Client/` | `StarterPlayer.StarterPlayerScripts.Client` | Input, camera and effects |
+| `src/Gui/` | `StarterGui.Gui` | Code for screens |
 
-Where the code for screens goes is not decided yet. Ask before adding a folder for it.
+Scripts in `StarterGui.Gui` run again each time the player respawns.
+
+Keep the `HelloWorld` file in each folder, so the folder always exists in git.
 
 ### Script Sync file names
 
@@ -104,6 +107,6 @@ Two people work on this, live in the same Roblox Studio place through Team Creat
 1. Install Roblox Studio, Git, Git LFS and Claude Code. Run `git lfs install` once.
 2. Clone this repo and get edit access to the shared place. If the images didn't download, run `git lfs pull`.
 3. In Studio, turn on Script Sync under File > Beta Features if you don't see it.
-4. In Studio's Explorer, right-click each of the three Folders listed under [Script folders](#script-folders), choose Script Sync > Sync with Directory…, and pick the matching folder in `src/`. Sync the Folders, not the services they are in.
+4. In Studio's Explorer, right-click each of the four Folders listed under [Script folders](#script-folders), choose Script Sync > Sync with Directory…, and pick the matching folder in `src/`. Sync the Folders, not the services they are in.
 5. In Studio, open Assistant > ... > Settings > MCP Servers. Turn on "Enable Studio as MCP server", then turn on Claude Code under Quick connect.
 6. Restart Claude Code and type `/mcp` to check that Studio is connected.
