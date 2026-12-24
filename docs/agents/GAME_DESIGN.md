@@ -4,8 +4,12 @@ Last updated: December 24, 2026
 
 This file is the source of truth for how the game works. If the code and this file disagree, ask the team which one is right, then fix the other.
 
-- **Decided** means the team agreed. Don't change it without asking.
+**Only the gameplay loop is final.** That is the five steps under [Core loop](#core-loop). The rest of this file is not fully planned yet.
+
+- **Final** means it's settled. Don't change it without asking.
+- **Decided** means the team agreed earlier. Don't change it without asking. Items here that aren't part of the loop may still change, so check before building something big on them.
 - **Proposed** means it's a starting point. Tune it freely, then update this file.
+- **Placeholder** means it only stands in until the real version is designed. Use it to build and test, but expect it to be replaced. The regions, which fish are in each region, and every number in this file are placeholders.
 
 ## Using the concept art
 
@@ -39,6 +43,8 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 - The bait shop is grouped by region.
 
 ## Core loop
+
+**Final.** The regions, fish and numbers used in it are placeholders.
 
 **Look at:** [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg) for the main screen: camera angle, money, depth bar, current bait and the Train and Fish buttons.
 
@@ -79,6 +85,8 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 
 ## Fish
 
+**Placeholder:** the regions and which fish are in each one are not final.
+
 Six regions with six fish each, one per rarity. To add a region, add six fish.
 
 **Look at:** [`docs/concept_art/fish/all-fish.jpg`](../concept_art/fish/all-fish.jpg) for the full roster. Each fish below links to its own image. File names are the fish's name in lowercase with dashes, so Reef Shark is `docs/concept_art/fish/reef-shark.png`.
@@ -92,7 +100,7 @@ Six regions with six fish each, one per rarity. To add a region, add six fish.
 | 5. Bone Trench | 100,000 m | [Bonefish](../concept_art/fish/bonefish.png) | [Fang Fish](../concept_art/fish/fang-fish.png) | [Viper Eel](../concept_art/fish/viper-eel.png) | [Ghost Shark](../concept_art/fish/ghost-shark.png) | [Skull Crab](../concept_art/fish/skull-crab.png) | [Kraken](../concept_art/fish/kraken.png) |
 | 6. The Red Deep | 1,000,000 m | [Ember Fish](../concept_art/fish/ember-fish.png) | [Lava Puffer](../concept_art/fish/lava-puffer.png) | [Magma Eel](../concept_art/fish/magma-eel.png) | [Fire Ray](../concept_art/fish/fire-ray.png) | [Lava Shark](../concept_art/fish/lava-shark.png) | [Red Leviathan](../concept_art/fish/red-leviathan.png) |
 
-Names, depths and numbers are all proposed.
+Names, depths and numbers are all placeholders.
 
 ### How each region looks
 
@@ -107,7 +115,9 @@ Names, depths and numbers are all proposed.
 | 5. Bone Trench | [`docs/concept_art/regions/5-bone-trench.jpg`](../concept_art/regions/5-bone-trench.jpg) | Dark navy water, giant rib bones |
 | 6. The Red Deep | [`docs/concept_art/regions/6-the-red-deep.jpg`](../concept_art/regions/6-the-red-deep.jpg) | Dark red water, glowing embers |
 
-## Numbers (proposed)
+## Numbers (placeholder)
+
+None of these numbers are final. Keep them easy to change.
 
 ### Fish and bait
 
@@ -189,7 +199,7 @@ Region 6 comes fast, so plan the next regions early.
 - [`docs/concept_art/map/cast-and-training-spot.jpg`](../concept_art/map/cast-and-training-spot.jpg) for a close-up of the cast spot, anchor crane, waterfall and bridge.
 - [`docs/concept_art/map/bait-shop-building.jpg`](../concept_art/map/bait-shop-building.jpg) for the shop building. The rod shop is the same building in red.
 
-Sizes are proposed. Default walk speed is 16 studs per second.
+Sizes are placeholders. Default walk speed is 16 studs per second.
 
 | Part | Size |
 | --- | --- |
@@ -232,6 +242,8 @@ Sizes are proposed. Default walk speed is 16 studs per second.
 - [ ] Do we add rebirths?
 
 ## First version to build
+
+Build this in small, separate steps, and test each one before starting the next.
 
 Region 1 only, with grey-box art. The images to match are [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg), [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg), [`docs/concept_art/screens/bait-shop.jpg`](../concept_art/screens/bait-shop.jpg) and [`docs/concept_art/regions/1-sunny-shallows.jpg`](../concept_art/regions/1-sunny-shallows.jpg).
 

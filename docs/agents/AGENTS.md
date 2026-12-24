@@ -8,10 +8,17 @@ These are the working guidelines for anyone, human or agent, working in this rep
 
 ## How to treat the design
 
-- Items under "Decided" are agreed by the team. Ask before changing them.
+- Only the gameplay loop is final, which is the five steps under "Core loop". Ask before changing it.
+- The regions, which fish are in each region, and all numbers are placeholders. Use them to build and test, but make them easy to replace.
+- Items under "Decided" were agreed by the team, but those outside the loop may still change. Ask before changing them.
 - Items marked "Proposed" can be tuned.
 - When a decision changes, update `docs/agents/GAME_DESIGN.md` in the same commit as the code.
 - If something isn't in the design, ask instead of inventing a feature.
+
+## How to work
+
+- Keep every piece of work small, scoped and incremental. Build one thing, test it, then start the next.
+- Don't build ahead of the current step. If a task is too big for one small change, split it and propose the first part.
 
 ## Concept art
 
