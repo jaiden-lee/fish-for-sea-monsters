@@ -1,0 +1,6 @@
+# Everything in the concept art folder (images, screenshots, source files) is stored in Git LFS.
+docs/concept_art/** filter=lfs diff=lfs merge=lfs -text
+
+# Text files in that folder stay in regular git so they remain readable and diffable.
+docs/concept_art/**/*.md !filter !diff !merge text
+docs/concept_art/**/.gitkeep !filter !diff !merge text
