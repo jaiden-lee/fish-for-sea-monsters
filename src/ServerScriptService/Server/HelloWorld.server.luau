@@ -1,1 +1,1 @@
-print("Hello world from ServerScriptService")
+print("Hello world from Server")
