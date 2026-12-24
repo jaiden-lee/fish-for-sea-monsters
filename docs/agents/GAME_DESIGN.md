@@ -1,0 +1,245 @@
+# Fish for Sea Monsters: game design
+
+Last updated: December 24, 2026
+
+This file is the source of truth for how the game works. If the code and this file disagree, ask the team which one is right, then fix the other.
+
+- **Decided** means the team agreed. Don't change it without asking.
+- **Proposed** means it's a starting point. Tune it freely, then update this file.
+
+## Using the concept art
+
+Images are in `docs/concept_art/`, stored in Git LFS. Each section below says which image to open. Paths are written from the top of the repo.
+
+- Open only the images your task needs.
+- **Numbers and rules:** this text wins over any image.
+- **What a fish looks like:** its own image in `docs/concept_art/fish/` wins over every other picture.
+- **Don't build these, they're only decoration:** the purple monster in the hole ([`docs/concept_art/key-art.jpg`](../concept_art/key-art.jpg) and the map images), and the recolored monsters in other players' pens. The Kraken is blue, even though it's red in the pen image.
+
+Mood and overall style: [`docs/concept_art/key-art.jpg`](../concept_art/key-art.jpg)
+
+Original canvas, which only the owner can open until they share it: https://claude.ai/artifact/QsdJVceYU7HUW3U4ykzXbo
+
+## The game in one line
+
+Fish down into a giant hole in the ocean, catch weirder and bigger sea monsters, and show them off in your pen.
+
+It's a collection game in the style of Snipe For Animals and Throw Food For Animals. Two similar fishing games already exist (Cast For Sea Monsters and Fish For Sea Animals), and in both you cast *far*. What makes ours different:
+
+1. Everyone fishes *down* into one shared hole.
+2. Every fish you catch becomes a bait.
+
+## Decided
+
+- One giant hole in the middle of the map. Deeper regions have rarer fish.
+- Map is Layout A: a ring island around the hole, with player pens on the outside.
+- **Rods** increase training speed. **Bait** increases luck.
+- Every fish in the game is its own bait.
+- Catching a fish unlocks its bait in the bait shop. You then buy it there.
+- The bait shop is grouped by region.
+
+## Core loop
+
+**Look at:** [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg) for the main screen: camera angle, money, depth bar, current bait and the Train and Fish buttons.
+
+1. **Train:** reel up the anchor to raise your Depth.
+2. **Fish:** drop your line. Your Depth decides the region, and your bait decides your luck.
+3. **Keep or sell:** put the catch in your pen to earn money every second, or sell it.
+4. **Buy:** get a new bait, a better rod or more pen space.
+5. **Go deeper:** reach the next region and repeat.
+
+### First minute (proposed)
+
+| Time | What happens |
+| --- | --- |
+| 0 to 10 s | Player spawns at their cast spot with one big Fish button |
+| 10 to 20 s | First catch, always a Minnow |
+| 20 to 35 s | Player walks it to their pen and sees money tick up |
+| 35 to 50 s | "New bait unlocked!" points at the bait shop |
+| 50 to 60 s | Player tries training and sees the bar for the next region |
+
+## Bait
+
+**Decided:** catch a fish, its bait unlocks, buy it in the shop.
+
+**Look at:**
+
+- [`docs/concept_art/screens/bait-shop.jpg`](../concept_art/screens/bait-shop.jpg) for the shop layout, region tabs, and the Equip, price and "Catch it first" buttons.
+- [`docs/concept_art/screens/bait-shop-after-buying.jpg`](../concept_art/screens/bait-shop-after-buying.jpg) for the Equipped state and a price the player can't afford.
+- [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg) for the "New bait unlocked!" popup and the current bait panel.
+
+**Proposed details:**
+
+- Buy each bait once. It never runs out.
+- One bait is equipped at a time. "Equip best" picks the highest luck the player owns.
+- Everyone starts with a free Worm (1x luck).
+- Fish that haven't been caught show as a black shape named "???".
+- Regions the player hasn't reached show the depth they need.
+- Catching a fish does not use it up. The player still keeps or sells it.
+
+## Fish
+
+Six regions with six fish each, one per rarity. To add a region, add six fish.
+
+**Look at:** [`docs/concept_art/fish/all-fish.jpg`](../concept_art/fish/all-fish.jpg) for the full roster. Each fish below links to its own image. File names are the fish's name in lowercase with dashes, so Reef Shark is `docs/concept_art/fish/reef-shark.png`.
+
+| Region | Depth | Common | Uncommon | Rare | Epic | Legendary | Mythic |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. Sunny Shallows | 0 m | [Minnow](../concept_art/fish/minnow.png) | [Coral Snapper](../concept_art/fish/coral-snapper.png) | [Lemon Tang](../concept_art/fish/lemon-tang.png) | [Swordfish](../concept_art/fish/swordfish.png) | [Manta Ray](../concept_art/fish/manta-ray.png) | [Baby Serpent](../concept_art/fish/baby-serpent.png) |
+| 2. Kelp Tangle | 150 m | [Kelp Guppy](../concept_art/fish/kelp-guppy.png) | [Puffer](../concept_art/fish/puffer.png) | [Leaf Eel](../concept_art/fish/leaf-eel.png) | [Reef Shark](../concept_art/fish/reef-shark.png) | [Hammerhead](../concept_art/fish/hammerhead.png) | [Kelp Serpent](../concept_art/fish/kelp-serpent.png) |
+| 3. Wreck Graveyard | 1,500 m | [Blue Tuna](../concept_art/fish/blue-tuna.png) | [Barrel Puffer](../concept_art/fish/barrel-puffer.png) | [Silver Eel](../concept_art/fish/silver-eel.png) | [Saw Shark](../concept_art/fish/saw-shark.png) | [Giant Crab](../concept_art/fish/giant-crab.png) | [Captain Kraken](../concept_art/fish/captain-kraken.png) |
+| 4. Jelly Glow | 12,000 m | [Glow Guppy](../concept_art/fish/glow-guppy.png) | [Glow Jelly](../concept_art/fish/glow-jelly.png) | [Moon Jelly](../concept_art/fish/moon-jelly.png) | [Neon Ray](../concept_art/fish/neon-ray.png) | [Queen Jelly](../concept_art/fish/queen-jelly.png) | [Star Whale](../concept_art/fish/star-whale.png) |
+| 5. Bone Trench | 100,000 m | [Bonefish](../concept_art/fish/bonefish.png) | [Fang Fish](../concept_art/fish/fang-fish.png) | [Viper Eel](../concept_art/fish/viper-eel.png) | [Ghost Shark](../concept_art/fish/ghost-shark.png) | [Skull Crab](../concept_art/fish/skull-crab.png) | [Kraken](../concept_art/fish/kraken.png) |
+| 6. The Red Deep | 1,000,000 m | [Ember Fish](../concept_art/fish/ember-fish.png) | [Lava Puffer](../concept_art/fish/lava-puffer.png) | [Magma Eel](../concept_art/fish/magma-eel.png) | [Fire Ray](../concept_art/fish/fire-ray.png) | [Lava Shark](../concept_art/fish/lava-shark.png) | [Red Leviathan](../concept_art/fish/red-leviathan.png) |
+
+Names, depths and numbers are all proposed.
+
+### How each region looks
+
+**Look at:** [`docs/concept_art/regions/all-regions.jpg`](../concept_art/regions/all-regions.jpg) for all six in order. For one region, open its own image:
+
+| Region | Image | What to include |
+| --- | --- | --- |
+| 1. Sunny Shallows | [`docs/concept_art/regions/1-sunny-shallows.jpg`](../concept_art/regions/1-sunny-shallows.jpg) | Bright turquoise water, coral, small fish |
+| 2. Kelp Tangle | [`docs/concept_art/regions/2-kelp-tangle.jpg`](../concept_art/regions/2-kelp-tangle.jpg) | Green-blue water, tall kelp |
+| 3. Wreck Graveyard | [`docs/concept_art/regions/3-wreck-graveyard.jpg`](../concept_art/regions/3-wreck-graveyard.jpg) | Deep blue water, a sunken ship, rocky ledges |
+| 4. Jelly Glow | [`docs/concept_art/regions/4-jelly-glow.jpg`](../concept_art/regions/4-jelly-glow.jpg) | Purple water lit by glowing jellyfish |
+| 5. Bone Trench | [`docs/concept_art/regions/5-bone-trench.jpg`](../concept_art/regions/5-bone-trench.jpg) | Dark navy water, giant rib bones |
+| 6. The Red Deep | [`docs/concept_art/regions/6-the-red-deep.jpg`](../concept_art/regions/6-the-red-deep.jpg) | Dark red water, glowing embers |
+
+## Numbers (proposed)
+
+### Fish and bait
+
+Region 1 values:
+
+| | Common | Uncommon | Rare | Epic | Legendary | Mythic |
+| --- | --- | --- | --- | --- | --- | --- |
+| Income per second | $1 | $3 | $8 | $25 | $90 | $400 |
+| Bait luck | 1.25x | 1.5x | 2x | 3x | 4x | 6x |
+| Bait price | $300 | $900 | $2.4K | $7.5K | $27K | $120K |
+| Catch chance at 1x luck | the rest | 25% | 8% | 2% | 0.4% | 0.1% |
+
+Each region deeper:
+
+- income and bait price x10
+- bait luck x2
+- catch chances divided by 2 (every rarity except Common)
+
+Rules behind the table:
+
+- Bait price = 300 seconds of that fish's income.
+- Sell price = 10 seconds of that fish's income.
+- Real chance = catch chance x bait luck. Roll Mythic first, then Legendary, and so on. If nothing hits, it's Common.
+
+Example: Reef Shark is Epic in region 2, so it earns $250 per second. Its bait costs $75K and gives 6x luck.
+
+A Mythic's bait is slightly better than the Common bait two regions deeper, so a lucky catch really does help.
+
+### Rods
+
+Players crank twice per second.
+
+| Rod | Depth per crank | Price |
+| --- | --- | --- |
+| Twig | 1 | Free |
+| Bamboo | 2 | $100 |
+| Dock | 4 | $2K |
+| Iron | 7 | $40K |
+| Reef | 12 | $500K |
+| Shipwreck | 20 | $6M |
+| Storm | 35 | $60M |
+| Glow | 60 | $800M |
+| Bone | 100 | $8B |
+| Leviathan | 180 | $60B |
+
+### Pen space
+
+| Fish slots | Price |
+| --- | --- |
+| 6 | Free |
+| 8 | $2K |
+| 10 | $100K |
+| 12 | $8M |
+| 14 | $600M |
+
+### Expected pace
+
+From a simple simulation, not real players. It assumes half the time is spent training, each cast takes 9 seconds, and money is spent as soon as possible. It leaves out offline income.
+
+| Milestone | Typical time |
+| --- | --- |
+| Region 2 | 2 minutes |
+| Region 3 | 8 minutes |
+| First Epic | 10 minutes |
+| First Legendary | 22 minutes |
+| Region 4 | 24 minutes |
+| First Mythic | 1 hour |
+| Region 5 | 1 hour 10 minutes |
+| Region 6 | 3 hours 45 minutes |
+
+Region 6 comes fast, so plan the next regions early.
+
+## Map (Layout A)
+
+**Look at:**
+
+- [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg) for the top-down plan with measurements. Build positions from this one.
+- [`docs/concept_art/map/birds-eye.jpg`](../concept_art/map/birds-eye.jpg) for how it looks in 3D, with each part labeled.
+- [`docs/concept_art/map/cast-and-training-spot.jpg`](../concept_art/map/cast-and-training-spot.jpg) for a close-up of the cast spot, anchor crane, waterfall and bridge.
+- [`docs/concept_art/map/bait-shop-building.jpg`](../concept_art/map/bait-shop-building.jpg) for the shop building. The rod shop is the same building in red.
+
+Sizes are proposed. Default walk speed is 16 studs per second.
+
+| Part | Size |
+| --- | --- |
+| Hole | 120 studs wide |
+| Ring island | 200 studs wide, outer edge to outer edge |
+| Whole map | about 330 studs wide |
+| Pen | 60 x 60 studs |
+| Cast spot to pen | about 4 seconds of walking |
+
+- 6 players per server, each with a cast spot, a training spot and a pen in a line.
+- Rod shop and bait shop sit on small docks on opposite sides of the ring. Both also open from a menu button.
+- Six water channels with bridges cut through the ring, and waterfalls pour into the hole.
+
+## Pens (proposed)
+
+**Look at:** [`docs/concept_art/pens/monster-pen.jpg`](../concept_art/pens/monster-pen.jpg) for the fence, water, sign, price labels and how big monsters stick out.
+
+- Fish in your pen earn money every second.
+- Open pens with ankle-deep water and rope fences. No glass tanks.
+- Fish don't swim. Each one is anchored to a slot, like the animals in Snipe For Animals.
+- Heads, fins and tentacles can stick out past the ropes. Only the base has to fit the slot.
+- Make small fish chunky and have them jump, so they're easy to see.
+- Turn off collisions on fish so players can't get stuck.
+
+## Making money (proposed)
+
+- Sell fixed-price items: rod skins, pen themes, 2x training, extra pen slots, private servers.
+- **Don't sell cash for Robux at launch.** Bait changes the odds of a random catch, so paid cash could bring casts under Roblox's paid random item rules, which require showing exact odds and restricting some players. Check Roblox's current policy first.
+- Never sell a fix for a problem the game created.
+- No fake countdowns.
+
+## Open questions
+
+- [ ] Final name. "Fish for Sea Monsters" is very close to two existing games.
+- [ ] Can players choose a shallower region? They need a way to go back for fish they missed.
+- [ ] How long does offline income build up?
+- [ ] Is reeling in a quick minigame or just a timer?
+- [ ] Can players steal or trade fish?
+- [ ] Do we add mutations (giant, golden, glowing) at launch or later?
+- [ ] Do we add rebirths?
+
+## First version to build
+
+Region 1 only, with grey-box art. The images to match are [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg), [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg), [`docs/concept_art/screens/bait-shop.jpg`](../concept_art/screens/bait-shop.jpg) and [`docs/concept_art/regions/1-sunny-shallows.jpg`](../concept_art/regions/1-sunny-shallows.jpg).
+
+- [ ] Cast, wait, catch
+- [ ] Train with the starter rod and one upgrade
+- [ ] Six fish and their six baits
+- [ ] Bait shop with unlock, buy and equip
+- [ ] Pen with six slots and income
+- [ ] Saving
+
+Play this with friends before building region 2.
