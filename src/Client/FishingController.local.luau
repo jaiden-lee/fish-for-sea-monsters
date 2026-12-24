@@ -1,0 +1,204 @@
+--!strict
+-- Runs fishing for this player: green area, timing meter, cast, catch card.
+
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local FishingMath = require(Shared:WaitForChild("FishingMath"))
+local CastCutscene = require(script.Parent:WaitForChild("CastCutscene"))
+
+local player = Players.LocalPlayer
+local castRemote = ReplicatedStorage:WaitForChild("CastLine") :: RemoteFunction
+local fishModels = ReplicatedStorage:WaitForChild("FishModels")
+local hole = Workspace:WaitForChild("Map"):WaitForChild("FishingHole") :: Model
+local zone = hole:WaitForChild("CastZone") :: BasePart
+
+local gui = player:WaitForChild("PlayerGui"):WaitForChild("FishingGui") :: any
+local minigame = gui:WaitForChild("Minigame")
+local meter = minigame:WaitForChild("Meter")
+local hud = gui:WaitForChild("DepthHud")
+local card = gui:WaitForChild("CatchCard")
+local flash = gui:WaitForChild("Flash")
+
+local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("FishingContext") :: InputContext
+local throwAction = inputContext:WaitForChild("Throw") :: InputAction
+local leaveAction = inputContext:WaitForChild("Leave") :: InputAction
+
+type State = "Idle" | "Aiming" | "Casting" | "Caught"
+
+local state: State = "Idle"
+local mustStepOff = false -- stops the minigame restarting while the player still stands on the green area
+local cutscene: any = nil
+local sequence: thread? = nil
+local power = 0
+local aimStarted = 0
+
+local function setFlash(alpha: number)
+	flash.BackgroundTransparency = 1 - alpha
+	flash.Visible = alpha > 0
+end
+
+local function stopFishing()
+	if sequence and sequence ~= coroutine.running() then
+		task.cancel(sequence)
+	end
+	sequence = nil
+	if cutscene then
+		cutscene:destroy()
+		cutscene = nil
+	end
+	minigame.Visible = false
+	hud.Visible = false
+	card.Visible = false
+	setFlash(0)
+	inputContext.Enabled = false
+	GuiService.TouchControlsEnabled = true
+	mustStepOff = true
+	state = "Idle"
+end
+
+local function startAiming()
+	local character = player.Character
+	if not character then
+		return
+	end
+	if cutscene then
+		cutscene:destroy()
+	end
+	cutscene = CastCutscene.new(character, zone, hole, setFlash)
+	card.Visible = false
+	hud.Visible = false
+	minigame.Visible = true
+	inputContext.Enabled = true
+	GuiService.TouchControlsEnabled = false
+	aimStarted = os.clock()
+	state = "Aiming"
+end
+
+local function showDepth(depth: number)
+	hud.Depth.Text = `{math.floor(depth + 0.5)} m`
+	hud.Region.Text = GameConfig.Regions[FishingMath.regionAt(depth)].Name
+end
+
+local function throwLine()
+	state = "Casting"
+	local thrownPower = power
+
+	sequence = task.spawn(function()
+		-- Ask the server right away, so the answer is ready before the bite.
+		local answered = false
+		local result: any = nil
+		task.spawn(function()
+			local ok, response = pcall(function()
+				return castRemote:InvokeServer(thrownPower)
+			end)
+			result = if ok then response else nil
+			answered = true
+		end)
+
+		task.wait(0.35) -- let the player see where the marker stopped
+		minigame.Visible = false
+		cutscene:throw()
+
+		while not answered do
+			task.wait()
+		end
+		local template = result and fishModels:FindFirstChild(result.FishId)
+		if not template then
+			warn("The cast was refused, or the fish has no model")
+			stopFishing()
+			return
+		end
+		local fish = GameConfig.Fish[result.FishId]
+
+		showDepth(0)
+		hud.Visible = true
+		cutscene:sink(result.Depth, showDepth)
+		cutscene:bite(template, function()
+			hud.Region.Text = "Something bit!"
+		end)
+		hud.Visible = false
+
+		cutscene:reveal(template)
+		card.FishName.Text = fish.Name
+		card.Details.Text = `{fish.Rarity}, caught at {math.floor(result.Depth + 0.5)} m`
+		card.Details.TextColor3 = GameConfig.RarityColors[fish.Rarity]
+		card.Visible = true
+		state = "Caught"
+	end)
+end
+
+throwAction.Pressed:Connect(function()
+	-- The short delay ignores a tap that was already on its way.
+	if state == "Aiming" and os.clock() - aimStarted > 0.3 then
+		throwLine()
+	elseif state == "Caught" then
+		startAiming()
+	end
+end)
+
+leaveAction.Pressed:Connect(function()
+	if state == "Aiming" or state == "Caught" then
+		stopFishing()
+	end
+end)
+
+card.FishAgain.Activated:Connect(function()
+	if state == "Caught" then
+		startAiming()
+	end
+end)
+card.Leave.Activated:Connect(function()
+	if state == "Caught" then
+		stopFishing()
+	end
+end)
+
+-- The buttons that players see are copies made for each player, so connect them here.
+local function bindButton(action: InputAction, button: GuiButton)
+	local binding = Instance.new("InputBinding")
+	binding.Name = "ButtonBinding"
+	binding.UIButton = button
+	binding.Parent = action
+end
+bindButton(throwAction, minigame.TapArea)
+bindButton(leaveAction, minigame.Leave)
+
+player.CharacterRemoving:Connect(stopFishing)
+
+RunService.PreRender:Connect(function()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+	if state ~= "Idle" and (not humanoid or humanoid.Health <= 0) then
+		stopFishing()
+		return
+	end
+
+	if state == "Idle" then
+		if not root or not humanoid or humanoid.Health <= 0 then
+			return
+		end
+		local inZone = FishingMath.isInZone(zone, (root :: BasePart).Position, 0)
+		if not inZone then
+			mustStepOff = false
+		elseif not mustStepOff and humanoid.FloorMaterial ~= Enum.Material.Air then
+			startAiming()
+		end
+	elseif state == "Aiming" then
+		-- Up and down at a steady speed.
+		local phase = ((os.clock() - aimStarted) / GameConfig.Fishing.MeterSweepTime) % 2
+		power = if phase <= 1 then phase else 2 - phase
+		meter.Marker.Position = UDim2.fromScale(0.5, 1 - power)
+		meter.Marker.DepthLabel.Text = `{math.floor(FishingMath.depthFromPower(power) + 0.5)} m`
+	end
+end)
+
+stopFishing()
+mustStepOff = false

@@ -59,6 +59,22 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 4. **Buy:** get a new bait, a better rod or more pen space.
 5. **Go deeper:** reach the next region and repeat.
 
+### Casting (prototype)
+
+How a cast works. The flow is Allison's idea. How it's built, and all numbers, can be tuned.
+
+1. Walk onto the green area at the end of the dock. The timing minigame starts by itself.
+2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's max depth.
+3. A cutscene shows the throw, then follows the hook down through the water to that depth.
+4. A dark shape bites, the line is pulled up, and the catch is shown above the player.
+5. The player picks "Fish again" or "Leave". After leaving, they have to step off the green area before it starts again.
+
+**Depth:** every cast uses one shaft in the middle of the hole, hidden under the map in `Workspace.Map.FishingHole.Shaft`. It has one layer per region, stacked top to bottom. The camera, hook and rod only exist on the player's own screen, so casts never get in each other's way. To add a region, add a `Layer<number>` below the last one, with a `Bounds` part that fills it, and an entry in `Regions` in `src/Shared/GameConfig.luau`.
+
+**Hardcoded for now:** max depth is 300 m, and the first three regions start at 0, 100 and 200 m instead of the depths in the fish table, so that one cast can reach all three. This changes once the Depth stat exists. Letting players choose a shallower depth comes later.
+
+Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and each name matches its entry in `Fish` in `GameConfig`.
+
 ### First minute (proposed)
 
 | Time | What happens |
@@ -253,7 +269,7 @@ Build this in small, separate steps, and test each one before starting the next.
 Region 1 only, with grey-box art. The images to use for layout and content, not art style, are [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg), [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg), [`docs/concept_art/screens/bait-shop.jpg`](../concept_art/screens/bait-shop.jpg) and [`docs/concept_art/regions/1-sunny-shallows.jpg`](../concept_art/regions/1-sunny-shallows.jpg).
 
 - [ ] Very basic map to prototype on: a part you can fish in and an example pen, with no functionality. It doesn't have to look good.
-- [ ] Cast, wait, catch
+- [x] Cast, wait, catch (prototype, see [Casting](#casting-prototype))
 - [ ] Train with the starter rod and one upgrade
 - [ ] Six fish and their six baits
 - [ ] Bait shop with unlock, buy and equip
