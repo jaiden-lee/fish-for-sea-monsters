@@ -110,6 +110,8 @@ Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and e
 
 Six regions with six fish each, one per rarity. To add a region, add six fish.
 
+**Fish images are being replaced (December 24, 2026).** The old ones were removed on purpose, so the links below don't work until the new ones are added with the same file names. Until then, use the colors in [`STYLE_GUIDE.md`](STYLE_GUIDE.md), and ask before making a fish that isn't listed there. Remove this note once the new images are in.
+
 **Look at:** [`docs/concept_art/fish/all-fish.jpg`](../concept_art/fish/all-fish.jpg) for the full roster. Each fish below links to its own image. File names are the fish's name in lowercase with dashes, so Reef Shark is `docs/concept_art/fish/reef-shark.png`.
 
 | Region | Depth | Common | Uncommon | Rare | Epic | Legendary | Mythic |
