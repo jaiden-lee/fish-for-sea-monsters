@@ -82,16 +82,16 @@ One per player, on their cast spot, training spot and pond posts: Blue `#5B9BE8`
 
 ### Beacon Falls map (proposed)
 
-From Kai's art direction. They are `Palette.Map`, and only for this map. They replace the World colors there.
+From Kai's art direction, then made more vibrant on December 25, 2026, because Kai wanted stronger colors. They are `Palette.Map`, and only for this map. They replace the World colors there.
 
 | Name | Hex | Name | Hex |
 | --- | --- | --- | --- |
-| `Shallows` | `#42DFDC` | `Leaf` | `#288D69` |
-| `OpenWater` | `#168EC0` | `Cliff` | `#58788B` |
-| `DeepWater` | `#07365F` | `Sand` | `#FFE4A1` |
-| `Falls` | `#62E6EC` | `Planks` | `#C98750` |
-| `Foam` | `#F5FFFA` | `Beacon` | `#FFD462` |
-| `Grass` | `#A8DA50` | `Lantern` | `#FFB44A` |
+| `Shallows` | `#2BE8E0` | `Leaf` | `#12A56E` |
+| `OpenWater` | `#0A93D6` | `Cliff` | `#4C80AB` |
+| `DeepWater` | `#053A78` | `Sand` | `#FFDC82` |
+| `Falls` | `#4FE6F5` | `Planks` | `#E48F43` |
+| `Foam` | `#F5FFFA` | `Beacon` | `#FFCE38` |
+| `Grass` | `#8EE03C` | `Lantern` | `#FFAA2B` |
 
 ## Menus
 

@@ -52,6 +52,10 @@ def studs_on(length, parts):
     span = 2 * max(1, round(length / parts / 2)); return [(0, span)] * parts
 
 
+# Light for the pictures: sky color, sky strength, sun color, sun strength, where the sun shines (Blender axes). Only roughly like Roblox's
+LIGHTS = {"midday": ((.42, .72, 1), .62, (1, .95, .84), 3.3, (.45, .6, -1)), "afternoon": ((1, .74, .66), .55, (1, .8, .58), 3.1, (.85, .5, -.75))}
+
+
 class Kit:
     def __init__(self, name, palette, out):
         """palette: up to 36 of (name, hex, style). style: studs, faint (quiet studs), rock, planks or plain (no studs)."""
@@ -185,11 +189,15 @@ class Kit:
                 if n["material"] == "Neon": b.inputs["Emission Color"].default_value = (*lin, 1); b.inputs["Emission Strength"].default_value = 1
             me = shapes[n["shape"]].copy(); me.materials.clear(); s = n["size"]; me.transform(Matrix.Diagonal((s.x, s.z, s.y, 1))); me.materials.append(mats[key]); add(n["name"], me, n["pos"], n["rot"])
         self.view = view; sc.render.engine = "BLENDER_EEVEE"; sc.eevee.taa_render_samples = 24; sc.view_settings.view_transform = "Standard"
-        w = bpy.data.worlds.new("Sky"); w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (.36, .66, .95, 1); bg.inputs[1].default_value = .8; sc.world = w
-        sun = bpy.data.lights.new("Sun", "SUN"); sun.energy = 2.6; so = bpy.data.objects.new("Sun", sun); so.rotation_euler = Vector((.5, .55, -1)).to_track_quat("-Z", "Y").to_euler(); view.objects.link(so)
+        w = bpy.data.worlds.new("Sky"); w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND"); self.sky = bg; sc.world = w
+        t = w.node_tree; seen = self.seen = t.nodes.new("ShaderNodeBackground"); mix = t.nodes.new("ShaderNodeMixShader"); ray = t.nodes.new("ShaderNodeLightPath"); end = next(n for n in t.nodes if n.type == "OUTPUT_WORLD")
+        t.links.new(ray.outputs["Is Camera Ray"], mix.inputs[0]); t.links.new(bg.outputs[0], mix.inputs[1]); t.links.new(seen.outputs[0], mix.inputs[2]); t.links.new(mix.outputs[0], end.inputs["Surface"])      # the sky you see can be bright without washing out the map
+        sun = bpy.data.lights.new("Sun", "SUN"); sun.energy = 2.6; so = bpy.data.objects.new("Sun", sun); self.sun = so; view.objects.link(so)
         self.cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); self.cam.data.clip_end = 3000; view.objects.link(self.cam); sc.camera = self.cam
 
-    def shoot(self, file, eye, at, fov=70, size=(1280, 720), ortho=None):
+    def shoot(self, file, eye, at, fov=70, size=(1280, 720), ortho=None, light="midday"):
+        sky, strength, color, power, way = LIGHTS[light]; self.sky.inputs[0].default_value = (*sky, 1); self.sky.inputs[1].default_value = strength; self.seen.inputs[0].default_value = (*(c ** 1.6 for c in sky), 1)
+        self.sun.data.color = color; self.sun.data.energy = power; self.sun.rotation_euler = Vector(way).to_track_quat("-Z", "Y").to_euler()
         sc = bpy.context.scene; a, b = TO_BLENDER @ Vector(eye), TO_BLENDER @ Vector(at); self.cam.location = a
         self.cam.rotation_euler = (b - a).to_track_quat("-Z", "Y").to_euler(); self.cam.data.type = "ORTHO" if ortho else "PERSP"
         if ortho: self.cam.data.ortho_scale = ortho

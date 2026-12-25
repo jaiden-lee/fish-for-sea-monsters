@@ -2,13 +2,13 @@
 
 Center of the hole is 0, 0, 0. North is -Z. The water surface is Y 0. Stations start in the east and go clockwise, one every 60 degrees.
 """
-PALETTE = [("Grass", "#A8DA50", "studs"), ("GrassSide", "#7FBF4A", "studs"), ("Leaf", "#5DB65A", "studs"), ("LeafDark", "#288D69", "studs"), ("Rock", "#58788B", "rock"),
-           ("RockLight", "#6E8E9F", "rock"), ("RockDark", "#456173", "rock"), ("Sand", "#FFE4A1", "faint"), ("SandSide", "#E3BF7C", "studs"), ("Planks", "#C98750", "planks"),
-           ("Beam", "#A5683B", "studs"), ("BeamDark", "#7C4A2D", "studs"), ("Foam", "#F5FFFA", "plain"), ("Red", "#E8483F", "studs"), ("White", "#FFF6E9", "studs"),
-           ("Blue", "#3D7DE0", "studs"), ("Navy", "#1E3557", "studs"), ("Pink", "#FF7FA6", "plain"), ("PinkDeep", "#E85486", "plain"), ("Rope", "#E6CF9A", "plain"),
-           ("Iron", "#4A5590", "studs"), ("Stone", "#9FB2BC", "studs"), ("Trunk", "#B27645", "studs"), ("TrunkDark", "#8F5A35", "studs"), ("Butter", "#FFD462", "plain"),
-           ("Water1", "#2E93CC", "studs"), ("Water2", "#45B4E0", "studs"), ("Water3", "#6FD3EC", "studs"), ("Water4", "#F1FBFD", "studs"), ("Water5", "#B4CCD8", "studs")]
-WATER = dict(shallow="#42DFDC", open="#168EC0", deep="#07365F", falls="#62E6EC", foam="#F5FFFA", gold="#FFD462", amber="#FFB44A")
+PALETTE = [("Grass", "#8EE03C", "studs"), ("GrassSide", "#57BD38", "studs"), ("Leaf", "#48D05A", "studs"), ("LeafDark", "#12A56E", "studs"), ("Rock", "#4C80AB", "rock"),
+           ("RockLight", "#66A0C8", "rock"), ("RockDark", "#38658F", "rock"), ("Sand", "#FFDC82", "faint"), ("SandSide", "#F2B552", "studs"), ("Planks", "#E48F43", "planks"),
+           ("Beam", "#C06E2E", "studs"), ("BeamDark", "#8E4A24", "studs"), ("Foam", "#F5FFFA", "plain"), ("Red", "#FF3D3D", "studs"), ("White", "#FFF6E9", "studs"),
+           ("Blue", "#2E7DFF", "studs"), ("Navy", "#1B2F6B", "studs"), ("Pink", "#FF5F9E", "plain"), ("PinkDeep", "#F2307F", "plain"), ("Rope", "#F5D084", "plain"),
+           ("Iron", "#4A5590", "studs"), ("Stone", "#A2C0D4", "studs"), ("Trunk", "#CF7D3C", "studs"), ("TrunkDark", "#A8602C", "studs"), ("Butter", "#FFCE38", "plain"),
+           ("Water1", "#1A86DE", "studs"), ("Water2", "#27B0F2", "studs"), ("Water3", "#4FDDF7", "studs"), ("Water4", "#F1FBFD", "studs"), ("Water5", "#AACDE6", "studs")]
+WATER = dict(shallow="#2BE8E0", open="#0A93D6", deep="#053A78", falls="#4FE6F5", foam="#F5FFFA", gold="#FFCE38", amber="#FFAA2B")
 PLAYERS = ["#F59A55", "#FF86B8", "#F4C95D", "#5B9BE8", "#A77BE0", "#E85D5D"]       # orange, pink, yellow, blue, purple, red
 kit = Kit("BeaconFalls", PALETTE, OUT); kit.floor = -2.5       # players wade at this height
 sin, cos, rad = math.sin, math.cos, math.radians
@@ -104,7 +104,7 @@ for i, color in enumerate(PLAYERS):
     for s in (-5.3, 5.3): kit.native("PostCap", (1.6, .6, 1.6), at(46.8, s, 9.7), color, rot, collide=True, group=g)
     kit.place("Lantern", at(67, 8.5, TOP), yaw, g); kit.native("Light", (1.3, 1.8, 1.3), at(63.1, 8.5, TOP + 7.2), WATER["amber"], rot, material="Neon", group=g, shadow=False, tag="MapLantern")
     kit.native("NumberSign", (.3, 2.6, 2.6), at(66, 8.5, TOP + 3.6), color, rot, group=g, tag="MapNumber", Station=i + 1)
-    for s in (-3.2, 3.2): kit.native("Ladder", (2, 10.4, .6), at(50 + 0, s * 2.03, 2.8), "#A5683B", rot, collide=True, group=g, tag="MapLadder")
+    for s in (-3.2, 3.2): kit.native("Ladder", (2, 10.4, .6), at(50 + 0, s * 2.03, 2.8), "#C06E2E", rot, collide=True, group=g, tag="MapLadder")
     for k in range(4): kit.native("PenFloor", (56, 1, 23.2), at(135, 0, 4.9), WATER["shallow"], turn(yaw + 45 * k), collide=True, group=g, shadow=False)
     for k in range(8):
         w = a + 45 * k; c = at(135); d = Vector((cos(rad(w)), 0, sin(rad(w)))); t = Vector((-d.z, 0, d.x))
@@ -204,10 +204,10 @@ def disc(name, r, y, color, tall=1., **k): kit.native(name, (tall, 2 * r, 2 * r)
 disc("WadeFloor", 320, -2.5, WATER["deep"], collide=True, transparency=1.)                  # players wade on this. The floors you see are only for looks
 OUTSIDE = lambda r: max((106 - r) / 8, (r - 285) / 30)
 water = WaterKit("BeaconFalls", OUT); picture = lambda n: os.path.join(OUT, f"BeaconFalls_{n}.png")
-stud_water(picture("StudWater"), [("#1B7DBB", .2, .62), ("#2A96CD", .27, .56), ("#3FB2DD", .25, .5), ("#66CDE9", .19, .5), ("#A9C6D6", .05, .7), ("#F1FBFD", .04, .85)])
-stud_water(picture("StudWaterDeep"), [("#0A4478", .34, .3), ("#125A93", .3, .26), ("#2486BF", .2, .24), ("#4FB9DC", .11, .28), ("#9DBCCD", .03, .4), ("#F1FBFD", .02, .6)], seed=8)      # clearer and calmer, so the hole stays dark and a bobber is easy to see
-stud_depth(picture("Depth"), [(16, "#041A35"), (26, "#05264A"), (35, "#07365F"), (42, "#0C5284"), (48, "#1678AC"), (54, "#24A3CB"), (62, "#42DFDC")], 62)
-stud_depth(picture("SeaDepth"), [(108, "#42DFDC"), (114, "#33C5D8"), (122, "#25A9D0"), (150, "#1B97C8"), (200, "#168EC0"), (320, "#127CAE")], 320, strength=0)
+stud_water(picture("StudWater"), [("#0F74CC", .2, .62), ("#1795E0", .27, .56), ("#26B8EE", .25, .5), ("#4EDBF6", .19, .5), ("#A6CBE6", .05, .7), ("#F1FBFD", .04, .85)])
+stud_water(picture("StudWaterDeep"), [("#06409A", .34, .3), ("#0B5CB8", .3, .26), ("#1490DC", .2, .24), ("#36C8F0", .11, .28), ("#9DBCCD", .03, .4), ("#F1FBFD", .02, .6)], seed=8)      # clearer and calmer, so the hole stays dark and a bobber is easy to see
+stud_depth(picture("Depth"), [(16, "#031A48"), (26, "#042861"), (35, "#053A78"), (42, "#075A9E"), (48, "#0C84C8"), (54, "#16B2DE"), (62, "#2BE8E0")], 62)
+stud_depth(picture("SeaDepth"), [(108, "#2BE8E0"), (114, "#1FCCE0"), (122, "#14AEDD"), (150, "#0D9CDA"), (200, "#0A93D6"), (320, "#0880C4")], 320, strength=0)
 water.floor("SeaFloor", [(97, -2.7), (114, -2.9), (135, -3.6), (200, -4.4), (320, -5)], 48, picture("SeaDepth"))
 water.floor("HoleFloor", [(0, -17), (24, -16.5), (36, -12), (44, -7), (52, -4), (62, -2.7)], 32, picture("Depth"))
 water.sheet("HoleWater", [0, 8, 16, 24, 32, 40, 48, 55, 61.5], 32, [(0, 1), (17, 6), (33, 10), (47, 14)], lambda r: (r - 52) / 8, picture("StudWaterDeep"))
@@ -234,7 +234,7 @@ for s in (-1, 1):
     x = 18.5 * s
     for i in range(ROWS):
         pos, rot = row_at(x, (i + .5) * LENGTH / ROWS); kit.place(f"WaterRow{i % KINDS + 1}", pos, rot=rot, group="Falls", tag="MapWaterRow", name="WaterRow", Row=i, Rows=ROWS, X=x, Path=";".join(f"{z},{y}" for z, y in RIVER))
-    for size, at in (((9, .4, 11), (x, 22.7, -92)), ((9, 16.4, .2), (x, 15, -86.95)), ((9, .4, 30), (x, 6.3, -72)), ((9, 7.6, .2), (x, 3, -56.3))): kit.native("RiverBed", size, at, "#2E93CC", group="Falls", shadow=False)      # behind the slabs, so no gap shows
+    for size, at in (((9, .4, 11), (x, 22.7, -92)), ((9, 16.4, .2), (x, 15, -86.95)), ((9, .4, 30), (x, 6.3, -72)), ((9, 7.6, .2), (x, 3, -56.3))): kit.native("RiverBed", size, at, "#1A86DE", group="Falls", shadow=False)      # behind the slabs, so no gap shows
     for i in range(12): b = 1.3 + 1.2 * noise("b", s, i); kit.native("Foam", (b, b, b), (x - 5.2 + i * .95, .1, -55 + 2.2 * noise("z", s, i)), ("#F5FFFA", "#F5FFFA", "#C9DCE5")[i % 3], group="Falls", shadow=False, tag="MapFoam")
     for i in range(5): b = 1 + .6 * noise("u", s, i); kit.native("Foam", (b, b, b), (x - 3.6 + i * 1.8, 7.7, -85.2), ("#F5FFFA", "#C9DCE5")[i % 2], group="Falls", shadow=False, tag="MapFoam")
 # what lives in the hole: a dark shape and a school of tiny fish, moved by the client
@@ -244,4 +244,5 @@ kit.native("Lure", (1.3, 1.3, 1.3), (17, -3.4, 0), WATER["gold"], material="Neon
 for i in range(12): kit.native("SmallFish", (1.5, .3, .6), (-20 + 3 * (i % 4), -1.2, 28 + 2.4 * (i // 4) + noise("q", i)), "#9FF3EA" if i % 3 else "#FFE07A", group="School", shadow=False, tag="MapFish")
 
 VIEWS = [dict(file="spawn.png", eye=(0, 17, 118), at=(0, 11, 0), fov=80), dict(file="aerial.png", eye=(0, 150, 215), at=(0, 0, 5), fov=68), dict(file="plan.png", eye=(0, 400, .01), at=(0, 0, 0), ortho=345, size=(1100, 1100)),
-         dict(file="falls.png", eye=(0, 22, -28), at=(2, 20, -100), fov=80), dict(file="dock.png", eye=(-8, 17, 82), at=(-45, 6, 100)), dict(file="station.png", eye=(68, 26, 38), at=(80, 6, 0), fov=80), dict(file="market.png", eye=(0, 15, 80), at=(0, 12, 110), fov=85), dict(file="stairs.png", eye=(48, 34, -70), at=(18, 22, -104), fov=70)]
+         dict(file="falls.png", eye=(0, 22, -28), at=(2, 20, -100), fov=80), dict(file="dock.png", eye=(-8, 17, 82), at=(-45, 6, 100)), dict(file="station.png", eye=(68, 26, 38), at=(80, 6, 0), fov=80), dict(file="market.png", eye=(0, 15, 80), at=(0, 12, 110), fov=85), dict(file="spawn_afternoon.png", eye=(0, 17, 118), at=(0, 11, 0), fov=80, light="afternoon"), dict(file="aerial_afternoon.png", eye=(0, 150, 215), at=(0, 0, 5), fov=68, light="afternoon"),
+         dict(file="stairs.png", eye=(48, 34, -70), at=(18, 22, -104), fov=70)]

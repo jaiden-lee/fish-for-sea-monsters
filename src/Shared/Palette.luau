@@ -61,18 +61,18 @@ Palette.World = {
 
 -- The Beacon Falls map. The same colors are in .claude/skills/build-map/maps/beacon_falls.py.
 Palette.Map = {
-	Shallows = hex("#42DFDC"),
-	OpenWater = hex("#168EC0"),
-	DeepWater = hex("#07365F"),
-	Falls = hex("#62E6EC"),
+	Shallows = hex("#2BE8E0"),
+	OpenWater = hex("#0A93D6"),
+	DeepWater = hex("#053A78"),
+	Falls = hex("#4FE6F5"),
 	Foam = hex("#F5FFFA"),
-	Grass = hex("#A8DA50"),
-	Leaf = hex("#288D69"),
-	Cliff = hex("#58788B"),
-	Sand = hex("#FFE4A1"),
-	Planks = hex("#C98750"),
-	Beacon = hex("#FFD462"),
-	Lantern = hex("#FFB44A"),
+	Grass = hex("#8EE03C"),
+	Leaf = hex("#12A56E"),
+	Cliff = hex("#4C80AB"),
+	Sand = hex("#FFDC82"),
+	Planks = hex("#E48F43"),
+	Beacon = hex("#FFCE38"),
+	Lantern = hex("#FFAA2B"),
 }
 
 Palette.Player = {

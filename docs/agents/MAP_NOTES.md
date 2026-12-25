@@ -23,7 +23,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 - [ ] Waterfall: soft mist where it lands, with a `ParticleEmitter`, and sound.
 - [ ] Shore: a thin line of foam blocks where the sea meets the rocks.
 - [ ] Sea: the edge of the round sea shows from high up. Fog or a bigger sheet would hide it.
-- [ ] Sky and light: the art direction wants bright midday, and the game has late afternoon. Decide which.
+- [ ] Sky and light: the art direction wants bright midday, and the game has late afternoon. Decide which. In Blender, midday keeps the water bright blue, and a warm afternoon light turns it duller and more teal. Compare `aerial.png` and `aerial_afternoon.png`.
 - [ ] Clouds, a crab under a dock, and birds.
 - [ ] Players stand on an invisible floor in the hole, even where it looks deep. Swimming would fit better.
 

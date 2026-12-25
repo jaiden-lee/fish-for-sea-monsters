@@ -45,12 +45,13 @@ Before modeling, list everything in the map and give each thing one row of this 
 python .claude/skills/build-map/scripts/make_map.py beacon_falls --out C:\Users\kaiwe\Documents\GameModels\FishiModels\BeaconFalls
 ```
 
-It takes about 20 seconds. `--fast` skips the pictures.
+It takes about 20 seconds. `--fast` skips the pictures, and `--only spawn,aerial` makes just those.
 
 - Coordinates are Roblox's: X east, Y up, Z south. The water surface is Y 0.
 - 1,200 triangles at most per piece. Cut land into sectors, and place one piece many times instead of modeling it again.
 - All pieces share one texture with up to 36 colors. Take them from `Palette.Map` and `docs/agents/STYLE_GUIDE.md`. A color used with `solid=False` can't also be on a solid block of the same piece.
 - Studs are drawn, one every 2 studs. Blocks show only whole studs, and faces thinner than 1.2 studs show none.
+- Check the colors under both lights, `midday` and `afternoon`. Set `light` in `VIEWS`. It's only a rough guess of Roblox's light, so check again in Studio.
 - Look at every picture next to the concept art. Fix, rebuild and look again, 2 or 3 times.
 - `problems` in `report.json` must be empty.
 

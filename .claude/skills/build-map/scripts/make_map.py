@@ -1,8 +1,9 @@
 """Builds one map from its file: meshes, hitboxes, checks, pictures and the two files for Studio. Runs its own hidden Blenders.
 
-    python make_map.py <map_file_name> --out FOLDER [--fast]
+    python make_map.py <map_file_name> --out FOLDER [--fast] [--only spawn,aerial]
 
 Reads maps/<map_file_name>.py. The checks with the export, and the pictures, run side by side in 3 Blenders. --fast skips the pictures.
+--only makes just the pictures with these names, for trying out colors and light. The checks always run.
 Look at every picture, then at "problems" in report.json, which must be empty.
 """
 import json, os, subprocess, sys, time
@@ -15,7 +16,7 @@ if __name__ == "__main__" and "--inside" not in sys.argv:
     jobs = ["build"] + ([] if "--fast" in args else [f"pictures{i}" for i in range(PICTURE_JOBS)]); runs = []
     for job in jobs:
         log = open(os.path.join(out, job + ".log"), "w+", encoding="utf-8", errors="replace")
-        runs.append((job, log, subprocess.Popen([BLENDER, "--background", "--factory-startup", "--python-exit-code", "1", "--python", os.path.abspath(__file__), "--", "--inside", args[0], out, job], stdout=log, stderr=subprocess.STDOUT)))
+        runs.append((job, log, subprocess.Popen([BLENDER, "--background", "--factory-startup", "--python-exit-code", "1", "--python", os.path.abspath(__file__), "--", "--inside", args[0], out, job, args[args.index("--only") + 1] if "--only" in args else ""], stdout=log, stderr=subprocess.STDOUT)))
     failed = False
     for job, log, run in runs:
         if run.wait(): failed = True; log.seek(0); print(f"{job} failed:\n" + log.read()[-3000:])
@@ -25,7 +26,7 @@ if __name__ == "__main__" and "--inside" not in sys.argv:
     r = json.load(open(os.path.join(out, "report.json"), encoding="utf-8")); r.pop("sizes"); print(json.dumps(r))
 elif __name__ == "__main__":
     import bpy; from mathutils import Vector
-    name, out, job = sys.argv[sys.argv.index("--inside") + 1:][:3]; log, last = {}, time.time()
+    name, out, job, only = (sys.argv[sys.argv.index("--inside") + 1:] + [""])[:4]; log, last = {}, time.time()
     def lap(what): global last; log[what] = round(time.time() - last, 1); last = time.time()
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
     scratch = os.path.join(out, job); os.makedirs(scratch, exist_ok=True)          # each Blender writes its own texture file
@@ -42,6 +43,6 @@ elif __name__ == "__main__":
     else:
         kit.scene(); kit.out = out
         if g.get("water"): g["water"].preview()
-        for view in g["VIEWS"][int(job[-1])::PICTURE_JOBS]: kit.shoot(**view)
+        for view in [v for v in g["VIEWS"] if not only or v["file"][:-4] in only.split(",")][int(job[-1])::PICTURE_JOBS]: kit.shoot(**view)
         for f in os.listdir(scratch): os.remove(os.path.join(scratch, f))       # only its own textures are in here
     os.rmdir(scratch)
