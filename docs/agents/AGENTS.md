@@ -109,10 +109,12 @@ Script Sync only handles scripts and folders. Don't put attributes or tags on sy
 Two people work on this, live in the same Roblox Studio place through Team Create. Keep version control simple.
 
 - Work on `main` only. Don't create branches, worktrees or pull requests.
-- Commit and push often, in small steps.
+- Commit, pull and push often, in small steps.
+- **Pull often:** before starting any piece of work, before every push, and now and then during long work. If a pull is blocked by uncommitted changes, commit your own first. Leave other people's and other chats' unfinished files alone.
 - The live Studio place is the current version of the game. Git is the history and backup for scripts, docs and concept art.
 - When a piece of work is done, commit it, then `git pull`, then `git push`. Commit first, because the other person's live edits may already be in your folder.
-- If a pull hits a conflict in a script, keep the version that's live in Studio. If you can't tell which that is, ask.
+- **Studio wins.** When a script in Studio conflicts with the local file or with GitHub, keep the Studio version, then commit it. Read the live script through the Studio MCP to compare, and don't overwrite Studio changes with local ones.
+- Being behind is not a conflict. If Studio only lacks a newer commit and nobody edited that script there, the newer commit should go into Studio. If you can't tell which it is, or can't reach Studio, ask.
 - Never force push, and never throw away changes you didn't make. They may be the other person's.
 - Commit before asking Claude for a big change, so it's easy to undo.
 - Don't both edit the same script at the same time.
