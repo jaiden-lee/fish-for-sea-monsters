@@ -55,7 +55,7 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 **Look at:** [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg) for the main screen: camera angle, money, depth bar, current bait and the Train and Fish buttons. Ignore its "New bait unlocked!" popup.
 
 1. **Train:** stand at the training spot. Your Depth goes up by itself, using your anchor.
-2. **Fish:** drop your line. Your Depth decides the region, and your bait adds a bit of luck.
+2. **Fish:** drop your line. Your Depth decides the region. Your rod, plus a bit from your bait, gives you [luck](#luck).
 3. **Keep or sell:** put the catch in your pen to earn money every second, or sell it.
 4. **Buy:** get a better anchor, a better rod or more pen space.
 5. **Go deeper:** reach the next region and repeat.
@@ -66,15 +66,42 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 
 1. Walk onto the green area at the end of the dock. The timing minigame starts by itself.
 2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's own Depth.
-3. A cutscene shows the throw, then follows the hook down through the water to that depth.
-4. A dark shape bites, the line is pulled up, and the catch is shown above the player.
-5. The player picks "Fish again" or "Leave". After leaving, they have to step off the green area before it starts again.
+3. The rod's dice roll one by one while the [luck](#luck) number climbs. A tap skips to the result.
+4. A cutscene shows the throw, then follows the hook down through the water to that depth.
+5. A dark shape bites, the line is pulled up, and the catch is shown above the player.
+6. The player picks "Fish again" or "Leave". After leaving, they have to step off the green area before it starts again.
 
 **Depth:** every cast uses one shaft in the middle of the hole, hidden under the map in `Workspace.Map.FishingHole.Shaft`. It has one layer per region, stacked top to bottom. The camera, hook and rod only exist on the player's own screen, so casts never get in each other's way. To add a region, add a `Layer<number>` below the last one, with a `Bounds` part that fills it, and an entry in `Regions` in `src/Shared/GameConfig.luau`.
 
 **Hardcoded for now:** a cast never goes below 300 m, even with more Depth, because only three regions are built. They start at 0, 100 and 200 m instead of the depths in the fish table. Letting players choose a shallower depth comes later.
 
 Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and each name matches its entry in `Fish` in `GameConfig`.
+
+### Luck
+
+**Decided:** luck comes from the rod's dice, shown after letting go of the cast, like in Snipe For Animals. It affects which fish you get as well as mutations, so a better rod means better fish.
+
+**Proposed:** there is only one luck number. Allison hasn't confirmed that bait multiplies it, or any of the numbers here.
+
+- **Luck = all dice times each other, times the bait.** Dice of 3, 6 and 6 give x108.
+- Silver dice roll 1 to 6. Gold dice roll 3 to 6, so they never roll badly.
+- Luck makes rarer fish, bigger sizes and mutations more likely, all at once. Depth still decides the region.
+- The big number is only for show. The real **boost = 1 + log2(luck) / 2**, so every time luck doubles, the boost goes up by 0.5. Fish and mutation chances are multiplied by the boost.
+
+| Luck | Boost | Mythic, region 1 | Gold | Colossal |
+| --- | --- | --- | --- | --- |
+| x1 | 1 | 0.1% | 2% | 1.2% |
+| x108 | 4.4 | 0.44% | 8.8% | 5% |
+| x1,296 (four 6s) | 6.2 | 0.62% | 12.3% | 7% |
+
+In a simulation of 200,000 catches per rod, with all six rarities in region 1, an average Leviathan catch earned about 4 times as much as a Twig catch. One region deeper is worth 10 times, so Depth stays the most important.
+
+**How it works now (prototype):**
+
+- Bait is x1 for everyone until it's built.
+- There are three rods to test, listed under [Rods](#rods). Everyone has Twig. In Studio, type `/rod Reef`, `/rod Leviathan` or `/rod Twig` in the chat to switch. It doesn't work in the real game.
+- The server rolls the dice and the catch. The rules are in `src/Shared/Luck.luau`, and the numbers are `Luck`, `Rods` and `CatchChance` in `src/Shared/GameConfig.luau`.
+- Most rarities have no fish yet, so nearly every catch is a Common for now.
 
 ### First minute (proposed)
 
@@ -135,7 +162,7 @@ Not built yet. This replaces the old bait shop, where every fish unlocked a bait
 
 - It counts the best fish *ever* caught, so selling or placing that fish doesn't lose the bonus.
 - Everyone starts with a Worm (1x luck) until their first catch.
-- Rods give most of the luck, and bait adds a smaller bonus on top. See [Rods](#rods).
+- Rods give most of the luck. Bait is one last multiplier after the dice, from about x1 to x2. See [Luck](#luck).
 
 ## Fish
 
@@ -252,9 +279,9 @@ Each region deeper:
 Rules behind the table:
 
 - Sell price = 10 seconds of that fish's income.
-- Real chance = catch chance x luck. Roll Mythic first, then Legendary, and so on. If nothing hits, it's Common.
+- Real chance = catch chance x boost, which comes from [luck](#luck). Roll Mythic first, then Legendary, and so on. If nothing hits, it's Common.
 
-Example: Reef Shark is Epic in region 2, so it earns $250 per second and gives 6x luck as bait.
+Example: Reef Shark is Epic in region 2, so it earns $250 per second.
 
 The bait luck numbers are from the old bait shop. They are too big for a small bonus, so lower them before building bait.
 
@@ -270,20 +297,20 @@ Proposed. Later anchors and all prices are still to decide.
 
 ### Rods
 
-**Proposed, not confirmed:** better rods give more luck, since anchors now do the training. How much luck each rod gives is still to decide.
+Better rods have more and better dice, which give more [luck](#luck). The three with dice are built for testing. The dice of the others are still to decide.
 
-| Rod | Price |
-| --- | --- |
-| Twig | Free |
-| Bamboo | $100 |
-| Dock | $2K |
-| Iron | $40K |
-| Reef | $500K |
-| Shipwreck | $6M |
-| Storm | $60M |
-| Glow | $800M |
-| Bone | $8B |
-| Leviathan | $60B |
+| Rod | Price | Dice |
+| --- | --- | --- |
+| Twig | Free | 1 silver |
+| Bamboo | $100 | |
+| Dock | $2K | |
+| Iron | $40K | |
+| Reef | $500K | 1 gold, 2 silver |
+| Shipwreck | $6M | |
+| Storm | $60M | |
+| Glow | $800M | |
+| Bone | $8B | |
+| Leviathan | $60B | 4 gold |
 
 ### Pen space
 
@@ -380,16 +407,16 @@ Allison asked for both on December 25, 2026. How they work here is **proposed**,
 | | Normal | Big | Huge | Giant | Colossal |
 | --- | --- | --- | --- | --- | --- |
 | Size | 1 to 1.9 | 2 to 3.9 | 4 to 5.9 | 6 to 8.4 | 8.5 to 10 |
-| Share of catches | 86% | 7% | 3% | 3% | 1% |
+| Share of catches at x1 luck | 86% | 7% | 3% | 3% | 1% |
 
 - A size 3 fish earns 3 times as much. The model grows less than the number: size 10 is about 1.8 times as big, so it still fits in a pond.
 - The number and name only show for Big and up.
 
-**Mutations** are an extra on any fish of any size. Most fish have none.
+**Mutations** are an extra on any fish of any size. Most fish have none. [Luck](#luck) raises these chances, and makes big sizes more likely.
 
 | | Gold | Frozen | Rainbow |
 | --- | --- | --- | --- |
-| Chance | 4% | 2% | 0.5% |
+| Chance at x1 luck | 2% | 0.5% | 0.1% |
 | Earns | x2 | x3 | x5 |
 | Look | Shiny gold | Icy blue, see-through | Colors that keep moving |
 
@@ -449,14 +476,14 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 ## Making money (proposed)
 
 - Sell fixed-price items: rod skins, pen themes, 2x training, extra pen slots, private servers.
-- **Don't sell cash for Robux at launch.** Bait changes the odds of a random catch, and rods will too if they give luck, so paid cash could bring casts under Roblox's paid random item rules, which require showing exact odds and restricting some players. Check Roblox's current policy first.
+- **Don't sell cash for Robux at launch.** Bait changes the odds of a random catch, and so do rods, so paid cash could bring casts under Roblox's paid random item rules, which require showing exact odds and restricting some players. Check Roblox's current policy first.
 - Never sell a fix for a problem the game created.
 - No fake countdowns.
 
 ## Open questions
 
 - [ ] Final name. "Fish for Sea Monsters" is very close to two existing games.
-- [ ] Do rods give luck, now that anchors do the training?
+- [ ] Are the first [luck](#luck) numbers right, and should bait multiply the dice?
 - [ ] Can players choose a shallower region? They need a way to go back for fish they missed.
 - [ ] Is reeling in a quick minigame or just a timer?
 - [ ] Can players steal or trade fish?

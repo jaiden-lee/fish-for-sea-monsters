@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local FishingMath = require(Shared.FishingMath)
 local FishTraits = require(Shared.FishTraits)
+local Luck = require(Shared.Luck)
 local Inventory = require(script.Parent:WaitForChild("Inventory"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 
@@ -20,24 +21,26 @@ local lastCast: { [Player]: number } = {}
 local castRemote = Instance.new("RemoteFunction")
 castRemote.Name = "CastLine"
 
-local function rollFish(regionIndex: number): string?
-	local total = 0
-	for _, fish in GameConfig.Fish do
-		if fish.Region == regionIndex then
-			total += fish.Weight
-		end
-	end
-
-	local roll = random:NextNumber() * total
+local function randomFish(regionIndex: number, rarity: string): string?
+	local ids = {}
 	for id, fish in GameConfig.Fish do
-		if fish.Region == regionIndex then
-			roll -= fish.Weight
-			if roll <= 0 then
-				return id
-			end
+		if fish.Region == regionIndex and fish.Rarity == rarity then
+			table.insert(ids, id)
 		end
 	end
-	return nil
+	return if #ids > 0 then ids[random:NextInteger(1, #ids)] else nil
+end
+
+local function rollFish(regionIndex: number, boost: number): string?
+	local chances = GameConfig.CatchChance
+	local multiplier = boost / chances.RegionDivider ^ (regionIndex - 1)
+	for _, step in chances.RarestFirst do
+		local id = randomFish(regionIndex, step.Rarity)
+		if id and random:NextNumber() < step.Chance * multiplier then
+			return id
+		end
+	end
+	return randomFish(regionIndex, "Common")
 end
 
 local function isOnCastZone(player: Player): boolean
@@ -71,18 +74,35 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 		return nil
 	end
 	local depth = FishingMath.depthFromPower(power, data.MaxDepth)
-	local fishId = rollFish(FishingMath.regionAt(depth))
+
+	local rodId = data.EquippedRod
+	if not GameConfig.Rods[rodId] then
+		rodId = GameConfig.NewPlayer.Rod -- a rod that isn't in the game anymore
+	end
+	local dice = Luck.rollDice(rodId)
+	local luck = Luck.total(dice, GameConfig.Luck.BaitMultiplier)
+	local boost = Luck.boost(luck)
+
+	local fishId = rollFish(FishingMath.regionAt(depth), boost)
 	if not fishId then
 		return nil
 	end
 
 	-- The fish is theirs from here on, even if they leave before the cutscene ends.
-	local size, mutation = FishTraits.rollSize(), FishTraits.rollMutation()
+	local size, mutation = FishTraits.rollSize(boost), FishTraits.rollMutation(boost)
 	if not Inventory.addCatch(player, fishId, size, mutation) then
 		return nil
 	end
 	lastCast[player] = now
-	return { FishId = fishId, Size = size, Mutation = mutation, Depth = depth }
+	return {
+		FishId = fishId,
+		Size = size,
+		Mutation = mutation,
+		Depth = depth,
+		Rod = rodId,
+		Dice = dice, -- what each die landed on
+		Luck = luck,
+	}
 end
 
 Players.PlayerRemoving:Connect(function(player)

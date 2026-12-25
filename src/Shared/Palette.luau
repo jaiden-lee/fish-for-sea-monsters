@@ -41,6 +41,12 @@ Palette.Mutation = {
 	Rainbow = hex("#FF9BE8"), -- only the text, the fish gets every color
 } :: { [string]: Color3 }
 
+-- The dice of fishing rods.
+Palette.Dice = {
+	Silver = Palette.Rarity.Common,
+	Gold = Palette.Mutation.Gold,
+} :: { [string]: Color3 }
+
 Palette.World = {
 	Sky = hex("#FFD8C9"),
 	Foam = hex("#DFF7EE"),

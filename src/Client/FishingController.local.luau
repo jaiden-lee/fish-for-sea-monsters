@@ -1,5 +1,5 @@
 --!strict
--- Runs fishing for this player: green area, timing meter, cast, catch card.
+-- Runs fishing for this player: green area, timing meter, luck dice, cast, catch card.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -12,7 +12,9 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local FishingMath = require(Shared:WaitForChild("FishingMath"))
 local FishModel = require(Shared:WaitForChild("FishModel"))
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
+local Luck = require(Shared:WaitForChild("Luck"))
 local CastCutscene = require(script.Parent:WaitForChild("CastCutscene"))
+local LuckRoll = require(script.Parent:WaitForChild("LuckRoll"))
 
 local player = Players.LocalPlayer
 local castRemote = ReplicatedStorage:WaitForChild("CastLine") :: RemoteFunction
@@ -22,6 +24,7 @@ local zone = hole:WaitForChild("CastZone") :: BasePart
 local gui = player:WaitForChild("PlayerGui"):WaitForChild("FishingGui") :: any
 local minigame = gui:WaitForChild("Minigame")
 local meter = minigame:WaitForChild("Meter")
+local luckRoll = gui:WaitForChild("LuckRoll")
 local hud = gui:WaitForChild("DepthHud")
 local card = gui:WaitForChild("CatchCard")
 local flash = gui:WaitForChild("Flash")
@@ -31,7 +34,7 @@ local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("Fish
 local throwAction = inputContext:WaitForChild("Throw") :: InputAction
 local leaveAction = inputContext:WaitForChild("Leave") :: InputAction
 
-type State = "Idle" | "Aiming" | "Casting" | "Caught"
+type State = "Idle" | "Aiming" | "Rolling" | "Casting" | "Caught"
 
 local state: State = "Idle"
 local mustStepOff = false -- stops the minigame restarting while the player still stands on the green area
@@ -55,6 +58,7 @@ local function stopFishing()
 		cutscene = nil
 	end
 	minigame.Visible = false
+	luckRoll.Visible = false
 	hud.Visible = false
 	card.Visible = false
 	setFlash(0)
@@ -107,7 +111,6 @@ local function throwLine()
 
 		task.wait(0.35) -- let the player see where the marker stopped
 		minigame.Visible = false
-		cutscene:throw()
 
 		while not answered do
 			task.wait()
@@ -122,7 +125,13 @@ local function throwLine()
 		end
 		local fish = GameConfig.Fish[result.FishId]
 
+		state = "Rolling"
+		LuckRoll.play(luckRoll, result.Rod, result.Dice, result.Luck)
+		state = "Casting"
+		cutscene:throw()
+
 		showDepth(0)
+		hud.Luck.Text = `Luck {Luck.format(result.Luck)}`
 		hud.Visible = true
 		cutscene:sink(result.Depth, showDepth)
 		cutscene:bite(shape, function()
@@ -144,6 +153,8 @@ throwAction.Pressed:Connect(function()
 	-- The short delay ignores a tap that was already on its way.
 	if state == "Aiming" and os.clock() - aimStarted > 0.3 then
 		throwLine()
+	elseif state == "Rolling" then
+		LuckRoll.skip()
 	elseif state == "Caught" then
 		startAiming()
 	end
@@ -174,6 +185,7 @@ local function bindButton(action: InputAction, button: GuiButton)
 	binding.Parent = action
 end
 bindButton(throwAction, minigame.TapArea)
+bindButton(throwAction, luckRoll.TapArea)
 bindButton(leaveAction, minigame.Leave)
 
 player.CharacterRemoving:Connect(stopFishing)
