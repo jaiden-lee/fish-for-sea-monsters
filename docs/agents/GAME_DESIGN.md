@@ -94,7 +94,7 @@ The first version is built (see [How it works now](#how-it-works-now-prototype))
 
 - Training is idle, so players can leave it running. An animation plays, and Depth goes up by a set amount (+1, +2, +3 and so on) every few moments.
 - Players buy better anchors. A better anchor gives more Depth each time.
-- An x2 button pops up often. Tapping it doubles the Depth gained for 5 seconds, which rewards players who are paying attention. Other sizes, such as x1.5 and x3, can come later.
+- An x2 button pops up often. Tapping it doubles the Depth gained for 5 seconds, and the animation plays twice as fast. This rewards players who are paying attention. Other sizes, such as x1.5 and x3, can come later.
 - Training starts when a player steps on the platform, with no prompt. The camera is fixed on the anchor until they press Leave.
 
 **How it looks (Allison's pick):** the player stands on land and pulls a rope over a wooden frame. The anchor drops into a round black hole in the ground, goes out of sight, then comes back out, over and over. The hole is flat black, so nobody can see inside. It needs no water, and it isn't the fishing hole.
@@ -114,7 +114,7 @@ Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), 
 ### How it works now (prototype)
 
 - The training spot is `Workspace.Map.TrainingSpot`. There is one for now, and several players can use it at once. Each player only sees their own camera and screen.
-- The black hole is a flat black shape on the platform. The anchor passes through it into the ground.
+- The black hole is a flat black shape on the platform. The anchor passes through it into the ground. To make it feel deep, the rope keeps running for 54 studs, and the camera tilts down after the anchor.
 - To change the view, move the invisible `CameraSpot` part in the model. `StandSpot` is where the player stands, and `Grip` is where they hold the rope.
 - The screen shows the next region, a bar with the player's Depth, the "+1" gains, the x2 button and Leave.
 - The server raises Depth, picks when the x2 button shows and checks that the player is at the spot.

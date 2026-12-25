@@ -1,7 +1,7 @@
 --!strict
 -- Moves the training anchor, its rope and the arms of whoever is pulling it.
--- It follows the server's clock, so everyone sees the same thing. The anchor waits
--- at the top while nobody trains.
+-- Every client plays it at its own pace, so a boost speeds it up on that player's screen.
+-- The anchor waits at the top while nobody trains.
 --
 -- The hole is only a flat black shape. The anchor passes through it into the ground.
 
@@ -17,10 +17,13 @@ local Palette = require(Shared:WaitForChild("Palette"))
 
 local settings = GameConfig.Training
 local ROUND_TIME = settings.DropTime + settings.DeepTime + settings.PullTime + settings.TopTime
-local PIECE = 1.5 -- studs, the rope is made of pieces in two colors so you can see it move
+-- The rope is made of pieces in two colors so you can see it move. Shorter pieces
+-- would seem to run backwards when it's fast.
+local PIECE = 3 -- studs
 local ROPE_WIDTH = 0.35
 local UP = Vector3.yAxis
 
+local localPlayer = Players.LocalPlayer
 local spot = Workspace:WaitForChild("Map"):WaitForChild("TrainingSpot") :: any
 local anchor = spot:WaitForChild("Anchor") :: Model
 local pulley = spot:WaitForChild("Pulley") :: BasePart -- the rope goes over this
@@ -87,7 +90,7 @@ local function anchorAt(clock: number): (number, number)
 		return settings.Travel, 0
 	end
 	-- Pulled up in tugs, one for each hand.
-	local alpha = math.min(t / settings.PullTime, 1)
+	local alpha = 1 - (1 - math.min(t / settings.PullTime, 1)) ^ settings.PullSlowdown
 	local tugs = settings.Travel / settings.PullLength * 2
 	local pulled = settings.Travel * (alpha - math.sin(alpha * tugs * math.pi * 2) / (tugs * math.pi * 2) * 0.8)
 	return settings.Travel - pulled, pulled
@@ -168,9 +171,27 @@ for _, player in Players:GetPlayers() do
 	watch(player)
 end
 
-local wasMoving: boolean? = nil
+-- Faster while boosted. Someone who only watches sees the pace of anyone who is boosted.
+local function paceNow(): number
+	local now = Workspace:GetServerTimeNow()
+	local function isBoosted(player: Player): boolean
+		return now < (player:GetAttribute("BoostEnds") :: number? or 0)
+	end
+	local boosted = false
+	if arms[localPlayer] then
+		boosted = isBoosted(localPlayer)
+	else
+		for player in arms do
+			boosted = boosted or isBoosted(player)
+		end
+	end
+	return if boosted then settings.Boost.Multiplier else 1
+end
 
-RunService.PreRender:Connect(function()
+local wasMoving: boolean? = nil
+local clock = 0 -- seconds of animation played since someone started
+
+RunService.PreRender:Connect(function(dt)
 	local isMoving = next(arms) ~= nil
 	if not isMoving and wasMoving == false then
 		return -- already waiting at the top
@@ -179,10 +200,14 @@ RunService.PreRender:Connect(function()
 
 	local down, pulled = 0, 0
 	if isMoving then
-		down, pulled = anchorAt(Workspace:GetServerTimeNow())
+		clock += dt * paceNow()
+		down, pulled = anchorAt(clock)
+	else
+		clock = 0
 	end
 	local pivot = topPivot - UP * down
 	anchor:PivotTo(pivot)
+	anchor:SetAttribute("Down", down) -- studs, for the camera
 	layRope(anchorRope, pivot.Position, anchorSide, 0)
 	if isMoving then
 		layRope(handRope, playerSide, grip.Position, -down)

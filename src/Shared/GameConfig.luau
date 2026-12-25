@@ -71,15 +71,18 @@ GameConfig.Training = {
 	MinSecondsBetweenStarts = 0.5,
 	ZoneTolerance = 6, -- studs a player may be outside the training spot, to allow for lag
 
-	-- One round of the anchor, in seconds
-	DropTime = 1.1,
-	DeepTime = 0.35,
-	PullTime = 2.4,
+	-- One round of the anchor, in seconds. A boost plays it faster by its Multiplier.
+	DropTime = 1.8,
+	DeepTime = 0.5,
+	PullTime = 3.6,
 	TopTime = 0.35,
 
-	Travel = 18, -- studs the anchor goes down. It's out of sight after about 7
-	PullLength = 3, -- studs of rope for one pull with both hands. Travel must be a multiple of it
+	Travel = 54, -- studs the anchor goes down. It's out of sight after about 7
+	PullSlowdown = 1.4, -- how much the pull slows down near the top. 1 is a steady speed
+	PullLength = 6, -- studs of rope for one pull with both hands. Travel must be a multiple of it
 	CameraSpeed = 6,
+	CameraDip = 7, -- degrees the camera tilts down into the hole while the anchor is deep
+	CameraLean = 3, -- studs it moves closer at the same time
 	GainFloatTime = 0.9, -- seconds a "+1" floats up
 }
 

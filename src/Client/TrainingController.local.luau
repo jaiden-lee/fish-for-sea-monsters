@@ -31,6 +31,8 @@ local bar = gui:WaitForChild("Bar")
 local boostButton = gui:WaitForChild("Boost") :: GuiButton
 local boostSpots = gui:WaitForChild("BoostSpots"):GetChildren()
 
+local anchor = spot:WaitForChild("Anchor") :: Model
+
 local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("TrainingContext") :: InputContext
 local boostAction = inputContext:WaitForChild("Boost") :: InputAction
 local leaveAction = inputContext:WaitForChild("Leave") :: InputAction
@@ -136,7 +138,12 @@ local function startTraining()
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
 	RunService:BindToRenderStep(CAMERA_STEP, Enum.RenderPriority.Camera.Value + 1, function(dt)
-		camera.CFrame = camera.CFrame:Lerp(cameraSpot.CFrame, 1 - math.exp(-settings.CameraSpeed * dt))
+		-- Look down after the anchor.
+		local deep = (anchor:GetAttribute("Down") :: number? or 0) / settings.Travel
+		local goal = cameraSpot.CFrame
+			* CFrame.new(0, 0, -settings.CameraLean * deep)
+			* CFrame.Angles(-math.rad(settings.CameraDip) * deep, 0, 0)
+		camera.CFrame = camera.CFrame:Lerp(goal, 1 - math.exp(-settings.CameraSpeed * dt))
 	end)
 
 	shownDepth = depthNow()
