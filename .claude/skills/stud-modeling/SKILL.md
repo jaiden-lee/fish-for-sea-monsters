@@ -13,17 +13,21 @@ When asked to build a stud-style Roblox model, creature, or prop, follow this ex
 - For a sea creature, open its sheet in `docs/concept_art/fish/` and trace the side, front and top views.
 
 ## 2. Geometry Rules
-- **Flat and square:** build only from square and rectangular blocks with sharp edges and flat faces. No bevels, cylinders or smooth surfaces.
+- **Flat and square:** build only from square and rectangular blocks with sharp edges and flat faces. A few simple 45-degree wedges are fine, but the script only makes blocks.
+- **Never use:** sphere, icosphere, cylinder or torus primitives, `SUBSURF` or `BEVEL` modifiers, or smooth shading.
 - **No LEGO look:** never model raised studs or any other bumps, and never use round studs. Studs are square and drawn in the texture.
+- **No brick seams:** no lines or gaps between blocks, and no hollow undersides. Parts are solid.
+- **Grid:** keep every block of a part on one grid. Use 0.5 or 1 stud blocks for props and big creatures, and 0.25 for small creatures that need the detail.
 - **Curves:** make them from many small blocks in steps, like stairs. Round eyes and fins are stepped blocks too.
 - **Detailed but flat:** add detail with block color, stepped layers and thin square plates, such as fin rays, tips, bands, scales and eye rims. Remove stray single blocks.
 - **Proportions:** bold, readable silhouettes, oversized heads, chunky fins and limbs. No thin, fragile strips.
 - **Tilted parts:** side fins and eye plates can be turned as a whole. Their blocks stay square.
-- **Moving parts:** one separate mesh per articulated part (such as `Head`, `Torso`, `Tail`, `LeftFin`), with its origin where it should rotate.
+- **Moving parts:** one separate mesh per articulated part (such as `Head`, `Torso`, `Tail`, `LeftFin`), with its origin where it should rotate. The whole model's bottom center sits at `0, 0, 0`, which the script does.
 
 ## 3. Texture Rules
 - One shared texture per model, 512 x 512, made by the script. Each color has one tile with a **square stud** drawn on it: sharp corners, a light top-left edge and a dark bottom-right edge. No circles or rounded corners.
-- Every block face shows one whole stud, on all sides.
+- Every block face shows one whole stud, on all sides, at the same scale across the model.
+- Map studs with UVs, as the script does. Blender's `Box` projection and procedural shaders don't export to Roblox.
 - Eyes and mouths are plain, with no studs.
 - Take colors from the creature's sheet. Add a slightly darker shade of a color for detail, such as `OrangeDeep`.
 - **Glow:** at most one `Neon` color. Neon can't come from the texture, so make the glowing part its own mesh and set its material in Studio.
@@ -41,7 +45,7 @@ m.render(r"C:\some\folder")  # side, front, top, three_quarter, back, scale
 result = m.export()          # writes the FBX and checks it
 ```
 
-- Blocks of 0.25 studs suit a creature about 6 studs long. Use bigger blocks on bigger creatures, so the triangle count stays low.
+- Blocks of 0.25 studs suit a creature about 6 studs long, like Button. Use bigger blocks on bigger creatures, so the triangle count stays low.
 - Face the model toward Blender +Y with Z up. That becomes -Z forward in Roblox.
 - `build()` replaces the scene with the model's name. Save a copy first if someone edited it by hand.
 
@@ -60,9 +64,10 @@ Use `.fbx`. Roblox recommends it, and it can carry the texture inside the file. 
 | Forward / Up | -Z Forward / Y Up |
 | Apply Transform | On |
 | Object Types | Mesh only |
+| Triangulate Faces | On (keep clean quads in Blender) |
 | Add Leaf Bones, Bake Animation | Off |
 
-It also checks Roblox's rules: under 20,000 triangles per mesh, watertight, one material per mesh and UVs between 0 and 1. Then it imports the FBX back into Blender and compares it. Fix everything listed in `problems` before handing it over.
+It also checks Roblox's rules: under 20,000 triangles per mesh, watertight, one material per mesh, UVs between 0 and 1, flat shading and no modifiers. Then it imports the FBX back into Blender and compares it. Fix everything listed in `problems` before handing it over.
 
 In Studio's 3D importer, keep the defaults: Scale Unit `Studs`, World Forward `Front`, World Up `Top`. In the preview, check the size, that the texture shows and that the model faces forward. Leave each part's Color white, and don't put a stud material on it, because the texture already has both.
 

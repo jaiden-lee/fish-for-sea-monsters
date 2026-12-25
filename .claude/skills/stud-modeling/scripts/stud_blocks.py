@@ -30,8 +30,7 @@ def stud_tile(hexcolor, stud):
     img = np.tile(np.array([int(h[i:i+2], 16) for i in (0, 2, 4)], float), (n, n, 1))
     if not stud: return img
     y, x = np.mgrid[0:n, 0:n] + .5; d = np.maximum(abs(x - n/2), abs(y - n/2))    # distance in squares, not circles
-    k = np.zeros((n, n)); k[d > 31] = -.045                                       # thin line around the block
-    k[d < 18] = .05                                                               # the square stud
+    k = np.zeros((n, n)); k[d < 18] = .05                                         # the square stud, with no seam around the block
     k[(d >= 15) & (d < 18)] = np.where(x + y < n, .2, -.13)[(d >= 15) & (d < 18)]  # lit top left, dark bottom right
     k = k[..., None]
     return np.where(k > 0, img + (255 - img) * k, img * (1 + k))
@@ -106,7 +105,10 @@ class StudModel:
             me = self._mesh(n); me.materials.append(mat); o = bpy.data.objects.new(n, me)
             o.location = pivot; o.parent = root; col.objects.link(o); self.objects.append(o)
         pts = [v.co + o.location for o in self.objects for v in o.data.vertices]
-        self.lo = Vector(min(p[k] for p in pts) for k in range(3)); self.hi = Vector(max(p[k] for p in pts) for k in range(3))
+        lo = Vector(min(p[k] for p in pts) for k in range(3)); hi = Vector(max(p[k] for p in pts) for k in range(3))
+        base = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))             # the model's bottom center sits at 0, 0, 0
+        for o in self.objects: o.location -= base
+        self.lo, self.hi = lo - base, hi - base; sc.view_layers[0].update()
         self._stage(); return {"size": [round(x, 2) for x in self.hi - self.lo], "triangles": sum(2 * len(o.data.polygons) for o in self.objects)}
 
     def _stage(self):
@@ -151,6 +153,8 @@ class StudModel:
             if b.calc_volume(signed=True) <= 0: bad.append(f"{o.name}: inside out")
             if any(not 0 <= x <= 1 for f in b.faces for l in f.loops for x in l[uv].uv): bad.append(f"{o.name}: UVs outside 0 to 1")
             if len(o.data.materials) != 1: bad.append(f"{o.name}: needs exactly one material")
+            if any(p.use_smooth for p in o.data.polygons): bad.append(f"{o.name}: smooth shading")
+            if o.modifiers: bad.append(f"{o.name}: has modifiers")
             b.free()
         return bad
 
@@ -161,7 +165,7 @@ class StudModel:
             for o in sc.objects: o.select_set(o in self.objects)
             sc.view_layers[0].objects.active = self.objects[0]
             bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"MESH"}, axis_forward="-Z", axis_up="Y",
-                apply_unit_scale=True, apply_scale_options="FBX_SCALE_UNITS", bake_space_transform=True, mesh_smooth_type="FACE",
+                apply_unit_scale=True, apply_scale_options="FBX_SCALE_UNITS", bake_space_transform=True, mesh_smooth_type="FACE", use_triangles=True,
                 path_mode="COPY", embed_textures=True, bake_anim=False, add_leaf_bones=False)
             for o in self.objects: o.select_set(False)
         kinds = (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.images); before = [set(k) for k in kinds]
