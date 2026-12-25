@@ -29,7 +29,7 @@ def brim(turn):
     return 1.95 - .5 * side, 1.3 - 1.8 * side - .55 * back - .28 * wave * (.4 + .6 * side), 4.62 + .85 * side + .22 * wave * side
 def smooth_(t): t = min(1, max(0, t)); return t * t * (3 - 2 * t)
 FRILL_TOP, FRILL_LOW = -1.1, -3.1
-GLARE = {"RightGlare": Vector((.47, .88, 0)).normalized(), "LeftGlare": Vector((-.47, .88, 0)).normalized()}
+GLARE = {"RightGlare": Vector((0, 1, 0)), "LeftGlare": Vector((0, 1, 0))}
 TILT = math.radians(50); FACING = Vector((0, math.cos(TILT), math.sin(TILT)))          # where the power button looks
 
 
@@ -50,7 +50,7 @@ def KIND(r):
         on = 3.22 + i * .05
         fins += [f, hinge("Plug" + name[-1], name + "4", -Y, [(X, 7, i * 1.35 + 3.6), (Z, 6 * m, i * 1.35 + 5)]),
                  hinge("Live" + name[-1], "Plug" + name[-1], -Y, [], slides=[(-WAY[name], 1.07, 0, glow(1.62 + i * .05, on))]),
-                 hinge("Band" + name[-1], name + "3", -Y, [], slides=[(-BAND[name], .56, 0, glow(1.55 + i * .04, on - .1))])]
+                 hinge("Band" + name[-1], name + "3", -Y, [], slides=[(-BAND[name], .8, 0, glow(1.55 + i * .04, on - .1))])]
     for side, k in (("Right", 1), ("Left", -1)):
         fins += [hinge(side + "Glare", "Body", Y, [], slides=[(-GLARE[side + "Glare"], .8, 0, glow(1.8, 2.88))]),
                  hinge(side + "Circuit", "Body", Y, [], slides=[(Vector((-.9 * k, .1, -.42)), 1.0, 0, glow(1.5, 2.98))])]
@@ -87,86 +87,69 @@ def KIND(r):
     return dict(spine=["Head", "Body"], wave=0, turn=(0, 0, 0), lobes=None, seconds=1.8, beats=BEATS, bob=.08, roll=2.5, fins=fins)
 
 
-m = StudModel("Blackout", [("Dome", "46297A", True), ("DomeDeep", "372062", True), ("DomeLight", "5A36A0", True), ("Dark", "1B0F30", True), ("Violet", "7B3FE0", True), ("LilacDeep", "A98BEE", True),
-    ("Lilac", "C6B0F7", True), ("LilacLight", "E4D8FC", True), ("Cable", "3A2558", True), ("CableDeep", "2A1A42", True), ("Plug", "42306A", True), ("PlugDeep", "231638", True),
-    ("Pink", "FF2FA6", False), ("Hot", "FF8ADB", False), ("Rose", "D41586", False), ("Button", "2A1650", False)], OUT)
-c = .4; s = (c, c, c)
+m = StudModel("Blackout", [("Dome", "46297A", True), ("DomeDeep", "372062", True), ("DomeLight", "5A36A0", True), ("Dark", "1B0F30", False), ("Violet", "7B3FE0", True), ("LilacDeep", "A98BEE", True),
+    ("Lilac", "C6B0F7", True), ("LilacLight", "E4D8FC", True), ("Cable", "3A2558", True), ("CableDeep", "2A1A42", True), ("Plug", "42306A", True), ("PlugDeep", "2A1A42", True),
+    ("Pink", "FF2FA6", False), ("Hot", "FF8ADB", False), ("Button", "2A1650", False)], OUT)
 
-# ---- the dome: dark facets, with a black face under it
-def facet(x, y, z):
-    turn, up = math.atan2(abs(x), y), math.asin(min(1, z / math.sqrt(x * x + y * y + z * z)))
-    return ("Dome", "DomeDeep", "DomeLight")[(int(turn / .7) + 2 * int(up / .52)) % 3 if z > .4 else 1]
-dome = solid(lambda x, y, z: z > (.4 if y > 1.2 else 0) and (x * x + y * y) / DOME ** 2 + (z / HIGH) ** 2 <= 1 and Vector((x, y, z)).dot(FACING) < 3.8, (-5, -5, 0), (5, 5, 5), c, facet)
-face = solid(lambda x, y, z: (x / 3.7) ** 2 + (y / 4.0) ** 2 <= 1 - (max(0, abs(z + .1) - .7) / 1.7) ** 2 * .9 and -2 < z, (-4, -4.4, -2), (4, 4.4, .4), c, "Dark")
-m.part("Head", PIVOT); m.grid("Head", {**face, **dome}, s)
 
-# ---- the power button: a flat dark plate set into the dome, and the big symbol that can sink into it
-right = Vector((1, 0, 0)); up = FACING.cross(right); up = up if up.z > 0 else -up; e = .2
-at = FACING * 4.2; plane = Matrix((-right, up, FACING)).transposed().to_4x4(); plane.translation = at
-m.grid("Head", {(i, j, 0): "Button" for i in range(-7, 7) for j in range(-7, 7) if (i + .5) ** 2 + (j + .5) ** 2 < 42}, (.35, .35, .7), plane @ Matrix.Translation((0, 0, -.7)))
-def symbol(i, j):
-    far = math.hypot(i, j); return 5.4 < far < 8.5 and not (abs(i) <= 4 and j > 0) or abs(i) <= 1 and 1 <= j <= 10
-shape = {(i, j) for i in range(-10, 11) for j in range(-10, 12) if symbol(i, j)}
-halo = {(i + a, j + b) for i, j in shape for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))}
-low = plane @ Matrix.Translation((-e / 2, -e / 2 - .16, 0))
-m.part("Power", at); m.grid("Power", {(i, j, 0): "Pink" for i, j in halo}, (e, e, .28), low @ Matrix.Translation((0, 0, -.2))); m.grid("Power", {(i, j, 0): "Hot" for i, j in shape}, (e, e, .3), low @ Matrix.Translation((0, 0, -.12)))
+def bar(a, b, wide, n, color, deep=None, side=None):
+    """A row of n blocks from a to b, with its frame. color: one name, or one per block. side: the way its width goes. deep: its thickness."""
+    a, b = Vector(a), Vector(b); d = b - a; deep = deep or wide; side = Vector(side) if side else d.cross(Vector((0, 0, 1)) if abs(d.normalized().z) < .8 else Vector((0, 1, 0)))
+    return {(i, 0, 0): color if isinstance(color, str) else color[i] for i in range(n)}, (d.length / n, wide, deep), frame(a, d, side) @ Matrix.Translation((0, -wide / 2, -deep / 2))
 
-# ---- angry eyes
-ANGRY = ["PP..........", "PHPP........", "PHHHPP......", "PHHHHHPP....", ".PHHHHHHPP..", ".PHHHHHHHHPP", "..PPHHHHHHHP", "....PPPPPPPP"]
-for name, out in GLARE.items():
-    k = 1 if name[0] == "R" else -1; e_ = .2; w, h = len(ANGRY[0]) * e_, len(ANGRY) * e_; side = Vector((0, 0, 1)).cross(out); spot = Vector((out.x * 3.8, out.y * 4.05, -.4))
-    f = Matrix((side, Vector((0, 0, 1)), out)).transposed().to_4x4(); f.translation = spot
-    # side points to the creature's left for both eyes, so the right one is drawn the other way round
-    cells = {((i if k < 0 else len(ANGRY[0]) - 1 - i), len(ANGRY) - 1 - j, 0): {"P": "Pink", "H": "Hot"}[ch] for j, row in enumerate(ANGRY) for i, ch in enumerate(row[::-1]) if ch != "."}
-    m.part(name, spot); m.grid(name, cells, (e_, e_, .5), f @ Matrix.Translation((-w / 2, -h / 2, -.28)))
 
-# ---- circuit lines: straight bars that lie on the dome. Points are (degrees around from the front, degrees up)
-def skin(turn, high): a, b = math.radians(turn), math.radians(high); return Vector((math.sin(a) * math.cos(b) * DOME, math.cos(a) * math.cos(b) * DOME, math.sin(b) * HIGH))
-def circuit(part, pivot, lines, flip=False):
+# ---- the dome, with a black face under it. Its front is cut back in steps, to make room for the button
+c, h = 1.8, 1.6; m.part("Head", PIVOT); dome = {}
+for k, (reach, front) in enumerate(((2, 2), (2, 2), (2, 1), (1, 0)), -1):
+    for i in range(-reach, reach + 1):
+        for j in range(-reach, front + 1):
+            if abs(i) == 2 and (abs(j) == 2 or k == 1 and j == 1): continue
+            dome[i, j, k] = "Dark" if k < 0 else ("DomeDeep", "Dome", "DomeLight")[k]
+m.grid("Head", dome, (c, c, h), Matrix.Translation((-c / 2, -c / 2, 0)))
+
+# ---- the power button: a dark plate on the slope, and the big symbol that can sink into it
+right = Vector((1, 0, 0)); up = FACING.cross(right); up = up if up.z > 0 else -up; e = .82
+at = FACING * 4.25; plane = Matrix((-right, up, FACING)).transposed().to_4x4(); plane.translation = at
+m.grid("Head", {(0, 0, 0): "Button"}, (5.1, 4.9, 1.), plane @ Matrix.Translation((-2.55, -2.45, -1.)))
+m.part("Power", at); e = .82; OUTSIDE = Vector((0, 0, 1))
+for n, (a, b) in enumerate((((-1.62, 1.15), (-1.62, -.75)), ((-1.75, -.45), (-.55, -1.75)), ((-.95, -1.62), (.95, -1.62)), ((.55, -1.75), (1.75, -.45)), ((1.62, -.75), (1.62, 1.15)), ((0, 1.95), (0, -.3)))):      # an open ring of straight bars, and the line
+    m.grid("Power", *[q if k < 2 else plane @ q for k, q in enumerate(bar((*a, .1), (*b, .1), e, 1, "Hot" if n == 5 else "Pink", .4 + .03 * (n % 2), OUTSIDE.cross(Vector((b[0] - a[0], b[1] - a[1], 0)))))])
+
+# ---- angry eyes, flat on the face
+for name, k in (("RightGlare", 1), ("LeftGlare", -1)):
+    spot = Vector((1.6 * k, 4.5, -.75)); m.part(name, spot); g = MIRROR if k < 0 else Matrix.Identity(4)
+    for x, z, long, tall, color, y in ((0, 0, 2.1, .62, "Pink", 4.7), (.18, .06, 1.35, .3, "Hot", 4.78), ):
+        m.grid(name, {(0, 0, 0): color}, (long, .4, tall), g @ Matrix.Translation((.6 + x, y - .4, -1.2 + z)) @ Matrix.Rotation(math.radians(-24), 4, "Y") @ Matrix.Translation((0, 0, z)))
+
+# ---- circuit lines: straight bars on the faces of the dome
+r_ = 2.5 * c; T1, T2 = 2 * h, 3 * h
+def circuit(part, pivot, lines, g=Matrix.Identity(4)):
     m.part(part, pivot)
-    for line in lines:
-        P = [skin(*p) for p in line]; P = [Vector((-p.x, p.y, p.z)) for p in P] if flip else P
-        for n, (a, b) in enumerate(zip(P, P[1:])):
-            d = b - a; out = (a + b).normalized(); side = out.cross(d).normalized(); out = d.cross(side).normalized(); f = Matrix((d.normalized(), side, out)).transposed().to_4x4(); f.translation = a - d.normalized() * .17
-            m.grid(part, {(0, 0, 0): "Pink"}, (d.length + .34, .36, .54 + n * .012), f @ Matrix.Translation((0, -.18, -.3)))
-FLANK = [[(42, 38), (60, 32), (76, 46), (100, 38), (108, 12)], [(76, 46), (88, 66)], [(100, 38), (126, 48)], [(60, 32), (64, 12)]]
-circuit("RightCircuit", (2, 0, 2), FLANK); circuit("LeftCircuit", (-2, 0, 2), FLANK, True)
-circuit("BackCircuit", (0, -2, 2), [[(180, 74), (172, 58), (188, 44), (176, 30), (180, 12)], [(188, 44), (214, 34), (216, 14)], [(172, 58), (148, 60)]])
+    for a, b, side in lines:
+        d = (Vector(b) - Vector(a)).normalized() * .16; cells, scale, f = bar(Vector(a) - d, Vector(b) + d, .34, 1, "Pink", .4, side); m.grid(part, cells, scale, g @ f)
+FLANK = [((r_, .7, 1.85), (r_, -.7, 2.6), (0, 0, 1)), ((r_, -.7, 2.6), (r_, -2.4, 1.85), (0, 0, 1)), ((r_, -.7, 2.6), (r_ - .02, -.7, T1 + .05), (0, 1, 0)), ((r_, -.7, T1), (2.7, 0, T1), (0, 1, 0))]
+circuit("RightCircuit", (2, 0, 2), FLANK); circuit("LeftCircuit", (-2, 0, 2), FLANK, MIRROR)
+circuit("BackCircuit", (0, -2, 2), [((0, -r_, 1.9), (.5, -r_, T1), (1, 0, 0)), ((.5, -r_, T1), (-.3, -2.7, T1), (1, 0, 0)), ((-.3, -2.7, T1), (.5, -2.7, T2), (1, 0, 0))])
 
-# ---- the umbrella edge and the frill under it, both in points
-def edge(x, y, z):
-    turn = math.atan2(x, y); top, low, wide = brim(turn); t = (top - z) / (top - low)
-    if not -.12 < t < 1: return None
-    if abs(math.hypot(x, y) - (4.4 + (wide - 4.4) * max(0, t) ** .8)) > .36: return None
-    return "LilacLight" if t > .78 else "Lilac" if t > .45 else "LilacDeep" if t > .18 else "Violet"
-m.part("Brim", (0, 0, 1.4)); m.grid("Brim", solid(lambda *p: True, (-6, -6, -1.8), (6, 6, 2.4), c, edge), s)
-def frill(x, y, z):
-    turn = math.atan2(x, y); t = (FRILL_TOP - z) / (FRILL_TOP - FRILL_LOW); far = math.hypot(x, y); petal = abs(math.sin(5 * turn))
-    if t < 0 or t > .5 + .5 * petal ** .7 or abs(far - (2.5 + 1.75 * t)) > .42: return None
-    return "LilacLight" if t > .36 + .5 * petal ** .7 else "Lilac" if petal > .5 else "LilacDeep"
-m.part("Frill", (0, 0, -1)); m.grid("Frill", solid(lambda *p: True, (-5, -5, -3), (5, 5, -.8), c, frill), s)
+# ---- the umbrella edge and the frill under it, both made of petals
+m.part("Brim", (0, 0, 1.4)); m.part("Frill", (0, 0, -1))
+for q in range(8):
+    a = math.tau * q / 8; out = Vector((math.sin(a), math.cos(a), 0)); side = Vector((out.y, -out.x, 0)); top, low, wide = brim(min(a, math.tau - a)); short = q in (0, 1, 7)
+    low = min(low, top - .9); cells, scale, f = bar(out * (5 if q % 2 else 4.5) + Z_UP * top, out * (wide + (.75 if q % 2 else .25)) + Z_UP * low, 4. if q % 2 == 0 else 3.7, 1 if short else 2, ("Lilac", "LilacLight")[q % 2] if short else ("LilacDeep", "Lilac") if q % 2 else ("Violet", "LilacLight"), .5 if q % 2 else .62, side); m.grid("Brim", cells, scale, f)
+    a += math.tau / 16; out = Vector((math.sin(a), math.cos(a), 0)); side = Vector((out.y, -out.x, 0))
+    m.grid("Frill", *bar(out * 2.7 + Z_UP * (FRILL_TOP - .3), out * 4.2 + Z_UP * FRILL_LOW, 2.3, 1, ("LilacLight", "Lilac")[q % 2], .5, side))
 
-# ---- cables: a ribbed hose of short square rings, then a plug with a face on every side
-def box(part, f, wide, tall, a, b, name, n=2):
-    """A box around the middle line, from a to b along it."""
-    m.grid(part, {(i, j, 0): name for i in range(-n // 2, n // 2) for j in range(-n // 2, n // 2)}, (wide / n, tall / n, b - a), f @ Matrix.Translation((0, 0, a)))
-def facing(at, way, roll=0.):
-    side = Vector((1, 0, 0)); side = (side - way * side.dot(way)).normalized(); up = way.cross(side); a = math.radians(roll)
-    f = Matrix((side * math.cos(a) + up * math.sin(a), up * math.cos(a) - side * math.sin(a), way)).transposed().to_4x4(); f.translation = at; return f
-WAY, BAND = {}, {}; RINGS = 13
-LOOK = ["H.....H", "HH...HH", ".HH.HH."]
+# ---- cables: thick straight pieces, a pink band, then a plug with two prongs
+WAY, BAND = {}, {}
 for name, line in LINES.items():
-    m.part(name, line[0]); long = sum((b - a).length for a, b in zip(line, line[1:])); step = long / RINGS
-    for k in range(RINGS):
-        t = (k + .5) / RINGS; at = along(line, t); way = (along(line, t + .5 / RINGS) - along(line, t - .5 / RINGS)).normalized()
-        w = (1.12 if k % 2 else .96) * (1.12 - .12 * t); reach = step * (.5 if k % 2 else .68); box(name, facing(at, way), w, w, -reach, reach, "Cable" if k % 2 else "CableDeep")
-    t = .625; at = along(line, t); way = (along(line, t + .03) - along(line, t - .03)).normalized(); BAND[name] = way; n = name[-1]
-    box(name, facing(at, way), 1.42, 1.42, -.78, -.1, "PlugDeep"); m.part("Band" + n, at); box("Band" + n, facing(at, way), 1.26, 1.26, -.12, .36, "Pink")
-    end = line[-1]; way = (line[-1] - line[-5]).normalized(); WAY[name] = way; roll = 24 if line[0].x > 0 else -24; f = facing(end, way, roll)
-    m.part("Plug" + n, end); m.part("Live" + n, end)
-    box("Plug" + n, f, 1.3, 1.3, -.15, .3, "PlugDeep"); box("Plug" + n, f, 2.2, 1.95, .25, 1.4, "PlugDeep"); box("Plug" + n, f, 1.95, 1.7, 1.35, 2.6, "Plug")
-    for k in (-1, 1): m.grid("Live" + n, {(0, 0, 0): "Pink", (0, 0, 1): "Hot"}, (.42, .42, .75), f @ Matrix.Translation((.48 * k - .21, -.21, 2.15)))
-    q = .2
-    for u, v, deep in ((0, 1, .85), (0, -1, .85), (1, 0, .975), (-1, 0, .975)):                   # a face on each of the four sides, its forehead toward the cable
-        o = (f.to_3x3() @ Vector((u, v, 0))); g_ = frame(end + way * 1.95 + o * deep, o.cross(way), -way); g_ = Matrix((-way.cross(o), -way, o)).transposed().to_4x4(); g_.translation = end + way * 2.0 + o * deep
-        m.grid("Live" + n, {(i, 2 - j, 0): {"H": "Hot", "P": "Pink"}[ch] for j, row in enumerate(LOOK) for i, ch in enumerate(row) if ch != "."}, (q, q, .16), g_ @ Matrix.Translation((-3.5 * q, -1.5 * q, -.08)))
+    m.part(name, line[0]); n = name[-1]; right = Vector((1, 0, 0))
+    for k in range(4):
+        a, b = along(line, k / 4), along(line, (k + 1) / 4); d = (b - a).normalized(); w = (1.2, 1.12, 1.5, 1.12)[k]
+        m.grid(name, *bar(a - d * .3, b + d * (.02 if k == 2 else .3), w, 1, ("CableDeep", "Cable")[k % 2], w, right))
+    a, b = along(line, .5), along(line, .75); way = (b - a).normalized(); mid = b; BAND[name] = way
+    m.part("Band" + n, mid); m.grid("Band" + n, *bar(mid - way * .1, mid + way * .5, 1.34, 1, "Pink", 1.34, right))
+    end = line[-1]; way = (line[-1] - line[-5]).normalized(); WAY[name] = way; m.part("Plug" + n, end); m.part("Live" + n, end)
+    m.grid("Plug" + n, *bar(end - way * .1, end + way * 1.4, 2.4, 1, "PlugDeep", 2.2, right)); m.grid("Plug" + n, *bar(end + way * 1.35, end + way * 2.6, 2., 1, "Plug", 1.8, right))
+    up = right.cross(way).normalized(); up = up if up.z > 0 else -up
+    for k in (-1, 1): m.grid("Live" + n, *bar(end + way * 2.2 + right * .5 * k, end + way * 3.6 + right * .5 * k, .5, 1, "Hot", .5, right))
+    m.grid("Live" + n, *bar(end + way * 1.6, end + way * 2.15, 2.14, 1, "Pink", 1.94, right))                         # the slit of its eyes, all the way round
