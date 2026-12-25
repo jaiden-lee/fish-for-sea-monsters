@@ -42,7 +42,8 @@ def limb(part, parent, facing, moves, bones=3, lag=.8, delay=0.):
 def ripple(part, parent, facing, degrees, lag=.9, delay=1.):
     """A thin fin along the back or belly. Its rays stand in a row, and a wave runs through them from front to back.
     degrees: how far each ray leans to the side, front ray first. Front rays are stiff, back rays are loose."""
-    return dict(part=part, shape="ripple", facing=Vector(facing), wave=math.sin, bones=[
+    facing = Vector(facing)
+    return dict(part=part, shape="ripple", facing=facing, wave=math.sin, bones=[
         dict(name=f"{part}{j + 1}", parent=parent, moves=[(Y if facing.z > .5 or facing.x < -.5 else -Y, d, delay + lag * j)]) for j, d in enumerate(degrees)])
 
 
