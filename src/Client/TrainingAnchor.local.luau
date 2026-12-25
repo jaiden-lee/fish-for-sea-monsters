@@ -1,7 +1,7 @@
 --!strict
--- Moves the training anchor, its rope and the arms of whoever is pulling it.
--- Every client plays it at its own pace, so a boost speeds it up on that player's screen.
--- The anchor waits at the top while nobody trains.
+-- Moves the anchor and rope of every pond's training spot, and the arms of its owner
+-- while they pull it. A boost speeds up only that owner's anchor. An anchor waits at
+-- the top while its owner isn't training.
 --
 -- The hole is only a flat black shape. The anchor passes through it into the ground.
 
@@ -23,17 +23,14 @@ local PIECE = 3 -- studs
 local ROPE_WIDTH = 0.35
 local UP = Vector3.yAxis
 
-local localPlayer = Players.LocalPlayer
-local spot = Workspace:WaitForChild("Map"):WaitForChild("TrainingSpot") :: any
-local anchor = spot:WaitForChild("Anchor") :: Model
-local pulley = spot:WaitForChild("Pulley") :: BasePart -- the rope goes over this
-local coil = spot:WaitForChild("Coil") :: BasePart -- the loose end lies here
-local grip = spot:WaitForChild("Grip") :: BasePart -- where the player holds the rope
+local ponds = ReplicatedStorage:WaitForChild("Ponds")
+local pondModels = Workspace:WaitForChild("Map"):WaitForChild("Ponds")
 
-local topPivot = anchor:GetPivot()
 local folder = Instance.new("Folder")
-folder.Name = "TrainingRope"
+folder.Name = "TrainingRopes"
 folder.Parent = Workspace
+
+-- Rope ----------------------------------------------------------------------
 
 local function newRope(length: number): { Part }
 	local pieces = {}
@@ -72,12 +69,6 @@ local function layRope(pieces: { Part }, from: Vector3, to: Vector3, shift: numb
 	end
 end
 
-local anchorSide = pulley.Position + pulley.CFrame.LookVector * pulley.Size.Z / 2
-local playerSide = pulley.Position - pulley.CFrame.LookVector * pulley.Size.Z / 2
-local anchorRope = newRope((anchorSide - topPivot.Position).Magnitude + settings.Travel + PIECE * 2)
-local handRope = newRope((playerSide - coil.Position).Magnitude + PIECE * 2)
-local looseRope = newRope((grip.Position - coil.Position).Magnitude + PIECE * 2)
-
 -- How far down the anchor is in studs, and how much rope was pulled in this round.
 local function anchorAt(clock: number): (number, number)
 	local t = clock % ROUND_TIME
@@ -99,24 +90,13 @@ end
 -- Arms ----------------------------------------------------------------------
 
 type Arm = { Target: Attachment, Control: IKControl, Offset: number }
-local arms: { [Player]: { Arm } } = {}
 
-local function releaseRope(player: Player)
-	for _, arm in arms[player] or {} do
-		arm.Control:Destroy()
-		arm.Target:Destroy()
-	end
-	arms[player] = nil
-end
-
-local function holdRope(player: Player)
-	releaseRope(player)
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not character or not humanoid then
-		return
-	end
+local function holdRope(character: Model, grip: BasePart): { Arm }
 	local list = {}
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return list
+	end
 	for index, side in { "Right", "Left" } do
 		local hand = character:FindFirstChild(side .. "Hand")
 		local upperArm = character:FindFirstChild(side .. "UpperArm")
@@ -134,13 +114,21 @@ local function holdRope(player: Player)
 			table.insert(list, { Target = target, Control = control, Offset = (index - 1) / 2 })
 		end
 	end
-	arms[player] = list
+	return list
+end
+
+local function releaseRope(arms: { Arm })
+	for _, arm in arms do
+		arm.Control:Destroy()
+		arm.Target:Destroy()
+	end
+	table.clear(arms)
 end
 
 -- Each hand pulls the rope down, lets go and reaches back up, while the other one pulls.
-local function moveHands(list: { Arm }, pulled: number)
-	local ropeDown = (grip.Position - playerSide).Unit
-	for _, arm in list do
+local function moveHands(arms: { Arm }, grip: BasePart, ropeStart: Vector3, pulled: number)
+	local ropeDown = (grip.Position - ropeStart).Unit
+	for _, arm in arms do
 		local phase = (pulled / settings.PullLength + arm.Offset) % 1
 		local along, away
 		if phase < 0.5 then
@@ -154,71 +142,75 @@ local function moveHands(list: { Arm }, pulled: number)
 	end
 end
 
-local function watch(player: Player)
-	local function refresh()
-		if player:GetAttribute("IsTraining") then
-			holdRope(player)
-		else
-			releaseRope(player)
+-- Spots ---------------------------------------------------------------------
+
+-- The character of a pond's owner while they train, or nil.
+local function trainingOwner(pond: Instance): (Player?, Model?)
+	local owner = Players:GetPlayerByUserId(pond:GetAttribute("OwnerId") :: number)
+	if owner and owner:GetAttribute("IsTraining") then
+		return owner, owner.Character
+	end
+	return nil, nil
+end
+
+local function runSpot(pond: Instance)
+	local spot = pondModels:WaitForChild(pond.Name):WaitForChild("TrainingSpot")
+	local anchor = spot:WaitForChild("Anchor") :: Model
+	local pulley = spot:WaitForChild("Pulley") :: BasePart -- the rope goes over this
+	local coil = spot:WaitForChild("Coil") :: BasePart -- the loose end lies here
+	local grip = spot:WaitForChild("Grip") :: BasePart -- where the player holds the rope
+
+	local topPivot = anchor:GetPivot()
+	local anchorSide = pulley.Position + pulley.CFrame.LookVector * pulley.Size.Z / 2
+	local playerSide = pulley.Position - pulley.CFrame.LookVector * pulley.Size.Z / 2
+	local anchorRope = newRope((anchorSide - topPivot.Position).Magnitude + settings.Travel + PIECE * 2)
+	local handRope = newRope((playerSide - coil.Position).Magnitude + PIECE * 2)
+	local looseRope = newRope((grip.Position - coil.Position).Magnitude + PIECE * 2)
+
+	local puller: Model? = nil -- the character that holds the rope
+	local arms: { Arm } = {}
+	local clock = 0 -- seconds of animation played since they started
+	local isResting = false
+
+	RunService.PreRender:Connect(function(dt)
+		local owner, character = trainingOwner(pond)
+		if character ~= puller then
+			releaseRope(arms)
+			puller = character
+			clock = 0
+			if character then
+				arms = holdRope(character, grip)
+			end
 		end
-	end
-	player:GetAttributeChangedSignal("IsTraining"):Connect(refresh)
-	refresh()
-end
-Players.PlayerAdded:Connect(watch)
-Players.PlayerRemoving:Connect(releaseRope)
-for _, player in Players:GetPlayers() do
-	watch(player)
-end
 
--- Faster while boosted. Someone who only watches sees the pace of anyone who is boosted.
-local function paceNow(): number
-	local now = Workspace:GetServerTimeNow()
-	local function isBoosted(player: Player): boolean
-		return now < (player:GetAttribute("BoostEnds") :: number? or 0)
-	end
-	local boosted = false
-	if arms[localPlayer] then
-		boosted = isBoosted(localPlayer)
-	else
-		for player in arms do
-			boosted = boosted or isBoosted(player)
+		if not owner or not character then
+			if not isResting then
+				isResting = true
+				anchor:PivotTo(topPivot)
+				anchor:SetAttribute("Down", 0)
+				layRope(anchorRope, topPivot.Position, anchorSide, 0)
+				layRope(handRope, playerSide, coil.Position, 0)
+				for _, piece in looseRope do
+					piece.Transparency = 1
+				end
+			end
+			return
 		end
-	end
-	return if boosted then settings.Boost.Multiplier else 1
-end
+		isResting = false
 
-local wasMoving: boolean? = nil
-local clock = 0 -- seconds of animation played since someone started
-
-RunService.PreRender:Connect(function(dt)
-	local isMoving = next(arms) ~= nil
-	if not isMoving and wasMoving == false then
-		return -- already waiting at the top
-	end
-	wasMoving = isMoving
-
-	local down, pulled = 0, 0
-	if isMoving then
-		clock += dt * paceNow()
-		down, pulled = anchorAt(clock)
-	else
-		clock = 0
-	end
-	local pivot = topPivot - UP * down
-	anchor:PivotTo(pivot)
-	anchor:SetAttribute("Down", down) -- studs, for the camera
-	layRope(anchorRope, pivot.Position, anchorSide, 0)
-	if isMoving then
+		local isBoosted = Workspace:GetServerTimeNow() < (owner:GetAttribute("BoostEnds") :: number? or 0)
+		clock += dt * (if isBoosted then settings.Boost.Multiplier else 1)
+		local down, pulled = anchorAt(clock)
+		local pivot = topPivot - UP * down
+		anchor:PivotTo(pivot)
+		anchor:SetAttribute("Down", down) -- studs, for the camera
+		layRope(anchorRope, pivot.Position, anchorSide, 0)
 		layRope(handRope, playerSide, grip.Position, -down)
 		layRope(looseRope, grip.Position, coil.Position, -down)
-	else
-		layRope(handRope, playerSide, coil.Position, 0)
-		for _, piece in looseRope do
-			piece.Transparency = 1
-		end
-	end
-	for _, list in arms do
-		moveHands(list, pulled)
-	end
-end)
+		moveHands(arms, grip, playerSide, pulled)
+	end)
+end
+
+for _, pond in ponds:GetChildren() do
+	task.spawn(runSpot, pond)
+end

@@ -1,5 +1,6 @@
 --!strict
--- Raises a player's Depth while they stand at the training spot.
+-- Raises a player's Depth while they stand at the training spot of their own pond.
+-- A player who waits for a free pond can't train yet.
 -- The client only asks to start, to stop, and to take the x2 button when it shows.
 --
 -- Clients see these attributes on the Player:
@@ -19,7 +20,8 @@ local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 local settings = GameConfig.Training
 local boost = settings.Boost
 
-local zone = Workspace:WaitForChild("Map"):WaitForChild("TrainingSpot"):WaitForChild("Zone") :: BasePart
+local pondModels = Workspace:WaitForChild("Map"):WaitForChild("Ponds")
+local ponds = ReplicatedStorage:WaitForChild("Ponds") -- made by PondService, which gives them to players
 
 local random = Random.new()
 -- Every visit gets its own session table, so loops from an earlier visit stop by themselves.
@@ -31,11 +33,21 @@ trainRemote.Name = "Train"
 local boostRemote = Instance.new("RemoteEvent")
 boostRemote.Name = "TakeBoost"
 
+local function zoneOf(player: Player): BasePart?
+	for _, pond in ponds:GetChildren() do
+		if pond:GetAttribute("OwnerId") == player.UserId then
+			return (pondModels :: any)[pond.Name].TrainingSpot.Zone
+		end
+	end
+	return nil
+end
+
 local function isAtSpot(player: Player): boolean
+	local zone = zoneOf(player)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
+	if not zone or not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
 		return false
 	end
 	return FishingMath.isInZone(zone, root.Position, settings.ZoneTolerance)

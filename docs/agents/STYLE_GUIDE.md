@@ -166,7 +166,7 @@ Inside the shaft, start from the water color at that depth (`water`) and mix in 
 
 Above water: the green cast area is player Green, docks and fences are `Wood`. Pond posts and sign frames are `WoodDark`, sign boards are `Wood`, and post caps are the owner's player color.
 
-Training spot: the platform is `Wood`, the frame `WoodDark`, and the pad you step on and the post caps player Blue. The hole is pure black with a `#9AA3B8` stone rim. The anchor is `#4A5590` with `#7480BD` details. The rope is `Pearl` and `Wood` stripes, so you can see it move.
+Training spot: the platform is `Wood`, the frame `WoodDark`, and the pad you step on and the post caps the owner's player color. The hole is pure black with a `#9AA3B8` stone rim. The anchor is `#4A5590` with `#7480BD` details. The rope is `Pearl` and `Wood` stripes, so you can see it move.
 
 ## Still to decide
 

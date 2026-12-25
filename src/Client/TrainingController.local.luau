@@ -1,6 +1,6 @@
 --!strict
--- Runs training for this player: stepping on the spot, the fixed camera, and the screen
--- with the depth bar, the x2 button and Leave. TrainingAnchor moves the anchor.
+-- Runs training for this player: stepping on their own pond's spot, the fixed camera, and
+-- the screen with the depth bar, the x2 button and Leave. TrainingAnchor moves the anchor.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -14,6 +14,7 @@ local CoinText = require(Shared:WaitForChild("CoinText"))
 local FishingMath = require(Shared:WaitForChild("FishingMath"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
+local MyPond = require(script.Parent:WaitForChild("MyPond"))
 
 local settings = GameConfig.Training
 local CAMERA_STEP = "TrainingCamera"
@@ -21,17 +22,11 @@ local CAMERA_STEP = "TrainingCamera"
 local player = Players.LocalPlayer
 local trainRemote = ReplicatedStorage:WaitForChild("Train") :: RemoteEvent
 local boostRemote = ReplicatedStorage:WaitForChild("TakeBoost") :: RemoteEvent
-local spot = Workspace:WaitForChild("Map"):WaitForChild("TrainingSpot")
-local zone = spot:WaitForChild("Zone") :: BasePart
-local standSpot = spot:WaitForChild("StandSpot") :: BasePart
-local cameraSpot = spot:WaitForChild("CameraSpot") :: BasePart -- move this part to change the view
 
 local gui = player:WaitForChild("PlayerGui"):WaitForChild("TrainingGui") :: any
 local bar = gui:WaitForChild("Bar")
 local boostButton = gui:WaitForChild("Boost") :: GuiButton
 local boostSpots = gui:WaitForChild("BoostSpots"):GetChildren()
-
-local anchor = spot:WaitForChild("Anchor") :: Model
 
 local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("TrainingContext") :: InputContext
 local boostAction = inputContext:WaitForChild("Boost") :: InputAction
@@ -117,10 +112,14 @@ end
 local function startTraining()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if isTraining or not character or not root or not root:IsA("BasePart") then
+	local spot = MyPond.trainingSpot() :: any
+	if isTraining or not spot or not character or not root or not root:IsA("BasePart") then
 		return
 	end
 	isTraining = true
+	local standSpot: BasePart = spot.StandSpot
+	local cameraSpot: BasePart = spot.CameraSpot -- move this part to change the view
+	local anchor: Model = spot.Anchor
 
 	-- Face the anchor and hold still.
 	root.CFrame = standSpot.CFrame.Rotation
@@ -206,7 +205,9 @@ RunService.PreRender:Connect(function()
 	if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
 		return
 	end
-	if not FishingMath.isInZone(zone, root.Position, 0) then
+	local spot = MyPond.trainingSpot()
+	local zone = spot and spot:FindFirstChild("Zone")
+	if not zone or not zone:IsA("BasePart") or not FishingMath.isInZone(zone, root.Position, 0) then
 		mustStepOff = false
 	elseif
 		not mustStepOff

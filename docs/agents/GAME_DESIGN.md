@@ -113,7 +113,8 @@ Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), 
 
 ### How it works now (prototype)
 
-- The training spot is `Workspace.Map.TrainingSpot`. There is one for now, and several players can use it at once. Each player only sees their own camera and screen.
+- Every pond has its own `TrainingSpot` inside its model in `Workspace.Map.Ponds`. Only the pond's owner can train there, and players without a pond can't train yet.
+- Everyone sees the anchors of the others move. The camera, screen and x2 button are each player's own, and an x2 only speeds up that player's anchor.
 - The black hole is a flat black shape on the platform. The anchor passes through it into the ground. To make it feel deep, the rope keeps running for 54 studs, and the camera tilts down after the anchor.
 - To change the view, move the invisible `CameraSpot` part in the model. `StandSpot` is where the player stands, and `Grip` is where they hold the rope.
 - The screen shows the next region, a bar with the player's Depth, the "+1" gains, the x2 button and Leave.
@@ -366,7 +367,7 @@ Players see the pen called a "pond".
   - Sell doesn't do anything yet.
 - A pond holds 6 fish for now. The sizes and prices are `Pond.Space` in `src/Shared/GameConfig.luau`, from [Pen space](#pen-space).
 - Every fish has its own ID, a size and a mutation, which it keeps wherever it moves. Size and mutation don't do anything yet.
-- Every model in `Workspace.Map.Ponds` is a pond. There are two for now. To add one, copy a pond there, move it, and change its `OwnerColor` attribute and its post caps. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
+- Every model in `Workspace.Map.Ponds` is a pond. There are two for now. To add one, copy a pond there, move it, and change its `OwnerColor` attribute, its post caps, and the pad and post caps of its training spot. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
 - A fish's size, height in the water and movement are its `Pond` entry in `src/Shared/GameConfig.luau`.
 
