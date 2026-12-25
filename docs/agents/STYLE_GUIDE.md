@@ -120,7 +120,9 @@ These are not in `Palette.luau`, because a fish's colors belong on its model.
 - Build from simple parts or low-poly meshes with rounded edges. No thin or tiny details, since most players are on phones.
 - Material is Plastic or SmoothPlastic. Neon only for glow, and for the bobber so it stays bright in dark water. No image textures.
 - Color each part with one flat color.
-- Studs go on things you stand on or build with: ground, docks, shops. Creatures, water and plants are smooth.
+- Follow the workflow in [`.claude/skills/stud-modeling/SKILL.md`](../../.claude/skills/stud-modeling/SKILL.md) for every model.
+- Studs go on ground, docks, shops and sea creatures. Water and plants are smooth.
+- Sea creatures are built from chunky stepped and tilted plates, with raised studs on the upward faces. Studs are part of the mesh, not a texture. The six fish already in the game are still smooth.
 - Fish models face forward (-Z), and their name matches `Fish` in `GameConfig`.
 
 ## Map (proposed)
@@ -146,7 +148,7 @@ Above water: the green cast area is player Green, docks and fences are `Wood`. P
 
 ## Still to decide
 
-- [ ] Where exactly studs show, and whether any creature has them.
+- [ ] Where exactly studs show on the map.
 - [ ] Final colors for Jelly Glow and The Red Deep.
 
 ## What matches so far
