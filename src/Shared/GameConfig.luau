@@ -25,6 +25,14 @@ export type PondLook = {
 	Motion: "Swim" | "Loiter", -- Swim circles its spot and hops, Loiter sways in place
 }
 
+export type Mutation = {
+	Chance: number, -- from 0 to 1, for every catch
+	Income: number, -- times the normal doubloons
+	Material: Enum.Material,
+	Reflectance: number,
+	Transparency: number,
+}
+
 local GameConfig = {}
 
 GameConfig.Fishing = {
@@ -71,22 +79,25 @@ GameConfig.Training = {
 	MinSecondsBetweenStarts = 0.5,
 	ZoneTolerance = 6, -- studs a player may be outside the training spot, to allow for lag
 
-	-- One round of the anchor, in seconds
-	DropTime = 1.1,
-	DeepTime = 0.35,
-	PullTime = 2.4,
+	-- One round of the anchor, in seconds. A boost plays it faster by its Multiplier.
+	DropTime = 1.8,
+	DeepTime = 0.5,
+	PullTime = 3.6,
 	TopTime = 0.35,
 
-	Travel = 18, -- studs the anchor goes down. It's out of sight after about 7
-	PullLength = 3, -- studs of rope for one pull with both hands. Travel must be a multiple of it
+	Travel = 54, -- studs the anchor goes down. It's out of sight after about 7
+	PullSlowdown = 1.4, -- how much the pull slows down near the top. 1 is a steady speed
+	PullLength = 6, -- studs of rope for one pull with both hands. Travel must be a multiple of it
 	CameraSpeed = 6,
+	CameraDip = 7, -- degrees the camera tilts down into the hole while the anchor is deep
+	CameraLean = 3, -- studs it moves closer at the same time
 	GainFloatTime = 0.9, -- seconds a "+1" floats up
 }
 
 GameConfig.Backpack = {
 	HotbarSlots = 10, -- slot 1 is always the rod
 	MinSecondsBetweenActions = 0.05,
-	HeldSize = 3.5, -- studs, the longest side of a fish in a player's hand
+	HeldSize = 3.5, -- studs, the longest side of a size 1 fish in a player's hand
 	DragDistance = 8, -- pixels to move before a press becomes a drag
 	TouchHoldTime = 0.2, -- seconds a finger rests on a scrolling list before it drags
 	WidthPerScreenHeight = 0.71, -- width of the full hotbar, compared to the screen height
@@ -126,10 +137,38 @@ GameConfig.Pond = {
 	DropHeight = 12,
 }
 
--- What every new fish gets. Neither one does anything yet.
-GameConfig.NewFish = {
-	Size = "Normal",
-	Mutation = "None",
+-- Every fish gets a size from Min to Max. A size 3 fish earns 3 times as much.
+GameConfig.FishSize = {
+	Min = 1,
+	Max = 10,
+	Rareness = 15, -- higher makes big fish rarer
+	ModelGrowth = 0.25, -- 1 makes the model as many times bigger as its size, 0 not at all
+
+	-- Smallest first. Saves count catches by these names, so don't rename them.
+	-- With these numbers: 86%, 7%, 3%, 3% and 1% of catches.
+	Names = {
+		{ Name = "Normal", From = 1 },
+		{ Name = "Big", From = 2 },
+		{ Name = "Huge", From = 4 },
+		{ Name = "Giant", From = 6 },
+		{ Name = "Colossal", From = 8.5 },
+	},
+}
+
+-- What a fish can turn out as, on top of its kind and size. Fish without one are "None".
+-- To add one, add it here and its color in Palette. Saves use the key, so don't rename it.
+GameConfig.Mutations = {
+	Gold = { Chance = 0.04, Income = 2, Material = Enum.Material.Metal, Reflectance = 0.15, Transparency = 0 },
+	Frozen = { Chance = 0.02, Income = 3, Material = Enum.Material.Ice, Reflectance = 0, Transparency = 0.35 },
+	Rainbow = { Chance = 0.005, Income = 5, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0 },
+} :: { [string]: Mutation }
+
+-- How the colors of a Rainbow fish move.
+GameConfig.Rainbow = {
+	CycleTime = 4, -- seconds for one part to go through every color
+	Step = 0.09, -- how different two parts next to each other are, from 0 to 1
+	Saturation = 0.6,
+	UpdateEvery = 0.07, -- seconds
 }
 
 -- What a new player starts with. Rods and baits don't do anything yet.

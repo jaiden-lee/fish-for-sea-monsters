@@ -23,13 +23,13 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
-local PondMath = require(Shared.PondMath)
+local FishTraits = require(Shared.FishTraits)
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore")) :: any
 
 export type Fish = {
 	FishId: string, -- key in GameConfig.Fish
-	Size: string,
-	Mutation: string,
+	Size: number, -- 1 to 10. Very old saves have "Normal", which load() turns into 1
+	Mutation: string, -- key in GameConfig.Mutations, or "None"
 	InPond: boolean, -- false when it's in the player's bag
 }
 
@@ -37,7 +37,7 @@ export type Data = {
 	Doubloons: number,
 	MaxDepth: number, -- meters
 	Fish: { [string]: Fish }, -- every fish they own, by its own id
-	Caught: { [string]: { [string]: { [string]: number } } }, -- how many of each FishId, Size, Mutation
+	Caught: { [string]: { [string]: { [string]: number } } }, -- how many of each FishId, size name, Mutation
 	PondFishLimit: number,
 	OwnedRods: { [string]: boolean },
 	EquippedRod: string,
@@ -98,19 +98,19 @@ function PlayerData.addDepth(player: Player, meters: number)
 end
 
 -- Saves a fish the player just caught. Returns its id, or nil without loaded data.
-function PlayerData.addCatch(player: Player, fishId: string): string?
+function PlayerData.addCatch(player: Player, fishId: string, size: number, mutation: string): string?
 	local data = PlayerData.get(player)
 	if not data then
 		return nil
 	end
 	local id = HttpService:GenerateGUID(false)
-	local size, mutation = GameConfig.NewFish.Size, GameConfig.NewFish.Mutation
 	data.Fish[id] = { FishId = fishId, Size = size, Mutation = mutation, InPond = false }
 
 	local sizes = data.Caught[fishId] or {}
 	data.Caught[fishId] = sizes
-	local mutations = sizes[size] or {}
-	sizes[size] = mutations
+	local sizeName = FishTraits.sizeName(size)
+	local mutations = sizes[sizeName] or {}
+	sizes[sizeName] = mutations
 	mutations[mutation] = (mutations[mutation] or 0) + 1
 	return id
 end
@@ -136,6 +136,15 @@ function PlayerData.fishIds(data: Data, inPond: boolean): { string }
 	return ids
 end
 
+-- Fish caught before sizes were numbers.
+local function updateOldFish(data: Data)
+	for _, fish in data.Fish do
+		if typeof(fish.Size) ~= "number" then
+			fish.Size = GameConfig.FishSize.Min
+		end
+	end
+end
+
 -- Pays for the time since the player was last here.
 local function payOffline(player: Player, data: Data)
 	local now = os.time()
@@ -143,7 +152,8 @@ local function payOffline(player: Player, data: Data)
 		local seconds = math.clamp(now - data.LastPlayed, 0, GameConfig.Offline.MaxSeconds)
 		local perSecond = 0
 		for _, id in PlayerData.fishIds(data, true) do
-			perSecond += PondMath.incomeOf(data.Fish[id].FishId)
+			local fish = data.Fish[id]
+			perSecond += FishTraits.income(fish.FishId, fish.Size, fish.Mutation)
 		end
 		data.Doubloons += perSecond * seconds
 		player:SetAttribute("OfflineSeconds", seconds)
@@ -181,6 +191,7 @@ local function load(player: Player)
 	end
 
 	local data = profile.Data :: Data
+	updateOldFish(data)
 	payOffline(player, data)
 	profiles[player] = profile
 	player:SetAttribute("MaxDepth", data.MaxDepth)

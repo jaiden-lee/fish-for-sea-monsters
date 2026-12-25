@@ -94,7 +94,7 @@ The first version is built (see [How it works now](#how-it-works-now-prototype))
 
 - Training is idle, so players can leave it running. An animation plays, and Depth goes up by a set amount (+1, +2, +3 and so on) every few moments.
 - Players buy better anchors. A better anchor gives more Depth each time.
-- An x2 button pops up often. Tapping it doubles the Depth gained for 5 seconds, which rewards players who are paying attention. Other sizes, such as x1.5 and x3, can come later.
+- An x2 button pops up often. Tapping it doubles the Depth gained for 5 seconds, and the animation plays twice as fast. This rewards players who are paying attention. Other sizes, such as x1.5 and x3, can come later.
 - Training starts when a player steps on the platform, with no prompt. The camera is fixed on the anchor until they press Leave.
 
 **How it looks (Allison's pick):** the player stands on land and pulls a rope over a wooden frame. The anchor drops into a round black hole in the ground, goes out of sight, then comes back out, over and over. The hole is flat black, so nobody can see inside. It needs no water, and it isn't the fishing hole.
@@ -113,8 +113,9 @@ Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), 
 
 ### How it works now (prototype)
 
-- The training spot is `Workspace.Map.TrainingSpot`. There is one for now, and several players can use it at once. Each player only sees their own camera and screen.
-- The black hole is a flat black shape on the platform. The anchor passes through it into the ground.
+- Every pond has its own `TrainingSpot` inside its model in `Workspace.Map.Ponds`. Only the pond's owner can train there, and players without a pond can't train yet.
+- Everyone sees the anchors of the others move. The camera, screen and x2 button are each player's own, and an x2 only speeds up that player's anchor.
+- The black hole is a flat black shape on the platform. The anchor passes through it into the ground. To make it feel deep, the rope keeps running for 54 studs, and the camera tilts down after the anchor.
 - To change the view, move the invisible `CameraSpot` part in the model. `StandSpot` is where the player stands, and `Grip` is where they hold the rope.
 - The screen shows the next region, a bar with the player's Depth, the "+1" gains, the x2 button and Leave.
 - The server raises Depth, picks when the x2 button shows and checks that the player is at the spot.
@@ -365,17 +366,44 @@ Players see the pen called a "pond".
   - Equip best fills the pond with the highest-earning fish from the pond and inventory together. The rest go to the inventory.
   - Sell doesn't do anything yet.
 - A pond holds 6 fish for now. The sizes and prices are `Pond.Space` in `src/Shared/GameConfig.luau`, from [Pen space](#pen-space).
-- Every fish has its own ID, a size and a mutation, which it keeps wherever it moves. Size and mutation don't do anything yet.
-- Every model in `Workspace.Map.Ponds` is a pond. There are two for now. To add one, copy a pond there, move it, and change its `OwnerColor` attribute and its post caps. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
+- Every fish has its own ID, a size and a mutation, which it keeps wherever it moves. See [Sizes and mutations](#sizes-and-mutations-prototype).
+- Every model in `Workspace.Map.Ponds` is a pond. There are two for now. To add one, copy a pond there, move it, and change its `OwnerColor` attribute, its post caps, and the pad and post caps of its training spot. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
 - A fish's size, height in the water and movement are its `Pond` entry in `src/Shared/GameConfig.luau`.
+
+### Sizes and mutations (prototype)
+
+Allison asked for both on December 25, 2026. How they work here is **proposed**, and all numbers are placeholders. They are `FishSize`, `Mutations` and `Rainbow` in `src/Shared/GameConfig.luau`, and the rules are in `src/Shared/FishTraits.luau`.
+
+**Size** is a number from 1 to 10, with one decimal. Its name comes from the number.
+
+| | Normal | Big | Huge | Giant | Colossal |
+| --- | --- | --- | --- | --- | --- |
+| Size | 1 to 1.9 | 2 to 3.9 | 4 to 5.9 | 6 to 8.4 | 8.5 to 10 |
+| Share of catches | 86% | 7% | 3% | 3% | 1% |
+
+- A size 3 fish earns 3 times as much. The model grows less than the number: size 10 is about 1.8 times as big, so it still fits in a pond.
+- The number and name only show for Big and up.
+
+**Mutations** are an extra on any fish of any size. Most fish have none.
+
+| | Gold | Frozen | Rainbow |
+| --- | --- | --- | --- |
+| Chance | 4% | 2% | 0.5% |
+| Earns | x2 | x3 | x5 |
+| Look | Shiny gold | Icy blue, see-through | Colors that keep moving |
+
+- A script recolors the normal model (`src/Shared/FishModel.luau`), so no fish needs its own gold or frozen model. Eyes, mouths and teeth keep their colors.
+- **For textured models from Blender:** put the texture in a `SurfaceAppearance`, not in the mesh's `TextureID`. Then the mutation tints it and the studs and eyes stay. With `TextureID`, the whole mesh turns one flat color. This hasn't been tried on one of our own textured creatures yet.
+- The dark shape in the cutscene shows how big the catch is. The mutation stays a surprise until it comes out of the water.
+- Fish caught before this are size 1 with no mutation.
 
 ### Income and signs (prototype)
 
 This is Allison's design. The numbers are placeholders.
 
 - The money is called doubloons and shows as gold coins.
-- Every fish in a pond earns doubloons each second, from the [Fish and bait luck](#fish-and-bait-luck) table. Its name, rarity and doubloons per second float above it.
+- Every fish in a pond earns doubloons each second, from the [Fish and bait luck](#fish-and-bait-luck) table. Its size and mutation multiply that. Its name, rarity, size and doubloons per second float above it.
 - Above each pond: the owner's name, their avatar picture and what the whole pond earns.
 - Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. They don't do anything yet.
 - The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits higher, above the thumbstick. It hides while fishing, but not while training.
@@ -390,7 +418,7 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 | Doubloons | |
 | Max depth | Starts at 25 m and goes up by training |
 | Every fish a player owns | Its own ID, type, size, mutation, and whether it's in the pond or the bag |
-| Fish caught | How many of each type, size and mutation, for a collection page later |
+| Fish caught | How many of each type, size name and mutation, for a collection page later |
 | Pond fish limit | |
 | Rods owned and equipped | Everyone has Twig for now |
 | Baits owned and equipped | Left over from the old bait shop. Everyone has Worm. The new [bait](#bait) can come from "Fish caught" instead |
@@ -420,7 +448,7 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 - [ ] Can players choose a shallower region? They need a way to go back for fish they missed.
 - [ ] Is reeling in a quick minigame or just a timer?
 - [ ] Can players steal or trade fish?
-- [ ] Do we add mutations (giant, golden, glowing) at launch or later?
+- [ ] Are the first [sizes and mutations](#sizes-and-mutations-prototype) right? Allison hasn't confirmed them yet.
 - [ ] Do we add rebirths?
 
 ## First version to build

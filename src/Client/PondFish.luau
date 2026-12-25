@@ -10,29 +10,30 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinText = require(Shared:WaitForChild("CoinText"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
-local PondMath = require(Shared:WaitForChild("PondMath"))
+local FishModel = require(Shared:WaitForChild("FishModel"))
+local FishTraits = require(Shared:WaitForChild("FishTraits"))
 
 local settings = GameConfig.Pond
-local fishModels = ReplicatedStorage:WaitForChild("FishModels")
 
 local PondFish = {}
 PondFish.__index = PondFish
 
 -- Fills in a copy of the FishLabel template.
-function PondFish.setLabel(label: any, fishId: string)
-	local fish = GameConfig.Fish[fishId]
-	label.Title.Text = fish.Name
-	label.Subtitle.Text = fish.Rarity
-	label.Subtitle.TextColor3 = GameConfig.RarityColors[fish.Rarity]
-	CoinText.setRow(label.Money, `{CoinText.format(PondMath.incomeOf(fishId))}/s`)
+function PondFish.setLabel(label: any, fish: Instance)
+	local fishId, size, mutation = FishTraits.of(fish)
+	label.Title.Text = FishTraits.fullName(fishId, mutation)
+	label.Title.TextColor3 = FishTraits.mutationColor(mutation) or Palette.Pearl
+	label.Subtitle.Text = FishTraits.details(fishId, size)
+	label.Subtitle.TextColor3 = GameConfig.RarityColors[GameConfig.Fish[fishId].Rarity]
+	CoinText.setRow(label.Money, `{CoinText.format(FishTraits.incomeOf(fish))}/s`)
 end
 
 -- home is the spot at the water surface, facing the entrance.
-function PondFish.new(fishId: string, home: CFrame, seed: number, labelTemplate: BillboardGui, parent: Instance)
+function PondFish.new(fish: Instance, home: CFrame, seed: number, labelTemplate: BillboardGui, parent: Instance)
+	local fishId, fishSize, mutation = FishTraits.of(fish)
 	local look = GameConfig.Fish[fishId].Pond
 
-	local model = (fishModels:WaitForChild(fishId) :: Model):Clone()
-	model:ScaleTo(model:GetScale() * look.Scale)
+	local model = FishModel.make(fishId, mutation, FishModel.pondScale(fishId, fishSize)) :: Model
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.Anchored = true
@@ -59,7 +60,7 @@ function PondFish.new(fishId: string, home: CFrame, seed: number, labelTemplate:
 	ripple.Parent = parent
 
 	local label = labelTemplate:Clone() :: any
-	PondFish.setLabel(label, fishId)
+	PondFish.setLabel(label, fish)
 	-- The ripple is a cylinder on its side, so its X axis points up.
 	label.StudsOffsetWorldSpace = Vector3.new(size.Y * (1 - look.Sink) + 2.5, 0, 0)
 	label.Adornee = ripple

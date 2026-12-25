@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinText = require(Shared.CoinText)
 local GameConfig = require(Shared.GameConfig)
+local FishTraits = require(Shared.FishTraits)
 local PondMath = require(Shared.PondMath)
 local Inventory = require(script.Parent:WaitForChild("Inventory"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
@@ -76,7 +77,7 @@ end
 local function updateEarning(pond: Pond)
 	local total = 0
 	for _, fish in pond.State:GetChildren() do
-		total += PondMath.incomeOf(fish:GetAttribute("FishId") :: string)
+		total += FishTraits.incomeOf(fish)
 	end
 	pond.State:SetAttribute("Earning", total)
 	local owner = ownerOf(pond)
@@ -228,8 +229,8 @@ equipBestRemote.OnServerInvoke = function(player: Player): boolean
 		table.insert(all, fish)
 	end
 	table.sort(all, function(a, b)
-		local incomeA = PondMath.incomeOf(a:GetAttribute("FishId") :: string)
-		local incomeB = PondMath.incomeOf(b:GetAttribute("FishId") :: string)
+		local incomeA = FishTraits.incomeOf(a)
+		local incomeB = FishTraits.incomeOf(b)
 		if incomeA ~= incomeB then
 			return incomeA > incomeB
 		end

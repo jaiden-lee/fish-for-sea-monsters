@@ -34,6 +34,13 @@ Palette.Rarity = {
 	Mythic = Palette.Lure,
 } :: { [string]: Color3 }
 
+-- Gold and Frozen fish are this color. Text about a mutation is too.
+Palette.Mutation = {
+	Gold = hex("#FFC93C"),
+	Frozen = hex("#A6DCFF"),
+	Rainbow = hex("#FF9BE8"), -- only the text, the fish gets every color
+} :: { [string]: Color3 }
+
 Palette.World = {
 	Sky = hex("#FFD8C9"),
 	Foam = hex("#DFF7EE"),

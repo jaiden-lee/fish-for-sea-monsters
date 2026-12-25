@@ -11,7 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinText = require(Shared:WaitForChild("CoinText"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
-local PondMath = require(Shared:WaitForChild("PondMath"))
+local FishTraits = require(Shared:WaitForChild("FishTraits"))
 local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
 local MyPond = require(script.Parent:WaitForChild("MyPond"))
 
@@ -44,23 +44,25 @@ end
 -- The list ------------------------------------------------------------------
 
 local function makeCard(creature: Instance): any
-	local fishId = creature:GetAttribute("FishId") :: string
-	local size = creature:GetAttribute("Size") :: string
-	local mutation = creature:GetAttribute("Mutation") :: string
+	local fishId, size, mutation = FishTraits.of(creature)
+	local mutationColor = FishTraits.mutationColor(mutation)
 	local fish = GameConfig.Fish[fishId]
 	local rarityColor = GameConfig.RarityColors[fish.Rarity]
 
 	local card = cardTemplate:Clone()
 	card.Name = creature.Name
 	card.Square.BackgroundColor3 = rarityColor
-	ItemPicture.set(card.Square.Picture, fishId)
+	ItemPicture.set(card.Square.Picture, fishId, mutation)
 	-- Size and mutation only show when they're special.
 	card.Info.Mutation.Text = mutation
-	card.Info.Mutation.Visible = mutation ~= GameConfig.NewFish.Mutation
+	card.Info.Mutation.Visible = mutationColor ~= nil
+	if mutationColor then
+		card.Info.Mutation.TextColor3 = mutationColor
+	end
 	card.Info.CreatureName.Text = fish.Name
 	card.Info.CreatureName.TextColor3 = rarityColor
-	card.Info.Details.Text = if size == GameConfig.NewFish.Size then fish.Rarity else `{fish.Rarity}, {size}`
-	CoinText.setRow(card.Info.Money, `{CoinText.format(PondMath.incomeOf(fishId))}/s`)
+	card.Info.Details.Text = FishTraits.details(fishId, size)
+	CoinText.setRow(card.Info.Money, `{CoinText.format(FishTraits.incomeOf(creature))}/s`)
 	card.PickUp.Activated:Connect(function()
 		ask(pickUpRemote, creature.Name)
 	end)
@@ -81,8 +83,8 @@ local function refresh()
 	end
 	-- Best first.
 	table.sort(creatures, function(a, b)
-		local incomeA = PondMath.incomeOf(a:GetAttribute("FishId") :: string)
-		local incomeB = PondMath.incomeOf(b:GetAttribute("FishId") :: string)
+		local incomeA = FishTraits.incomeOf(a)
+		local incomeB = FishTraits.incomeOf(b)
 		return if incomeA == incomeB then a.Name < b.Name else incomeA > incomeB
 	end)
 	for index, creature in creatures do

@@ -54,6 +54,14 @@ The color at the top of each region. The game blends down to the next one.
 
 Always write the rarity name too, so it never depends on color alone.
 
+### Mutations (proposed)
+
+| Gold | Frozen | Rainbow |
+| --- | --- | --- |
+| `#FFC93C` | `#A6DCFF` | `#FF9BE8` |
+
+Gold and Frozen fish take this color, with dark parts a bit darker. Text about a mutation uses it too. A Rainbow fish gets every color, so its hex is only for text.
+
 ### World (proposed)
 
 | Name | Hex | Use |
@@ -166,7 +174,7 @@ Inside the shaft, start from the water color at that depth (`water`) and mix in 
 
 Above water: the green cast area is player Green, docks and fences are `Wood`. Pond posts and sign frames are `WoodDark`, sign boards are `Wood`, and post caps are the owner's player color.
 
-Training spot: the platform is `Wood`, the frame `WoodDark`, and the pad you step on and the post caps player Blue. The hole is pure black with a `#9AA3B8` stone rim. The anchor is `#4A5590` with `#7480BD` details. The rope is `Pearl` and `Wood` stripes, so you can see it move.
+Training spot: the platform is `Wood`, the frame `WoodDark`, and the pad you step on and the post caps the owner's player color. The hole is pure black with a `#9AA3B8` stone rim. The anchor is `#4A5590` with `#7480BD` details. The rope is `Pearl` and `Wood` stripes, so you can see it move.
 
 ## Still to decide
 

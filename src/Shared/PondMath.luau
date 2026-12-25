@@ -10,12 +10,6 @@ local PondMath = {}
 
 local random = Random.new()
 
--- Doubloons per second.
-function PondMath.incomeOf(fishId: string): number
-	local fish = GameConfig.Fish[fishId]
-	return GameConfig.Income.ByRarity[fish.Rarity] * GameConfig.Income.RegionMultiplier ^ (fish.Region - 1)
-end
-
 -- True when a character's position is above the water. margin is in studs.
 function PondMath.isInPond(frame: CFrame, size: Vector3, position: Vector3, margin: number): boolean
 	local offset = frame:PointToObjectSpace(position)

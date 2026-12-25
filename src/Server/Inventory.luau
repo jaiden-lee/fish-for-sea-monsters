@@ -4,8 +4,8 @@
 -- Every fish is a Folder, named with an id that no other fish ever has. It moves
 -- between its owner's Inventory folder and their pond. These attributes are the fish:
 --   FishId    key in GameConfig.Fish
---   Size      doesn't do anything yet
---   Mutation  doesn't do anything yet
+--   Size      a number from 1 to 10
+--   Mutation  key in GameConfig.Mutations, or "None"
 -- And these only say where it is while it's in the inventory:
 --   Slot      its hotbar slot, or 0 when it's in the backpack
 --   Order     where it comes in the backpack, lowest first
@@ -81,9 +81,9 @@ function Inventory.add(player: Player, fish: Folder)
 end
 
 -- Gives the player a new fish. Returns false when their data isn't loaded.
-function Inventory.addCatch(player: Player, fishId: string): boolean
+function Inventory.addCatch(player: Player, fishId: string, size: number, mutation: string): boolean
 	local data = PlayerData.get(player)
-	local id = PlayerData.addCatch(player, fishId)
+	local id = PlayerData.addCatch(player, fishId, size, mutation)
 	if not data or not id then
 		return false
 	end

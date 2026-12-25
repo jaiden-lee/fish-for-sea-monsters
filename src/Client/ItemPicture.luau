@@ -3,7 +3,10 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local fishModels = ReplicatedStorage:WaitForChild("FishModels")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FishModel = require(Shared:WaitForChild("FishModel"))
+local FishTraits = require(Shared:WaitForChild("FishTraits"))
+
 local rodModel = ReplicatedStorage:WaitForChild("ToolModels"):WaitForChild("Rod") :: Model
 
 local ItemPicture = {}
@@ -11,19 +14,21 @@ local ItemPicture = {}
 ItemPicture.ROD = "Rod"
 
 -- kind is ItemPicture.ROD, a key in GameConfig.Fish, or nil for nothing.
--- Does nothing if the picture already shows it.
-function ItemPicture.set(picture: any, kind: string?)
-	if picture:GetAttribute("Kind") == kind then
+-- mutation is the fish's, and can be left out. Does nothing if the picture already shows it.
+function ItemPicture.set(picture: any, kind: string?, mutation: string?)
+	if picture:GetAttribute("Kind") == kind and picture:GetAttribute("Mutation") == mutation then
 		return
 	end
 	picture:SetAttribute("Kind", kind)
+	picture:SetAttribute("Mutation", mutation)
 	picture:ClearAllChildren()
 	if not kind then
 		return
 	end
 	local isRod = kind == ItemPicture.ROD
-	local template = if isRod then rodModel else fishModels:WaitForChild(kind) :: Model
-	local model = template:Clone()
+	local model = if isRod
+		then rodModel:Clone()
+		else FishModel.make(kind, mutation or FishTraits.NO_MUTATION, 1) :: Model
 	-- Center it, whatever its pivot is.
 	local box = model:GetBoundingBox()
 	model:PivotTo(CFrame.new(-box.Position) * model:GetPivot())

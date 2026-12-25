@@ -10,6 +10,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinText = require(Shared:WaitForChild("CoinText"))
+local FishModel = require(Shared:WaitForChild("FishModel"))
+local FishTraits = require(Shared:WaitForChild("FishTraits"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local PondMath = require(Shared:WaitForChild("PondMath"))
@@ -51,12 +53,11 @@ local function newAnchor(name: string, position: Vector3): BasePart
 end
 
 local function showFish(pond: Instance, fish: Instance)
-	local fishId = fish:GetAttribute("FishId") :: string
 	local home = pond:GetAttribute("Frame") :: CFrame
 		* CFrame.new(fish:GetAttribute("X") :: number, 0, fish:GetAttribute("Z") :: number)
 	-- Its id makes every fish move at a different moment.
 	local seed = tonumber(string.sub(fish.Name, 1, 4), 16) or 0
-	shown[fish] = PondFish.new(fishId, home, seed, fishLabel, world)
+	shown[fish] = PondFish.new(fish, home, seed, fishLabel, world)
 end
 
 local function hideFish(fish: Instance)
@@ -119,12 +120,11 @@ markerLabel.StudsOffsetWorldSpace = Vector3.new(4, 0, 0) -- X points up on the m
 markerLabel.Adornee = marker
 markerLabel.Enabled = false
 markerLabel.Parent = marker
-local markerFish: string? = nil
+local markerFish: Instance? = nil
 
--- The kind of fish in the player's hand, or nil when it isn't a fish.
-local function heldFishId(): string?
-	local item = inventory:FindFirstChild(inventory:GetAttribute("Held") :: string)
-	return if item then item:GetAttribute("FishId") :: string else nil
+-- The fish in the player's hand, or nil when it isn't a fish.
+local function heldFish(): Instance?
+	return inventory:FindFirstChild(inventory:GetAttribute("Held") :: string)
 end
 
 -- The player's pond, when they are close to it with a fish in hand.
@@ -132,7 +132,7 @@ local function pondToPlaceIn(): Instance?
 	local pond = MyPond.get()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not pond or not root or not heldFishId() or player:GetAttribute("InScene") then
+	if not pond or not root or not heldFish() or player:GetAttribute("InScene") then
 		return nil
 	end
 	local isClose = PondMath.isInPond(
@@ -200,13 +200,15 @@ local function refreshPlacing()
 	if not pond or not x or not z then
 		return
 	end
-	local fishId = heldFishId() :: string
-	if fishId ~= markerFish then
-		markerFish = fishId
-		local size = (fishModels:WaitForChild(fishId) :: Model):GetExtentsSize() * GameConfig.Fish[fishId].Pond.Scale
+	local fish = heldFish() :: Instance
+	if fish ~= markerFish then
+		markerFish = fish
+		local fishId, fishSize = FishTraits.of(fish)
+		local size = (fishModels:WaitForChild(fishId) :: Model):GetExtentsSize()
+			* FishModel.pondScale(fishId, fishSize)
 		local width = math.max(size.X, size.Z)
 		marker.Size = Vector3.new(0.2, width, width)
-		PondFish.setLabel(markerLabel, fishId)
+		PondFish.setLabel(markerLabel, fish)
 	end
 	marker.CFrame = pond:GetAttribute("Frame") :: CFrame * CFrame.new(x, 0.1, z) * CFrame.Angles(0, 0, math.pi / 2)
 end
