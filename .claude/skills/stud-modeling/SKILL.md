@@ -20,6 +20,7 @@ When asked to build a stud-style Roblox model, creature, or prop, follow this ex
 - **Grid:** keep every block of a part on one grid. Use 0.5 or 1 stud blocks for props and big creatures, and 0.25 for small creatures that need the detail.
 - **Triangle limit:** 300 to 800 for the whole model, and up to 1,200 for complex ones. 1,200 is a hard limit, and `m.check()` fails anything over it. It counts for creatures, props and map models.
 - **Plan for the limit first:** every visible block face costs 2 triangles, so 800 triangles is 400 faces, and a separate block costs 12. Start with big blocks and add small ones only where they matter most, such as the face. Leave out blocks nobody sees.
+- **Ways to save triangles**, all used in `creature-animation/creatures/Button.py` (696): blocks of about 0.6 studs on a 5-stud creature, head and body as one grid so no faces hide between them, fins one block thick, and eyes painted onto corner blocks of the head with one small white glint.
 - **Curves:** make them in steps, like stairs, with as few blocks as still read well. Round eyes and fins are stepped blocks too.
 - **Detailed but flat:** add detail with block color, stepped layers and thin square plates, such as fin rays, tips, bands, scales and eye rims. Remove stray single blocks.
 - **Proportions:** bold, readable silhouettes, oversized heads, chunky fins and limbs. No thin, fragile strips.
