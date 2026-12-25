@@ -52,6 +52,15 @@ GameConfig.Fishing = {
 	CastDistance = 30, -- studs from the player to where the hook lands
 }
 
+GameConfig.Backpack = {
+	HotbarSlots = 10, -- slot 1 is always the rod
+	MinSecondsBetweenActions = 0.05,
+	HeldSize = 3.5, -- studs, the longest side of a fish in a player's hand
+	DragDistance = 8, -- pixels to move before a press becomes a drag
+	TouchHoldTime = 0.2, -- seconds a finger rests on a scrolling list before it drags
+	TouchControlsWidth = 270, -- pixels kept free for the thumbstick and jump button
+}
+
 GameConfig.Pond = {
 	Reach = 48, -- studs from the middle of the pond where you can still place and pick up
 	MinSecondsBetweenActions = 0.2,

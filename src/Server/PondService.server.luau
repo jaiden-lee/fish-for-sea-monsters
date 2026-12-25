@@ -105,42 +105,27 @@ local function pondInReach(player: Player): Pond?
 	return pond
 end
 
-local function firstEmpty(pond: Pond): number?
-	for index, slot in pond.Slots do
-		if not slot:GetAttribute("FishId") then
-			return index
-		end
-	end
-	return nil
-end
-
 local placeRemote = Instance.new("RemoteFunction")
 placeRemote.Name = "PlaceFish"
 
 local pickUpRemote = Instance.new("RemoteFunction")
 pickUpRemote.Name = "PickUpFish"
 
--- slotIndex is optional. Without it, the fish goes in the first empty spot.
-placeRemote.OnServerInvoke = function(player: Player, fishId: unknown, slotIndex: unknown): boolean
-	if typeof(fishId) ~= "string" or not GameConfig.Fish[fishId] then
-		return false
-	end
-	if slotIndex ~= nil and typeof(slotIndex) ~= "number" then
+-- Places the fish in the player's hand.
+placeRemote.OnServerInvoke = function(player: Player, slotIndex: unknown): boolean
+	if typeof(slotIndex) ~= "number" then
 		return false
 	end
 	local pond = pondInReach(player)
-	if not pond then
+	local slot = pond and pond.Slots[slotIndex]
+	if not pond or not slot or slot:GetAttribute("FishId") then
 		return false
 	end
-	local index = if slotIndex ~= nil then slotIndex :: number else firstEmpty(pond)
-	local slot = index and pond.Slots[index]
-	if not index or not slot or slot:GetAttribute("FishId") then
+	local fishId = Inventory.takeHeldFish(player)
+	if not fishId then
 		return false
 	end
-	if not Inventory.take(player, fishId) then
-		return false
-	end
-	setFish(pond, index, fishId)
+	setFish(pond, slotIndex, fishId)
 	return true
 end
 

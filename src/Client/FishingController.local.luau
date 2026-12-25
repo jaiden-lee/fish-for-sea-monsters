@@ -60,7 +60,7 @@ local function stopFishing()
 	GuiService.TouchControlsEnabled = true
 	mustStepOff = true
 	state = "Idle"
-	player:SetAttribute("IsFishing", false) -- PondController hides its button while this is true
+	player:SetAttribute("IsFishing", false) -- the hotbar and pond prompts hide while this is true
 end
 
 local function startAiming()

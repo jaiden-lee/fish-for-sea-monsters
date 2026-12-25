@@ -79,6 +79,7 @@ Decided:
 - **Fonts:** Fredoka One for titles, buttons and numbers. Nunito ExtraBold for everything else. Both are built into Roblox.
 - **Panels:** `Ink` at 0.15 transparency with `Pearl` text.
 - **Buttons:** `Lure` for the main action, `Pearl` for the others, both with `Ink` text.
+- **Hotbar and backpack:** the exception to the panel rule. They use see-through black panels and white text, to match Allison's reference screenshots. The held item has a white outline, and the slot a fish would drop into has a `Lure` outline.
 
 Proposed:
 

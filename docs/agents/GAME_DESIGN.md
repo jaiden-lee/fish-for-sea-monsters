@@ -250,8 +250,13 @@ Sizes are placeholders. Default walk speed is 16 studs per second.
 
 Players see the pen called a "pond".
 
-- A catch goes into the player's inventory, called "My Fish". Nothing is saved yet, so it's gone when they leave.
-- Near their pond, players place a fish from My Fish, or walk up to a slot to choose that spot. They can pick a placed fish up again.
+- Players carry their fish in a hotbar with 10 slots and a backpack. This is Allison's design, and it replaces Roblox's own backpack.
+- The fishing rod is always in slot 1 and can't be moved. For now it's only for looks: casting still starts from the green area.
+- A catch goes into the first free hotbar slot, or into the backpack when the hotbar is full. Nothing is saved yet, so it's gone when the player leaves.
+- The ` key and the backpack button in the top bar open and close the backpack.
+- Players drag fish between hotbar slots and in and out of the backpack. Dropping one on another swaps them.
+- Clicking an item or pressing its number holds it. The hotbar hides while fishing.
+- At a slot in their pond, players place the fish they're holding. They can pick a placed fish up again.
 - Every model in `Workspace.Map` with a `Slots` folder is a pond. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
 - A fish's size, height in the water and movement are its `Pond` entry in `src/Shared/GameConfig.luau`.
