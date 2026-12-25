@@ -283,7 +283,7 @@ class SeaRig:
 
     def preview(self, folder, views=("top", "three_quarter"), step=2, frames=None):
         """Numbered pictures of the loop, <view>_000.png and so on. Turn them into a GIF or video to judge the motion."""
-        sc = self.scene; w = max(self.hi - self.lo) * 1.3; mid = (self.lo + self.hi) / 2; self.cam.data.ortho_scale = w; self.cam.data.clip_end = w * 10
+        sc = self.scene; d = self.hi - self.lo; w = max(d.y, d.x * 1.33, d.z * 1.33) * 1.3; mid = (self.lo + self.hi) / 2; self.cam.data.ortho_scale = w; self.cam.data.clip_end = w * 10
         for v in views:
             d = Vector({"top": (0, 0, 1), "side": (-1, 0, 0), "front": (0, 1, 0), "three_quarter": (-1, 1.1, .6), "back": (-1, -1.2, .7)}[v]).normalized()
             self.cam.location = mid + d * w * 4; self.cam.rotation_euler = (0, 0, -math.pi / 2) if v == "top" else (-d).to_track_quat("-Z", "Y").to_euler()

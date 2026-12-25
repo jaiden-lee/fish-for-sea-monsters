@@ -135,7 +135,7 @@ class StudModel:
         scene.render.filepath = path; bpy.ops.render.render(write_still=True, scene=scene.name)
 
     def render(self, folder):
-        mid = (self.lo + self.hi) / 2; w = max(self.hi - self.lo) * 1.15; out = []
+        mid = (self.lo + self.hi) / 2; d = self.hi - self.lo; w = max(d.y, d.x * 1.25, d.z * 1.25) * 1.15; out = []      # pictures are 5:4
         for n, d in {"side": (-1,0,0), "front": (0,1,0), "top": (0,0,1), "three_quarter": (-1,1.1,.6), "back": (-1,-1.2,.7)}.items():
             self.dummy.hide_render = True; out.append(os.path.join(folder, n + ".png")); self._shoot(self.scene, out[-1], d, mid, w)
         self.dummy.hide_render = False; out.append(os.path.join(folder, "scale.png"))
