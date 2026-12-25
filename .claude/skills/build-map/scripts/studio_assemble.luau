@@ -1,0 +1,95 @@
+-- Run in Edit with execute_luau after the three files are inserted in Workspace. Set the values first.
+-- Swaps every marker in the layout for its mesh, puts the map in place and checks the result.
+local NAME = "BeaconFalls"
+local KIT = workspace.BeaconFalls_Kit -- the inserted FBX
+local LAYOUT = workspace.BeaconFalls_Layout -- the inserted RBXMX
+local WATER = workspace.BeaconFalls_Water -- the inserted water FBX, scaled so the sizes match report.json
+local SHEETS = { -- from "water" in report.json: the middle of each sheet, and the size it should have
+	{ name = "HoleFloor", size = Vector3.new(124, 14.3, 124), at = { Vector3.new(0, -9.85, 0) } },
+	{ name = "SeaFloor", size = Vector3.new(640, 2.3, 640), at = { Vector3.new(0, -3.85, 0) } },
+	{ name = "HoleWater", size = Vector3.new(123, 0.3, 123), at = { Vector3.zero } },
+	{ name = "SeaWater", size = Vector3.new(640, 0.3, 640), at = { Vector3.zero } },
+	{ name = "PenWater", size = Vector3.new(57, 0.3, 57), at = {} },
+}
+for i = 0, 5 do table.insert(SHEETS[5].at, Vector3.new(135 * math.cos(math.rad(60 * i)), 6.3, 135 * math.sin(math.rad(60 * i)))) end
+local ORIGIN = CFrame.new(700, 22, 0) -- where 0, 0, 0 of the map goes. No turning: the hitboxes are checked unturned
+
+local layout = LAYOUT:FindFirstChild(NAME, true) or LAYOUT
+local meshes, report = {}, { swapped = 0, problems = {} }
+for _, m in KIT:GetDescendants() do
+	if m:IsA("MeshPart") then meshes[m.Name] = m end
+end
+
+local map = Instance.new("Model")
+map.Name = NAME
+map.Parent = workspace.Map
+for _, group in layout:GetChildren() do
+	group.Parent = nil
+	for n, part in group:GetDescendants() do
+		if not part:IsA("BasePart") then continue end
+		part.CFrame = ORIGIN * part.CFrame
+		local piece = part:GetAttribute("Piece")
+		if piece then
+			local source = meshes[piece]
+			if not source then table.insert(report.problems, "no mesh for " .. piece) continue end
+			-- The importer may change the scale but never the proportions. Different proportions mean the mesh was turned.
+			local a, b = source.MeshSize.Unit, part.Size.Unit
+			if (a - b).Magnitude > 0.01 then table.insert(report.problems, piece .. " is turned or has changed shape") end
+			local mesh = source:Clone()
+			mesh:ClearAllChildren()
+			local look = source:FindFirstChildWhichIsA("SurfaceAppearance")
+			if look then look:Clone().Parent = mesh end
+			mesh.Name, mesh.Size, mesh.CFrame = part.Name, part.Size, part.CFrame
+			mesh.Anchored, mesh.CanCollide, mesh.CanTouch, mesh.CanQuery, mesh.CastShadow = true, false, false, false, true
+			mesh.Material, mesh.Color = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1)
+			pcall(function() mesh.CollisionFidelity = Enum.CollisionFidelity.Box end) -- the Hitboxes folder collides, not the mesh
+			for _, tag in part:GetTags() do mesh:AddTag(tag) end
+			for key, value in part:GetAttributes() do mesh:SetAttribute(key, value) end
+			mesh.Parent = part.Parent
+			part:Destroy()
+			report.swapped += 1
+		elseif part:HasTag("MapLadder") then
+			local ladder = Instance.new("TrussPart")
+			ladder.Name, ladder.Anchored, ladder.Color, ladder.Material = part.Name, true, part.Color, Enum.Material.SmoothPlastic
+			ladder.Size, ladder.CFrame = Vector3.new(2, math.round(part.Size.Y / 2) * 2, 2), part.CFrame
+			ladder.Parent = part.Parent
+			part:Destroy()
+		elseif part:HasTag("MapNumber") then
+			for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+				local gui = Instance.new("SurfaceGui")
+				gui.Face, gui.SizingMode, gui.PixelsPerStud = face, Enum.SurfaceGuiSizingMode.PixelsPerStud, 40
+				local text = Instance.new("TextLabel")
+				text.Size, text.BackgroundTransparency, text.TextScaled = UDim2.fromScale(1, 1), 1, true
+				text.Font, text.TextColor3 = Enum.Font.FredokaOne, Color3.fromHex("#14183A")
+				text.Text = tostring(part:GetAttribute("Station"))
+				text.Parent = gui
+				gui.Parent = part
+			end
+		end
+	end
+	group.Parent = map
+	task.wait()
+end
+local water = Instance.new("Model")
+water.Name = "WaterSheets"
+for _, sheet in SHEETS do
+	local source = WATER:FindFirstChild(sheet.name, true)
+	if not source then table.insert(report.problems, "no water sheet " .. sheet.name) continue end
+	local real = source.CFrame.Rotation * source.Size
+	real = Vector3.new(math.abs(real.X), math.abs(real.Y), math.abs(real.Z))
+	if math.abs(real.X - sheet.size.X) > 0.5 or math.abs(real.Z - sheet.size.Z) > 0.5 then table.insert(report.problems, sheet.name .. " has the wrong size: " .. tostring(real)) end
+	for _, at in sheet.at do
+		local part = source:Clone()
+		part.CFrame = (ORIGIN * CFrame.new(at)) * source.CFrame.Rotation
+		part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = true, false, false, false, false
+		if not sheet.name:find("Floor") then part.Transparency = 0.02 part:AddTag("MapWater") end -- 0.02 makes see-through pictures blend well
+		part.Parent = water
+	end
+end
+water.Parent = map
+map.WorldPivot = ORIGIN
+KIT:Destroy()
+LAYOUT:Destroy()
+WATER:Destroy()
+game:GetService("ChangeHistoryService"):SetWaypoint("Assemble " .. NAME)
+return report

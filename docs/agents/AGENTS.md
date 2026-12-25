@@ -36,6 +36,7 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Map positions and sizes | `docs/concept_art/map/layout-a.jpg` |
 | Map look in 3D | `docs/concept_art/map/birds-eye.jpg` |
 | Cast spot, training crane, waterfalls, bridges | `docs/concept_art/map/cast-and-training-spot.jpg` |
+| Beacon Falls map: view from the spawn, from above, and measurements | `docs/concept_art/map/beacon-falls/spawn-view.png`, `aerial.png` and `blueprint.png` |
 | Training spot | `docs/concept_art/training/black-hole-1-down.png` and `docs/concept_art/training/black-hole-2-up.png` |
 | Rod shop building (the same building in red) | `docs/concept_art/map/bait-shop-building.jpg` |
 | Main fishing screen | `docs/concept_art/screens/fishing.jpg` |
@@ -65,6 +66,8 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Map, models, lighting, GUI objects | The shared place in Roblox Studio (Team Create) |
 | Design decisions | `docs/agents/GAME_DESIGN.md` |
 | Style rules | `docs/agents/STYLE_GUIDE.md` |
+| How to build a map | `.claude/skills/build-map/SKILL.md` |
+| What to improve on the map in Studio | `docs/agents/MAP_NOTES.md` |
 | Shared colors | `src/Shared/Palette.luau` |
 | All other documentation | `docs/agents/` |
 | Concept art | `docs/concept_art/` (Git LFS) |

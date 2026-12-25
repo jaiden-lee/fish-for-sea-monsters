@@ -353,4 +353,17 @@ GameConfig.Fish = {
 
 GameConfig.RarityColors = Palette.Rarity
 
+-- The parts of the Beacon Falls map that move. Studs, seconds and degrees.
+GameConfig.MapMotion = {
+	ShowDistance = 450, -- from the middle of the hole to the camera. Nothing moves farther away
+	Palm = { Sway = 2.5, Time = 4.5 },
+	Float = { Rise = 0.25, Time = 3.2 },
+	Foam = { Rise = 0.35, Time = 0.9 },
+	River = { Speed = 6 }, -- the slabs of both rivers and waterfalls
+	Water = { Rise = 0.22, RiseTime = 5, Bend = 0.8, BendTime = 11, WaveLength = 60 }, -- calm on purpose
+	Beam = { TurnTime = 14 },
+	School = { Radius = 27, Height = -1.2, LapTime = 34, FleeAt = 24, FleeBy = 11 },
+	Shadow = { First = 2, Every = 50, CrossTime = 11, Reach = 44, FadeAt = 0.15 },
+}
+
 return GameConfig

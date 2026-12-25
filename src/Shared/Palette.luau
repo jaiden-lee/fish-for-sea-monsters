@@ -59,6 +59,22 @@ Palette.World = {
 	CoralPink = hex("#F27FA5"),
 }
 
+-- The Beacon Falls map. The same colors are in .claude/skills/build-map/maps/beacon_falls.py.
+Palette.Map = {
+	Shallows = hex("#42DFDC"),
+	OpenWater = hex("#168EC0"),
+	DeepWater = hex("#07365F"),
+	Falls = hex("#62E6EC"),
+	Foam = hex("#F5FFFA"),
+	Grass = hex("#A8DA50"),
+	Leaf = hex("#288D69"),
+	Cliff = hex("#58788B"),
+	Sand = hex("#FFE4A1"),
+	Planks = hex("#C98750"),
+	Beacon = hex("#FFD462"),
+	Lantern = hex("#FFB44A"),
+}
+
 Palette.Player = {
 	Blue = hex("#5B9BE8"),
 	Red = hex("#E85D5D"),
@@ -66,6 +82,7 @@ Palette.Player = {
 	Green = hex("#62C07A"),
 	Purple = hex("#A77BE0"),
 	Orange = hex("#F59A55"),
+	Pink = hex("#FF86B8"),
 }
 
 return Palette

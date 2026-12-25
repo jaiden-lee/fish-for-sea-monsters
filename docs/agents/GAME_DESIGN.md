@@ -366,6 +366,21 @@ Region 6 comes fast, so plan the next regions early.
 - [`docs/concept_art/map/cast-and-training-spot.jpg`](../concept_art/map/cast-and-training-spot.jpg) for a close-up of the cast spot, anchor crane, waterfall and bridge.
 - [`docs/concept_art/map/bait-shop-building.jpg`](../concept_art/map/bait-shop-building.jpg) for the shop building. The rod shop is the same building in red. There is no bait shop anymore.
 
+### Beacon Falls
+
+Kai's art direction for Layout A, from December 25, 2026: a sunny lagoon with two waterfalls and a lighthouse in the north. It's modeled, but **not in the game yet**. The cast, ponds and training still use the old test map. What's left to do is in [`MAP_NOTES.md`](MAP_NOTES.md).
+
+**Look at:** [`spawn-view.png`](../concept_art/map/beacon-falls/spawn-view.png), [`aerial.png`](../concept_art/map/beacon-falls/aerial.png), [`blueprint.png`](../concept_art/map/beacon-falls/blueprint.png) for measurements, and [`depth-study.png`](../concept_art/map/beacon-falls/depth-study.png) for ideas for the regions.
+
+- Six stations, one every 60 degrees, starting in the east and going clockwise. Each has an 18 x 12 dock, a 60-stud pen, a number and a color: orange, pink, yellow, blue, purple, red.
+- A 14-stud sand path goes all the way around, over two bridges. Stairs lead up to the lighthouse.
+- Players spawn in the south, between two stalls, and look over the hole at the waterfalls. The red stall is the rod shop. The blue one has no use yet, because [there is no bait shop](#decided).
+- A dark shape crosses the hole now and then, and a school of tiny fish flees from it. Only for looks.
+- Players wade in the water. Every dock has a ladder, and steps lead out of the sea.
+- It's built by the [build-map skill](../../.claude/skills/build-map/SKILL.md). To change it, edit [`beacon_falls.py`](../../.claude/skills/build-map/maps/beacon_falls.py).
+
+### Sizes
+
 Sizes are placeholders. Default walk speed is 16 studs per second.
 
 | Part | Size |

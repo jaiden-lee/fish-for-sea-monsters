@@ -1,0 +1,94 @@
+---
+name: build-map
+description: Build a Roblox map, or a big piece of one, with exact hitboxes. Splits it into meshes, hitboxes, plain Studio parts and moving parts, models it in Blender, uploads it and assembles it in Studio. Use for islands, docks, buildings, scenery, water, waterfalls and anything players walk on. For a single prop with no hitbox work, use stud-modeling.
+---
+
+# Build a map
+
+One Python file describes the map as square blocks. The scripts make three things from it, so they always match:
+
+- **Meshes** for how it looks, in one FBX.
+- **Hitboxes**, one invisible Part for every solid block.
+- **The layout**, one RBXMX with the hitboxes, the plain parts and a marker where each mesh goes.
+
+[`maps/beacon_falls.py`](maps/beacon_falls.py) is the example to copy.
+
+## 1. Sort the map first
+
+Before modeling, list everything in the map and give each thing one row of this table. One object often splits into several rows: a lantern is a mesh, plus hitboxes, plus a glowing part.
+
+| What it is | Where it's made | Hitbox |
+| --- | --- | --- |
+| Land, cliffs, stairs, paths | Blender, `Ground` | One box per group of columns with the same height |
+| Docks, shops, props, rocks, tree trunks | Blender, `kit.piece` with solid blocks | One box per block |
+| Leaves, flowers, rope, vines | Blender, blocks with `solid=False` | None. Players walk through |
+| Seas, ponds | Flat sheets with bones, `water.sheet` | None. One invisible floor below, so players wade |
+| Rivers, waterfalls | Rows of stud slabs that follow a path, `MapWaterRow` | None. The river bed below is solid |
+| Foam | Studio parts, `kit.native` | None |
+| Glowing things | Studio parts with `material="Neon"` | None |
+| Player colors, numbers | Studio parts, so a script can recolor them | Its own shape |
+| Ladders | `TrussPart`, with the `MapLadder` tag | Its own shape |
+| Anything that moves | Its own mesh or part with a `Map...` tag | None, see step 4 |
+
+## 2. Rules for exact hitboxes
+
+- **Never let Roblox guess a hitbox from a mesh.** Meshes have `CanCollide` off and the boxes do the work. Hull fills holes such as doorways, and PreciseConvexDecomposition is only close.
+- **Split a complex shape into boxes.** An arch is two posts and a beam. A leaning palm is seven turned blocks. A curve is stairs of blocks.
+- If a shape can't be made from boxes, split it into convex pieces, each its own MeshPart with `CollisionFidelity` Hull. Hull is exact only for convex shapes. The scripts don't do this for you.
+- A step players walk up is at most 1.5 studs. Leave 6 studs of headroom.
+- Players must be able to get out of every place they can fall into. Add steps or ladders.
+- `make_map.py` shoots about 25,000 rays at the picture and at the hitboxes. Both must be hit at the same spot.
+
+## 3. Build it
+
+```powershell
+python .claude/skills/build-map/scripts/make_map.py beacon_falls --out C:\Users\kaiwe\Documents\GameModels\FishiModels\BeaconFalls
+```
+
+It takes about 20 seconds. `--fast` skips the pictures.
+
+- Coordinates are Roblox's: X east, Y up, Z south. The water surface is Y 0.
+- 1,200 triangles at most per piece. Cut land into sectors, and place one piece many times instead of modeling it again.
+- All pieces share one texture with up to 36 colors. Take them from `Palette.Map` and `docs/agents/STYLE_GUIDE.md`. A color used with `solid=False` can't also be on a solid block of the same piece.
+- Studs are drawn, one every 2 studs. Blocks show only whole studs, and faces thinner than 1.2 studs show none.
+- Look at every picture next to the concept art. Fix, rebuild and look again, 2 or 3 times.
+- `problems` in `report.json` must be empty.
+
+## 4. Moving parts
+
+`src/Client/MapMotion.local.luau` moves everything with a tag, on each player's own screen. Its numbers are `MapMotion` in `src/Shared/GameConfig.luau`.
+
+| Tag | Moves |
+| --- | --- |
+| `MapPalm` | Sways around its middle, so center the crown on the trunk |
+| `MapFloat`, `MapFoam` | Bobs up and down |
+| `MapWaterRow` | Follows `Path`, then starts over. Needs `Row`, `Rows` and `X` |
+| `MapWater` | A sheet of water. Its `Flow` bones sway and rise |
+| `MapBeam` | Turns around the lens |
+| `MapFish`, `MapShadow` | Swims in the hole |
+
+**Water** is stud style and calm, never realistic:
+
+- A sheet's picture is square studs in patches of blue, white and grey, made by `stud_water`. Its bones bend the picture a little. Bones named `Edge` hold it still at the shore.
+- Roblox has no custom shaders, so a real flow map isn't possible. Bending the sheet with bones is the closest thing.
+- A river is one path with rows of slabs, from inside the rock to below the water. Both ends must be hidden. The number of rows must be a multiple of the kinds of row, so the streaks line up.
+- Never put a solid disc under a deep hole. It hides the bottom.
+
+- **Never move something players can stand on or bump into**, because its hitbox would stay behind.
+- Use bones and an FBX animation only for things that bend, such as creatures. See the creature-animation skill.
+
+## 5. Put it in Studio
+
+The shared place is live and uploads are permanent, so only do this when the user asked for it.
+
+1. The output folder must be approved: Roblox Studio > Start Page > Background agents > Permissions > Local file access. Only the user can do this. Never copy the files elsewhere to get around it.
+2. Upload `<Name>_Kit.fbx`, `<Name>_Water.fbx` and `<Name>_Layout.rbxmx` with `open_cloud_invoke`, as in the `rbx-import-asset` Roblox skill. The creator is the group. Insert all three into Workspace.
+3. Set the values at the top of [`scripts/studio_assemble.luau`](scripts/studio_assemble.luau) and run it with `execute_luau`. `problems` must be empty.
+4. Put a new map next to the old one. Replace the old one only after the other person agrees, because scripts look for `Map.Ponds` and `Map.FishingHole`.
+
+## 6. Check it in Studio
+
+- Compare screenshots with the pictures from Blender. Something off-center, such as the lighthouse, must be on the right side.
+- Turn on **Show Decomposition Geometry**, or make the `Hitboxes` folders see-through red for a moment.
+- Write what could be better in `docs/agents/MAP_NOTES.md`.
+- Playtest: walk the whole path, every dock, every stair and out of the water. Look at it on a phone-sized screen.

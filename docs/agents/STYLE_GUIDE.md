@@ -78,7 +78,20 @@ Gold and Frozen fish take this color, with dark parts a bit darker. Text about a
 
 ### Player colors (proposed)
 
-One per player, on their cast spot, training spot and pond posts: Blue `#5B9BE8`, Red `#E85D5D`, Yellow `#F4C95D`, Green `#62C07A`, Purple `#A77BE0`, Orange `#F59A55`.
+One per player, on their cast spot, training spot and pond posts: Blue `#5B9BE8`, Red `#E85D5D`, Yellow `#F4C95D`, Green `#62C07A`, Purple `#A77BE0`, Orange `#F59A55`, Pink `#FF86B8`.
+
+### Beacon Falls map (proposed)
+
+From Kai's art direction. They are `Palette.Map`, and only for this map. They replace the World colors there.
+
+| Name | Hex | Name | Hex |
+| --- | --- | --- | --- |
+| `Shallows` | `#42DFDC` | `Leaf` | `#288D69` |
+| `OpenWater` | `#168EC0` | `Cliff` | `#58788B` |
+| `DeepWater` | `#07365F` | `Sand` | `#FFE4A1` |
+| `Falls` | `#62E6EC` | `Planks` | `#C98750` |
+| `Foam` | `#F5FFFA` | `Beacon` | `#FFD462` |
+| `Grass` | `#A8DA50` | `Lantern` | `#FFB44A` |
 
 ## Menus
 
@@ -137,7 +150,7 @@ These are not in `Palette.luau`, because a fish's colors belong on its model.
 - Models made in Blender use flat colors with square studs drawn on them, in one shared texture per model. No other image textures.
 - Follow the workflow in [`.claude/skills/stud-modeling/SKILL.md`](../../.claude/skills/stud-modeling/SKILL.md) for every model.
 - Creatures swim with a flowing S-curve, and their fins and tail trail behind. Side fins row like oars, and back fins ripple. Follow [`.claude/skills/creature-animation/SKILL.md`](../../.claude/skills/creature-animation/SKILL.md).
-- Studs go on ground, docks, shops and sea creatures. Water and plants are smooth.
+- Studs go on ground, docks, shops, plants, water and sea creatures. On the map, one square stud every 2 studs.
 - Studs on models are square with sharp corners, never round. They are always drawn in the texture, never raised, so models don't look like LEGO. The six fish already in the game are still smooth.
 - The 87 creatures from the new concept art were all remade at 1,200 or fewer on December 25, 2026. The 15 Secret and Forgotten ones were then upgraded to 1,680 to 2,940. `Button.py` in `.claude/skills/creature-animation/creatures/` is the example to follow.
 - Fish models face forward (-Z), and their name matches `Fish` in `GameConfig`.
@@ -160,6 +173,9 @@ Decided: 300 to 800 for normal creatures, 1,200 at most for complex ones, about 
 
 - Positions and sizes come from `docs/concept_art/map/layout-a.jpg`.
 - **Keep triangles low on the map too (decided).** Use the limits for normal creatures for each map model, such as a palm, rock or fence: 300 to 800, and never over 1,200. Use plain Parts where they do the job, and copies of one model instead of many different ones.
+- **Water is stud style too (decided by Kai).** Square studs in patches of different blues, with a few white and grey ones. It moves calmly: it sways and rises a little, and never looks realistic.
+- The water in the hole is darker and clearer than the sea, with less white, so a bobber and a dark shape are easy to see.
+- Waterfalls and rivers are rows of stud slabs that slide along a path and start over out of sight.
 - Warm island, cool water. The hole is the darkest thing on the map (`BoneTrench`), so it's the first thing you notice.
 - Keep `Lure` off the scenery, so it always points at something to do.
 - Leave open space around cast spots, ponds and shops. Put decoration at the edges.
@@ -182,7 +198,6 @@ Training spot: the platform is `Wood`, the frame `WoodDark`, and the pad you ste
 
 ## Still to decide
 
-- [ ] Where exactly studs show on the map.
 - [ ] Final colors for Jelly Glow and The Red Deep.
 
 ## What matches so far
