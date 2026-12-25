@@ -13,6 +13,7 @@ Creatures of one kind get the same bones and the same keys, so **one uploaded an
 | Kind | Use for | Bones | Parts it reads |
 | --- | --- | --- | --- |
 | `Fish` | Most fish and sharks | 20 or more | `Head`, `Torso`, `Tail`, `DorsalFin`, `BellyFin`, `LeftFin`, `RightFin` |
+| `Puffer` | Round fish that hardly bend | 20 or more | The same as `Fish` |
 | `Serpent` | Eels, serpents, wyrms | up to 23 | The same, without `BellyFin` |
 | `Ray` | Rays and anything with wide wings | 11 | `Head`, `Torso`, `Tail`, `LeftWing`, `RightWing` |
 | `Kraken` | Krakens and octopuses | 35 | `Head`, `Torso`, `Tentacle1` to `Tentacle8` |
@@ -24,8 +25,10 @@ Creatures of one kind get the same bones and the same keys, so **one uploaded an
 | `Star` | Starfish | 18 | `Head`, `Torso`, `Arm1` to `Arm5` |
 | `Slug` | Sea slugs | 19 | `Head`, `Torso`, `Tail`, `RightFrill`, `RightFeeler`, `Gills`, and the left ones |
 
-- `Fish` and `Serpent` can also have a `Jaw`, a `Lure` and a `RightWhisker` and `LeftWhisker`. `Fish` can also have a `BackFin` (second back fin), an `AnalFin` and a `RightPelvic` and `LeftPelvic`.
+- `Fish` and `Serpent` can also have a `Jaw`, a `Lure` and a `RightWhisker` and `LeftWhisker`. `Fish` can also have a `BackFin` (second back fin), an `AnalFin`, a `RightPelvic` and `LeftPelvic`, and for sharks a `RightRearPelvic` and `LeftRearPelvic`.
+- If a back fin hangs over the tail, put its origin well inside the body. Otherwise its lower part follows the tail and stretches.
 - Fins, wings and tentacles are optional. A missing one is skipped, and the shared animation still works. Share the animation from the creature with the most parts, because a part that wasn't in the first creature stays still.
+- Put a `Ray` wing's origin at the wing's average Y. Otherwise it flaps at a slant and creases at the front.
 - `Tentacle1` starts at the front right (+X, a little toward +Y). The rest go around counterclockwise, seen from above.
 - Name the parts this way while modeling, and put each part's origin at its joint. Limbs should be fairly straight in the model.
 - Add a new kind only when no existing one fits, as one entry in `KINDS` in the script. Use as few bones as the motion needs, and build it from the fin shapes in section 3.
