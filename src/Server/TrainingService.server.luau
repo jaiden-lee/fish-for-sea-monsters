@@ -1,0 +1,127 @@
+--!strict
+-- Raises a player's Depth while they stand at the training spot.
+-- The client only asks to start, to stop, and to take the x2 button when it shows.
+--
+-- Clients see these attributes on the Player:
+--   IsTraining
+--   BoostOffered  true while the x2 button may be tapped
+--   BoostEnds     Workspace:GetServerTimeNow() when the current boost ends
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared.GameConfig)
+local FishingMath = require(Shared.FishingMath)
+local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
+
+local settings = GameConfig.Training
+local boost = settings.Boost
+
+local zone = Workspace:WaitForChild("Map"):WaitForChild("TrainingSpot"):WaitForChild("Zone") :: BasePart
+
+local random = Random.new()
+-- Every visit gets its own session table, so loops from an earlier visit stop by themselves.
+local sessions: { [Player]: {} } = {}
+local lastStart: { [Player]: number } = {}
+
+local trainRemote = Instance.new("RemoteEvent")
+trainRemote.Name = "Train"
+local boostRemote = Instance.new("RemoteEvent")
+boostRemote.Name = "TakeBoost"
+
+local function isAtSpot(player: Player): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
+		return false
+	end
+	return FishingMath.isInZone(zone, root.Position, settings.ZoneTolerance)
+end
+
+local function stop(player: Player)
+	sessions[player] = nil
+	player:SetAttribute("IsTraining", false)
+	player:SetAttribute("BoostOffered", false)
+	player:SetAttribute("BoostEnds", 0)
+end
+
+local function boostEnds(player: Player): number
+	return player:GetAttribute("BoostEnds") :: number? or 0
+end
+
+local function gainLoop(player: Player, session: {})
+	while true do
+		task.wait(settings.GainEvery)
+		if sessions[player] ~= session then
+			return
+		end
+		if not isAtSpot(player) then
+			stop(player)
+			return
+		end
+		local isBoosted = Workspace:GetServerTimeNow() < boostEnds(player)
+		PlayerData.addDepth(player, settings.DepthPerGain * (if isBoosted then boost.Multiplier else 1))
+	end
+end
+
+local function boostLoop(player: Player, session: {})
+	while true do
+		task.wait(random:NextNumber(boost.MinGap, boost.MaxGap))
+		if sessions[player] ~= session then
+			return
+		end
+		player:SetAttribute("BoostOffered", true)
+		task.wait(boost.StaysFor)
+		if sessions[player] ~= session then
+			return
+		end
+		player:SetAttribute("BoostOffered", false)
+		-- The next gap starts when a boost they took is over.
+		task.wait(math.max(0, boostEnds(player) - Workspace:GetServerTimeNow()))
+	end
+end
+
+trainRemote.OnServerEvent:Connect(function(player: Player, wantsToTrain: unknown)
+	if wantsToTrain ~= true then
+		if sessions[player] then
+			stop(player)
+		end
+		return
+	end
+
+	local now = os.clock()
+	local previous = lastStart[player]
+	if sessions[player] or (previous and now - previous < settings.MinSecondsBetweenStarts) then
+		return
+	end
+	if not PlayerData.get(player) or not isAtSpot(player) then
+		return
+	end
+	lastStart[player] = now
+
+	local session = {}
+	sessions[player] = session
+	player:SetAttribute("BoostOffered", false)
+	player:SetAttribute("BoostEnds", 0)
+	player:SetAttribute("IsTraining", true)
+	task.spawn(gainLoop, player, session)
+	task.spawn(boostLoop, player, session)
+end)
+
+boostRemote.OnServerEvent:Connect(function(player: Player)
+	if sessions[player] and player:GetAttribute("BoostOffered") then
+		player:SetAttribute("BoostOffered", false)
+		player:SetAttribute("BoostEnds", Workspace:GetServerTimeNow() + boost.LastsFor)
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	sessions[player] = nil
+	lastStart[player] = nil
+end)
+
+trainRemote.Parent = ReplicatedStorage
+boostRemote.Parent = ReplicatedStorage

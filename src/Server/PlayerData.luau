@@ -89,6 +89,14 @@ function PlayerData.addDoubloons(player: Player, amount: number)
 	end
 end
 
+function PlayerData.addDepth(player: Player, meters: number)
+	local data = PlayerData.get(player)
+	if data then
+		data.MaxDepth += meters
+		player:SetAttribute("MaxDepth", data.MaxDepth)
+	end
+end
+
 -- Saves a fish the player just caught. Returns its id, or nil without loaded data.
 function PlayerData.addCatch(player: Player, fishId: string): string?
 	local data = PlayerData.get(player)

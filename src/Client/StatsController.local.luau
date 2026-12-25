@@ -22,7 +22,7 @@ local function refresh()
 	local depth = player:GetAttribute("MaxDepth") :: number?
 	root.Money.Amount.Text = if doubloons then CoinText.format(doubloons) else "..."
 	root.Depth.Amount.Text = if depth then `{CoinText.format(depth)} m` else "..."
-	root.Visible = not player:GetAttribute("IsFishing")
+	root.Visible = not player:GetAttribute("InScene") or player:GetAttribute("IsTraining") == true
 end
 
 -- On a touch screen the thumbstick is at the bottom left, so this moves up.
@@ -36,7 +36,8 @@ end
 
 player:GetAttributeChangedSignal("Doubloons"):Connect(refresh)
 player:GetAttributeChangedSignal("MaxDepth"):Connect(refresh)
-player:GetAttributeChangedSignal("IsFishing"):Connect(refresh)
+player:GetAttributeChangedSignal("InScene"):Connect(refresh)
+player:GetAttributeChangedSignal("IsTraining"):Connect(refresh)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(resize)
 resize()

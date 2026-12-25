@@ -4,7 +4,7 @@
 --
 -- Two attributes on the player, only on this client, connect it to other scripts:
 --   BackpackOpen  set it to open or close the backpack
---   IsFishing     everything here hides while it's true
+--   InScene       everything here hides while it's true
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -57,12 +57,12 @@ local function isOpen(): boolean
 	return player:GetAttribute("BackpackOpen") == true
 end
 
-local function isFishing(): boolean
-	return player:GetAttribute("IsFishing") == true
+local function isInScene(): boolean
+	return player:GetAttribute("InScene") == true
 end
 
 local function toggleBackpack()
-	if not isFishing() then
+	if not isInScene() then
 		player:SetAttribute("BackpackOpen", not isOpen())
 	end
 end
@@ -308,15 +308,15 @@ local function resize()
 end
 
 local function refreshVisible()
-	local fishing = isFishing()
-	if fishing and isOpen() then
+	local inScene = isInScene()
+	if inScene and isOpen() then
 		player:SetAttribute("BackpackOpen", false)
 		return -- this runs again for that change
 	end
 	endPress()
-	root.Visible = not fishing
-	topbarButton.Visible = not fishing
-	inputContext.Enabled = not fishing
+	root.Visible = not inScene
+	topbarButton.Visible = not inScene
+	inputContext.Enabled = not inScene
 	panel.Visible = isOpen()
 	topbarButton.IconOff.Visible = not isOpen()
 	topbarButton.IconOn.Visible = isOpen()
@@ -374,9 +374,9 @@ for _, item in inventory:GetChildren() do
 end
 
 player:GetAttributeChangedSignal("BackpackOpen"):Connect(refreshVisible)
-player:GetAttributeChangedSignal("IsFishing"):Connect(function()
+player:GetAttributeChangedSignal("InScene"):Connect(function()
 	-- The cutscene has its own rod, so put the held one away while it plays.
-	holdRemote:FireServer(if isFishing() then "" else ROD)
+	holdRemote:FireServer(if isInScene() then "" else ROD)
 	refreshVisible()
 end)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)

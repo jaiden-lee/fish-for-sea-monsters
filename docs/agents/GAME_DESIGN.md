@@ -1,6 +1,6 @@
 # Fish for Sea Monsters: game design
 
-Last updated: December 24, 2026
+Last updated: December 25, 2026
 
 This file is the source of truth for how the game works. If the code and this file disagree, ask the team which one is right, then fix the other.
 
@@ -37,26 +37,27 @@ Fish down into a giant hole in the ocean, catch weirder and bigger sea monsters,
 It's a collection game in the style of Snipe For Animals and Throw Food For Animals. Two similar fishing games already exist (Cast For Sea Monsters and Fish For Sea Animals), and in both you cast *far*. What makes ours different:
 
 1. Everyone fishes *down* into one shared hole.
-2. Every fish you catch becomes a bait.
+2. Your best catch is your bait.
 
 ## Decided
 
 - One giant hole in the middle of the map. This is not a placeholder. Deeper regions have rarer fish.
 - Map is Layout A: a ring island around the hole, with player pens on the outside. This high-level layout is sort of finalized. How it is designed and built in detail is not.
-- **Rods** increase training speed. **Bait** increases luck.
-- Every fish in the game is its own bait. Catching a fish unlocks its bait in the bait shop, and you then buy it there. This bait system is sort of finalized.
-- The bait shop is grouped by region.
+- **Training is idle.** The player stands at the training spot and Depth goes up by itself. See [Training](#training).
+- **Better anchors** make training faster. Rods don't.
+- **There is no bait shop.** The bait is always the best (rarest) fish the player has collected. See [Bait](#bait).
+- The rod shop is the only shop building.
 
 ## Core loop
 
 **Final.** The regions, fish and numbers used in it are placeholders.
 
-**Look at:** [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg) for the main screen: camera angle, money, depth bar, current bait and the Train and Fish buttons.
+**Look at:** [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg) for the main screen: camera angle, money, depth bar, current bait and the Train and Fish buttons. Ignore its "New bait unlocked!" popup.
 
-1. **Train:** reel up the anchor to raise your Depth.
-2. **Fish:** drop your line. Your Depth decides the region, and your bait decides your luck.
+1. **Train:** stand at the training spot. Your Depth goes up by itself, using your anchor.
+2. **Fish:** drop your line. Your Depth decides the region, and your bait adds a bit of luck.
 3. **Keep or sell:** put the catch in your pen to earn money every second, or sell it.
-4. **Buy:** get a new bait, a better rod or more pen space.
+4. **Buy:** get a better anchor, a better rod or more pen space.
 5. **Go deeper:** reach the next region and repeat.
 
 ### Casting (prototype)
@@ -64,14 +65,14 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 How a cast works. The flow is Allison's idea. How it's built, and all numbers, can be tuned.
 
 1. Walk onto the green area at the end of the dock. The timing minigame starts by itself.
-2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's max depth.
+2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's own Depth.
 3. A cutscene shows the throw, then follows the hook down through the water to that depth.
 4. A dark shape bites, the line is pulled up, and the catch is shown above the player.
 5. The player picks "Fish again" or "Leave". After leaving, they have to step off the green area before it starts again.
 
 **Depth:** every cast uses one shaft in the middle of the hole, hidden under the map in `Workspace.Map.FishingHole.Shaft`. It has one layer per region, stacked top to bottom. The camera, hook and rod only exist on the player's own screen, so casts never get in each other's way. To add a region, add a `Layer<number>` below the last one, with a `Bounds` part that fills it, and an entry in `Regions` in `src/Shared/GameConfig.luau`.
 
-**Hardcoded for now:** max depth is 300 m, and the first three regions start at 0, 100 and 200 m instead of the depths in the fish table, so that one cast can reach all three. This changes once the Depth stat exists. Letting players choose a shallower depth comes later.
+**Hardcoded for now:** a cast never goes below 300 m, even with more Depth, because only three regions are built. They start at 0, 100 and 200 m instead of the depths in the fish table. Letting players choose a shallower depth comes later.
 
 Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and each name matches its entry in `Fish` in `GameConfig`.
 
@@ -82,27 +83,58 @@ Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and e
 | 0 to 10 s | Player spawns at their cast spot with one big Fish button |
 | 10 to 20 s | First catch, always a Minnow |
 | 20 to 35 s | Player walks it to their pen and sees money tick up |
-| 35 to 50 s | "New bait unlocked!" points at the bait shop |
+| 35 to 50 s | The Minnow shows up on their rod as their bait |
 | 50 to 60 s | Player tries training and sees the bar for the next region |
 
-## Bait
+## Training
 
-**Decided:** catch a fish, its bait unlocks, buy it in the shop.
+The first version is built (see [How it works now](#how-it-works-now-prototype)). Buying anchors isn't. This is Allison's design, from December 25, 2026.
 
-**Look at:**
+**Decided:**
 
-- [`docs/concept_art/screens/bait-shop.jpg`](../concept_art/screens/bait-shop.jpg) for the shop layout, region tabs, and the Equip, price and "Catch it first" buttons.
-- [`docs/concept_art/screens/bait-shop-after-buying.jpg`](../concept_art/screens/bait-shop-after-buying.jpg) for the Equipped state and a price the player can't afford.
-- [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg) for the "New bait unlocked!" popup and the current bait panel.
+- Training is idle, so players can leave it running. An animation plays, and Depth goes up by a set amount (+1, +2, +3 and so on) every few moments.
+- Players buy better anchors. A better anchor gives more Depth each time.
+- An x2 button pops up often. Tapping it doubles the Depth gained for 5 seconds, which rewards players who are paying attention. Other sizes, such as x1.5 and x3, can come later.
+- Training starts when a player steps on the platform, with no prompt. The camera is fixed on the anchor until they press Leave.
+
+**How it looks (Allison's pick):** the player stands on land and pulls a rope over a wooden frame. The anchor drops into a round black hole in the ground, goes out of sight, then comes back out, over and over. The hole is flat black, so nobody can see inside. It needs no water, and it isn't the fishing hole.
+
+**Look at**, for the idea and layout only: [`black-hole-1-down.png`](../concept_art/training/black-hole-1-down.png) and [`black-hole-2-up.png`](../concept_art/training/black-hole-2-up.png).
+
+Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), [a winch at the fishing hole](../concept_art/training/b-at-the-hole.png), and [lifting the anchor overhead](../concept_art/training/c-lift-it.png).
 
 **Proposed details:**
 
-- Buy each bait once. It never runs out.
-- One bait is equipped at a time. "Equip best" picks the highest luck the player owns.
-- Everyone starts with a free Worm (1x luck).
-- Fish that haven't been caught show as a black shape named "???".
-- Regions the player hasn't reached show the depth they need.
-- Catching a fish does not use it up. The player still keeps or sells it.
+- Depth goes up once per second.
+- The x2 button shows after a gap of 3 to 7 seconds and waits 4 seconds for a tap.
+- Anchors are sold at a small stand next to the training spot, not in the rod shop.
+- Players have to stay at the training spot, so they can't train and fish at the same time.
+- Roblox disconnects players after about 20 minutes with no input, so idle training stops there.
+
+### How it works now (prototype)
+
+- The training spot is `Workspace.Map.TrainingSpot`. There is one for now, and several players can use it at once. Each player only sees their own camera and screen.
+- The black hole is a flat black shape on the platform. The anchor passes through it into the ground.
+- To change the view, move the invisible `CameraSpot` part in the model. `StandSpot` is where the player stands, and `Grip` is where they hold the rope.
+- The screen shows the next region, a bar with the player's Depth, the "+1" gains, the x2 button and Leave.
+- The server raises Depth, picks when the x2 button shows and checks that the player is at the spot.
+- New players start at 25 m. All numbers are `Training` and `NewPlayer` in `src/Shared/GameConfig.luau`.
+
+## Bait
+
+Not built yet. This replaces the old bait shop, where every fish unlocked a bait to buy. This is Allison's design, from December 25, 2026.
+
+**Decided:**
+
+- The bait is automatically the best (rarest) fish the player has collected. There is nothing to buy or equip.
+- It gives a small luck bonus.
+- It shows on the rod without mutations, and at normal size or scaled down, so a giant fish never looks giant on the rod.
+
+**Proposed details:**
+
+- It counts the best fish *ever* caught, so selling or placing that fish doesn't lose the bonus.
+- Everyone starts with a Worm (1x luck) until their first catch.
+- Rods give most of the luck, and bait adds a smaller bonus on top. See [Rods](#rods).
 
 ## Fish
 
@@ -159,7 +191,7 @@ Added December 24, 2026. 72 creatures on 24 sheets, three per sheet. Each creatu
 
 None of these numbers are final. Keep them easy to change.
 
-### Fish and bait
+### Fish and bait luck
 
 Region 1 values:
 
@@ -167,41 +199,49 @@ Region 1 values:
 | --- | --- | --- | --- | --- | --- | --- |
 | Income per second | $1 | $3 | $8 | $25 | $90 | $400 |
 | Bait luck | 1.25x | 1.5x | 2x | 3x | 4x | 6x |
-| Bait price | $300 | $900 | $2.4K | $7.5K | $27K | $120K |
 | Catch chance at 1x luck | the rest | 25% | 8% | 2% | 0.4% | 0.1% |
 
 Each region deeper:
 
-- income and bait price x10
+- income x10
 - bait luck x2
 - catch chances divided by 2 (every rarity except Common)
 
 Rules behind the table:
 
-- Bait price = 300 seconds of that fish's income.
 - Sell price = 10 seconds of that fish's income.
-- Real chance = catch chance x bait luck. Roll Mythic first, then Legendary, and so on. If nothing hits, it's Common.
+- Real chance = catch chance x luck. Roll Mythic first, then Legendary, and so on. If nothing hits, it's Common.
 
-Example: Reef Shark is Epic in region 2, so it earns $250 per second. Its bait costs $75K and gives 6x luck.
+Example: Reef Shark is Epic in region 2, so it earns $250 per second and gives 6x luck as bait.
 
-A Mythic's bait is slightly better than the Common bait two regions deeper, so a lucky catch really does help.
+The bait luck numbers are from the old bait shop. They are too big for a small bonus, so lower them before building bait.
+
+### Anchors
+
+Proposed. Later anchors and all prices are still to decide.
+
+| Anchor | Depth per second | Price |
+| --- | --- | --- |
+| Starter | +1 | Free |
+| Second | +2 | To decide |
+| Third | +4 | To decide |
 
 ### Rods
 
-Players crank twice per second.
+**Proposed, not confirmed:** better rods give more luck, since anchors now do the training. How much luck each rod gives is still to decide.
 
-| Rod | Depth per crank | Price |
-| --- | --- | --- |
-| Twig | 1 | Free |
-| Bamboo | 2 | $100 |
-| Dock | 4 | $2K |
-| Iron | 7 | $40K |
-| Reef | 12 | $500K |
-| Shipwreck | 20 | $6M |
-| Storm | 35 | $60M |
-| Glow | 60 | $800M |
-| Bone | 100 | $8B |
-| Leviathan | 180 | $60B |
+| Rod | Price |
+| --- | --- |
+| Twig | Free |
+| Bamboo | $100 |
+| Dock | $2K |
+| Iron | $40K |
+| Reef | $500K |
+| Shipwreck | $6M |
+| Storm | $60M |
+| Glow | $800M |
+| Bone | $8B |
+| Leviathan | $60B |
 
 ### Pen space
 
@@ -214,6 +254,8 @@ Players crank twice per second.
 | 14 | $600M |
 
 ### Expected pace
+
+**Out of date:** this was worked out with the old rods and bait shop. Redo it once anchors and luck have numbers.
 
 From a simple simulation, not real players. It assumes half the time is spent training, each cast takes 9 seconds, and money is spent as soon as possible. It leaves out offline income.
 
@@ -237,7 +279,7 @@ Region 6 comes fast, so plan the next regions early.
 - [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg) for the top-down plan with measurements. Use this one for positions, but the detailed design is not final.
 - [`docs/concept_art/map/birds-eye.jpg`](../concept_art/map/birds-eye.jpg) for how it looks in 3D, with each part labeled.
 - [`docs/concept_art/map/cast-and-training-spot.jpg`](../concept_art/map/cast-and-training-spot.jpg) for a close-up of the cast spot, anchor crane, waterfall and bridge.
-- [`docs/concept_art/map/bait-shop-building.jpg`](../concept_art/map/bait-shop-building.jpg) for the shop building. The rod shop is the same building in red.
+- [`docs/concept_art/map/bait-shop-building.jpg`](../concept_art/map/bait-shop-building.jpg) for the shop building. The rod shop is the same building in red. There is no bait shop anymore.
 
 Sizes are placeholders. Default walk speed is 16 studs per second.
 
@@ -250,7 +292,7 @@ Sizes are placeholders. Default walk speed is 16 studs per second.
 | Cast spot to pen | about 4 seconds of walking |
 
 - 6 players per server, each with a cast spot, a training spot and a pen in a line.
-- Rod shop and bait shop sit on small docks on opposite sides of the ring. Both also open from a menu button.
+- The rod shop sits on a small dock on the ring. It also opens from a menu button. The images also show a bait shop, which we no longer have.
 - Six water channels with bridges cut through the ring, and waterfalls pour into the hole.
 
 ## Pens (proposed)
@@ -292,10 +334,10 @@ Players see the pen called a "pond".
 This is Allison's design. The numbers are placeholders.
 
 - The money is called doubloons and shows as gold coins.
-- Every fish in a pond earns doubloons each second, from the [Fish and bait](#fish-and-bait) table. Its name, rarity and doubloons per second float above it.
+- Every fish in a pond earns doubloons each second, from the [Fish and bait luck](#fish-and-bait-luck) table. Its name, rarity and doubloons per second float above it.
 - Above each pond: the owner's name, their avatar picture and what the whole pond earns.
 - Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. They don't do anything yet.
-- The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits higher, above the thumbstick. It hides while fishing.
+- The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits higher, above the thumbstick. It hides while fishing, but not while training.
 - The money is the `Doubloons` attribute on the Player, which only the server changes.
 
 ### Saving (prototype)
@@ -305,12 +347,12 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 | Saved | Notes |
 | --- | --- |
 | Doubloons | |
-| Max depth | The same for everyone until training exists |
+| Max depth | Starts at 25 m and goes up by training |
 | Every fish a player owns | Its own ID, type, size, mutation, and whether it's in the pond or the bag |
 | Fish caught | How many of each type, size and mutation, for a collection page later |
 | Pond fish limit | |
 | Rods owned and equipped | Everyone has Twig for now |
-| Baits owned and equipped | Everyone has Worm for now. A bait can only be bought after catching its fish. Baits have no mutations |
+| Baits owned and equipped | Left over from the old bait shop. Everyone has Worm. The new [bait](#bait) can come from "Fish caught" instead |
 | Tutorial finished | Always no for now |
 | Last time played | For offline rewards |
 
@@ -326,13 +368,14 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 ## Making money (proposed)
 
 - Sell fixed-price items: rod skins, pen themes, 2x training, extra pen slots, private servers.
-- **Don't sell cash for Robux at launch.** Bait changes the odds of a random catch, so paid cash could bring casts under Roblox's paid random item rules, which require showing exact odds and restricting some players. Check Roblox's current policy first.
+- **Don't sell cash for Robux at launch.** Bait changes the odds of a random catch, and rods will too if they give luck, so paid cash could bring casts under Roblox's paid random item rules, which require showing exact odds and restricting some players. Check Roblox's current policy first.
 - Never sell a fix for a problem the game created.
 - No fake countdowns.
 
 ## Open questions
 
 - [ ] Final name. "Fish for Sea Monsters" is very close to two existing games.
+- [ ] Do rods give luck, now that anchors do the training?
 - [ ] Can players choose a shallower region? They need a way to go back for fish they missed.
 - [ ] Is reeling in a quick minigame or just a timer?
 - [ ] Can players steal or trade fish?
@@ -343,13 +386,15 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 
 Build this in small, separate steps, and test each one before starting the next.
 
-Region 1 only, with grey-box art. The images to use for layout and content, not art style, are [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg), [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg), [`docs/concept_art/screens/bait-shop.jpg`](../concept_art/screens/bait-shop.jpg) and [`docs/concept_art/regions/1-sunny-shallows.jpg`](../concept_art/regions/1-sunny-shallows.jpg).
+Region 1 only, with grey-box art. The images to use for layout and content, not art style, are [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg), [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg) and [`docs/concept_art/regions/1-sunny-shallows.jpg`](../concept_art/regions/1-sunny-shallows.jpg).
 
 - [ ] Very basic map to prototype on: a part you can fish in and an example pen, with no functionality. It doesn't have to look good.
 - [x] Cast, wait, catch (prototype, see [Casting](#casting-prototype))
-- [ ] Train with the starter rod and one upgrade
-- [ ] Six fish and their six baits
-- [ ] Bait shop with unlock, buy and equip
+- [x] Idle training with the x2 button (prototype, see [Training](#training))
+- [ ] Three anchors to buy
+- [ ] Six fish
+- [ ] Rod shop
+- [ ] Best catch as bait
 - [ ] Pen with six slots and income
 - [x] Saving (prototype, see [Saving](#saving-prototype))
 

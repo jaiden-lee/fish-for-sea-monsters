@@ -159,12 +159,12 @@ player:GetAttributeChangedSignal("BackpackOpen"):Connect(function()
 		setOpen(false)
 	end
 end)
-player:GetAttributeChangedSignal("IsFishing"):Connect(function()
-	local isFishing = player:GetAttribute("IsFishing") == true
-	if isFishing then
+player:GetAttributeChangedSignal("InScene"):Connect(function()
+	local inScene = player:GetAttribute("InScene") == true
+	if inScene then
 		setOpen(false)
 	end
-	gui.Enabled = not isFishing
+	gui.Enabled = not inScene
 end)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(resize)
@@ -179,4 +179,4 @@ end
 panel.Tab.Arrow.Text = "<"
 resize()
 refresh()
-gui.Enabled = player:GetAttribute("IsFishing") ~= true -- off in Studio, so it never shows before it is ready
+gui.Enabled = player:GetAttribute("InScene") ~= true -- off in Studio, so it never shows before it is ready
