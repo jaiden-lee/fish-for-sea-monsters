@@ -48,7 +48,7 @@ function LuckRoll.skip()
 end
 
 -- frame is LuckRoll in FishingGui. Returns when the player has seen the result.
-function LuckRoll.play(frame: any, rodId: string, rolls: { number }, luck: number)
+function LuckRoll.play(frame: any, rodId: string, rolls: { number })
 	skipped = false
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	frame.Skip.Text = if touch then "TAP TO SKIP" else "CLICK TO SKIP"
@@ -90,7 +90,7 @@ function LuckRoll.play(frame: any, rodId: string, rolls: { number }, luck: numbe
 		die.Multiplier.Visible = true
 
 		local from = shown
-		local to = if index == #dice then luck else from * rolls[index]
+		local to = from * rolls[index]
 		animate(settings.CountTime, function(alpha)
 			frame.Amount.Text = `Luck {Luck.format(from + (to - from) * alpha)}`
 			frame.Amount.Pop.Scale = 1 + settings.PopSize * math.sin(alpha * math.pi)

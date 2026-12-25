@@ -350,7 +350,8 @@ function CastCutscene.sink(self: any, depth: number, onDepth: (number) -> ())
 	self.hookPosition = rest
 end
 
--- shadow is a new model of the fish. It turns dark, swims in and takes the hook, then the line is pulled up.
+-- shadow is a new model of the fish. It turns dark, swims in and takes the hook.
+-- Then it keeps pulling on the line until pullUp.
 function CastCutscene.bite(self: any, shadow: Model, onBite: () -> ())
 	for _, part in shadow:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -375,12 +376,26 @@ function CastCutscene.bite(self: any, shadow: Model, onBite: () -> ())
 	onBite()
 	local caughtAt: Vector3 = self.hookPosition
 	local grip = shadow:GetPivot()
+	self.shadow, self.caughtAt, self.grip = shadow, caughtAt, grip
 	animate(0.45, function(alpha)
 		local shake = Vector3.new(math.sin(alpha * 50), math.cos(alpha * 43), 0) * 0.7
 		self.hookPosition = caughtAt + shake
 		shadow:PivotTo(grip + shake)
 	end)
 
+	local time = 0
+	self.pulling = RunService.PreRender:Connect(function(dt)
+		time += dt
+		local pull = Vector3.new(math.sin(time * 5) * 0.5, math.sin(time * 3.3) * 0.7, 0)
+		self.hookPosition = caughtAt + pull
+		shadow:PivotTo(grip * CFrame.Angles(math.sin(time * 4) * 0.08, math.sin(time * 6) * 0.12, 0) + pull)
+	end)
+	table.insert(self.connections, self.pulling)
+end
+
+function CastCutscene.pullUp(self: any)
+	self.pulling:Disconnect()
+	local shadow: Model, caughtAt: Vector3, grip: CFrame = self.shadow, self.caughtAt, self.grip
 	animate(timing.ReelTime, function(alpha)
 		local rise = UP * 45 * ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		self.hookPosition = caughtAt + rise
@@ -391,7 +406,8 @@ function CastCutscene.bite(self: any, shadow: Model, onBite: () -> ())
 end
 
 -- Back at the surface, the fish (a new model) leaps out and hangs above the player.
-function CastCutscene.reveal(self: any, fish: Model)
+-- It starts at its normal size and grows by growth, which is 1 for a fish that isn't big.
+function CastCutscene.reveal(self: any, fish: Model, growth: number)
 	self.bubblesOn = false
 	for _, bubble in self.bubbles do
 		bubble:Destroy()
@@ -407,6 +423,7 @@ function CastCutscene.reveal(self: any, fish: Model)
 	local look = root.CFrame.LookVector
 	local size = fish:GetExtentsSize()
 	local biggest = math.max(size.X, size.Y, size.Z)
+	local fullScale = fish:GetScale()
 	fish.Parent = self.folder
 
 	local hold = root.Position + look * 1.5 + UP * (5.5 + size.Y / 2)
@@ -434,6 +451,7 @@ function CastCutscene.reveal(self: any, fish: Model)
 	animate(timing.LeapTime, function(alpha)
 		local position = from:Lerp(hold, ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.Out))
 			+ UP * 4 * alpha * (1 - alpha) * 5
+		fish:ScaleTo(fullScale / growth ^ (1 - alpha))
 		place(position, alpha * math.pi * 2 + math.rad(60) * alpha)
 	end)
 

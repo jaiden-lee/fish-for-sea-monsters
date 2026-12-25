@@ -14,7 +14,7 @@ FishTraits.NO_MUTATION = "None" -- this word is in saves, so don't change it
 
 local random = Random.new()
 
--- Most fish are close to the smallest size. boost comes from Luck.boost, and is 1 without luck.
+-- Most fish are close to the smallest size. boost comes from Luck.boost.
 function FishTraits.rollSize(boost: number): number
 	local settings = GameConfig.FishSize
 	local size = settings.Min + (settings.Max - settings.Min) * random:NextNumber() ^ (settings.Rareness / boost)

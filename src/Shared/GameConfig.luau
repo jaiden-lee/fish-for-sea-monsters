@@ -8,6 +8,7 @@ export type Region = {
 	Name: string,
 	StartDepth: number, -- meters
 	Water: Color3, -- water color at the top of the region
+	LuckNeeded: number, -- the luck that gives the normal chances here. Less makes everything good rarer
 }
 
 export type Fish = {
@@ -30,7 +31,7 @@ export type Rod = {
 }
 
 export type Mutation = {
-	Chance: number, -- from 0 to 1, for every catch at x1 luck
+	Chance: number, -- from 0 to 1, for every catch at the normal chances
 	Income: number, -- times the normal doubloons
 	Material: Enum.Material,
 	Reflectance: number,
@@ -65,7 +66,7 @@ GameConfig.Fishing = {
 	CastDistance = 30, -- studs from the player to where the hook lands
 }
 
--- Luck is all dice of the rod times each other, times the bait. It shows as one big number.
+-- Luck is all dice of the rod times each other. It shows as one big number.
 -- src/Shared/Luck.luau turns it into a much smaller boost, which every chance is multiplied by.
 GameConfig.Luck = {
 	Dice = {
@@ -73,11 +74,9 @@ GameConfig.Luck = {
 		Gold = { Min = 3, Max = 6 }, -- never rolls badly
 	} :: { [string]: { Min: number, Max: number } },
 
-	-- Boost is 1 at x1 luck and goes up by this much every time luck doubles.
-	-- So x6 is 2.3, x108 is 4.4 and x1,296 is 6.2.
+	-- Boost is 1 at the region's LuckNeeded and goes up by this much every time luck doubles.
+	-- In region 1, x6 is 2.3, x108 is 4.4 and x1,296 is 6.2.
 	BoostPerDoubling = 0.5,
-
-	BaitMultiplier = 1, -- the same for everyone until bait is built
 
 	-- The dice on the screen, in seconds
 	RollTime = 0.5, -- for each die
@@ -95,7 +94,7 @@ GameConfig.Rods = {
 	Leviathan = { Name = "Leviathan", Dice = { "Gold", "Gold", "Gold", "Gold" } },
 } :: { [string]: Rod }
 
--- How likely each rarity is at x1 luck, in the first region. Rolled from top to bottom,
+-- The normal chance of each rarity, before the boost. Rolled from top to bottom,
 -- and skipped when the region has no fish of that rarity. If nothing hits, it's Common.
 GameConfig.CatchChance = {
 	RarestFirst = {
@@ -105,7 +104,6 @@ GameConfig.CatchChance = {
 		{ Rarity = "Rare", Chance = 0.08 },
 		{ Rarity = "Uncommon", Chance = 0.25 },
 	},
-	RegionDivider = 2, -- every region deeper divides the chances by this
 }
 
 -- Standing at the training spot raises Depth by itself.
@@ -188,11 +186,11 @@ GameConfig.Pond = {
 GameConfig.FishSize = {
 	Min = 1,
 	Max = 10,
-	Rareness = 15, -- higher makes big fish rarer. Luck lowers it
+	Rareness = 15, -- higher makes big fish rarer. The boost lowers it
 	ModelGrowth = 0.25, -- 1 makes the model as many times bigger as its size, 0 not at all
 
 	-- Smallest first. Saves count catches by these names, so don't rename them.
-	-- With these numbers: 86%, 7%, 3%, 3% and 1% of catches at x1 luck.
+	-- With these numbers: 86%, 7%, 3%, 3% and 1% of catches at the normal chances.
 	Names = {
 		{ Name = "Normal", From = 1 },
 		{ Name = "Big", From = 2 },
@@ -218,7 +216,7 @@ GameConfig.Rainbow = {
 	UpdateEvery = 0.07, -- seconds
 }
 
--- What a new player starts with. Baits don't do anything yet.
+-- What a new player starts with. Bait never does anything, it's only for looks.
 GameConfig.NewPlayer = {
 	Doubloons = 0,
 	MaxDepth = 25, -- meters, raised by training
@@ -269,9 +267,9 @@ GameConfig.Index = {
 -- Workspace.Map.FishingHole.Shaft. The depths are squeezed so that one
 -- hardcoded cast can reach all three. The real depths are in GAME_DESIGN.md.
 GameConfig.Regions = {
-	{ Name = "Sunny Shallows", StartDepth = 0, Water = Palette.Water.SunnyShallows },
-	{ Name = "Kelp Tangle", StartDepth = 100, Water = Palette.Water.KelpTangle },
-	{ Name = "Wreck Graveyard", StartDepth = 200, Water = Palette.Water.WreckGraveyard },
+	{ Name = "Sunny Shallows", StartDepth = 0, Water = Palette.Water.SunnyShallows, LuckNeeded = 1 },
+	{ Name = "Kelp Tangle", StartDepth = 100, Water = Palette.Water.KelpTangle, LuckNeeded = 10 },
+	{ Name = "Wreck Graveyard", StartDepth = 200, Water = Palette.Water.WreckGraveyard, LuckNeeded = 100 },
 } :: { Region }
 
 GameConfig.DeepestWater = Palette.Water.WreckBottom -- color at the bottom of the last region

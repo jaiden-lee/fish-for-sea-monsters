@@ -32,11 +32,9 @@ local function randomFish(regionIndex: number, rarity: string): string?
 end
 
 local function rollFish(regionIndex: number, boost: number): string?
-	local chances = GameConfig.CatchChance
-	local multiplier = boost / chances.RegionDivider ^ (regionIndex - 1)
-	for _, step in chances.RarestFirst do
+	for _, step in GameConfig.CatchChance.RarestFirst do
 		local id = randomFish(regionIndex, step.Rarity)
-		if id and random:NextNumber() < step.Chance * multiplier then
+		if id and random:NextNumber() < step.Chance * boost then
 			return id
 		end
 	end
@@ -80,10 +78,10 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 		rodId = GameConfig.NewPlayer.Rod -- a rod that isn't in the game anymore
 	end
 	local dice = Luck.rollDice(rodId)
-	local luck = Luck.total(dice, GameConfig.Luck.BaitMultiplier)
-	local boost = Luck.boost(luck)
+	local region = FishingMath.regionAt(depth)
+	local boost = Luck.boost(Luck.total(dice), region)
 
-	local fishId = rollFish(FishingMath.regionAt(depth), boost)
+	local fishId = rollFish(region, boost)
 	if not fishId then
 		return nil
 	end
@@ -101,7 +99,6 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 		Depth = depth,
 		Rod = rodId,
 		Dice = dice, -- what each die landed on
-		Luck = luck,
 	}
 end
 

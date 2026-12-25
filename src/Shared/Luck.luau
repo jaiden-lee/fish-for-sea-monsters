@@ -1,9 +1,10 @@
 --!strict
--- One luck number for a whole cast: every die of the rod times each other, times the bait.
--- The numbers are Luck and Rods in GameConfig.
+-- One luck number for a whole cast: every die of the rod times each other.
+-- The numbers are Luck, Rods and Regions in GameConfig.
 --
 -- Luck gets huge fast, so it never multiplies a chance directly. boost() turns it into
 -- a small number, and that is what makes rarer fish, bigger sizes and mutations likelier.
+-- Deeper regions need more luck for the same boost, so players have to get better rods.
 
 local GameConfig = require(script.Parent.GameConfig)
 
@@ -21,17 +22,22 @@ function Luck.rollDice(rodId: string): { number }
 	return rolls
 end
 
-function Luck.total(rolls: { number }, baitMultiplier: number): number
-	local luck = baitMultiplier
+function Luck.total(rolls: { number }): number
+	local luck = 1
 	for _, roll in rolls do
 		luck *= roll
 	end
 	return luck
 end
 
--- Every time luck doubles, the boost goes up by the same small step.
-function Luck.boost(luck: number): number
-	return 1 + math.log(math.max(luck, 1), 2) * GameConfig.Luck.BoostPerDoubling
+-- 1 with exactly the luck the region needs. Above that, every time luck doubles adds the
+-- same small step. Below it, the boost drops toward 0, and good catches get rarer.
+function Luck.boost(luck: number, regionIndex: number): number
+	local effective = luck / GameConfig.Regions[regionIndex].LuckNeeded
+	if effective < 1 then
+		return math.sqrt(effective)
+	end
+	return 1 + math.log(effective, 2) * GameConfig.Luck.BoostPerDoubling
 end
 
 -- 1296 -> "x1,296"

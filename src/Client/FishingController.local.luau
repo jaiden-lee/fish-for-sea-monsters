@@ -1,5 +1,5 @@
 --!strict
--- Runs fishing for this player: green area, timing meter, luck dice, cast, catch card.
+-- Runs fishing for this player: green area, timing meter, cast, luck dice, catch card.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -12,7 +12,6 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local FishingMath = require(Shared:WaitForChild("FishingMath"))
 local FishModel = require(Shared:WaitForChild("FishModel"))
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
-local Luck = require(Shared:WaitForChild("Luck"))
 local CastCutscene = require(script.Parent:WaitForChild("CastCutscene"))
 local LuckRoll = require(script.Parent:WaitForChild("LuckRoll"))
 
@@ -111,13 +110,13 @@ local function throwLine()
 
 		task.wait(0.35) -- let the player see where the marker stopped
 		minigame.Visible = false
+		cutscene:throw()
 
 		while not answered do
 			task.wait()
 		end
-		local scale = if result then FishTraits.modelScale(result.Size) else 1
-		-- The dark shape shows how big it is, but the mutation stays a surprise.
-		local shape = result and FishModel.make(result.FishId, FishTraits.NO_MUTATION, scale)
+		-- The dark shape only shows which kind of fish it is. Its size and mutation stay a surprise.
+		local shape = result and FishModel.make(result.FishId, FishTraits.NO_MUTATION, 1)
 		if not shape then
 			warn("The cast was refused, or the fish has no model")
 			stopFishing()
@@ -125,13 +124,7 @@ local function throwLine()
 		end
 		local fish = GameConfig.Fish[result.FishId]
 
-		state = "Rolling"
-		LuckRoll.play(luckRoll, result.Rod, result.Dice, result.Luck)
-		state = "Casting"
-		cutscene:throw()
-
 		showDepth(0)
-		hud.Luck.Text = `Luck {Luck.format(result.Luck)}`
 		hud.Visible = true
 		cutscene:sink(result.Depth, showDepth)
 		cutscene:bite(shape, function()
@@ -139,7 +132,13 @@ local function throwLine()
 		end)
 		hud.Visible = false
 
-		cutscene:reveal(FishModel.make(result.FishId, result.Mutation, scale))
+		state = "Rolling"
+		LuckRoll.play(luckRoll, result.Rod, result.Dice)
+		state = "Casting"
+		cutscene:pullUp()
+
+		local growth = FishTraits.modelScale(result.Size)
+		cutscene:reveal(FishModel.make(result.FishId, result.Mutation, growth), growth)
 		card.FishName.Text = FishTraits.fullName(result.FishId, result.Mutation)
 		card.FishName.TextColor3 = FishTraits.mutationColor(result.Mutation) or nameColor
 		card.Details.Text = `{FishTraits.details(result.FishId, result.Size)}, caught at {math.floor(result.Depth + 0.5)} m`
