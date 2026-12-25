@@ -4,6 +4,12 @@ Last updated: December 25, 2026
 
 The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md). Change shapes in [`beacon_falls.py`](../../.claude/skills/build-map/maps/beacon_falls.py), and movement in `MapMotion` in `src/Shared/GameConfig.luau`. If you change a shape by hand in Studio, write it here, or the next build will undo it.
 
+## Status
+
+- **Not uploaded and not in Studio yet.** Kai decided on December 25, 2026 to wait. Ask before uploading. The three files are on Kai's computer, in `Documents/GameModels/FishiModels/BeaconFalls`, and `make_map.py` makes them again anywhere. The steps are in the skill under "Put it in Studio".
+- Tested outside Studio: hitboxes match the picture on about 25,000 rays, all pieces are under 1,200 triangles, and the river loops without a jump.
+- Never tried yet: `MapMotion.local.luau` in a playtest, and `studio_assemble.luau`.
+
 ## Check first
 
 - [ ] **Water in the hole.** Is the middle dark enough, and is the bobber easy to see? Its colors are the `StudWaterDeep` line in `beacon_falls.py`.

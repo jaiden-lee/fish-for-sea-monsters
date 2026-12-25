@@ -82,7 +82,7 @@ local moves: { [string]: (Moving, number) -> CFrame } = {
 	MapWaterRow = function(item, time)
 		local part = item.part
 		local river = readRiver(part:GetAttribute("Path") :: string)
-		local row = part:GetAttribute("Row") :: number + 0.5
+		local row = (part:GetAttribute("Row") :: number) + 0.5
 		local along = (row / (part:GetAttribute("Rows") :: number) * river.length + time * config.River.Speed) % river.length
 		-- Halfway between a spot behind and a spot ahead, which rounds the corners.
 		local back = pointOn(river, math.max(along - 0.9, 0))
