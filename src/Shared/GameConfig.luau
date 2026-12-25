@@ -1,5 +1,8 @@
 --!strict
 -- Every balance number lives here. All values are placeholders.
+-- Colors live in Palette.
+
+local Palette = require(script.Parent.Palette)
 
 export type Region = {
 	Name: string,
@@ -70,12 +73,12 @@ GameConfig.Pond = {
 -- Workspace.Map.FishingHole.Shaft. The depths are squeezed so that one
 -- hardcoded cast can reach all three. The real depths are in GAME_DESIGN.md.
 GameConfig.Regions = {
-	{ Name = "Sunny Shallows", StartDepth = 0, Water = Color3.fromRGB(70, 225, 240) },
-	{ Name = "Kelp Tangle", StartDepth = 100, Water = Color3.fromRGB(25, 160, 170) },
-	{ Name = "Wreck Graveyard", StartDepth = 200, Water = Color3.fromRGB(25, 85, 190) },
+	{ Name = "Sunny Shallows", StartDepth = 0, Water = Palette.Water.SunnyShallows },
+	{ Name = "Kelp Tangle", StartDepth = 100, Water = Palette.Water.KelpTangle },
+	{ Name = "Wreck Graveyard", StartDepth = 200, Water = Palette.Water.WreckGraveyard },
 } :: { Region }
 
-GameConfig.DeepestWater = Color3.fromRGB(28, 65, 150) -- color at the bottom of the last region
+GameConfig.DeepestWater = Palette.Water.WreckBottom -- color at the bottom of the last region
 
 -- Each key matches a model in ReplicatedStorage.FishModels.
 GameConfig.Fish = {
@@ -105,13 +108,6 @@ GameConfig.Fish = {
 	},
 } :: { [string]: Fish }
 
-GameConfig.RarityColors = {
-	Common = Color3.fromRGB(225, 230, 235),
-	Uncommon = Color3.fromRGB(110, 230, 110),
-	Rare = Color3.fromRGB(90, 170, 255),
-	Epic = Color3.fromRGB(200, 120, 255),
-	Legendary = Color3.fromRGB(255, 190, 50),
-	Mythic = Color3.fromRGB(255, 95, 95),
-} :: { [string]: Color3 }
+GameConfig.RarityColors = Palette.Rarity
 
 return GameConfig

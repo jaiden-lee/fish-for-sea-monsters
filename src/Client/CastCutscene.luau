@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local FishingMath = require(Shared.FishingMath)
+local Palette = require(Shared.Palette)
 
 local ROD_LENGTH = 7
 local LINE_LENGTH = 3
@@ -90,10 +91,10 @@ function CastCutscene.new(character: Model, zone: BasePart, hole: Model, onFlash
 		savedLighting = nil :: { [Instance]: { [string]: any } }?,
 		connections = {} :: { RBXScriptConnection },
 		bubbles = {} :: { Part },
-		rod = makePart("Rod", Vector3.new(0.25, 0.25, ROD_LENGTH), Color3.fromRGB(120, 72, 40), folder),
+		rod = makePart("Rod", Vector3.new(0.25, 0.25, ROD_LENGTH), Palette.World.WoodDark, folder),
 		tip = makePart("RodTip", Vector3.one * 0.2, Color3.new(1, 1, 1), folder),
-		bobber = makeBall("Bobber", 0.8, Color3.fromRGB(230, 60, 60), folder),
-		bait = makeBall("Bait", 0.6, Color3.fromRGB(235, 150, 130), folder),
+		bobber = makeBall("Bobber", 0.8, Palette.Lure, folder),
+		bait = makeBall("Bait", 0.6, Palette.World.CoralPink, folder),
 		destroyed = false,
 	}, CastCutscene)
 
@@ -110,7 +111,7 @@ function CastCutscene.new(character: Model, zone: BasePart, hole: Model, onFlash
 	line.Width1 = 0.1
 	line.FaceCamera = true
 	line.LightInfluence = 0
-	line.Color = ColorSequence.new(Color3.new(1, 1, 1))
+	line.Color = ColorSequence.new(Palette.Pearl)
 	line.Transparency = NumberSequence.new(0.1)
 	line.Parent = self.bobber
 
@@ -202,7 +203,7 @@ end
 
 function CastCutscene._splash(self: any, position: Vector3, size: number)
 	for i = 1, 12 do
-		local drop = makeBall("Drop", size * (0.5 + math.random() * 0.6), Color3.fromRGB(225, 248, 255), self.folder)
+		local drop = makeBall("Drop", size * (0.5 + math.random() * 0.6), Palette.World.Foam, self.folder)
 		local turn = i / 12 * math.pi * 2
 		local velocity = Vector3.new(math.cos(turn), 0, math.sin(turn)) * (6 + math.random() * 6) * size
 			+ UP * (14 + math.random() * 12)
@@ -315,7 +316,7 @@ function CastCutscene.sink(self: any, depth: number, onDepth: (number) -> ())
 	self.hookPosition = top - UP * 6
 	self.bubblesOn = true
 	for _ = 1, 24 do
-		local bubble = makeBall("Bubble", 0.3 + math.random() * 0.7, Color3.fromRGB(215, 245, 255), self.folder)
+		local bubble = makeBall("Bubble", 0.3 + math.random() * 0.7, Palette.World.Foam, self.folder)
 		bubble.Transparency = 0.35
 		bubble.Position = self.hookPosition
 			+ Vector3.new(math.random(-18, 18), math.random(-22, 22), math.random(-22, 10))
@@ -353,7 +354,7 @@ function CastCutscene.bite(self: any, template: Model, onBite: () -> ())
 	local shadow = template:Clone()
 	for _, part in shadow:GetDescendants() do
 		if part:IsA("BasePart") then
-			part.Color = Color3.fromRGB(10, 22, 45)
+			part.Color = Palette.Ink
 			part.Material = Enum.Material.SmoothPlastic
 		end
 	end

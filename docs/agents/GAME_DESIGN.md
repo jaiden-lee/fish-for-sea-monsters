@@ -13,7 +13,7 @@ This file is the source of truth for how the game works. If the code and this fi
 
 ## Art style
 
-The concept art does **not** show the real art style. The game should be cartoony and low fidelity, and follow the Roblox stud design. More details will come when work on the art starts, so ask before making final art.
+The concept art does **not** show the real art style. The game should be cartoony and low fidelity, and follow the Roblox stud design. Colors and style rules are in [`STYLE_GUIDE.md`](STYLE_GUIDE.md), which also says what is still to decide.
 
 ## Using the concept art
 

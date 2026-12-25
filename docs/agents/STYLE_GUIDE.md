@@ -1,0 +1,139 @@
+# Style guide
+
+Last updated: December 24, 2026
+
+How the game looks: colors, menus, sea creatures, 3D models and the map. Read this before making anything a player can see.
+
+- **Decided:** agreed. Ask before changing it.
+- **Proposed:** a starting point. Use it, and tune it if it looks wrong in the game.
+
+Every color lives in `src/Shared/Palette.luau`. This file says what each one is for. When you change a color or a rule, update both in the same commit.
+
+## The look in three rules
+
+1. **Soft on top, dark at the bottom** (decided). The surface is warm and pastel. The water gets darker in every region.
+2. **Coral means "look here"** (decided). `Lure` is the bobber and the main button on a screen. It stays the same color at every depth.
+3. **Cartoony, low fidelity, Roblox studs** (decided). Simple chunky shapes and flat colors. No realistic textures.
+
+The concept art shows what things are and where they go. This guide decides the colors and style of menus, the map and water. For which creature a fish is and its main colors, its own image still wins.
+
+## Colors
+
+### Main colors (decided)
+
+| Name | Hex | Use |
+| --- | --- | --- |
+| `Lure` | `#FF7466` | Bobber, main button |
+| `Pearl` | `#FFF6E9` | Text on dark, second button, fishing line |
+| `Butter` | `#FFD66B` | Money, buy buttons, Legendary |
+| `Glow` | `#C8FFD4` | Glowing lights and glowing monster eyes |
+| `Ink` | `#14183A` | Panels, outlines, text on light colors |
+| `Muted` | `#5A5F8C` | Disabled buttons, dividers (proposed) |
+
+### Water
+
+The color at the top of each region. The game blends down to the next one.
+
+| Region | Hex | Text on it | Status |
+| --- | --- | --- | --- |
+| 1. Sunny Shallows | `#7FDCD0` | `Ink` | Decided |
+| 2. Kelp Tangle | `#35A7A0` | `Ink` | Decided |
+| 3. Wreck Graveyard | `#1F6F95` | `Pearl` | Decided |
+| 4. Jelly Glow | `#4B3592` | `Pearl` | Proposed |
+| 5. Bone Trench | `#2A2A6B` | `Pearl` | Decided |
+| 6. The Red Deep | `#4A1420` | `Pearl` | Proposed |
+
+`WreckBottom` (`#2A4B94`) is the bottom of region 3 until region 4 is built.
+
+### Rarity (decided)
+
+| Common | Uncommon | Rare | Epic | Legendary | Mythic |
+| --- | --- | --- | --- | --- | --- |
+| `#E4E7F2` | `#8FE3C0` | `#6FC3FF` | `#C79BFF` | `#FFD66B` | `#FF7466` |
+
+Always write the rarity name too, so it never depends on color alone.
+
+### World (proposed)
+
+| Name | Hex | Use |
+| --- | --- | --- |
+| `Sky` | `#FFD8C9` | Sunset sky near the horizon |
+| `Foam` | `#DFF7EE` | Bubbles, splashes, ripples, waterfalls |
+| `PondWater` | `#4FC3C9` | Water in player ponds |
+| `Sand` | `#FFE3B0` | Paths and beach |
+| `Grass` | `#8CCB7A` | Island |
+| `Leaf` | `#1F837F` | Palms, kelp |
+| `Wood` | `#C98A5A` | Dock tops, fences |
+| `WoodDark` | `#7C4726` | Posts, rods, trims |
+| `CoralPink` | `#F27FA5` | Coral, the starter worm |
+
+### Player colors (proposed)
+
+One per player, on their cast spot, training spot and pond posts: Blue `#5B9BE8`, Red `#E85D5D`, Yellow `#F4C95D`, Green `#62C07A`, Purple `#A77BE0`, Orange `#F59A55`.
+
+## Menus
+
+Decided:
+
+- **Fonts:** Titan One for titles, buttons and numbers. Nunito, bold, for everything else.
+- **Panels:** `Ink` at 0.15 transparency with `Pearl` text.
+- **Buttons:** `Lure` for the main action, `Pearl` for the others, both with `Ink` text.
+
+Proposed:
+
+- One `Lure` button per screen.
+- Buy buttons are `Butter` with `Ink` text. Disabled buttons are `Muted` with `Pearl` text.
+- Rounded corners: 20 px on panels and buttons. Buttons have a darker bottom edge so they look pressable.
+- Text floating in the world has an `Ink` outline.
+- Buttons are at least 44 px tall on a phone, and the main button is bigger.
+
+## Sea creatures (proposed)
+
+- **Shape:** one big simple shape first, then fins and a tail. You should know what it is from its outline.
+- **Colors:** three at most: body, lighter belly, darker fins. Take the main color from the creature's own image in `docs/concept_art/fish/`.
+- **Eyes:** big and round. White with an `Ink` pupil for friendly fish. `Butter` or `Glow` for monsters.
+- **Rarer means bigger and stranger**, not more detailed. Add one thing people remember, like Captain Kraken's hat.
+- **Scary but cute.** Big teeth and grins are fine. No blood or gore.
+- **Glow:** only regions 4 to 6, plus Mythics. Use Neon on small parts like eyes, spots and lures.
+
+Colors for the fish that exist so far:
+
+| Fish | Body | Belly | Fins |
+| --- | --- | --- | --- |
+| Minnow | `#FF9A55` | `#FFE8D0` | `#F0703F` |
+| Baby Serpent | `#F9B548` | `#FFE8B8` | `#EE7A45` |
+| Kelp Guppy | `#7ED36B` | `#EAF7DC` | `#3FA45B` |
+| Reef Shark | `#6F86B5` | `#DDE5F0` | `#4C5F8E` |
+| Blue Tuna | `#4A90D9` | `#DCEBF2` | `#2F62A8` |
+| Captain Kraken | `#8A5BD0` | `#B48FE6` | `#5E3A9E` |
+
+These are not in `Palette.luau`, because a fish's colors belong on its model.
+
+## 3D models (proposed)
+
+- Build from simple parts or low-poly meshes with rounded edges. No thin or tiny details, since most players are on phones.
+- Material is Plastic or SmoothPlastic. Neon only for glow. No image textures.
+- Color each part with one flat color.
+- Studs go on things you stand on or build with: ground, docks, shops. Creatures, water and plants are smooth.
+- Fish models face forward (-Z), and their name matches `Fish` in `GameConfig`.
+
+## Map (proposed)
+
+- Positions and sizes come from `docs/concept_art/map/layout-a.jpg`.
+- Warm island, cool water. The hole gets darker toward its middle, so it's the first thing you notice.
+- Keep `Lure` off the scenery, so it always points at something to do.
+- Leave open space around cast spots, ponds and shops. Put decoration at the edges.
+- Lighting is soft late afternoon with a `Sky` tint. Underwater, the lighting comes from the region's water color.
+
+## Still to decide
+
+- [ ] Where exactly studs show, and whether any creature has them.
+- [ ] Final colors for Jelly Glow and The Red Deep.
+
+## Not matching yet
+
+The menus, map, lighting and fish models in Studio were made before this guide. Remove an item once it has been recolored.
+
+- [ ] Menus in `StarterGui` (`FishingGui`, `CollectionGui`)
+- [ ] Map and lighting
+- [ ] Fish models

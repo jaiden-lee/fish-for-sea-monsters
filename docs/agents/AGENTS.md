@@ -6,6 +6,10 @@ These are the working guidelines for anyone, human or agent, working in this rep
 
 @GAME_DESIGN.md
 
+Colors, menus, sea creatures, 3D models and map style are in the file below. Read it before making anything a player can see.
+
+@STYLE_GUIDE.md
+
 ## How to treat the design
 
 - The gameplay loop is final, which is the five steps under "Core loop". Ask before changing it.
@@ -24,7 +28,7 @@ These are the working guidelines for anyone, human or agent, working in this rep
 
 Before building anything a player can see, open the matching image. Paths are from the top of this repo.
 
-**Don't copy the art style of these images.** Use them for what things are, where they go and what a screen contains. The real style is cartoony, low fidelity and follows the Roblox stud design. More details will come, so ask before making final art.
+**Don't copy the art style of these images.** Use them for what things are, where they go and what a screen contains. The real style is in `docs/agents/STYLE_GUIDE.md`. Ask before making final art for anything it marks as proposed or still to decide.
 
 | Working on | Open |
 | --- | --- |
@@ -60,6 +64,8 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Scripts | `src/`, synced to Studio with Script Sync |
 | Map, models, lighting, GUI objects | The shared place in Roblox Studio (Team Create) |
 | Design decisions | `docs/agents/GAME_DESIGN.md` |
+| Style rules | `docs/agents/STYLE_GUIDE.md` |
+| Shared colors | `src/Shared/Palette.luau` |
 | All other documentation | `docs/agents/` |
 | Concept art | `docs/concept_art/` (Git LFS) |
 
@@ -92,6 +98,8 @@ Script Sync only handles scripts and folders. Don't put attributes or tags on sy
 - The server decides everything that matters: catches, money, depth, unlocks and purchases. The client only asks and shows.
 - Check every remote call on the server: right type, allowed, affordable and not too fast.
 - Keep every balance number in one shared config module. No loose numbers in other scripts.
+- Take colors from `src/Shared/Palette.luau`. No loose colors in other scripts. In Studio, use the same hex values.
+- When a color or style rule changes, update `docs/agents/STYLE_GUIDE.md` in the same commit.
 - Fish are data. Adding a fish should mean adding one entry and one model, with no new code.
 - Test on a phone-sized screen. Buttons must be easy to tap.
 - Use `--!strict` in new modules.
