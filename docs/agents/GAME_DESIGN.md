@@ -409,6 +409,18 @@ This is Allison's design. The numbers are placeholders.
 - The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits higher, above the thumbstick. It hides while fishing, but not while training.
 - The money is the `Doubloons` attribute on the Player, which only the server changes.
 
+### Creature Index (prototype)
+
+Allison asked for an index like the one in Snipe For Animals, on December 25, 2026. The details are proposed.
+
+- The book button in the top bar opens it. It hides while fishing and training.
+- It shows every kind of fish by region, most common first. It never shows sizes or mutations.
+- Fish the player hasn't caught are black shapes named "???". A fish counts as found once it was ever caught, even if it's gone now.
+- Each region has a progress bar and a percentage, and there's one bar for everything. Tapping a fish shows it bigger on the right.
+- Rarity names and colors can be turned off with `Index.ShowRarity` in `src/Shared/GameConfig.luau`.
+- New fish and regions in `GameConfig` show up by themselves.
+- Not built: the rewards and the Mystery and Special tabs from Snipe For Animals.
+
 ### Saving (prototype)
 
 What to save, ProfileStore and the 8 hours are Allison's decisions. The code is `src/Server/PlayerData.luau`, which also explains how to save something new.
@@ -418,7 +430,7 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 | Doubloons | |
 | Max depth | Starts at 25 m and goes up by training |
 | Every fish a player owns | Its own ID, type, size, mutation, and whether it's in the pond or the bag |
-| Fish caught | How many of each type, size name and mutation, for a collection page later |
+| Fish caught | How many of each type, size name and mutation. The [index](#creature-index-prototype) uses it |
 | Pond fish limit | |
 | Rods owned and equipped | Everyone has Twig for now |
 | Baits owned and equipped | Left over from the old bait shop. Everyone has Worm. The new [bait](#bait) can come from "Fish caught" instead |

@@ -212,6 +212,12 @@ GameConfig.Creatures = {
 	HiddenGap = 6, -- pixels past the edge of the screen when closed, to hide the outline
 }
 
+-- The Creature Index.
+GameConfig.Index = {
+	ShowRarity = true, -- false hides the rarity names and colors
+	ScreenMargin = 12, -- pixels
+}
+
 -- Top to bottom. Each region uses the layer with the same number in
 -- Workspace.Map.FishingHole.Shaft. The depths are squeezed so that one
 -- hardcoded cast can reach all three. The real depths are in GAME_DESIGN.md.

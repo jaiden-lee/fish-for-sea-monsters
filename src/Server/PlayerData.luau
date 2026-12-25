@@ -12,6 +12,8 @@
 --   Doubloons        nil until the save is loaded
 --   MaxDepth         meters
 --   OfflineSeconds, OfflineEarnings  what their pond earned while they were away
+-- And a Discovered folder in the Player, with an attribute that is true for the FishId of
+-- every kind of fish they ever caught. The index shows it.
 --
 -- In Studio this uses its own store, so testing never touches real players' saves.
 -- Without "Enable Studio Access to API Services", ProfileStore only pretends to save.
@@ -97,6 +99,13 @@ function PlayerData.addDepth(player: Player, meters: number)
 	end
 end
 
+local function showDiscovered(player: Player, fishId: string)
+	local folder = player:FindFirstChild("Discovered")
+	if folder then
+		folder:SetAttribute(fishId, true)
+	end
+end
+
 -- Saves a fish the player just caught. Returns its id, or nil without loaded data.
 function PlayerData.addCatch(player: Player, fishId: string, size: number, mutation: string): string?
 	local data = PlayerData.get(player)
@@ -112,6 +121,7 @@ function PlayerData.addCatch(player: Player, fishId: string, size: number, mutat
 	local mutations = sizes[sizeName] or {}
 	sizes[sizeName] = mutations
 	mutations[mutation] = (mutations[mutation] or 0) + 1
+	showDiscovered(player, fishId)
 	return id
 end
 
@@ -193,6 +203,13 @@ local function load(player: Player)
 	local data = profile.Data :: Data
 	updateOldFish(data)
 	payOffline(player, data)
+
+	local discovered = Instance.new("Folder")
+	discovered.Name = "Discovered"
+	discovered.Parent = player
+	for fishId in data.Caught do
+		showDiscovered(player, fishId)
+	end
 	profiles[player] = profile
 	player:SetAttribute("MaxDepth", data.MaxDepth)
 	player:SetAttribute("Doubloons", data.Doubloons)
