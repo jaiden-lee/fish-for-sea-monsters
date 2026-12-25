@@ -58,6 +58,8 @@ GameConfig.Backpack = {
 	HeldSize = 3.5, -- studs, the longest side of a fish in a player's hand
 	DragDistance = 8, -- pixels to move before a press becomes a drag
 	TouchHoldTime = 0.2, -- seconds a finger rests on a scrolling list before it drags
+	WidthPerScreenHeight = 0.71, -- width of the full hotbar, compared to the screen height
+	MinTouchSlot = 44, -- pixels, so slots are easy to tap
 	TouchControlsWidth = 270, -- pixels kept free for the thumbstick and jump button
 }
 

@@ -256,6 +256,7 @@ Players see the pen called a "pond".
 - The fishing rod is always in slot 1 and can't be moved. For now it's only for looks: casting still starts from the green area.
 - A catch goes into the first free hotbar slot, or into the backpack when the hotbar is full. Nothing is saved yet, so it's gone when the player leaves.
 - The ` key and the backpack button in the top bar open and close the backpack.
+- Empty hotbar slots only show while the backpack is open. The other slots keep their own numbers and close the gap.
 - Players drag fish between hotbar slots and in and out of the backpack. Dropping one on another swaps them.
 - Clicking an item or pressing its number holds it. The hotbar hides while fishing.
 - At a slot in their pond, players place the fish they're holding. They can pick a placed fish up again.

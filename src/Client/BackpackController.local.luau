@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -148,6 +149,8 @@ local function refresh()
 		local item = if index > 1 then itemInSlot(index) else nil
 		setPicture(slot.Picture, if index == 1 then ROD elseif item then item:GetAttribute("FishId") :: string else nil)
 		slot.HeldOutline.Enabled = itemId ~= nil and held == itemId
+		-- Empty slots only show while the backpack is open, to drop fish into.
+		slot.Visible = itemId ~= nil or isOpen()
 	end
 
 	local query = string.lower(search.Text)
@@ -201,7 +204,7 @@ end
 -- The hotbar slot under a position, 0 for the backpack, or nil for neither.
 local function targetAt(position: Vector2): number?
 	for index, slot in slots do
-		if isInside(slot, position) then
+		if slot.Visible and isInside(slot, position) then
 			return index
 		end
 	end
@@ -324,12 +327,18 @@ end)
 
 -- Layout --------------------------------------------------------------------
 
--- Shrinks everything to fit between the thumbstick and the jump button.
+-- Sizes everything to the screen height. On a touch screen it also keeps the slots
+-- big enough to tap, and fits between the thumbstick and the jump button.
 local function resize()
 	local width = gui.AbsoluteSize.X
 	local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local room = if isTouch and width > gui.AbsoluteSize.Y then width - settings.TouchControlsWidth else width - 20
-	root.Scale.Scale = math.clamp(room / root.Size.X.Offset, 0.4, 1)
+	local wanted = (Workspace.CurrentCamera :: Camera).ViewportSize.Y * settings.WidthPerScreenHeight
+	local scale = wanted / root.Size.X.Offset
+	if isTouch then
+		scale = math.max(scale, settings.MinTouchSlot / slotTemplate.Size.Y.Offset)
+	end
+	root.Scale.Scale = math.clamp(math.min(scale, room / root.Size.X.Offset), 0.4, 1.5)
 end
 
 local function refreshVisible()
