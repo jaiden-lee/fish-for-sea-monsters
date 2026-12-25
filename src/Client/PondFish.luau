@@ -7,8 +7,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CoinText = require(Shared:WaitForChild("CoinText"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
+local PondMath = require(Shared:WaitForChild("PondMath"))
 
 local settings = GameConfig.Pond
 local fishModels = ReplicatedStorage:WaitForChild("FishModels")
@@ -52,8 +54,9 @@ function PondFish.new(fishId: string, home: CFrame, seed: number, labelTemplate:
 	label.Title.Text = fish.Name
 	label.Subtitle.Text = fish.Rarity
 	label.Subtitle.TextColor3 = GameConfig.RarityColors[fish.Rarity]
+	CoinText.setRow(label.Money, `{CoinText.format(PondMath.incomeOf(fishId))}/s`)
 	-- The ripple is a cylinder on its side, so its X axis points up.
-	label.StudsOffsetWorldSpace = Vector3.new(size.Y * (1 - look.Sink) + 2, 0, 0)
+	label.StudsOffsetWorldSpace = Vector3.new(size.Y * (1 - look.Sink) + 2.5, 0, 0)
 	label.Adornee = ripple
 	label.Enabled = true
 	label.Parent = ripple

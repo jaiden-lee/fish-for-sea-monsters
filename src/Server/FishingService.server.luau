@@ -71,7 +71,7 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 	end
 
 	lastCast[player] = now
-	Inventory.add(player, fishId)
+	Inventory.add(player, Inventory.newFish(fishId))
 	return { FishId = fishId, Depth = depth }
 end
 

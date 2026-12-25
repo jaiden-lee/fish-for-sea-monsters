@@ -23,8 +23,8 @@ local function buildTool(player: Player): Tool?
 		model = rodModel:Clone()
 		offset = CFrame.Angles(math.rad(-40), 0, 0) -- the rod model points up, so lean it forward
 	else
-		local fishId = Inventory.heldFish(player)
-		local template = fishId and fishModels:FindFirstChild(fishId)
+		local fish = Inventory.heldFish(player)
+		local template = fish and fishModels:FindFirstChild(fish:GetAttribute("FishId") :: string)
 		if not template then
 			return nil
 		end

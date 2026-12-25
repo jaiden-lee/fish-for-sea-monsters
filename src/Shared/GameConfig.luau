@@ -64,8 +64,27 @@ GameConfig.Backpack = {
 }
 
 GameConfig.Pond = {
-	Reach = 48, -- studs from the middle of the pond where you can still place and pick up
+	-- How many fish fit, and what each size costs. Everyone starts with the first one.
+	Space = {
+		{ Fish = 6, Price = 0 },
+		{ Fish = 8, Price = 2e3 },
+		{ Fish = 10, Price = 100e3 },
+		{ Fish = 12, Price = 8e6 },
+		{ Fish = 14, Price = 600e6 },
+	},
+
+	PlaceGap = 3, -- studs between the player and the fish they place
+	EdgeMargin = 6, -- studs a fish keeps from the fence
+	PickUpDistance = 9, -- studs
+	OwnerSignHeight = 17, -- studs from the water to the middle of the owner display
+
+	-- The place button gets smaller on small screens, but stays easy to tap.
+	ButtonFullSizeScreenHeight = 800, -- pixels
+	ButtonMinScale = 0.75,
+
+	-- Server checks
 	MinSecondsBetweenActions = 0.2,
+	LagTolerance = 6, -- studs a player may be too far away
 
 	-- Movement. Every fish stays around its own spot.
 	SwimRadius = 4, -- studs
@@ -78,6 +97,25 @@ GameConfig.Pond = {
 	BobHeight = 0.25,
 	DropTime = 0.5, -- how long a placed fish takes to fall in
 	DropHeight = 12,
+}
+
+-- What every new fish gets. Neither one does anything yet.
+GameConfig.NewFish = {
+	Size = "Normal",
+	Mutation = "None",
+}
+
+-- Doubloons per second for a fish in a pond. Each region deeper earns more.
+GameConfig.Income = {
+	ByRarity = { Common = 1, Uncommon = 3, Rare = 8, Epic = 25, Legendary = 90, Mythic = 400 } :: { [string]: number },
+	RegionMultiplier = 10,
+}
+
+-- The depth and doubloons on the screen.
+GameConfig.Stats = {
+	FullSizeScreenHeight = 800, -- pixels, smaller screens get smaller text
+	MinScale = 0.6,
+	TouchBottom = 0.5, -- how far down the screen it ends on touch screens, above the thumbstick
 }
 
 -- Top to bottom. Each region uses the layer with the same number in

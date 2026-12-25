@@ -88,6 +88,7 @@ Proposed:
 - Rounded corners: 20 px on panels and buttons. Buttons have a darker bottom edge so they look pressable: copy the `PressEdge` gradient from an existing button.
 - The throw meter uses the water colors: `SunnyShallows` at the bottom, `WreckGraveyard` at the top. Its marker is `Lure`.
 - Text floating in the world has an `Ink` outline.
+- Doubloons are a round coin: `Butter` with player Orange rings and an `Ink` edge. Copy the `Money` row from `FishLabel` in `CollectionGui`, and set it with `src/Shared/CoinText.luau`. Amounts are `Butter`.
 - Buttons are at least 44 px tall on a phone, and the main button is bigger.
 
 ## Sea creatures (proposed)
@@ -141,7 +142,7 @@ Inside the shaft, start from the water color at that depth (`water`) and mix in 
 | Coral | `CoralPink`, player Purple, Yellow and Orange |
 | Shipwreck | `WoodDark`, trims + 30% black, sail `Pearl` |
 
-Above water: the green cast area is player Green, docks and fences are `Wood`, empty pond spots are `Foam`.
+Above water: the green cast area is player Green, docks and fences are `Wood`. Pond posts and sign frames are `WoodDark`, sign boards are `Wood`, and post caps are the owner's player color.
 
 ## Still to decide
 

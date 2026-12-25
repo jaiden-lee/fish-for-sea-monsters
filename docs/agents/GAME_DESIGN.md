@@ -276,10 +276,25 @@ Players see the pen called a "pond".
 - Empty hotbar slots only show while the backpack is open. The other slots keep their own numbers and close the gap.
 - Players drag fish between hotbar slots and in and out of the backpack. Dropping one on another swaps them.
 - Clicking an item or pressing its number holds it. The hotbar hides while fishing.
-- At a slot in their pond, players place the fish they're holding. They can pick a placed fish up again.
-- Every model in `Workspace.Map` with a `Slots` folder is a pond. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
+- Players place the fish they're holding anywhere in their own pond. It lands just in front of them, and there are no fixed spots. They can pick a placed fish up again.
+- A pond holds 6 fish for now. The sizes and prices are `Pond.Space` in `src/Shared/GameConfig.luau`, from [Pen space](#pen-space).
+- Every fish has its own ID, a size and a mutation, which it keeps when it's placed or picked up. Size and mutation don't do anything yet.
+- Every model in `Workspace.Map.Ponds` is a pond. There are two for now. To add one, copy a pond there, move it, and change its `OwnerColor` attribute and its post caps. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
 - A fish's size, height in the water and movement are its `Pond` entry in `src/Shared/GameConfig.luau`.
+
+### Income and signs (prototype)
+
+This is Allison's design. The numbers are placeholders.
+
+- The money is called doubloons and shows as gold coins.
+- Every fish in a pond earns doubloons each second, from the [Fish and bait](#fish-and-bait) table. Its name, rarity and doubloons per second float above it.
+- Above each pond: the owner's name, their avatar picture and what the whole pond earns.
+- Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. They don't do anything yet.
+- The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits higher, above the thumbstick. It hides while fishing.
+- The money is the `Doubloons` attribute on the Player, which only the server changes. Nothing is saved yet.
+
+**Decided for saving, which isn't built yet:** where a fish is in the pond isn't saved. When a player joins, their placed fish go to random spots in their pond.
 
 ## Making money (proposed)
 

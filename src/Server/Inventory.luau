@@ -1,15 +1,19 @@
 --!strict
 -- What every player carries. Nothing is saved yet, so it's gone when they leave.
 --
--- Each player has an Inventory folder. Every fish is a Folder in it, named with
--- its item id, with these attributes:
---   FishId  key in GameConfig.Fish
---   Slot    its hotbar slot, or 0 when it's in the backpack
---   Order   where it comes in the backpack, lowest first
+-- Every fish is a Folder, named with an id that no other fish ever has. It moves
+-- between its owner's Inventory folder and their pond. These attributes are the fish:
+--   FishId    key in GameConfig.Fish
+--   Size      doesn't do anything yet
+--   Mutation  doesn't do anything yet
+-- And these only say where it is while it's in the inventory:
+--   Slot      its hotbar slot, or 0 when it's in the backpack
+--   Order     where it comes in the backpack, lowest first
 -- The Inventory folder's Held attribute is what's in the player's hand: an item
 -- id, "Rod", or "" for nothing. The rod isn't an item, it always has slot 1.
 -- Only the server's changes count, clients just read them.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,7 +27,7 @@ local Inventory = {}
 
 Inventory.ROD = "Rod"
 
-local nextNumber = 0 -- for item ids and the backpack order
+local nextNumber = 0 -- for the backpack order
 
 local function newNumber(): number
 	nextNumber += 1
@@ -51,8 +55,18 @@ local function itemInSlot(folder: Folder, slot: number): Instance?
 	return nil
 end
 
--- New fish go in the first free hotbar slot, or in the backpack when it's full.
-function Inventory.add(player: Player, fishId: string)
+-- Makes a fish that isn't anywhere yet.
+function Inventory.newFish(fishId: string): Folder
+	local fish = Instance.new("Folder")
+	fish.Name = HttpService:GenerateGUID(false)
+	fish:SetAttribute("FishId", fishId)
+	fish:SetAttribute("Size", GameConfig.NewFish.Size)
+	fish:SetAttribute("Mutation", GameConfig.NewFish.Mutation)
+	return fish
+end
+
+-- Fish go in the first free hotbar slot, or in the backpack when it's full.
+function Inventory.add(player: Player, fish: Folder)
 	local folder = Inventory.folderOf(player)
 	local slot = 0
 	for candidate = FIRST_FISH_SLOT, LAST_SLOT do
@@ -61,13 +75,9 @@ function Inventory.add(player: Player, fishId: string)
 			break
 		end
 	end
-	local number = newNumber()
-	local item = Instance.new("Folder")
-	item.Name = `Fish{number}`
-	item:SetAttribute("FishId", fishId)
-	item:SetAttribute("Slot", slot)
-	item:SetAttribute("Order", number)
-	item.Parent = folder
+	fish:SetAttribute("Slot", slot)
+	fish:SetAttribute("Order", newNumber())
+	fish.Parent = folder
 end
 
 -- Moves a fish to a hotbar slot, or to the backpack with slot 0.
@@ -109,26 +119,22 @@ function Inventory.hold(player: Player, itemId: string): boolean
 	return true
 end
 
--- The kind of fish in the player's hand, or nil when it isn't a fish.
-function Inventory.heldFish(player: Player): string?
+-- The fish in the player's hand, or nil when it isn't a fish.
+function Inventory.heldFish(player: Player): Folder?
 	local folder = Inventory.folderOf(player)
-	local item = folder:FindFirstChild(folder:GetAttribute("Held") :: string)
-	return if item then item:GetAttribute("FishId") :: string else nil
+	return folder:FindFirstChild(folder:GetAttribute("Held") :: string) :: Folder?
 end
 
--- Takes the fish out of the player's hand and inventory. Returns what it was.
-function Inventory.takeHeldFish(player: Player): string?
-	local fishId = Inventory.heldFish(player)
-	if not fishId then
-		return nil
+-- Takes the fish out of the player's hand and inventory.
+function Inventory.takeHeldFish(player: Player): Folder?
+	local fish = Inventory.heldFish(player)
+	if fish then
+		Inventory.folderOf(player):SetAttribute("Held", "")
+		fish.Parent = nil
+		fish:SetAttribute("Slot", nil)
+		fish:SetAttribute("Order", nil)
 	end
-	local folder = Inventory.folderOf(player)
-	local item = folder:FindFirstChild(folder:GetAttribute("Held") :: string)
-	folder:SetAttribute("Held", "")
-	if item then
-		item:Destroy()
-	end
-	return fishId
+	return fish
 end
 
 Players.PlayerAdded:Connect(Inventory.folderOf)
