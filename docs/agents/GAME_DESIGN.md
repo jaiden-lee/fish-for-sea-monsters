@@ -180,7 +180,9 @@ Added December 25, 2026. Not built yet. 15 more creatures in two new tiers above
 
 **Secret:** each area has a combined 1 in 500 chance, split equally between its Secrets.
 
-| Area on the sheet | Creature | Size | Chance per catch | Reveal idea |
+**Where each Secret lives:** this table decides, not the pictures. Ignore the sheet titles, such as "Shallows", "Deep Water" and "Beyond", and which creatures share a sheet. For example, Locksmith is on the "Shallows" sheet but lives in Sunken City.
+
+| Area | Creature | Size | Chance per catch | Reveal idea |
 | --- | --- | --- | --- | --- |
 | Coral Reef | [Reef Royal](../concept_art/fish/09-Secret-and-Forgotten/73-75-Secret.png) | 0.9 m | 1 in 1,000 | Tiny coral branches bloom around the hook |
 | Coral Reef | [Paper Tiger](../concept_art/fish/09-Secret-and-Forgotten/82-84-Secret.png) | 4 m | 1 in 1,000 | A paper square folds into a shark |
