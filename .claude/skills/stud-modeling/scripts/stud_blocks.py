@@ -72,10 +72,46 @@ class StudModel:
         tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = img; tex.location = (-350, 250)
         nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"]); return mat
 
+    def _faces(self):
+        """Every visible face as (grid, normal, corners, color), to find the ones that would flicker."""
+        out = []
+        for name, (_, grids) in self.parts.items():
+            for n, (cells, sc, frame) in enumerate(grids):
+                grow = self.push.get((name, n), 0); rot = frame.to_3x3()
+                for cell, color in cells.items():
+                    for nrm, u, v in SIDES:
+                        if tuple(cell[q] + nrm[q] for q in range(3)) in cells: continue
+                        N = (rot @ Vector(nrm)).normalized()
+                        out.append(((name, n), N, [frame @ Vector((cell[q] + .5 + nrm[q] * .5 + u[q] * a + v[q] * b) * sc[q] for q in range(3)) + N * grow
+                                                   for a, b in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))], color))
+        return out
+
+    def flicker(self):
+        """Pairs of grids with different colors in the same plane at the same spot. Those flicker in a game."""
+        planes = {}; hits = set()
+        for f in self._faces(): planes.setdefault(tuple(round(x, 1) + 0. for x in f[1]), []).append(f)
+        def depth(A, B):
+            axes = [(P[1] - P[0]).normalized() for P in (A, B)] + [(P[2] - P[1]).normalized() for P in (A, B)]; best = 9
+            for e in axes: p = [v.dot(e) for v in A]; q = [v.dot(e) for v in B]; best = min(best, min(max(p), max(q)) - max(min(p), min(q)))
+            return best
+        for fs in planes.values():
+            for i, (g, n, a, color) in enumerate(fs):
+                for h, o, b, other in fs[:i]:
+                    if g != h and color != other and abs((a[0] - b[0]).dot(n)) < self.gap * .5 and n.dot(o) > .9998 and depth(a, b) > .04: hits.add((h, g))
+        return hits
+
+    def _separate(self):
+        """Pushes the surface of grids that share a plane out by a hair, each by a different amount."""
+        self.push = {}; pts = [f[2][0] for f in self._faces()]; self.gap = max(.015, .0012 * max(max(p[k] for p in pts) - min(p[k] for p in pts) for k in range(3)))
+        for _ in range(8):
+            hits = self.flicker()
+            if not hits: return
+            for h, g in hits: self.push[g] = self.push.get(g, 0) + self.gap
+
     def _mesh(self, name):
         pivot, grids = self.parts[name]; verts, faces, uvs = [], [], []; P = self.pitch
-        for cells, sc, frame in grids:
-            flip = frame.to_3x3().determinant() < 0; ids = {}
+        for n, (cells, sc, frame) in enumerate(grids):
+            flip = frame.to_3x3().determinant() < 0; ids = {}; first = len(verts); out = {}; rot = frame.to_3x3()
             for cell, color in cells.items():
                 r, c = divmod(self.index[color], 4)
                 for nrm, u, v in SIDES:
@@ -86,9 +122,12 @@ class StudModel:
                     for a, b in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)):
                         g = tuple(round(mid[q] + u[q] * a + v[q] * b) for q in range(3))
                         if g not in ids: ids[g] = len(verts); verts.append(frame @ Vector(g[q] * sc[q] for q in range(3)) - pivot)
-                        f.append(ids[g])
+                        f.append(ids[g]); out.setdefault(ids[g], set()).add(nrm)
                         t.append(((c*SHEET + 32 + TILE*(pu + a + .5)/P) / SIZE, 1 - (r*SHEET + 96 - TILE*(pv + b + .5)/P) / SIZE))
                     faces.append(f[::-1] if flip else f); uvs.append(t[::-1] if flip else t)
+            grow = self.push.get((name, n), 0)
+            if grow:
+                for i in range(first, len(verts)): verts[i] = verts[i] + sum(((rot @ Vector(s)).normalized() for s in out[i]), Vector()) * grow
         me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); layer = me.uv_layers.new(name="UVMap")
         for poly, t in zip(me.polygons, uvs):
             for loop, uv in zip(poly.loop_indices, t): layer.data[loop].uv = uv
@@ -101,7 +140,7 @@ class StudModel:
         for c in list(sc.collection.children): bpy.data.collections.remove(c)
         for me in [m for m in bpy.data.meshes if not m.users]: bpy.data.meshes.remove(me)
         col = bpy.data.collections.new(self.name); sc.collection.children.link(col); mat = self._material()
-        root = bpy.data.objects.new(self.name, None); col.objects.link(root); self.objects = []
+        self._separate(); root = bpy.data.objects.new(self.name, None); col.objects.link(root); self.objects = []
         for n, (pivot, _) in self.parts.items():
             me = self._mesh(n); me.materials.append(mat); o = bpy.data.objects.new(n, me)
             o.location = pivot; o.parent = root; col.objects.link(o); self.objects.append(o)
@@ -148,6 +187,7 @@ class StudModel:
         """Roblox's mesh rules. Returns the problems found, so an empty list is good."""
         bad = []; total = sum(2 * len(o.data.polygons) for o in self.objects)
         if total > MAX_TRIANGLES: bad.append(f"{total} triangles, the hard limit is {MAX_TRIANGLES}")
+        if self.flicker(): bad.append(f"surfaces that flicker: {sorted(self.flicker())[:3]}")
         for o in self.objects:
             b = bmesh.new(); b.from_mesh(o.data); uv = b.loops.layers.uv.active
             if any(len(e.link_faces) < 2 for e in b.edges): bad.append(f"{o.name}: not watertight")

@@ -4,61 +4,31 @@ def KIND(r):
     return {**r["KINDS"]["Clam"], "fins": [r["hinge"]("TopShell", "Body", r["Y"], [(r["X"], 8.5, 0, r["clap"])]), r["hinge"]("Pearl", "Body", r["Z"], [(r["Y"], 4, .8), (r["X"], 3, 0)])]}
 
 
-m = StudModel("Bluebell", [("Blue", "3D35B0", True), ("Plum", "5B34C4", True), ("Night", "2F2790", True), ("Petal", "A9BBFF", True), ("PetalDeep", "9A83F5", True), ("Inside", "7A4FA8", True),
-    ("Rim", "F9DDE0", True), ("Pearl", "FDE9C5", True), ("Orange", "FF7F0E", True), ("Frill", "FFA63F", True), ("OrangeDeep", "EE6A00", True), ("Tongue", "FF6F8E", False), ("White", "FFFFFF", False), ("Ink", "14183A", False)], OUT)
-c = .3; s = (c, c, c); S = 46
-Y = lambda px: (360 - px) / S            # sheet pixels to studs, side view
-LIP = 305                                # the bottom shell's edge is flat here; the top shell is tilted open
-Z = lambda py: (LIP - py) / S
-A = lambda y: 189 - y * S                # studs to pixels from the front tip, with y = 0 in the middle
-def lerp(rows, q):
-    for a, b in zip(rows, rows[1:]):
-        if a[0] <= q <= b[0]: t = (q - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * t
-    return 0
-# seen from above: pixels from the front tip, half width. Then the height of each shell above its edge.
-WIDE = [(0, 34), (10, 54), (30, 78), (60, 100), (100, 120), (160, 138), (230, 147), (290, 145), (330, 132), (355, 110), (370, 80), (378, 40)]
-TOP = [(0, 22), (30, 62), (70, 88), (130, 104), (200, 108), (260, 98), (310, 72), (350, 42), (378, 14)]
-LOW = [(0, 14), (30, 42), (75, 70), (140, 84), (210, 82), (280, 66), (335, 40), (378, 10)]
-def plan(x, a, k=0):
-    """Inside the outline seen from above, grown by k pixels."""
-    q = 189 + (a - 189) * 189 / (189 + k); return 0 <= q <= 378 and abs(x) <= lerp(WIDE, q) * (1 + k / 140)
-def dome(tall, x, a, h, k=0):
-    w, t = lerp(WIDE, a) - k, lerp(tall, a) - k; return k <= a <= 378 - k and w > 0 and t > 0 and (abs(x) / w) ** 2.2 + (max(0, h) / t) ** 2.2 <= 1
-def petal(x, a, at, way, angles, near, far, wide):
-    """Drop shapes that fan out from a point, seen from above. way: 1 toward the front, -1 toward the back."""
-    dx, da = abs(x), (at - a) * way; r = math.hypot(dx, da); t = (r - near) / (far - near)
-    if 0 < t < 1 and any(math.cos(math.atan2(dx, da) - math.radians(q)) > 0 and abs(r * math.sin(math.atan2(dx, da) - math.radians(q))) < wide * math.sin(math.pi * t ** 1.5) ** .7 for q in angles): return "Petal" if t > .25 else "PetalDeep"
-def bands(x, a): return ("Blue", "Plum", "Night", "Plum", "Blue", "Night")[min(5, int(abs(x) / max(1, lerp(WIDE, a)) * 6))]
+m = StudModel("Bluebell", [("Blue", "3D35B0", True), ("Plum", "5B34C4", True), ("Petal", "A9BBFF", True), ("Rim", "F9DDE0", True),
+    ("Orange", "FF7F0E", True), ("Frill", "FFA63F", True), ("Tongue", "FF6F8E", False), ("White", "FFFFFF", False), ("Ink", "14183A", False)], OUT)
+c = 1.2; s = (c, c, .8); FRONT, BACK = 4.3, -4.05
+WIDE = [3, 5, 5, 5, 5, 5, 3]              # the shell from above, front to back
+def layer(widths, k, color): return {(i, -1 - j, k): color for j, w in enumerate(widths) for i in range(-(w // 2), w // 2 + 1) if w}
+place = lambda z: Matrix.Translation((-c / 2, FRONT, z))
 
-# bottom shell, upside down, with a pale inside
-def low_skin(x, y, z):
-    a, x = A(y), x * S
-    if z > -c: return "Pearl" if plan(x, a, -14) else "Rim"
-    return petal(x, a, 335, 1, (62,), 30, 175, 18) or bands(x, a)
-m.part("Torso", (0, 0, -1))
-m.grid("Torso", solid(lambda x, y, z: plan(x * S, A(y), 9) if z > -c else dome(LOW, x * S, A(y), -z * S), (-3.9, -4.5, -2.1), (3.9, 4.5, 0), c, low_skin), s)
+# bottom shell
+low = {**layer(WIDE, -1, "Rim"), **layer([0, 3, 5, 5, 5, 3, 0], -2, "Blue")}
+for i in (-1, 1): low.update({(i, j, -2): "Plum" for j in range(-6, -1)})
+m.part("Torso", (0, 0, -1)); m.grid("Torso", low, s, place(0))
 
-# top shell: a hollow dome built flat, then tilted open around the hinge at the back
-def top_skin(x, y, z):
-    a, h, x = A(y), z * S, x * S; e = c * S
-    if h < e: return "Rim"
-    if all(dome(TOP, x + i * e, a + j * e, h + k * e) for i, j, k in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1))): return "Inside"
-    return petal(x, a, 352, 1, (0, 33, 66), 34, 184, 20) or (a < 130 and petal(x, h, 12, -1, (0, 50), 6, 86, 16)) or bands(x, a)
-BACK = -4.05; tilt = Matrix.Translation((0, BACK, 0)) @ Matrix.Rotation(math.radians(18), 4, "X") @ Matrix.Translation((0, -BACK, 0))
-m.part("TopShell", (0, BACK, 0))
-m.grid("TopShell", solid(lambda x, y, z: plan(x * S, A(y), 9) and not plan(x * S, A(y), -20) if z < c else dome(TOP, x * S, A(y), z * S) and not dome(TOP, x * S, A(y), z * S, 20),
-    (-3.9, -4.5, 0), (3.9, 4.5, 2.7), c, top_skin), s, tilt)
+# top shell: a hollow lid with a pale rim, tilted open around the hinge at the back. Pale petals fan out from the hinge
+lid = {**layer(WIDE, 0, "Rim"), **layer(WIDE, 1, "Blue"), **layer([0, 3, 3, 3, 3, 3, 0], 2, "Plum")}
+for i in (-1, 0, 1):
+    for j in range(-6, -1): lid.pop((i, j, 0))
+for i, j, k in ((0, -5, 2), (0, -4, 2), (2, -5, 1), (2, -4, 1), (0, -2, 2), (1, -1, 1)): lid[i, j, k] = lid[-i, j, k] = "Petal"
+m.part("TopShell", (0, BACK, 0)); m.grid("TopShell", lid, s, Matrix.Translation((0, BACK, 0)) @ Matrix.Rotation(math.radians(23), 4, "X") @ Matrix.Translation((0, -BACK, 0)) @ place(.03))
 
-# the soft body: a dome with a wavy frill
+# the soft body: a face on a frill
+p = .74; NOSE = 3.0
 m.part("Pearl", (0, .3, -.1))
-rows = [(208, 262, 66), (218, 240, 86), (240, 226, 98), (285, 217, 106), (335, 217, 106), (400, 236, 90), (450, 262, 66), (490, 285, 40)]
-body = hull([(Y(a), Z(2 * LIP - t), Z(t), w / S) for a, t, w in rows], c, lambda x, y, z: "Orange" if z > 0 else None, power=2.5)
-eyes(m, "Pearl", body, c, at=(1.2, Y(225), Z(252)), out=(.45, .88, .12), size=1.1)
-mouth(m, "Pearl", body, c, z=Z(271), pattern=["XX......XX", "XXXXXXXXXX", "XXXXXXXXXX", ".XXTTTTXX.", "..XTTTTX.."], colors={"T": "Tongue"})
-m.grid("Pearl", body, s)
-def frill(x, y, z):
-    a, x = A(y), x * S
-    if not plan(x, a, -14) or a > 330: return False
-    edge = not plan(x, a, -40); up = round(.5 - .5 * math.cos(math.atan2(abs(x), 200 - a) * 13)) * c
-    return up <= z < up + c or 0 <= z < c if edge else 0 <= z < c
-m.grid("Pearl", solid(frill, (-3.6, -3.6, 0), (3.6, 4.2, .9), c, lambda x, y, z: "Frill" if not plan(x * S, A(y), -28) or z > c else "OrangeDeep"), s, Matrix.Translation((0, 0, .02)))
+soft = slices([("005", "f"), ("557", "oof"), ("557", "oof"), ("557", "oof"), ("055", "oof")], {"o": "Orange", "f": "Frill"})
+for i in (-2, 2): soft.update({(i, -2, k): "Ink" for k in (1, 2)})
+m.grid("Pearl", soft, (p, p, p), at_middle(p, NOSE + p, -.05))
+e = .3; f = Matrix.Translation((2.5 * p + .05 - e, NOSE + .05 - e, -.05 + 3 * p - .08 - e))
+for g in (f, MIRROR @ f): m.grid("Pearl", {(0, 0, 0): "White"}, (e, e, e), g)
+a = .34; m.grid("Pearl", {(i, 0, k): "Tongue" if i == 0 and k < 0 else "Ink" for i in (-1, 0, 1) for k in (0, -1) if i == 0 or k == 0}, (a, .1, a), Matrix.Translation((-a / 2, NOSE - .02, 1.35)))
