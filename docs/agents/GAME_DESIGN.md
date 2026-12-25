@@ -440,7 +440,7 @@ This is Allison's design. The numbers are placeholders.
 
 Allison asked for an index like the one in Snipe For Animals, on December 25, 2026. The details are proposed.
 
-- The book button in the top bar opens it. It hides while fishing and training.
+- The Index button on the left of the screen, above the depth, opens and closes it. It hides while fishing and training.
 - It shows every kind of fish by region, most common first. It never shows sizes or mutations.
 - Fish the player hasn't caught are black shapes named "???". A fish counts as found once it was ever caught, even if it's gone now.
 - Each region has a progress bar and a percentage, and there's one bar for everything. Tapping a fish shows it bigger on the right.

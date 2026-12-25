@@ -1,7 +1,7 @@
 --!strict
 -- The Creature Index: every fish in the game, by region. Ones the player hasn't caught
 -- are black shapes named "???". It never shows size or mutation, only the kind of fish.
--- The book button in the top bar opens it.
+-- The Index button on the left of the screen, above the depth, opens and closes it.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,7 +23,7 @@ local list = panel:WaitForChild("List")
 local selected = panel:WaitForChild("Selected")
 local regionTemplate = gui:WaitForChild("RegionTemplate")
 local cardTemplate = gui:WaitForChild("CardTemplate")
-local topbarButton = (playerGui:WaitForChild("TopbarGui") :: any):WaitForChild("IndexButton")
+local openButton = (playerGui:WaitForChild("StatsGui") :: any):WaitForChild("Root"):WaitForChild("IndexButton")
 
 type Section = { Frame: any, FishIds: { string } }
 
@@ -133,7 +133,7 @@ local function resize()
 	panel.Scale.Scale = math.min(room.X / panel.Size.X.Offset, room.Y / panel.Size.Y.Offset, 1)
 end
 
-topbarButton.Activated:Connect(function()
+openButton.Activated:Connect(function()
 	setOpen(not gui.Enabled)
 end)
 -- TouchArea covers the X and is bigger, so it's easy to tap on a phone.
@@ -147,7 +147,7 @@ player:GetAttributeChangedSignal("BackpackOpen"):Connect(function()
 end)
 player:GetAttributeChangedSignal("InScene"):Connect(function()
 	local inScene = player:GetAttribute("InScene") == true
-	topbarButton.Visible = not inScene
+	openButton.Visible = not inScene
 	if inScene then
 		setOpen(false)
 	end
@@ -159,5 +159,5 @@ discovered.AttributeChanged:Connect(function()
 end)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 
-topbarButton.Visible = player:GetAttribute("InScene") ~= true
+openButton.Visible = player:GetAttribute("InScene") ~= true
 resize()

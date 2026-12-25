@@ -92,7 +92,7 @@ Decided:
 
 Proposed:
 
-- **Creature Index:** an `Ink` panel with a player Blue header and a player Red X. Cards take the rarity color, region tiles take the region's water color, and progress bars are player Green on `Ink`.
+- **Creature Index:** an `Ink` panel with a player Blue header and a player Red X. Cards take the rarity color, region tiles take the region's water color, and progress bars are player Green on `Ink`. The button that opens it is player Blue too.
 - One kind of `Lure` button per screen.
 - Buy buttons are `Butter` with `Ink` text. Disabled buttons are `Muted` with `Pearl` text.
 - Rounded corners: 20 px on panels and buttons. Buttons have a darker bottom edge so they look pressable: copy the `PressEdge` gradient from an existing button.
