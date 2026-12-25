@@ -93,13 +93,13 @@ Proposed:
 ## Sea creatures (proposed)
 
 - **Shape:** one big simple shape first, then fins and a tail. You should know what it is from its outline.
-- **Colors:** three at most: body, lighter belly, darker fins. Take the main color from the creature's own image in `docs/concept_art/fish/`.
+- **Colors:** three at most: body, lighter belly, darker fins. Take them from the color swatches on the creature's sheet in `docs/concept_art/fish/`.
 - **Eyes:** big and round. White with an `Ink` pupil for friendly fish. `Butter` or `Glow` for monsters.
 - **Rarer means bigger and stranger**, not more detailed. Add one thing people remember, like Captain Kraken's hat.
 - **Scary but cute.** Big teeth and grins are fine. No blood or gore.
 - **Glow:** only regions 4 to 6, plus Mythics. Use Neon on small parts like eyes, spots and lures.
 
-Colors for the fish that exist so far:
+Colors for the fish that exist so far. They come from the old roster and have no concept art anymore, so this table is the reference:
 
 | Fish | Body | Belly | Fins |
 | --- | --- | --- | --- |

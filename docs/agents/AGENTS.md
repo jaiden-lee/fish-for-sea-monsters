@@ -42,20 +42,20 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Monster pens | `docs/concept_art/pens/monster-pen.jpg` |
 | One underwater region | `docs/concept_art/regions/<number>-<region-name>.jpg`, such as `docs/concept_art/regions/4-jelly-glow.jpg` |
 | All regions in order | `docs/concept_art/regions/all-regions.jpg` |
-| One fish | `docs/concept_art/fish/<fish-name>.png`, such as `docs/concept_art/fish/reef-shark.png` |
-| All fish together | `docs/concept_art/fish/all-fish.jpg` |
+| One sea creature | Its sheet, linked under "New creature art" in `docs/agents/GAME_DESIGN.md`, such as `docs/concept_art/fish/01-Coral-Reef-0m/01-03.png` |
+| All sea creatures, as a list | `docs/concept_art/fish/Creature-index.csv` |
 
 - Open only what the task needs, not the whole folder.
-- The design doc wins over images for numbers and rules. For which creature a fish is and its colors, its own image wins over other pictures.
+- The design doc wins over images for numbers and rules. For which creature a fish is and its colors, its own sheet wins over other pictures.
 - The images are in Git LFS. If one opens as a few lines of text starting with `version https://git-lfs.github.com`, it hasn't been downloaded. Run `git lfs pull` and open it again. Don't guess what it shows.
-- When you add a fish, add its image to `docs/concept_art/fish/` and link it in the fish table in `docs/agents/GAME_DESIGN.md`.
+- When you add a fish, add its image to `docs/concept_art/fish/` if it isn't there yet, and link it in the fish table in `docs/agents/GAME_DESIGN.md`.
 
 ### Adding images with Git LFS
 
 - Everything in `docs/concept_art/`, including subfolders, is stored in Git LFS. The exceptions are Markdown files and `.gitkeep`, which stay in regular git. The rules are in `.gitattributes`.
 - Add art with a normal `git add`. Use `git lfs ls-files` to check that it went to LFS.
 - Put images in this folder, because images elsewhere in the repository are not tracked by LFS.
-- Link to art from docs with relative paths. For example, from a file in `docs/agents/`: `![Kraken](../concept_art/fish/kraken.png)`.
+- Link to art from docs with relative paths. For example, from a file in `docs/agents/`: `![Pip, Button and Peach Snap](../concept_art/fish/01-Coral-Reef-0m/01-03.png)`.
 
 ## Where things live
 

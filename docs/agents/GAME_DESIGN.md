@@ -23,7 +23,7 @@ Images are in `docs/concept_art/`, stored in Git LFS. Each section below says wh
 
 - Open only the images your task needs.
 - **Numbers and rules:** this text wins over any image.
-- **Which creature a fish is, and its colors:** its own image in `docs/concept_art/fish/` wins over every other picture.
+- **Which creature a fish is, and its colors:** its own sheet in `docs/concept_art/fish/` wins over every other picture. See [New creature art](#new-creature-art).
 - **Don't build these, they're only decoration:** the purple monster in the hole ([`docs/concept_art/key-art.jpg`](../concept_art/key-art.jpg) and the map images), and the recolored monsters in other players' pens. The Kraken is blue, even though it's red in the pen image.
 
 Mood only, not the art style: [`docs/concept_art/key-art.jpg`](../concept_art/key-art.jpg)
@@ -110,20 +110,37 @@ Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and e
 
 Six regions with six fish each, one per rarity. To add a region, add six fish.
 
-**Fish images are being replaced (December 24, 2026).** The old ones were removed on purpose, so the links below don't work until the new ones are added with the same file names. Until then, use the colors in [`STYLE_GUIDE.md`](STYLE_GUIDE.md), and ask before making a fish that isn't listed there. Remove this note once the new images are in.
-
-**Look at:** [`docs/concept_art/fish/all-fish.jpg`](../concept_art/fish/all-fish.jpg) for the full roster. Each fish below links to its own image. File names are the fish's name in lowercase with dashes, so Reef Shark is `docs/concept_art/fish/reef-shark.png`.
+**The table below is the old roster, and it has no images anymore.** The new concept art shows different creatures, listed under [New creature art](#new-creature-art). The team hasn't decided which of them replace these fish, or their regions and rarities. Ask before adding, renaming or removing a fish. For the six fish already in the game, use the colors in [`STYLE_GUIDE.md`](STYLE_GUIDE.md).
 
 | Region | Depth | Common | Uncommon | Rare | Epic | Legendary | Mythic |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. Sunny Shallows | 0 m | [Minnow](../concept_art/fish/minnow.png) | [Coral Snapper](../concept_art/fish/coral-snapper.png) | [Lemon Tang](../concept_art/fish/lemon-tang.png) | [Swordfish](../concept_art/fish/swordfish.png) | [Manta Ray](../concept_art/fish/manta-ray.png) | [Baby Serpent](../concept_art/fish/baby-serpent.png) |
-| 2. Kelp Tangle | 150 m | [Kelp Guppy](../concept_art/fish/kelp-guppy.png) | [Puffer](../concept_art/fish/puffer.png) | [Leaf Eel](../concept_art/fish/leaf-eel.png) | [Reef Shark](../concept_art/fish/reef-shark.png) | [Hammerhead](../concept_art/fish/hammerhead.png) | [Kelp Serpent](../concept_art/fish/kelp-serpent.png) |
-| 3. Wreck Graveyard | 1,500 m | [Blue Tuna](../concept_art/fish/blue-tuna.png) | [Barrel Puffer](../concept_art/fish/barrel-puffer.png) | [Silver Eel](../concept_art/fish/silver-eel.png) | [Saw Shark](../concept_art/fish/saw-shark.png) | [Giant Crab](../concept_art/fish/giant-crab.png) | [Captain Kraken](../concept_art/fish/captain-kraken.png) |
-| 4. Jelly Glow | 12,000 m | [Glow Guppy](../concept_art/fish/glow-guppy.png) | [Glow Jelly](../concept_art/fish/glow-jelly.png) | [Moon Jelly](../concept_art/fish/moon-jelly.png) | [Neon Ray](../concept_art/fish/neon-ray.png) | [Queen Jelly](../concept_art/fish/queen-jelly.png) | [Star Whale](../concept_art/fish/star-whale.png) |
-| 5. Bone Trench | 100,000 m | [Bonefish](../concept_art/fish/bonefish.png) | [Fang Fish](../concept_art/fish/fang-fish.png) | [Viper Eel](../concept_art/fish/viper-eel.png) | [Ghost Shark](../concept_art/fish/ghost-shark.png) | [Skull Crab](../concept_art/fish/skull-crab.png) | [Kraken](../concept_art/fish/kraken.png) |
-| 6. The Red Deep | 1,000,000 m | [Ember Fish](../concept_art/fish/ember-fish.png) | [Lava Puffer](../concept_art/fish/lava-puffer.png) | [Magma Eel](../concept_art/fish/magma-eel.png) | [Fire Ray](../concept_art/fish/fire-ray.png) | [Lava Shark](../concept_art/fish/lava-shark.png) | [Red Leviathan](../concept_art/fish/red-leviathan.png) |
+| 1. Sunny Shallows | 0 m | Minnow | Coral Snapper | Lemon Tang | Swordfish | Manta Ray | Baby Serpent |
+| 2. Kelp Tangle | 150 m | Kelp Guppy | Puffer | Leaf Eel | Reef Shark | Hammerhead | Kelp Serpent |
+| 3. Wreck Graveyard | 1,500 m | Blue Tuna | Barrel Puffer | Silver Eel | Saw Shark | Giant Crab | Captain Kraken |
+| 4. Jelly Glow | 12,000 m | Glow Guppy | Glow Jelly | Moon Jelly | Neon Ray | Queen Jelly | Star Whale |
+| 5. Bone Trench | 100,000 m | Bonefish | Fang Fish | Viper Eel | Ghost Shark | Skull Crab | Kraken |
+| 6. The Red Deep | 1,000,000 m | Ember Fish | Lava Puffer | Magma Eel | Fire Ray | Lava Shark | Red Leviathan |
 
 Names, depths and numbers are all placeholders.
+
+### New creature art
+
+Added December 24, 2026. 72 creatures on 24 sheets, three per sheet. Each creature has a side, front and top view, its main colors, and a suggested size.
+
+- Every creature with its size and a short description: [`Creature-index.csv`](../concept_art/fish/Creature-index.csv)
+- To browse them all, open `docs/concept_art/fish/Bestiary.html` in a web browser.
+- The areas, depths and sizes on the sheets are suggestions, not decisions. They don't match the regions above.
+
+| Area on the sheet | Depth on the sheet | Sheet 1 | Sheet 2 | Sheet 3 |
+| --- | --- | --- | --- | --- |
+| Coral Reef | 0 m | [Pip, Button, Peach Snap](../concept_art/fish/01-Coral-Reef-0m/01-03.png) | [Skipper, Coconut, Pom Pom](../concept_art/fish/01-Coral-Reef-0m/04-06.png) | [Fanfare, Lime Pop, Sundae](../concept_art/fish/01-Coral-Reef-0m/07-09.png) |
+| Kelp Forest | 50 m | [Bluebell, Ribbon, Pickle](../concept_art/fish/02-Kelp-Forest-50m/10-12.png) | [Flicker, Kite, Tangle](../concept_art/fish/02-Kelp-Forest-50m/13-15.png) | [Whisker, Scissor, Sawgrass](../concept_art/fish/02-Kelp-Forest-50m/16-18.png) |
+| Sunken City | 150 m | [Gilt, Compass, Urchin King](../concept_art/fish/03-Sunken-City-150m/19-21.png) | [Lockpick, Relic, Cathedral](../concept_art/fish/03-Sunken-City-150m/22-24.png) | [Gargoyle, Chariot, Vaultkeeper](../concept_art/fish/03-Sunken-City-150m/25-27.png) |
+| Midnight Zone | 400 m | [Dome, Sugar Moon, Velvet](../concept_art/fish/04-Midnight-Zone-400m/28-30.png) | [Strobe, Chandelier, Shroud](../concept_art/fish/04-Midnight-Zone-400m/31-33.png) | [Lanternjaw, Night Nurse, Thimble Kraken](../concept_art/fish/04-Midnight-Zone-400m/34-36.png) |
+| The Abyss | 800 m | [Pillbox, Lance, Rustwalker](../concept_art/fish/05-The-Abyss-800m/37-39.png) | [Chisel, Harpsong, Sickle](../concept_art/fish/05-The-Abyss-800m/40-42.png) | [Ripper, Undertow, Widow Kraken](../concept_art/fish/05-The-Abyss-800m/43-45.png) |
+| Volcanic Trench | 1,500 m | [Matchstick, Bellows, Kiln](../concept_art/fish/06-Volcanic-Trench-1500m/46-48.png) | [Boiler, Tongs, Cinderback](../concept_art/fish/06-Volcanic-Trench-1500m/49-51.png) | [Furnace, Brass Makara, Pyre Drake](../concept_art/fish/06-Volcanic-Trench-1500m/52-54.png) |
+| The Void | 3,000 m | [Glitch, Parasol, Monolith](../concept_art/fish/07-The-Void-3000m/55-57.png) | [Veilwing, Hollow, Star Chain](../concept_art/fish/07-The-Void-3000m/58-60.png) | [Charybdis, Eclipse Kraken, Glass Wyrm](../concept_art/fish/07-The-Void-3000m/61-63.png) |
+| Unknown | 5,000 m | [Tollkeeper, Bone Choir, Cataclysm](../concept_art/fish/08-Unknown-5000m/64-66.png) | [Scylla, Worldcoil, Island Kraken](../concept_art/fish/08-Unknown-5000m/67-69.png) | [The Deep One, Tide Emperor, Endless](../concept_art/fish/08-Unknown-5000m/70-72.png) |
 
 ### How each region looks
 
