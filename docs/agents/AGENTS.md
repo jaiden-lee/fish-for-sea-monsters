@@ -36,7 +36,7 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Map positions and sizes | `docs/concept_art/map/layout-a.jpg` |
 | Map look in 3D | `docs/concept_art/map/birds-eye.jpg` |
 | Cast spot, training crane, waterfalls, bridges | `docs/concept_art/map/cast-and-training-spot.jpg` |
-| Training ideas, not decided yet | The three pictures in `docs/concept_art/training/` |
+| Training spot | `docs/concept_art/training/black-hole-1-down.png` and `docs/concept_art/training/black-hole-2-up.png` |
 | Rod shop building (the same building in red) | `docs/concept_art/map/bait-shop-building.jpg` |
 | Main fishing screen | `docs/concept_art/screens/fishing.jpg` |
 | Monster pens | `docs/concept_art/pens/monster-pen.jpg` |

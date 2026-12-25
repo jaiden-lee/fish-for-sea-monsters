@@ -96,13 +96,11 @@ Not built yet. This is Allison's design, from December 25, 2026.
 - Players buy better anchors. A better anchor gives more Depth each time.
 - Now and then a small button such as x1.5, x2 or x3 pops up. Tapping it speeds up training for a while, which rewards players who are paying attention.
 
-**Not decided: what the animation is and where it happens.** Three example pictures, for the idea and layout only:
+**How it looks (Allison's pick):** the player stands on land and pulls a rope over a wooden frame. The anchor drops into a round black hole in the ground, goes out of sight, then comes back out, over and over. The hole is flat black, so nobody can see inside. It needs no water, and it isn't the fishing hole.
 
-| Option | Picture | What happens |
-| --- | --- | --- |
-| A. On land | [`a-on-land.png`](../concept_art/training/a-on-land.png) | The player pulls a rope. The anchor rises in a frame, then slams onto a stone pad. No water needed |
-| B. At the hole | [`b-at-the-hole.png`](../concept_art/training/b-at-the-hole.png) | The player cranks a winch. The anchor comes up out of the fishing hole, then drops back in |
-| C. Lift it | [`c-lift-it.png`](../concept_art/training/c-lift-it.png) | The player lifts the anchor over their head like a barbell. No water or frame needed |
+**Look at**, for the idea and layout only: [`black-hole-1-down.png`](../concept_art/training/black-hole-1-down.png) and [`black-hole-2-up.png`](../concept_art/training/black-hole-2-up.png).
+
+Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), [a winch at the fishing hole](../concept_art/training/b-at-the-hole.png), and [lifting the anchor overhead](../concept_art/training/c-lift-it.png).
 
 **Proposed details:**
 
@@ -367,7 +365,6 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 ## Open questions
 
 - [ ] Final name. "Fish for Sea Monsters" is very close to two existing games.
-- [ ] Which training animation: on land, at the hole, or lifting it? See [Training](#training).
 - [ ] Do rods give luck, now that anchors do the training?
 - [ ] Can players choose a shallower region? They need a way to go back for fish they missed.
 - [ ] Is reeling in a quick minigame or just a timer?
