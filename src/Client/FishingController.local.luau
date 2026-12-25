@@ -187,6 +187,9 @@ RunService.PreRender:Connect(function()
 		if not root or not humanoid or humanoid.Health <= 0 then
 			return
 		end
+		if not player:GetAttribute("Doubloons") then
+			return -- their save is still loading, and the server refuses casts until then
+		end
 		local inZone = FishingMath.isInZone(zone, (root :: BasePart).Position, 0)
 		if not inZone then
 			mustStepOff = false

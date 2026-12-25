@@ -70,8 +70,11 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 		return nil
 	end
 
+	-- The fish is theirs from here on, even if they leave before the cutscene ends.
+	if not Inventory.addCatch(player, fishId) then
+		return nil
+	end
 	lastCast[player] = now
-	Inventory.add(player, Inventory.newFish(fishId))
 	return { FishId = fishId, Depth = depth }
 end
 

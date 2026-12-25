@@ -12,7 +12,8 @@
 -- The fish in the pond are in there too. Inventory says what a fish is. In a pond
 -- it also has X and Z attributes, for where it is right now (see PondMath).
 --
--- A player's money is the Doubloons attribute on the Player. Nothing is saved yet.
+-- PlayerData saves which fish are in the pond, but not where. The owner's Player also
+-- has the Earning attribute, for the player list.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,8 +24,10 @@ local CoinText = require(Shared.CoinText)
 local GameConfig = require(Shared.GameConfig)
 local PondMath = require(Shared.PondMath)
 local Inventory = require(script.Parent:WaitForChild("Inventory"))
+local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 
 type Pond = {
+	Model: Instance,
 	State: Folder,
 	Frame: CFrame,
 	Size: Vector3,
@@ -64,8 +67,12 @@ local function addPond(model: Instance): Folder
 	state:SetAttribute("OwnerColor", model:GetAttribute("OwnerColor"))
 	setFishLimit(model, state, GameConfig.Pond.Space[1].Fish)
 
-	table.insert(ponds, { State = state, Frame = frame, Size = floor.Size })
+	table.insert(ponds, { Model = model, State = state, Frame = frame, Size = floor.Size })
 	return state
+end
+
+local function ownerOf(pond: Pond): Player?
+	return Players:GetPlayerByUserId(pond.State:GetAttribute("OwnerId") :: number)
 end
 
 local function updateEarning(pond: Pond)
@@ -74,9 +81,13 @@ local function updateEarning(pond: Pond)
 		total += PondMath.incomeOf(fish:GetAttribute("FishId") :: string)
 	end
 	pond.State:SetAttribute("Earning", total)
+	local owner = ownerOf(pond)
+	if owner then
+		owner:SetAttribute("Earning", total)
+	end
 end
 
--- Without a position, the fish goes to a random spot. Positions won't be saved, so
+-- Without a position, the fish goes to a random spot. Positions aren't saved, so
 -- that is how a player's fish go back in their pond when they join.
 local function addFish(pond: Pond, fish: Folder, x: number?, z: number?)
 	if not x or not z then
@@ -97,18 +108,27 @@ local function pondOf(player: Player): Pond?
 	return nil
 end
 
+-- Gives a free pond to a player, with their saved fish in it.
+local function claim(pond: Pond, player: Player, data: PlayerData.Data)
+	pond.State:SetAttribute("OwnerId", player.UserId)
+	setFishLimit(pond.Model, pond.State, data.PondFishLimit)
+	for _, id in PlayerData.fishIds(data, true) do
+		addFish(pond, Inventory.makeFish(id, data.Fish[id]))
+	end
+end
+
 -- With fewer ponds than players, the ones who joined last wait for a free pond.
 local function giveFreePonds()
 	local waiting = {}
 	for _, player in Players:GetPlayers() do
-		if not pondOf(player) then
+		if PlayerData.get(player) and not pondOf(player) then
 			table.insert(waiting, player)
 		end
 	end
 	for _, pond in ponds do
 		if pond.State:GetAttribute("OwnerId") == 0 and waiting[1] then
 			local player = table.remove(waiting, 1) :: Player
-			pond.State:SetAttribute("OwnerId", player.UserId)
+			claim(pond, player, PlayerData.get(player) :: PlayerData.Data)
 		end
 	end
 end
@@ -151,7 +171,7 @@ placeRemote.OnServerInvoke = function(player: Player): boolean
 	end
 	local pond = pondOf(player)
 	local standing = standingAt(player)
-	if not pond or not standing then
+	if not pond or not standing or not PlayerData.get(player) then
 		return false
 	end
 	if not PondMath.isInPond(pond.Frame, pond.Size, standing.Position, GameConfig.Pond.LagTolerance) then
@@ -164,6 +184,7 @@ placeRemote.OnServerInvoke = function(player: Player): boolean
 	if not fish then
 		return false
 	end
+	PlayerData.setInPond(player, fish.Name, true)
 	local distance = placeDistance(fish:GetAttribute("FishId") :: string)
 	addFish(pond, fish, PondMath.placeSpot(pond.Frame, pond.Size, standing, distance))
 	return true
@@ -178,13 +199,14 @@ pickUpRemote.OnServerInvoke = function(player: Player, fishName: unknown): boole
 	local pond = pondOf(player)
 	local standing = standingAt(player)
 	local fish = pond and pond.State:FindFirstChild(fishName) :: Folder?
-	if not pond or not standing or not fish then
+	if not pond or not standing or not fish or not PlayerData.get(player) then
 		return false
 	end
 	local spot = pond.Frame * Vector3.new(fish:GetAttribute("X") :: number, 0, fish:GetAttribute("Z") :: number)
 	if (standing.Position - spot).Magnitude > GameConfig.Pond.PickUpDistance + GameConfig.Pond.LagTolerance then
 		return false
 	end
+	PlayerData.setInPond(player, fish.Name, false)
 	fish.Parent = nil
 	fish:SetAttribute("X", nil)
 	fish:SetAttribute("Z", nil)
@@ -203,15 +225,7 @@ for _, model in models do
 	addPond(model).Parent = pondsFolder
 end
 
-local function onPlayer(player: Player)
-	player:SetAttribute("Doubloons", 0)
-	giveFreePonds()
-end
-
-Players.PlayerAdded:Connect(onPlayer)
-for _, player in Players:GetPlayers() do
-	onPlayer(player)
-end
+PlayerData.onLoad(giveFreePonds)
 Players.PlayerRemoving:Connect(function(player)
 	lastAction[player] = nil
 	local pond = pondOf(player)
@@ -219,6 +233,7 @@ Players.PlayerRemoving:Connect(function(player)
 		pond.State:ClearAllChildren()
 		updateEarning(pond)
 		pond.State:SetAttribute("OwnerId", 0)
+		setFishLimit(pond.Model, pond.State, GameConfig.Pond.Space[1].Fish)
 	end
 	task.defer(giveFreePonds) -- after the player is gone from the list
 end)
@@ -231,10 +246,10 @@ pickUpRemote.Parent = ReplicatedStorage
 while true do
 	task.wait(1)
 	for _, pond in ponds do
-		local owner = Players:GetPlayerByUserId(pond.State:GetAttribute("OwnerId") :: number)
+		local owner = ownerOf(pond)
 		local earning = pond.State:GetAttribute("Earning") :: number
 		if owner and earning > 0 then
-			owner:SetAttribute("Doubloons", owner:GetAttribute("Doubloons") :: number + earning)
+			PlayerData.addDoubloons(owner, earning)
 		end
 	end
 end

@@ -1,5 +1,5 @@
 --!strict
--- What every player carries. Nothing is saved yet, so it's gone when they leave.
+-- What every player carries. PlayerData saves it, but not where each fish was.
 --
 -- Every fish is a Folder, named with an id that no other fish ever has. It moves
 -- between its owner's Inventory folder and their pond. These attributes are the fish:
@@ -13,12 +13,12 @@
 -- id, "Rod", or "" for nothing. The rod isn't an item, it always has slot 1.
 -- Only the server's changes count, clients just read them.
 
-local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
+local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 
 local FIRST_FISH_SLOT = 2 -- slot 1 is the rod
 local LAST_SLOT = GameConfig.Backpack.HotbarSlots
@@ -55,13 +55,13 @@ local function itemInSlot(folder: Folder, slot: number): Instance?
 	return nil
 end
 
--- Makes a fish that isn't anywhere yet.
-function Inventory.newFish(fishId: string): Folder
+-- Makes the Folder for a saved fish. It isn't anywhere yet.
+function Inventory.makeFish(id: string, saved: PlayerData.Fish): Folder
 	local fish = Instance.new("Folder")
-	fish.Name = HttpService:GenerateGUID(false)
-	fish:SetAttribute("FishId", fishId)
-	fish:SetAttribute("Size", GameConfig.NewFish.Size)
-	fish:SetAttribute("Mutation", GameConfig.NewFish.Mutation)
+	fish.Name = id
+	fish:SetAttribute("FishId", saved.FishId)
+	fish:SetAttribute("Size", saved.Size)
+	fish:SetAttribute("Mutation", saved.Mutation)
 	return fish
 end
 
@@ -78,6 +78,17 @@ function Inventory.add(player: Player, fish: Folder)
 	fish:SetAttribute("Slot", slot)
 	fish:SetAttribute("Order", newNumber())
 	fish.Parent = folder
+end
+
+-- Gives the player a new fish. Returns false when their data isn't loaded.
+function Inventory.addCatch(player: Player, fishId: string): boolean
+	local data = PlayerData.get(player)
+	local id = PlayerData.addCatch(player, fishId)
+	if not data or not id then
+		return false
+	end
+	Inventory.add(player, Inventory.makeFish(id, data.Fish[id]))
+	return true
 end
 
 -- Moves a fish to a hotbar slot, or to the backpack with slot 0.
@@ -141,5 +152,11 @@ Players.PlayerAdded:Connect(Inventory.folderOf)
 for _, player in Players:GetPlayers() do
 	Inventory.folderOf(player)
 end
+
+PlayerData.onLoad(function(player, data)
+	for _, id in PlayerData.fishIds(data, false) do
+		Inventory.add(player, Inventory.makeFish(id, data.Fish[id]))
+	end
+end)
 
 return Inventory

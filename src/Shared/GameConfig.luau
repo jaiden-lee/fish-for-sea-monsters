@@ -105,6 +105,22 @@ GameConfig.NewFish = {
 	Mutation = "None",
 }
 
+-- What a new player starts with. Rods, baits and training don't do anything yet.
+GameConfig.NewPlayer = {
+	Doubloons = 0,
+	MaxDepth = GameConfig.Fishing.MaxDepth, -- meters
+	Rod = "Twig",
+	Bait = "Worm",
+}
+
+-- A pond keeps earning while its owner is away.
+GameConfig.Offline = {
+	MaxSeconds = 8 * 60 * 60,
+	MinSecondsToShow = 60, -- a shorter time away still pays, but without the message
+	FullSizeScreenHeight = 600, -- pixels, smaller screens get a smaller message
+	MinScale = 0.75,
+}
+
 -- Doubloons per second for a fish in a pond. Each region deeper earns more.
 GameConfig.Income = {
 	ByRarity = { Common = 1, Uncommon = 3, Rare = 8, Epic = 25, Legendary = 90, Mythic = 400 } :: { [string]: number },

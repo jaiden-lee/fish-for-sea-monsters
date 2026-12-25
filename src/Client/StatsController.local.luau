@@ -17,9 +17,11 @@ local settings = GameConfig.Stats
 local desktopPosition = root.Position
 
 local function refresh()
-	root.Money.Amount.Text = CoinText.format(player:GetAttribute("Doubloons") :: number? or 0)
-	-- Everyone has the same depth until training exists.
-	root.Depth.Amount.Text = `{CoinText.format(GameConfig.Fishing.MaxDepth)} m`
+	-- Both are nil until the player's save is loaded.
+	local doubloons = player:GetAttribute("Doubloons") :: number?
+	local depth = player:GetAttribute("MaxDepth") :: number?
+	root.Money.Amount.Text = if doubloons then CoinText.format(doubloons) else "..."
+	root.Depth.Amount.Text = if depth then `{CoinText.format(depth)} m` else "..."
 	root.Visible = not player:GetAttribute("IsFishing")
 end
 
@@ -33,6 +35,7 @@ local function resize()
 end
 
 player:GetAttributeChangedSignal("Doubloons"):Connect(refresh)
+player:GetAttributeChangedSignal("MaxDepth"):Connect(refresh)
 player:GetAttributeChangedSignal("IsFishing"):Connect(refresh)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(resize)
