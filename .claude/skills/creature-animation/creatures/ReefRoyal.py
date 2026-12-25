@@ -37,52 +37,72 @@ def bar(a, b, wide, n, color, deep=None):
     return {(i, 0, 0): color if isinstance(color, str) else color[i] for i in range(n)}, (d.length / n, wide, deep or wide), frame(a, d, side) @ Matrix.Translation((0, -wide / 2, -(deep or wide) / 2))
 
 
-# ---- body: a dome with cream spots on a cream foot. One grid
-c = 1.; m.part("Torso", (0, -.5, 1.5))
-torso = slices([("3555", "mmpc"), ("3555", "mmpc"), ("3555", "mmpc"), ("3555", "mmpc"), ("0355", "mmpc"), ("0033", "mmcc")], {"m": "Magenta", "p": "Pink", "c": "Cream"})
-for spot in ((2, -2, 2), (-2, -2, 2), (1, -4, 3), (-1, -4, 3), (2, -5, 2), (-2, -5, 2)): torso[spot] = "Cream"
-m.grid("Torso", torso, (c, c, c), at_middle(c, 1.9))
-m.part("Head", (0, 2.2, 1.8)); m.grid("Head", {(-1, 0, 0): "Cream", (1, 0, 0): "Cream"}, (.95, 1.3, .85), Matrix.Translation((-.475, 2.95, 0)))
+def petal(at, along, face, wide, long, n, color, thick, tip=None):
+    """A pointed leaf: a row of n blocks, and a square turned 45 degrees as its tip. face: the way its flat side looks."""
+    a = Vector(along).normalized(); f = frame(at, a, Vector(face).cross(a)); s = wide * math.sqrt(.5); t = thick + .04; long -= wide / 2
+    return [({(i, 0, 0): color for i in range(n)}, (long / n, wide, thick), f @ Matrix.Translation((0, -wide / 2, -thick / 2))),
+            ({(0, 0, 0): tip or color}, (s, s, t), f @ Matrix.Translation((long, 0, 0)) @ Matrix.Rotation(math.pi / 4, 4, "Z") @ Matrix.Translation((-s / 2, -s / 2, -t / 2)))]
 
-# ---- skirt: a pink hem with a wavy cream edge
-e = 1.; hem = drawn_flat([".cc..c", "cppccp"], {"c": "Cream", "p": "Pink"})
-both_sides(m, "Frill", (1.35, -.9, 1.8), hem, (e, .8, .55), frame((2.3, 2.1, 1.75), (0, -1, 0), (.62, 0, -.8)))
 
-# ---- face
-h = .95; m.part("Face", (0, 2.1, 1.9))
-m.grid("Face", {(i, j, k): "Face" for i in range(-2, 2) for j in range(3) for k in range(3) if (i in (-2, 1)) + (j != 1) + (k != 1) < 3}, (h, h, h), Matrix.Translation((0, 1.65, .85)))
-front = 1.65 + 3 * h
+BOTH = (("Right", Matrix.Identity(4)), ("Left", MIRROR))
+
+# ---- body: a round mound with a pink ledge on a cream foot. One grid
+c, t = .94, .94; NAMES = {"m": "Magenta", "p": "Pink", "c": "Cream"}; FRONT = 2.5
+m.part("Torso", (0, -.5, 1.5))
+m.grid("Torso", slices([(w, "mmpc") for w in ("0355", "3577", "3577", "3577", "1555", "0355", "0033")], NAMES), (c, c, t), at_middle(c, FRONT))
+m.grid("Torso", {(i, j, 0): "Magenta" for i in range(2) for j in range(3)}, (.95, .95, .5), Matrix.Translation((-.95, -2.0, 4 * t - .04)))      # the top of the mound
+m.grid("Torso", {(0, 0, 0): "Cream"}, (.7, .7, .3), Matrix.Translation((-.35, -1.1, 4 * t + .36)))
+for x, y, z, s in ((1.42, -1.3, 4 * t, .75), (1.45, -2.9, 3 * t, .7)):      # cream spots: some lie on the steps of the mound, some sit on its sides
+    for q in (1, -1): m.grid("Torso", {(0, 0, 0): "Cream"}, (s, s, .3), Matrix.Translation((q * x - s / 2, y - s / 2, z - .14)))
+for q in (1, -1): m.grid("Torso", {(0, 0, 0): "Cream"}, (.3, .8, .8), Matrix.Translation((q * 2.5 * c - .15, -.55 - .4, 2.36 - .4)))
+
+# ---- skirt: a wavy cream ruffle over a pink line, all the way around
+RIM = [(4, 1), (4, 2), (4, 3), (3, 4), (3, 5), (2, 6), (1, 7), (0, 7)]; WAVE = [0, 1, 2, 1, 0, 1, 2, 1]
+skirt = {}; h_ = .42; place = Matrix.Translation((-c / 2, FRONT, .62))
+for (i, j), up in zip(RIM, WAVE): skirt.update({(i, -1 - j, up): "Pink", (i, -1 - j, up + 1): "Cream"})
+for side, g in BOTH: m.part(side + "Frill", g @ Vector((1.35, -.9, 1.5)))
+m.grid("RightFrill", skirt, (c, c, h_), place); m.grid("LeftFrill", {(-i, j, k): v for (i, j, k), v in skirt.items() if i}, (c, c, h_), place)
+
+# ---- face: a round head with little paws
+h = .74; m.part("Head", (0, 2.2, 1.8)); m.part("Face", (0, 2.1, 1.9)); top = 4.65; low = .5
+m.grid("Head", {(-1, 0, 0): "Cream", (1, 0, 0): "Cream"}, (.95, 1.3, .75), Matrix.Translation((-.475, 2.9, 0)))
+m.grid("Face", slices([("03530", "f"), ("35553", "f"), ("35553", "f")], {"f": "Face"}), (h, h, h), at_middle(h, top, low))
 def plate(rows, x, z, size, name):
-    w = len(rows[0]); m.grid("Face", {(i, 0, -r): name for r, row in enumerate(rows) for i, ch in enumerate(row) if ch == "x"}, (size[0], .16, size[1]), Matrix.Translation((x - w * size[0] / 2, front - .06, z)))
-for x in (-1.12, 1.12): plate([".x.", "x.x"], x, 2.76, (.36, .28), "Ink")
-plate(["x.x", "xxx"], 0, 2.1, (.3, .18), "Ink")
-for g in (Matrix.Identity(4), MIRROR):                                     # cheek stars: two square plates, one turned
-    for turn, thick in ((0, .3), (45, .36)):
-        f = Matrix.Translation((2 * h, 2.9, 1.72)) @ Matrix.Rotation(math.radians(turn), 4, "X"); m.grid("Face", {(0, 0, 0): "Gold"}, (thick, .92, .92), g @ f @ Matrix.Translation((-thick / 2, -.46, -.46)))
+    w = len(rows[0]); m.grid("Face", {(i, 0, -r): name for r, row in enumerate(rows) for i, ch in enumerate(row) if ch == "x"}, (size, .16, size), Matrix.Translation((x - w * size / 2, top - .06, z)))
+for x in (-1.1, 1.1): plate([".xxx.", "x...x"], x, low + 3 * h - .23, .24, "Ink")
+plate(["x..x", ".xx."], 0, low + 2 * h - .2, .19, "Ink")
+for _, g in BOTH:                                                           # cheek stars: five short, thick rays
+    n = Vector((.9, .43, 0)); f = frame(Vector((1.86, 3.62, 1.5)), n.cross(Vector((0, 0, 1))), (0, 0, 1))
+    for k in range(5): m.grid("Face", {(0, 0, 0): "Gold"}, (.66, .4, .3 + .02 * k), g @ f @ Matrix.Rotation(math.radians(90 + 72 * k), 4, "Z") @ Matrix.Translation((0, -.2, -.15)))
 
-# ---- ears: cream inside, magenta around
-e = .62; EAR = Vector((.22, -.5, .92))
-both_sides(m, "Ear", (.72, 2.7, 3.75), drawn_flat(["mmm", "ffm", "mmm"], {"m": "Magenta", "f": "Face"}), (1.12, e, .42), frame((.72, 2.75, 3.4), EAR, Vector((.72, .6, .4)).cross(EAR)) @ Matrix.Translation((0, -e / 2, -.2)))
+# ---- ears: slim and upright, magenta with cream inside
+EAR = Vector((.2, -.42, 1)); AT = Vector((.78, 2.95, 3.6)); LOOK = Vector((.3, 1, .3))
+for side, g in BOTH:
+    m.part(side + "Ear", g @ AT)
+    for at, wide, long, color, thick in ((AT, 1.2, 3.2, "Magenta", .34), (AT + LOOK.normalized() * .2, .8, 2.75, "Face", .26)):
+        for cells, scale, f in petal(at, EAR, LOOK, wide, long, 3, color, thick): m.grid(side + "Ear", cells, scale, g @ f)
 
 # ---- coral antlers. Each branch is its own part, so it can fold along the stem
-def branch(name, parent, a, b, to, order, n, wide=.6, share=.8):
+def branch(name, parent, a, b, to, order, n, wide=.52, share=.8):
     """to: the direction it folds to."""
     cells, scale, f = bar(a, b, wide, n, ["CoralDeep" if name == "Antler" and i == 0 else "Coral" if name == "Antler" or i < n - 1 else "CoralLight" for i in range(n)])
-    m.part("Right" + name, a); m.grid("Right" + name, cells, scale, f); m.part("Left" + name, (-a[0], *a[1:])); m.grid("Left" + name, cells, scale, MIRROR @ f)
+    for side, g in BOTH: m.part(side + name, g @ Vector(a)); m.grid(side + name, cells, scale, g @ f)
     d = (Vector(b) - Vector(a)).normalized(); to = Vector(to).normalized(); BRANCHES.append((name, parent, d.cross(to).normalized(), math.degrees(d.angle(to)) * share, order))
 stem = (.45, -.75, .6); tip = (.35, -.35, .9)
-branch("Antler", "Body", (.75, .5, 3.6), (2.3, -1.2, 5.3), (0, -.5, .9), 0, 3, .72, .75)
-branch("BranchA", "Antler", (1.35, -.1, 4.35), (2.75, 1.0, 5.9), stem, .6, 2)
-branch("BranchD", "Antler", (2.05, -.9, 5.0), (3.9, -1.7, 5.2), tip, 1.6, 2)
-branch("AntlerTop", "Antler", (2.2, -1.1, 5.2), (3.2, -2.0, 7.2), stem, 2, 3, .66, .6)
-branch("BranchC", "AntlerTop", (2.45, -1.35, 5.75), (2.0, -.7, 7.2), tip, 2.6, 2)
+branch("Antler", "Body", (.95, .6, 3.3), (2.2, -1.0, 4.9), (0, -.5, .9), 0, 3, .66, .7)
+branch("BranchA", "Antler", (1.4, .0, 3.95), (1.95, .3, 5.8), stem, .6, 2)
+branch("BranchD", "Antler", (1.9, -.65, 4.55), (3.8, -1.4, 5.0), tip, 1.6, 2)
+branch("AntlerTop", "Antler", (2.15, -.95, 4.8), (3.0, -2.9, 6.6), stem, 2, 3, .58, .6)
+branch("BranchE", "BranchD", (3.0, -1.1, 4.85), (3.6, -.7, 6.0), tip, 2.2, 2, .44)
+branch("BranchC", "AntlerTop", (2.45, -1.6, 5.4), (2.0, -1.9, 7.0), tip, 2.6, 2, .48)
 
-# ---- gills: a fan of feathers
-ROOT = Vector((0, -2.75, 2.7)); GATHER = Vector((0, -.72, .7)).normalized()
-def plume(name, turn, rise, order, sides=True, long=3.):
+# ---- gills: a full, fluffy fan of feathers
+ROOT = Vector((0, -2.75, 2.6)); GATHER = Vector((0, -.72, .7)).normalized()
+def plume(name, turn, rise, order, sides=True, long=2.9, wide=.86, color="Feather"):
     a, b = math.radians(turn), math.radians(rise); d = Vector((math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b), math.sin(b))); at = ROOT + d * .1
-    axis = d.cross(GATHER).normalized(); fold = math.degrees(d.angle(GATHER)) * .72; cells, scale, f = bar(at, at + d * long, .9, 2, ("Lilac", "Feather"), .5)
-    if sides:
-        both_sides(m, name, at, cells, scale, f); FEATHERS.append(("Right" + name, axis, fold, order)); FEATHERS.append(("Left" + name, Vector((axis.x, -axis.y, -axis.z)), fold, order + .3))
-    else: m.part(name, at); m.grid(name, cells, scale, f); FEATHERS.append((name, axis, fold, order))
-plume("PlumeTop", 0, 62, 0, False, 3.3); plume("Plume1", 38, 40, .4); plume("Plume2", 72, 28, 1.2, long=2.7)
+    axis = d.cross(GATHER).normalized(); fold = math.degrees(d.angle(GATHER)) * .72; face = GATHER - d * GATHER.dot(d)
+    for (side, g), q in zip(BOTH if sides else (("", Matrix.Identity(4)),), (1, -1)):
+        m.part(side + name, g @ at); FEATHERS.append((side + name, Vector((axis.x, axis.y * q, axis.z * q)), fold, order + (q < 0) * .3))
+        for cells, scale, f in petal(at, d, face, wide, long, 2, color, .34, "Feather"): m.grid(side + name, cells, scale, g @ f)
+plume("PlumeTop", 0, 66, 0, False, 3.5, 1.2); plume("Plume1", 42, 50, .4, long=3.4, wide=1.15, color="Lilac")
+plume("Plume2", 74, 34, .9, long=3.1, wide=1.05); plume("Plume3", 28, 26, 1.3, long=3.4, wide=1.15)

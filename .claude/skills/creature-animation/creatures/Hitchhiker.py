@@ -1,7 +1,7 @@
 """Hitchhiker, a grumpy blue octopus that hides under a rusty bucket and marches in eight rain boots. Sheet 09-Secret-and-Forgotten/82-84-Secret.png, row 2."""
 TURNS = [math.tau * (i + .5) / 8 for i in range(8)]              # the way each arm points, front right first
 BEATS, SECONDS = 5, 1.4
-ANKLE = (3.75, 1.35)                                              # where an arm goes into its boot: out from the middle, and up
+ANKLE = (3.8, 1.35)                                              # where an arm goes into its boot: out from the middle, and up
 SMOOTH = lambda t: min(1, max(0, t)) ** 2 * (3 - 2 * min(1, max(0, t)))
 
 
@@ -63,35 +63,46 @@ def KIND(r):
 
 
 m = StudModel("Hitchhiker", [("Red", "E04F36", True), ("RedDeep", "B93A28", True), ("Stripe", "FBEBDD", True), ("Rust", "A35A30", True), ("RustDeep", "74402B", True), ("Grey", "A79DAE", True),
-    ("Blue", "4DA6E6", True), ("BlueDeep", "2E82C4", True), ("Sucker", "F0DDDA", False), ("Boot", "FFCB1F", True), ("Sole", "4A3B42", True), ("Ink", "17152A", False), ("Eye", "FFE03A", False)], OUT)
+    ("Blue", "4DA6E6", True), ("BlueDeep", "2E82C4", True), ("Sucker", "F0DDDA", False), ("Boot", "FFCB1F", True), ("Cuff", "E8A512", True), ("Sole", "4A3B42", True), ("Ink", "17152A", False), ("Eye", "FFE03A", False)], OUT)
 T = Matrix.Translation; I = Matrix.Identity(4)
 def box(part, at, size, name, f=I): m.grid(part, {(0, 0, 0): name}, size, f @ T([a - b / 2 for a, b in zip(at, size)]))
+def bar(part, a, b, wide, deep, name, side, f=I): a, b = Vector(a), Vector(b); box(part, ((b - a).length / 2, 0, 0), ((b - a).length, wide, deep), name, f @ frame(a, b - a, side))
 
-# ---- head: three blocks wide. Its top is inside the bucket
-h = 1.1; m.part("Head", (0, 0, 1.9)); m.part("Brow", (0, 1.4, 4))
-m.grid("Head", {(i, j, k): "BlueDeep" if k == 0 else "Blue" for i in (-1, 0, 1) for j in (-1, 0, 1) for k in range(3)}, (h, h, h), T((-h / 2, -h / 2, 1.1)))
-for g in (I, MIRROR):                     # big yellow eyes around the corners, and angry brows
-    box("Head", (1.12, 1.12, 3.4), (1.2, 1.2, .95), "Ink", g); box("Head", (1.14, 1.14, 3.38), (1.3, 1.3, .7), "Eye", g); box("Head", (1.05, 1.22, 3.42), (.42, 1.3, .55), "Ink", g)
-    box("Brow", (0, 0, 0), (1.5, .8, .45), "Blue", g @ frame((.85, 1.5, 3.86), (1, -.24, .42), (0, 1, 0)))
-box("Head", (0, 1.62, 2.62), (.75, .2, .2), "Ink")
+# ---- head: a round blue body. Its top is inside the bucket, and shows when the bucket tips up
+h = .92; m.part("Head", (0, 0, 1.9)); m.part("Brow", (0, 1.4, 4)); head = {}
+for k, row in enumerate(((0, 3, 3, 3, 0), (3, 5, 5, 5, 3))):
+    for j, w in enumerate(row, -2): head.update({(i, j, k): ("BlueDeep", "Blue")[k] for i in range(-(w // 2), w // 2 + 1) if w})
+m.grid("Head", head, (h, h, 1.1), T((-h / 2, -h / 2, 1.0)))
+box("Head", (0, .05, 4.05), (3.5, 3.6, 2.5), "Blue")
+for g in (I, MIRROR):                     # big yellow eyes with a dark rim, cut off by heavy brows
+    f = g @ T((1.0, 1.72, 3.86)) @ Matrix.Rotation(math.radians(-24), 4, "Z")
+    box("Head", (0, 0, 0), (1.75, .5, 1.45), "Ink", f); box("Head", (0, .06, 0), (1.42, .56, 1.12), "Eye", f); box("Head", (-.18, .12, -.05), (.5, .6, .74), "Ink", f)
+    box("Brow", (0, 0, 0), (2.0, 1.0, .55), "BlueDeep", g @ T((.98, 1.8, 4.6)) @ Matrix.Rotation(math.radians(-24), 4, "Z") @ Matrix.Rotation(math.radians(-22), 4, "Y"))
+    box("Head", (.2, 0, 0), (.52, .3, .2), "Ink", g @ T((0, 2.28, 3.0)) @ Matrix.Rotation(math.radians(24), 4, "Y"))
 
 # ---- bucket, drawn upright with its rim at 0 and then tilted back around the rear edge of the rim
-TILT = T((0, -2.5, 3.1)) @ Matrix.Rotation(math.radians(14), 4, "X") @ T((0, 2.6, 0))
-b, t = 1.0, .95; RUST = {(2, 0, 2): "Rust", (-2, 0, 1): "Rust", (0, 2, 2): "Rust", (1, -2, 1): "Rust", (-1, -2, 2): "RustDeep", (2, -1, 0): "RustDeep", (-1, 2, 0): "Rust", (0, 0, 3): "Rust"}
-pail = {(i, j, k): RUST.get((i, j, k), "RedDeep" if k == 0 else "Stripe" if k == 1 else "Red") for i in range(-2, 3) for j in range(-2, 3) for k in range(4) if abs(i) + abs(j) < 4 and (k < 3 or max(abs(i), abs(j)) < 2) and (k > 0 or max(abs(i), abs(j)) == 2)}
+TILT = T((0, -2.5, 3.75)) @ Matrix.Rotation(math.radians(14), 4, "X") @ T((0, 2.6, 0))
+b, t = .8, .84
+RUST = {(0, 3, 1): "Rust", (-2, 2, 2): "RustDeep", (2, 2, 1): "Rust", (-3, 1, 1): "Rust", (-3, -1, 0): "Rust", (3, -1, 2): "Rust", (3, -1, 1): "RustDeep", (3, 1, 0): "Rust",
+    (1, -3, 2): "Rust", (0, -3, 1): "RustDeep", (1, 2, 3): "Rust", (-2, 0, 3): "Rust", (2, -1, 3): "RustDeep", (-1, 3, 0): "RustDeep", (-1, 1, 4): "Rust", (0, 1, 4): "RustDeep", (1, -1, 4): "Rust"}
+pail = {}
+for k, row in enumerate(((5, 7, 7, 7, 7, 7, 5), (3, 5, 7, 7, 7, 5, 3), (3, 5, 7, 7, 7, 5, 3), (0, 5, 5, 5, 5, 5, 0), (0, 3, 5, 5, 5, 3, 0))):
+    for j, w in enumerate(row, -3): pail.update({(i, j, k): RUST.get((i, j, k), "RedDeep" if k == 0 or k == 4 and max(abs(i), abs(j)) < 2 else "Stripe" if k == 2 else "Red") for i in range(-(w // 2), w // 2 + 1) if w})
 m.part("Bucket", TILT @ Vector((0, -2.6, 0))); m.grid("Bucket", pail, (b, b, t), TILT @ T((-b / 2, -b / 2, 0)))
 
-# handle: a square wire with a rusty grip
-BOLT = 2.0; m.part("Handle", TILT @ Vector((0, 0, BOLT)))
-for g in (I, MIRROR): box("Handle", (2.65, 0, 3.0), (.4, .55, 2.6), "Grey", TILT @ g); box("Handle", (1.9, 0, 4.45), (1.9, .5, .4), "Grey", TILT @ g)
-box("Handle", (0, 0, 4.5), (2.1, .8, .8), "Rust", TILT)
+# handle: a big arch of grey wire from bolt to bolt, with a rusty grip
+BOLT = 2.0; m.part("Handle", TILT @ Vector((0, 0, BOLT))); ARCH = [(3.0, 0, 1.9), (3.0, 0, 4.0), (2.25, 0, 5.1), (.9, 0, 5.55)]
+for g in (I, MIRROR):
+    box("Handle", (2.95, 0, BOLT), (.75, 1.0, 1.0), "Grey", TILT @ g)
+    for p, q in zip(ARCH, ARCH[1:]): p, q = Vector(p), Vector(q); d = (q - p).normalized() * .1; bar("Handle", p - d, q + d, .46, .46, "Grey", (0, 1, 0), TILT @ g)
+box("Handle", (0, 0, 5.6), (2.3, .85, .85), "Rust", TILT)
 
-# ---- arms, all from one drawing that points along X, with a pale sucker block through each, and a boot on every one
-PATH = [(1.2, 1.9), (2.3, 2.55), (3.45, 2.4), (3.75, 1.2)]
+# ---- arms, all from one drawing that points along X: a high arch, with pale suckers along the under side, and a boot on every one
+PATH = [(1.2, 2.1), (3.05, 2.6), (3.85, 1.95), (3.85, 1.1)]
 for n, turn in enumerate(TURNS):
     F = Matrix.Rotation(turn, 4, "Z"); name = f"Arm{n + 1}"; m.part(name, F @ Vector((1.35, 0, 1.95)))
     for i, (p, q) in enumerate(zip(PATH, PATH[1:])):
-        d = Vector((q[0] - p[0], 0, q[1] - p[1])); w = (1.05, .98, .85)[i]; box(name, (d.length / 2, 0, 0), (d.length + (.45, .5, .35)[i], w, w), "Blue" if i < 2 else "BlueDeep", F @ frame((p[0], 0, p[1]), d, (0, 1, 0)))
-    box(name, (2.75, 0, 1.98), (.5, 1.14, .5), "Sucker", F)
+        p, q = Vector((p[0], 0, p[1])), Vector((q[0], 0, q[1])); d = (q - p).normalized() * .2; w = (1.1, 1.0, .88)[i]; bar(name, p - d, q + d, w, w, ("Blue", "Blue", "BlueDeep")[i], (0, 1, 0), F)
+    for x, z in ((2.35, 1.92), (3.15, 1.98)): box(name, (x, 0, z), (.52, 1.22, .52), "Sucker", F)
     name = f"Boot{n + 1}"; m.part(name, F @ Vector((ANKLE[0], 0, ANKLE[1])))
-    box(name, (3.95, 0, .13), (1.66, 1.2, .26), "Sole", F); box(name, (3.95, 0, .5), (1.5, 1.1, .6), "Boot", F); box(name, (3.75, 0, 1.0), (1.1, 1.16, .75), "Boot", F)
+    box(name, (4.1, 0, .14), (1.85, 1.24, .28), "Sole", F); box(name, (4.1, 0, .55), (1.68, 1.1, .6), "Boot", F); box(name, (3.8, 0, 1.0), (1.06, 1.04, .7), "Boot", F); box(name, (3.8, 0, 1.4), (1.26, 1.3, .3), "Cuff", F)

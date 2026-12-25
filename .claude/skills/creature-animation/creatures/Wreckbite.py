@@ -1,8 +1,5 @@
 """Wreckbite, a ghost shark that wears a pirate wreck. Sheet 09-Secret-and-Forgotten/76-78-Secret.png, row 2."""
-S = 78
-Y = lambda px: (900 - px) / S            # pixels of the side view at triple size, to studs
-Z = lambda py: (520 - py) / S
-RIBS = [(505, "Body"), (605, "Body"), (717, "Body"), (829, "Spine1"), (941, "Spine1"), (1053, "Spine2")]     # where a rib can hang. Three pairs are modeled
+RIBS = [(4.35, "Body"), (2.65, "Body"), (.95, "Spine1"), (-.75, "Spine1")]     # where each pair of ribs hangs
 RAKE = Vector((0, -math.sin(math.radians(11)), math.cos(math.radians(11))))  # the mast leans back a little
 YARD = Matrix.Rotation(math.radians(55), 3, RAKE) @ Vector((1, 0, 0))        # the yard is turned, so the sail shows from the side, the front and 3/4
 ROLL = YARD * math.cos(math.radians(15)) - RAKE * math.sin(math.radians(15))    # the yard's back end is higher, as in the art
@@ -44,48 +41,61 @@ def bar(a, b, wide, n, color, deep=None, side=None):
 
 NAMES = {"b": "Bone", "d": "BoneDeep", "w": "Wood", "W": "WoodDeep", "l": "WoodLight", "c": "Cyan", "t": "Teal", "T": "TealDeep", "g": "Ghost", "s": "Sail", "S": "SailDeep", "E": "Emblem", "D": "Dark", "G": "Glow"}
 
-# ---- hull: a wooden rail on top, the glowing ghost in the middle, a keel below, and the cabin at the back. One grid
-cx, cy, cz = 1.85, 1.56, 1.6; m.part("Torso", (0, 0, 0))
-torso = slices([("0333", "blgT"), ("0333", "blct"), ("0333", "blgT"), ("0333", "blcW"), ("0333", "blgW"), ("3331", "WwwW"), ("3331", "WwwW")], NAMES)
-for j in (-1, -2, -3): torso[0, j, 2] = "Bone" if j % 2 else "BoneDeep"
-for i in (1, -1): torso[i, -6, 3] = "Glow"
-m.grid("Torso", torso, (cx, cy, cz), Matrix.Translation((-cx / 2, 5.1, -2.5)))
-m.grid("Torso", {(0, 0, 0): "WoodLight"}, (6.3, 3.6, .5), Matrix.Translation((-3.15, -6.05, 3.85)))             # the cabin's roof
+# ---- the ghost inside: a glowing core with a round belly, then the wooden stern
+cx, cy, cz = 1.45, 2.2, 1.12; m.part("Torso", (0, 0, 0))
+m.grid("Torso", slices([("1331", "TgcT"), ("3331", "TcgT"), ("3331", "TgcT"), ("3331", "wwWW"), ("3310", "wwWW")], NAMES), (cx, cy, cz), Matrix.Translation((-cx / 2, 5.2, -2.45)))
+v = .72; m.grid("Torso", {(i, -j, 0): "BoneDeep" if j % 2 else "Bone" for j in range(5) for i in ((0,) if j % 2 else (-1, 0, 1))}, (v, .98, .55), Matrix.Translation((-v / 2, 4.2, 1.95)))      # the backbone
 
-# ---- ribs: each hangs from the rail and creaks open on its own
-for n in (0, 2, 4):
-    w = 1.5 * cx; y = (4.35, 1.95, -1.15)[n // 2]; top = 1.3
-    both_sides(m, f"Rib{n + 1}", (w, y, top), {(0, 0, k): (("BoneDeep", "Bone") if n < 2 else ("WoodDeep", "Wood"))[k] for k in (0, 1)}, (.75, .95, 2.), Matrix.Translation((w - .25, y - .47, top - 4.)))
+# ---- ribs: each hangs from the rail in a curve and creaks open on its own. White in front, wood behind
+for n, (y, _) in enumerate(RIBS):
+    k = (.9, 1., 1.03, 1.)[n]; top = Vector((2.3 * k, y, 2.0)); P = [top, Vector((2.95 * k, y - .15, .55)), Vector((2.0 * k, y - .4, -1.9))]; col = ("Bone", "Bone", "Wood", "WoodLight")[n]
+    for part, g in ((f"RightRib{n + 1}", Matrix.Identity(4)), (f"LeftRib{n + 1}", MIRROR)):
+        m.part(part, g @ top)
+        for a, b in zip(P, P[1:]): d = (b - a).normalized() * .22; cells, scale, f = bar(a - d, b + d, .8, 1, col, .55, (0, 1, 0)); m.grid(part, cells, scale, g @ f)
 
-# ---- the skull, with dark sockets and slanted glowing eyes
-hx, hy, hz = 1.55, 1.62, 1.15; m.part("Head", (0, Y(440), Z(470)))
-skull = slices([("01", "bb"), ("13", "bb"), ("33", "bb"), ("33", "bd")], NAMES); skull[1, -3, 1] = skull[-1, -3, 1] = "Dark"
-m.grid("Head", skull, (hx, hy, hz), Matrix.Translation((-hx / 2, 11.1, .2)))
+# ---- the ship: curved rails, a rear deck, a cabin with lit windows and a railing on its roof
 for g in (Matrix.Identity(4), MIRROR):
-    m.grid("Head", {(0, 0, 0): "Glow"}, (1.0, 1.15, 1.05), g @ Matrix.Translation((1.5, 6.55, 1.62)))
-    m.grid("Head", {(0, 0, 0): "Bone"}, (1.95, 1.1, .5), g @ frame((.75, 7.2, 1.98), (1, -.05, .17), (.05, 1, 0)))                       # an angry brow
-m.grid("Head", {(0, 0, 0): "Dark"}, (3.3, 2.4, 2.2), Matrix.Translation((-1.65, 4.6, -1.9)))                             # the throat
-def tooth(part, x, y, z, up, color, wide=.72, long=1.15):
-    for q in (x, -x): m.grid(part, {(0, 0, 0): color}, (wide, wide, long), Matrix.Translation((q - wide / 2, y - wide / 2, z - .15 if up else z - long + .15)))
-tooth("Head", .42, 10.55, .2, False, "Ghost"); tooth("Head", 1.75, 9.0, .2, False, "Ghost"); tooth("Head", 1.75, 7.2, .2, False, "Ghost")
-A, B = Vector((0, 4.7, -1.5)), Vector((0, 10.1, -3.5)); down = frame(A, B - A, (1, 0, 0)); JL = (B - A).length / 3
-m.part("Jaw", (0, Y(485), Z(530))); m.grid("Jaw", {(j, i, 0): "Bone" if j else "BoneDeep" for j in range(3) for i in ((-1, 0, 1) if j < 2 else (0,))}, (JL, 1.45, 1.), down @ Matrix.Translation((0, -.72, -.5)))
-for x, t in ((.38, .9), (1.65, .52)): q = A.lerp(B, t); tooth("Jaw", x, q.y, q.z + .5, True, "Cyan", .62)
+    for a, b, n, col in (((2.05, 6.1, 2.95), (2.8, 2.1, 2.6), 2, "Wood"), ((2.8, 2.4, 2.65), (3.0, -2.2, 1.9), 2, "WoodLight"), ((3.0, -1.8, 1.9), (2.75, -6.7, 2.2), 1, "Wood")):
+        cells, scale, f = bar(a, b, .85, n, col, .75, (1, 0, 0)); m.grid("Torso", cells, scale, g @ f)
+    m.grid("Torso", {(0, 0, 0): "WoodDeep"}, (.6, .6, 1.4), g @ Matrix.Translation((1.7, -6.4, 4.1)))
+m.grid("Torso", {(0, 0, 0): "Wood"}, (5.25, 4.3, .4), Matrix.Translation((-2.625, -6.7, 1.95)))
+m.grid("Torso", {(0, j, 0): "Wood" for j in (0, 1)}, (3.9, 1.35, 1.75), Matrix.Translation((-1.95, -6.2, 2.3)))
+for y in (-4.45, -5.7): m.grid("Torso", {(0, 0, 0): "Glow"}, (4.1, .75, .8), Matrix.Translation((-2.05, y - .1, 2.8)))
+m.grid("Torso", {(i, 0, 0): "WoodLight" for i in (-1, 0, 1)}, (1.6, 3.4, .45), Matrix.Translation((-.8, -6.6, 3.9)))
+m.grid("Torso", {(0, 0, 0): "Wood"}, (3.6, .32, .32), Matrix.Translation((-1.8, -6.26, 4.85)))
 
-# ---- mast, yard and sail. The skull on the sail is painted onto its blocks
-BASE = Vector((0, Y(915), Z(400))); HIGH = BASE + RAKE * 5.2; NORMAL = RAKE.cross(YARD)
-m.part("Mast", BASE); m.grid("Mast", *bar(BASE - RAKE * .3, BASE + RAKE * 6.6, .95, 2, "WoodDeep"))
+# ---- the skull: a long pointed snout, dark sockets, slanted glowing eyes and swept-back spikes
+hx, hy, hz = .88, 1.12, .85; m.part("Head", (0, 5.9, .6))
+skull = slices([("001", "b"), ("033", "b"), ("033", "b"), ("135", "b"), ("355", "b"), ("355", "bbd")], NAMES)
+for i in (2, -2): skull[i, -5, 1] = skull[i, -6, 1] = "Dark"
+m.grid("Head", skull, (hx, hy, hz), Matrix.Translation((-hx / 2, 11.6, .3)))
+for g in (Matrix.Identity(4), MIRROR):
+    m.grid("Head", {(0, 0, 0): "Glow"}, (1., 1.25, .6), g @ frame((1.4, 6.5, 1.22), (1, -.08, .22), (.08, 1, 0)))
+    for a, b, w, n in (((.7, 8.6, 2.05), (2.5, 5.1, 2.85), .85, 1), ((1.9, 5.6, 2.3), (2.75, 3.6, 3.35), .7, 1), ((2.2, 6.0, .7), (2.5, 4.8, -2.0), .95, 1)): cells, scale, f = bar(a, b, w, n, "Bone", .6); m.grid("Head", cells, scale, g @ f)
+m.grid("Head", {(0, 0, 0): "TealDeep"}, (3.6, 2.2, 2.9), Matrix.Translation((-1.8, 4.6, -2.3)))                             # the throat
+def tooth(part, x, y, z, up, color, wide=.6, long=1.):
+    """One block that stands on its corner, half sunk into the bone, so it ends in a sharp point."""
+    f = Matrix.Diagonal((1, 1, long / wide, 1)) @ Vector((1, 1, 1)).rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4() @ Matrix.Translation((-wide / 2,) * 3)
+    for g in (Matrix.Translation((x, y, z)), MIRROR @ Matrix.Translation((x, y, z))): m.grid(part, {(0, 0, 0): color}, (wide,) * 3, g @ f)
+for x, y, l in ((.55, 9.85, 1.55), (.8, 8.75, 1.75), (1.5, 7.6, 1.5), (1.65, 6.5, 1.75)): tooth("Head", x, y, .5, False, "Ghost", .72, l)
+A, B = Vector((0, 5.2, -1.9)), Vector((0, 10.4, -3.7)); down = frame(A, B - A, (1, 0, 0)); JL = (B - A).length / 4
+m.part("Jaw", (0, 5.4, -1.5)); m.grid("Jaw", {(j, i, 0): "Bone" for j, w in enumerate((5, 3, 3, 1)) for i in range(-(w // 2), w // 2 + 1)}, (JL, .9, 1.1), down @ Matrix.Translation((0, -.45, -.6)))
+for x, t, l in ((.7, .69, 1.35), (.8, .44, 1.2), (1.6, .14, 1.3)): q = A.lerp(B, t); tooth("Jaw", x, q.y, q.z + .55, True, "Cyan", .72, l)
+
+# ---- mast, yard and sail. The skull and crossbones are painted onto the sail's blocks
+BASE = Vector((0, -.2, 1.5)); HIGH = BASE + RAKE * 6.3; NORMAL = RAKE.cross(YARD)
+m.part("Mast", BASE); m.grid("Mast", *bar(BASE - RAKE * .3, BASE + RAKE * 7.5, .8, 1, "WoodDeep")); m.grid("Mast", *bar(BASE + RAKE * 7.3, BASE + RAKE * 7.9, 1.15, 1, "Wood"))
 g_ = Matrix((YARD, NORMAL, YARD.cross(NORMAL))).transposed().to_4x4(); g_.translation = HIGH + NORMAL * .6; lay = g_ @ Matrix.Rotation(math.radians(15), 4, "Y")      # sail space: x along the yard, z up. The yard's back end is higher
-m.part("Yard", HIGH); m.grid("Yard", {(i, 0, 0): "WoodLight" for i in range(2)}, (3.67, .62, .62), lay @ Matrix.Translation((-3.67, -.31, 0)))
-q = .86; m.part("Sail", HIGH + NORMAL * .6)
-m.grid("Sail", {(i - 3, 0, -1 - n): NAMES[ch] for n, row in enumerate(["sEEEEEs", "sEsEsEs", "sEEEEEs", "ssEsEss", "sssssss"]) for i, ch in enumerate(row)}, (q, .3, .98), lay @ Matrix.Translation((-q / 2, -.15, .1)))
-m.part("Tatter", lay @ Vector((-3.4 * q, 0, -2))); m.grid("Tatter", {(-i, 0, -n): "SailDeep" for n, row in enumerate(["xx.", "xxx"]) for i, ch in enumerate(row) if ch == "x"}, (1.0, .26, 1.0), lay @ Matrix.Translation((-3.5 * q - .95, -.13, -1.6)))
+m.part("Yard", HIGH); m.grid("Yard", {(i, 0, 0): "WoodLight" for i in range(1)}, (7.5, .6, .6), lay @ Matrix.Translation((-3.75, -.3, 0)))
+q = .68; m.part("Sail", HIGH + NORMAL * .6)
+m.grid("Sail", {(i - 4, 0, -1 - n): NAMES[ch] for n, row in enumerate(["sssssssss", "ssEEEEEss", "ssEsEsEss", "ssEEEEEss", "sssEsEsss", "sEsssssEs", "ssEEsEEss", "sssEEEsss", "ssEEsEEss", ".Ess.ssE."]) for i, ch in enumerate(row) if ch != "."}, (q, .3, .54), lay @ Matrix.Translation((-q / 2, -.15, .1)))
+m.part("Tatter", lay @ Vector((-4.4 * q, 0, -1.6))); m.grid("Tatter", {(-i, 0, -n): "SailDeep" for n, row in enumerate(["xxx.", ".xxx"]) for i, ch in enumerate(row) if ch == "x"}, (.95, .26, 1.), lay @ Matrix.Translation((-4.5 * q - .8, -.13, -1.3)))
 
-# ---- ghost fins: a dark root and a bright edge
-f = 1.55
-def fin(name, pivot, rows, front, top): m.part(name, pivot); m.grid(name, drawn(rows, NAMES), (.8, f, f), Matrix.Translation((-.4, front, top)))
-fin("Tail", (0, Y(1330), Z(495)), ["...c", "..tc", "TTt.", "..tc", "...c"], -5.3, 4.3)
-fin("DorsalFin", (0, Y(600), Z(380)), [".c", "tc"], 4.7, 5.0)
-both_sides(m, "Fin", (2.0, Y(600), Z(660)), drawn_flat(["Ttc.", ".Ttc"], NAMES), (f, 1.35, .55), frame((2.0, Y(600) + .3, Z(645)), (.62, -.66, -.42), (.15, .5, 1)) @ Matrix.Translation((0, -.3, -.27)))
-for name, x, px, py, d in (("Pelvic", 1.4, 450, 660, (.35, -.45, -.8)), ("RearPelvic", 1.3, 1100, 640, (.45, -.72, -.5))):
-    at = Vector((x, Y(px), Z(py))); both_sides(m, name, at, *bar(at - Vector(d) * .3, at + Vector(d) * 1.9, 1.2, 1, "Cyan", .5, (.1, .8, -.4)))
+# ---- ghost fins: a dark root and a bright, ragged edge
+f = .95
+def fin(name, pivot, rows, front, top, size=f, thick=.7): m.part(name, pivot); m.grid(name, drawn(rows, NAMES), (thick, size, size), Matrix.Translation((-thick / 2, front, top)))
+fin("Tail", (0, -5.5, .6), ["......c", ".....cc", "....tcc", "...ttc.", "TTTtc..", "TTTtc..", "...ttc.", "....tcc", "......c"], -5.2, 6.2, 1.02)
+fin("DorsalFin", (0, 3.4, 2.4), ["...c", "..cc", ".tc.", "Ttcc"], 5.0, 5.9)
+both_sides(m, "Fin", (2.0, 3.6, -1.6), drawn_flat(["Ttc..", "Tttc.", ".Tttc"], NAMES), (1.2, .95, .5), frame((2.0, 4.1, -1.45), (.62, -.66, -.42), (.15, .5, 1)) @ Matrix.Translation((0, -.3, -.25)))
+for name, x, y, z, d in (("Pelvic", 1.1, 5.0, -1.8, (.25, -.45, -.9)), ("RearPelvic", 1.5, -2.8, -1.5, (.45, -.72, -.5))):
+    at = Vector((x, y, z)); d = Vector(d); both_sides(m, name, at, *bar(at - d * .3, at + d * 2.3, 1., 1, "Cyan", .45, (.1, .8, -.4)))

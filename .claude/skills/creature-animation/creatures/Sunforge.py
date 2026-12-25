@@ -38,7 +38,7 @@ def KIND(r):
         rise=(.8, 0, path(B, (.7, .5), (2.0, 1), (2.5, 1), (2.76, .1), (2.96, .4), (3.28, 0), (3.8, .6), (4.3, .5))))
 
 
-m = StudModel("Sunforge", [("Night", "2B2138", True), ("Plum", "493459", True), ("PlumLight", "6A4B7C", True), ("Wine", "74223F", True), ("Crimson", "A9203A", True), ("Red", "D8483F", True), ("Salmon", "EE6A50", True), ("Orange", "FF7A18", True),
+m = StudModel("Sunforge", [("Night", "2B2138", True), ("Plum", "493459", True), ("PlumLight", "6A4B7C", True), ("Crimson", "A9203A", True), ("Red", "D8483F", True), ("Salmon", "EE6A50", True), ("Orange", "FF7A18", True),
     ("Yellow", "FFC90F", True), ("Lava", "FFE04A", True), ("Panel", "B02A1C", False), ("Anvil", "FFD61F", False), ("EyeRim", "F0521E", False), ("EyeGlow", "FFCF14", False), ("EyeHot", "FFF8B8", False)], OUT)
 I4 = Matrix.Identity(4)
 
@@ -53,63 +53,84 @@ def on(table, v):                         # read a value between two entries of 
     return next((b + (d - b) * (v - a) / (e - a) for (a, b), (e, d) in zip(table, table[1:]) if a <= v <= e), table[0][1] if v < table[0][0] else table[-1][1])
 
 
-# ---- core: solid lava, with dark plates below. ARCH is the line of the back, highest just behind the head
+# ---- the line of the back, highest just behind the head, and half the width of the armor
 ARCH = [(560, 318), (640, 272), (740, 226), (850, 204), (980, 206), (1100, 226), (1220, 262), (1345, 320), (1475, 402), (1590, 492), (1660, 550)]
-WIDE = [(560, 1.3), (640, 2.3), (740, 3.1), (850, 3.5), (1050, 3.5), (1200, 3.25), (1345, 2.8), (1475, 2.3), (1590, 1.8), (1660, 1.4)]     # half the width of the armor
+WIDE = [(560, 1.5), (640, 2.5), (740, 3.2), (850, 3.6), (1050, 3.7), (1200, 3.4), (1345, 3.0), (1475, 2.5), (1590, 2.0), (1660, 1.6)]
+def box(part, size, color, f): m.grid(part, {(0, 0, 0): color}, size, f @ Matrix.Translation([-x / 2 for x in size]))
+def spike(part, at, out, wide, long, color):
+    """One block that stands on its corner, half sunk in, so it ends in a sharp point. On both sides if it is off the middle."""
+    f = Matrix.Translation(at) @ Vector((0, 0, 1)).rotation_difference(Vector(out)).to_matrix().to_4x4() @ Matrix.Diagonal((1, 1, long / wide, 1)) @ Vector((1, 1, 1)).rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4()
+    for g in (I4, MIRROR) if at[0] else (I4,): box(part, (wide,) * 3, color, g @ f)
+
+
+def shell(part, front, back, lift, colors, drop=3.4, thick=.7):
+    """One armor plate: a flat top and two slanted sides. It leans up toward its back edge, so the lava shows under it."""
+    a, b = Vector((0, Y(front), Z(on(ARCH, front)))), Vector((0, Y(back), Z(on(ARCH, back)) + lift)); L = (b - a).length; w = on(WIDE, back); f = frame(a, b - a, (1, 0, 0)); t = .42 * w
+    m.grid(part, {(0, 0, 0): colors[0]}, (L, 2 * t, thick), f @ Matrix.Translation((0, -t, -thick)))
+    slope = Vector((0, w - t + .25, -drop)); s = f @ frame((0, t - .12, -.02), (1, 0, 0), slope)
+    for g in (I4, MIRROR): m.grid(part, {(0, i, 0): colors[1 + i] for i in (0, 1)}, (L, slope.length / 2, thick), g @ s @ Matrix.Translation((0, 0, -thick)))
+    return f, L, w
+
+
+# ---- core: glowing lava that shows between and under the plates, and a dark belly in segments
 m.part("Torso", (0, Y(1300), Z(560))); m.part("Abdomen", (0, Y(1345), Z(500)))
-w, l, h = 1.75, 2.45, 3.1; y0 = 3.9
-m.grid("Torso", {(i, -1 - j, k): ("Night", "Orange" if j % 2 and i else "Lava" if j else "Plum")[k] for i in (-1, 0, 1) for j in range(5) for k in range(2) if not (j == 4 and k and i)}, (w, l, h), Matrix.Translation((-w / 2, y0, -1.2)))
-m.grid("Torso", {(0, 0, 0): "Yellow"}, (1.5, .5, 1.5), Matrix.Translation((0, y0 + .05, -.4)) @ Matrix.Rotation(math.radians(45), 4, "Y") @ Matrix.Translation((-.75, -.25, -.75)))      # the glow on its chest
-m.grid("Abdomen", {(i, -1 - j, k): "Lava" if k or j else "Night" for i in (-1, 0, 1) for j in range(2) for k in range(2) if not (j and k)}, (1.35, 2.6, 2.1), Matrix.Translation((-.675, Y(1345) + .5, -1.)))
+for n, (a, b, base) in enumerate(PLATES):
+    part = "Torso" if base == "Chassis" else "Abdomen"; mid = (a + b) / 2; w, top, l = on(WIDE, mid), Z(on(ARCH, mid)), (b - a) / S; d = (3.9, 3.8, 3.5, 2.6, 1.9)[n]
+    box(part, (1.9 * w, l + .3, 1.5), "Orange", Matrix.Translation((0, Y(mid), top - d))); box(part, (.95 * w, l + .2, d - .9), "Yellow", Matrix.Translation((0, Y(mid), top - (.3 if n else .85) - (d - .9) / 2)))
+    box(part, (1.72 * w, l - .12 * (n % 2), 2.6 if n < 3 else 1.7), "Night" if n % 2 else "Plum", Matrix.Translation((0, Y(mid), top - d - (1.6 if n < 3 else 1.1))))
+m.grid("Torso", {(i, 0, k): "Night" if k else "Plum" for i in (0, 1) for k in (0, 1)}, (2.5, 4.4, 2.1), Matrix.Translation((-2.5, -.2, -.9)))      # the chest
+for z in (1.6, .1):                                                       # two burning chevrons on it
+    for g in (I4, MIRROR): cells, scale, f = bar((-.15, 4.2, z - .9), (1.7, 4.2, z + .35), .55, 1, "Yellow", .3, (0, 0, 1)); m.grid("Torso", cells, scale, g @ f)
 
-
-def shell(part, front, back, lift, colors, drop=1.6, sink=0.):
-    """One armor plate: an arch of five blocks over the back. It leans up toward its back edge, so the lava shows under it."""
-    a, b = Vector((0, Y(front), Z(on(ARCH, front)) + .1)), Vector((0, Y(back), Z(on(ARCH, back)) + lift)); q = 2 * (on(WIDE, back) + .55) / 3
-    m.grid(part, {(0, i, k): colors[0] if k and not i else colors[1] if k else colors[2] for i in (-1, 0, 1) for k in (0, 1) if k or i and drop > 1.2}, ((b - a).length, q, drop), frame(a, b - a, (1, 0, 0)) @ Matrix.Translation((0, -q / 2, -1.75 * drop - sink)))
-
-
-# ---- armor: a hood over the shoulders, then five plates that ride on the lava
-shell("Torso", 610, 862, .5, ("PlumLight", "Plum", "Plum"), 1.7)
+# ---- armor: a hood over the shoulders, then five plates with hooked tips that ride on the lava
+shell("Torso", 600, 880, .25, ("Plum", "Night", "Plum"), 3.3); spike("Torso", (3.3, .4, 2.6), (.5, -.8, -.25), 1.2, 2.1, "PlumLight")
 for n, (a, b, _) in enumerate(PLATES):
-    m.part(f"Plate{n + 1}", (0, Y(a), Z(on(ARCH, a)) - .6)); shell(f"Plate{n + 1}", a + 22, b - 22, 1. if n < 3 else .25, (("PlumLight", "Plum", "Night"), ("Plum", "PlumLight", "Plum"))[n % 2], (1.6, 1.5, 1.4, 1.2, 1.1)[n], (0, 0, 0, .15, .8)[n])
+    p = f"Plate{n + 1}"; m.part(p, (0, Y(a), Z(on(ARCH, a)) - .6)); k = (1, 1, .95, .8, .65)[n]
+    f, L, w = shell(p, a + 14, b - 26, (1.3, 1.3, 1.15, .8, .5)[n], (("PlumLight", "Plum", "Night"), ("Plum", "PlumLight", "Plum"))[n % 2], (2.9, 2.8, 2.5, 1.8, 1.2)[n])
+    spike(p, f @ Vector((L - .15, 0, -.45)), (0, -.75, .7), 1.6 * k, 2.9 * k, "PlumLight" if n % 2 == 0 else "Plum")
+    m.grid(p, {(0, 0, 0): "Yellow"}, (L * .6, .42, .2), f @ Matrix.Translation((.1, -.21, -.08)))                       # a glowing crack
+    spike(p, f @ Vector((L - .15, .82 * w, -1.5 * k)), (.55, -.85, .3), 1.3 * k, 2.2 * k, "Plum" if n % 2 == 0 else "PlumLight")
 
-# ---- head: a dark pointed shield, small red jaws and big glowing eyes that turn on their own
-c = 1.45; m.part("Head", (0, Y(620), Z(385)))
-m.grid("Head", slices([("01", ["Plum", "Crimson"]), ("13", ["PlumLight", "Night"]), ("33", ["Plum", "Night"])], {q: q for q in ("Plum", "Crimson", "PlumLight", "Night")}), (c, c, c), at_middle(c, 8.3, 2.2))
-both_sides(m, "Mandible", (.55, Y(465), Z(410)), *bar((.75, 7.0, 2.7), (.55, 7.9, .9), .75, 1, "Red"))
-at = Vector((2.35, Y(515), Z(322))); f = frame(at, (-.6, .8, 0), (0, 0, 1)); m.part("RightEye", at); m.part("LeftEye", (-at.x, at.y, at.z))
-for size, low, deep, color in ((2.1, -1.1, 1.7, "EyeRim"), (1.5, .5, .25, "EyeGlow"), (.62, .7, .16, "EyeHot")):
-    for part, g in (("RightEye", I4), ("LeftEye", MIRROR)): m.grid(part, {(0, 0, 0): color}, (size, size, deep), g @ f @ Matrix.Translation((-size / 2 + (.2 if size < 1 else 0), -size / 2 + (.2 if size < 1 else 0), low)))
+# ---- head: a dark pointed shield, a burning beak and big slanted eyes that turn on their own
+c = 1.32; m.part("Head", (0, Y(620), Z(385)))
+m.grid("Head", slices([("010", ["Plum"] * 3), ("131", ["PlumLight", "Plum", "Night"]), ("131", ["PlumLight", "Plum", "Night"]), ("333", ["Plum", "Plum", "Night"])], {q: q for q in ("Plum", "PlumLight", "Night")}), (c, c, c), at_middle(c, 8.7, 1.35))
+both_sides(m, "Mandible", (.55, Y(465), Z(410)), *bar((.75, 7.2, 2.5), (.45, 8.5, .1), .8, 2, ("Red", "Orange")))
+spike("Head", (1.9, 5.6, 1.7), (.25, .3, -1), 1., 1.7, "Red")
+at = Vector((2.2, Y(515), Z(322))); f = frame(at, (-.55, .8, .32), (.2, -.12, 1)); m.part("RightEye", at); m.part("LeftEye", (-at.x, at.y, at.z))
+for wide, tall, low, deep, color in ((2.6, 1.9, -1.1, 1.7, "EyeRim"), (2., 1.2, .5, .25, "EyeGlow"), (.6, .6, .7, .16, "EyeHot")):
+    for part, g in (("RightEye", I4), ("LeftEye", MIRROR)): m.grid(part, {(0, 0, 0): color}, (wide, tall, deep), g @ f @ Matrix.Translation((-wide / 2 - (.25 if wide < 1 else 0), -tall / 2, low)))
+for part, g in (("RightEye", I4), ("LeftEye", MIRROR)): m.grid(part, {(0, 0, 0): "Night"}, (2.7, .45, 1.7), g @ f @ Matrix.Translation((-1.35, .62, -.75)))        # heavy brows
 
 
 def line(name, pivot, points, wide, colors):
-    """A bent line of straight pieces, for feelers and legs."""
+    """A bent line of straight pieces that get thinner, for feelers and legs."""
     P = [Vector(p) for p in points]
     for part, g in (("Right" + name, I4), ("Left" + name, MIRROR)):
         m.part(part, (pivot[0] * (1 if g is I4 else -1), *pivot[1:]))
-        for n, (a, b) in enumerate(zip(P, P[1:])): d = (b - a).normalized() * wide * .3; cells, scale, f = bar(a - d, b + d, wide, 1, colors[n]); m.grid(part, cells, scale, g @ f)
+        for n, (a, b) in enumerate(zip(P, P[1:])): w = wide * (1 - .17 * n); d = (b - a).normalized() * w * .3; cells, scale, f = bar(a - d, b + d, w, 1, colors[n]); m.grid(part, cells, scale, g @ f)
 
 
-line("Feeler", (.9, Y(565), Z(305)), [(.9, 5.6, 4.6), (2.3, 4.2, 7.0), (3.9, .9, 8.5), (5.4, -2.6, 8.0)], .62, ("Crimson", "Orange", "Yellow"))
+line("Feeler", (.8, 5.7, 4.6), [(.8, 5.7, 4.5), (1.6, 4.9, 7.0), (2.9, 2.9, 8.9), (4.6, -.1, 10.), (6.8, -3.6, 9.6)], .66, ("Crimson", "Red", "Orange", "Yellow"))
+line("Whisker", (.6, 6.9, 4.4), [(.6, 6.9, 4.4), (1.9, 7.6, 6.2), (3.7, 7.7, 7.), (5.5, 7.3, 6.3)], .5, ("Crimson", "Orange", "Yellow"))
 
 # ---- arms and hammer fists
-SHOULDER, ELBOW, WRIST = (2.2, Y(715), Z(430)), (4.6, Y(765), Z(545)), (4.2, Y(590), Z(655))
-both_sides(m, "Arm", SHOULDER, *bar(SHOULDER, ELBOW, 1.75, 1, "Salmon")); d = (Vector(WRIST) - Vector(ELBOW)).normalized()
-both_sides(m, "Forearm", ELBOW, *bar(Vector(ELBOW) - d * .85, WRIST, 1.8, 1, "Crimson"))
-OUTWARD = Vector((math.sin(math.radians(26)), math.cos(math.radians(26)), -.12)).normalized(); side_ = OUTWARD.cross(Vector((0, 0, 1))).normalized(); f = Matrix((side_, side_.cross(OUTWARD), OUTWARD)).transposed().to_4x4()
-f.translation = Vector(WRIST); e = 2.25
-fist = {(i, j, k): ("Night" if j < 0 else "PlumLight") if k == 0 else "Yellow" if j < 0 else "Orange" for i in (-1, 0) for j in (-1, 0) for k in (0, 1)}
-both_sides(m, "Fist", WRIST, fist, (e, e, 2.1), f @ Matrix.Translation((0, 0, -.1)))
-for part, g in (("RightFist", I4), ("LeftFist", MIRROR)):                    # a red face with an anvil on it
-    for wide, tall, low, z, deep, color in ((3.6, 3.6, -1.8, 4.0, .16, "Panel"), (3.1, .8, .4, 4.1, .2, "Anvil"), (1.7, .6, -.18, 4.1, .19, "Anvil"), (.9, .8, -.8, 4.1, .18, "Anvil"), (2., .5, -1.3, 4.1, .2, "Anvil")): m.grid(part, {(0, 0, 0): color}, (wide, tall, deep), g @ f @ Matrix.Translation((-wide / 2, low, z)))
+SHOULDER, ELBOW, WRIST = Vector((2.6, 2.6, 1.9)), Vector((5.4, 1.5, .5)), Vector((4.9, 4.9, -1.3))
+d = (WRIST - ELBOW).normalized(); both_sides(m, "Arm", SHOULDER, *bar(SHOULDER, ELBOW, 1.7, 2, ("Red", "Salmon"))); both_sides(m, "Forearm", ELBOW, *bar(ELBOW - d * .85, WRIST, 1.9, 2, ("Salmon", "Crimson")))
+a = math.radians(20); OUTWARD = Vector((math.sin(a), math.cos(a), -.12)).normalized(); side_ = OUTWARD.cross(Vector((0, 0, 1))).normalized(); f = Matrix((side_, side_.cross(OUTWARD), OUTWARD)).transposed().to_4x4()
+f.translation = WRIST; e = 1.5          # fist space: x to the side, y up, z out of the face
+ROUND = [(i, j) for i in range(-2, 2) for j in range(-2, 2) if not (i in (-2, 1) and j in (-2, 1))]
+fist = {(i, j, k): "PlumLight" if j == 1 else "Yellow" if k and j == -2 else "Orange" if k else "Plum" if j == 0 else "Night" for i, j in ROUND for k in (0, 1)}
+both_sides(m, "Fist", WRIST, fist, (e, e, 1.9), f @ Matrix.Translation((0, 0, .6)))
+for part, g in (("RightFist", I4), ("LeftFist", MIRROR)):                    # a dark cuff, and a red face with an anvil on it
+    for wide, tall, low, z, deep, color in ((3.2, 3.2, -1.6, -.4, 1.1, "Night"), (4.7, 2.4, -1.2, 4.3, .2, "Panel"), (2.4, 4.7, -2.35, 4.3, .19, "Panel"), (3.5, .7, .5, 4.4, .3, "Anvil"), (1.1, .95, -.4, 4.4, .28, "Anvil"), (1.9, .5, -.85, 4.4, .3, "Anvil")):
+        m.grid(part, {(0, 0, 0): color}, (wide, tall, deep), g @ f @ Matrix.Translation((-wide / 2, low, z)))
 
-# ---- walking legs: a hot thigh and a dark shin that ends in a red point
-for n, (y, back) in enumerate(((-1.4, .2), (-3.9, -.6), (-6.3, -1.3))):
-    line(f"Leg{n + 1}", (1.8, y, .7), [(1.9, y, .8), (3.8, y + back * .6, -1.2), (4.2, y + back, -4.4)], 1.15, ("Salmon", "Plum"))
+# ---- walking legs: a hot thigh, a dark shin and a red point
+for n, (y, back) in enumerate(((-1.3, .3), (-3.9, -.6), (-6.5, -1.5))):
+    line(f"Leg{n + 1}", (2.3, y, .6), [(2.2, y, .7), (4.6, y + back * .4, .1), (5.4, y + back, -2.4), (5.0, y + back * 1.5, -4.7)], 1.25, ("Salmon", "Plum", "Red"))
 
-# ---- tail: a dark root and a fan of five burning blades
-DOWN = -.8; m.part("Tail", (0, Y(1560), Z(535))); m.grid("Tail", {(0, 0, 0): "Plum"}, (3., 2.2, 1.7), Matrix.Translation((-1.5, Y(1650), Z(560) - .75)))
-def blade(at, out, long, wide): d = Vector((out, -1, DOWN)).normalized(); return bar(at, Vector(at) + d * long, wide, 2, ("Crimson", "Yellow"), .55, (1, out, 0))
-m.grid("Tail", *blade((0, Y(1610), Z(560)), 0, 5.2, 2.3))
-for name, x, out, long in (("FanA", .8, .5, 4.9), ("FanB", 1.2, 1.15, 4.3)): both_sides(m, name, (x, Y(1605), Z(562)), *blade((x, Y(1605), Z(566 if name == "FanA" else 574)), out, long, 2.1))
+# ---- tail: a dark root and a wide fan of five burning blades
+DOWN = -.62; m.part("Tail", (0, Y(1560), Z(535))); box("Tail", (3.2, 2.2, 1.5), "Plum", Matrix.Translation((0, Y(1600), .3)))
+def blade(at, out, long, wide): d = Vector((out, -1, DOWN)).normalized(); return bar(at, Vector(at) + d * long, wide, 3, ("Crimson", "Orange", "Yellow"), .6, (1, out, 0))
+m.grid("Tail", *blade((0, Y(1610), 0), 0, 5., 2.5))
+for name, x, out, long in (("FanA", .8, .62, 4.9), ("FanB", 1.2, 1.5, 4.5)): both_sides(m, name, (x, Y(1605), Z(562)), *blade((x, Y(1605), -.1 if name == "FanA" else -.25), out, long, 2.2))
