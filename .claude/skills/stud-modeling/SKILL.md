@@ -1,6 +1,6 @@
 ---
 name: stud-modeling
-description: Step-by-step workflow for building flat, square-block Roblox models with a drawn stud texture in Blender and exporting them as FBX. Use for every model, creature or prop in this game, whether modeling, texturing, polishing or exporting.
+description: Step-by-step workflow for building flat, voxel-like Roblox models with a drawn square-stud texture in Blender and exporting them as FBX. Use for every model, creature or prop in this game, whether modeling, texturing, polishing or exporting.
 ---
 
 # Stud-Style Roblox Model Workflow
@@ -14,7 +14,7 @@ When asked to build a stud-style Roblox model, creature, or prop, follow this ex
 
 ## 2. Geometry Rules
 - **Flat and square:** build only from square and rectangular blocks with sharp edges and flat faces. No bevels, cylinders or smooth surfaces.
-- **No LEGO look:** never model raised studs or any other bumps. Studs are drawn in the texture.
+- **No LEGO look:** never model raised studs or any other bumps, and never use round studs. Studs are square and drawn in the texture.
 - **Curves:** make them from many small blocks in steps, like stairs. Round eyes and fins are stepped blocks too.
 - **Detailed but flat:** add detail with block color, stepped layers and thin square plates, such as fin rays, tips, bands, scales and eye rims. Remove stray single blocks.
 - **Proportions:** bold, readable silhouettes, oversized heads, chunky fins and limbs. No thin, fragile strips.
@@ -22,7 +22,7 @@ When asked to build a stud-style Roblox model, creature, or prop, follow this ex
 - **Moving parts:** one separate mesh per articulated part (such as `Head`, `Torso`, `Tail`, `LeftFin`), with its origin where it should rotate.
 
 ## 3. Texture Rules
-- One shared texture per model, 512 x 512, made by the script. Each color has one tile with the Roblox stud drawn on it: a soft circle with a light and a dark edge.
+- One shared texture per model, 512 x 512, made by the script. Each color has one tile with a **square stud** drawn on it: sharp corners, a light top-left edge and a dark bottom-right edge. No circles or rounded corners.
 - Every block face shows one whole stud, on all sides.
 - Eyes and mouths are plain, with no studs.
 - Take colors from the creature's sheet. Add a slightly darker shade of a color for detail, such as `OrangeDeep`.
@@ -47,7 +47,7 @@ result = m.export()          # writes the FBX and checks it
 
 ## 5. Self-Critique Loop (Mandatory)
 - After the initial block-out, look at the renders from the front, side, top, back and 3/4 angles, next to the concept art.
-- Critique proportions, part intersections, silhouette, stray blocks and symmetry. Check that nothing pokes through the eyes.
+- Critique proportions, part intersections, silhouette, stray blocks and symmetry. Check that every stud is square and whole. Check that nothing pokes through the eyes.
 - Run at least 2–3 polish passes before finishing.
 
 ## 6. Export for Roblox

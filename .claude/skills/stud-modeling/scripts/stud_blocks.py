@@ -25,15 +25,14 @@ def in_polygon(p, poly):
 
 
 def stud_tile(hexcolor, stud):
-    """One flat color with a soft drawn stud. Nothing here is raised."""
+    """One flat color with a square stud drawn on it: sharp corners, no circles. Nothing here is raised."""
     n = TILE; h = hexcolor.lstrip("#")
     img = np.tile(np.array([int(h[i:i+2], 16) for i in (0, 2, 4)], float), (n, n, 1))
     if not stud: return img
-    y, x = np.mgrid[0:n, 0:n] + .5; d = np.hypot(x - 32, y - 32)
-    light = (64 - x - y) / (np.maximum(d, 1) * 1.414)                      # lit from the top left
-    k = np.zeros((n, n)); k[np.minimum(np.minimum(x, n - x), np.minimum(y, n - y)) < 1.2] = -.045
-    k += np.clip(1 - abs(d - 19) / 2.6, 0, 1) * np.where(light > 0, light * .24, light * .15)
-    k[d < 17] += .035; k[(np.hypot(x - 35, y - 35) < 22) & (d > 20.5)] -= .05
+    y, x = np.mgrid[0:n, 0:n] + .5; d = np.maximum(abs(x - n/2), abs(y - n/2))    # distance in squares, not circles
+    k = np.zeros((n, n)); k[d > 31] = -.045                                       # thin line around the block
+    k[d < 18] = .05                                                               # the square stud
+    k[(d >= 15) & (d < 18)] = np.where(x + y < n, .2, -.13)[(d >= 15) & (d < 18)]  # lit top left, dark bottom right
     k = k[..., None]
     return np.where(k > 0, img + (255 - img) * k, img * (1 + k))
 

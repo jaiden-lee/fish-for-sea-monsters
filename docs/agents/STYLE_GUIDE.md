@@ -121,10 +121,10 @@ These are not in `Palette.luau`, because a fish's colors belong on its model.
 
 - Build from flat, square blocks with sharp edges. Make curves from many small blocks in steps. No thin, fragile details, since most players are on phones.
 - Material is Plastic or SmoothPlastic. Neon only for glow, and for the bobber so it stays bright in dark water.
-- Models made in Blender use flat colors with the Roblox stud drawn on them, in one shared texture per model. No other image textures.
+- Models made in Blender use flat colors with square studs drawn on them, in one shared texture per model. No other image textures.
 - Follow the workflow in [`.claude/skills/stud-modeling/SKILL.md`](../../.claude/skills/stud-modeling/SKILL.md) for every model.
 - Studs go on ground, docks, shops and sea creatures. Water and plants are smooth.
-- Studs are always drawn in the texture, never raised, so models don't look like LEGO. The six fish already in the game are still smooth.
+- Studs on models are square with sharp corners, never round. They are always drawn in the texture, never raised, so models don't look like LEGO. The six fish already in the game are still smooth.
 - Fish models face forward (-Z), and their name matches `Fish` in `GameConfig`.
 
 ## Map (proposed)
