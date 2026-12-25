@@ -5,6 +5,7 @@ Use from Blender, with the model's .blend open:
     rig = g["SeaRig"]("Button", "Fish", out_dir)
     rig.build(); rig.swim(); rig.preview(folder); report = rig.export()
 
+export() writes one file, <name>.fbx, with the model and its animation inside. The animation is called <name>Swim.
 The model's own scene is only read. The rig goes in a new scene called <name>_Animated.
 Every creature of one kind gets the same bones, facing the same way, and the same keys,
 so one animation uploaded to Roblox plays on all of them.
@@ -74,7 +75,7 @@ KINDS = {
 
 class SeaRig:
     def __init__(self, name, kind, out_dir):
-        self.name, self.kind, self.spec, self.out = name, kind, KINDS[kind], out_dir
+        self.name, self.kind, self.spec, self.out = name, kind, KINDS[kind], out_dir; self.clip = name + "Swim"
         self.source = [o for o in bpy.data.scenes[name].objects if o.type == "MESH" and o.parent and o.parent.name == name]
         self.parts = {part_name(o): o for o in self.source}; assert self.source, "no parts found: build the model with stud-modeling first"
         self.fins = [f for f in self.spec["fins"] if f["part"] in self.parts]      # a creature may leave fins out
@@ -154,7 +155,7 @@ class SeaRig:
             for o in list(old.collection.all_objects): bpy.data.objects.remove(o, do_unlink=True)
             bpy.data.scenes.remove(old)
         for kind in (bpy.data.meshes, bpy.data.armatures, bpy.data.cameras, bpy.data.lights, bpy.data.actions):
-            for x in [x for x in kind if not x.users or x.name == f"{self.kind}_Swim"]: kind.remove(x)
+            for x in [x for x in kind if not x.users or x.name in (self.clip, f"{self.kind}_Swim")]: kind.remove(x)
         sc = self.scene = bpy.data.scenes.new(label); src = bpy.data.scenes[self.name]; sc.world = src.world
         sc.view_settings.view_transform = "Standard"; sc.render.engine = src.render.engine; sc.render.fps = FPS
         win = bpy.context.window_manager.windows[0]; win.scene = sc
@@ -214,7 +215,7 @@ class SeaRig:
     def swim(self, beats=2, strength=1., seconds=None):
         """A loop of `beats` tail beats. Keep the defaults for the shared animation."""
         self.frames = round((seconds or self.spec["seconds"]) * beats * FPS); sc = self.scene
-        act = bpy.data.actions.new(f"{self.kind}_Swim"); self.arm.animation_data_create().action = act; last = {}
+        act = bpy.data.actions.new(self.clip); self.arm.animation_data_create().action = act; last = {}
         rest = {b.name: b.matrix_local.to_quaternion() for b in self.arm.data.bones}
         for pb in self.arm.pose.bones: pb.rotation_mode = "QUATERNION"
         for fr in range(self.frames + 1):                                         # the last key equals the first, as Roblox loops need
@@ -260,9 +261,10 @@ class SeaRig:
         self.scene.frame_set(0); return bad, {"most stretch": round(stretch, 2), "biggest jolt": round(max(jolt), 3), "jolt at seam": round(jolt[0], 3)}
 
     def export(self):
-        """Writes <name>_Swim.fbx (mesh, bones, texture and one animation), loads it back and compares the motion."""
-        path = os.path.join(self.out, f"{self.name}_Swim.fbx"); bad, info = self.check(); sc = self.scene; win = bpy.context.window_manager.windows[0]; win.scene = sc
+        """Writes <name>.fbx (mesh, bones, texture and one animation), loads it back and compares the motion."""
+        path = os.path.join(self.out, f"{self.name}.fbx"); bad, info = self.check(); sc = self.scene; win = bpy.context.window_manager.windows[0]; win.scene = sc
         shots = {f: self._skin(f) for f in range(0, self.frames + 1, max(1, self.frames // 8))}; sc.frame_end = self.frames; sc.frame_set(0)
+        label = sc.name; sc.name = self.clip                                      # the FBX names its animation after the scene
         with bpy.context.temp_override(window=win, scene=sc, view_layer=sc.view_layers[0]):
             for o in sc.objects: o.select_set(o in (self.arm, self.mesh))
             sc.view_layers[0].objects.active = self.arm
@@ -271,7 +273,7 @@ class SeaRig:
                 use_mesh_modifiers=False, path_mode="COPY", embed_textures=True, add_leaf_bones=False, use_armature_deform_only=False,
                 bake_anim=True, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False,
                 bake_anim_force_startend_keying=True, bake_anim_step=1, bake_anim_simplify_factor=0)
-        sc.frame_end = self.frames - 1
+        sc.name = label; sc.frame_end = self.frames - 1
         kinds = (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.images, bpy.data.armatures, bpy.data.actions); before = [set(k) for k in kinds]
         tmp = bpy.data.scenes.new("FBX check"); tmp.render.fps = FPS; win.scene = tmp
         with bpy.context.temp_override(window=win, scene=tmp, view_layer=tmp.view_layers[0]): bpy.ops.import_scene.fbx(filepath=path, anim_offset=0)
@@ -285,7 +287,8 @@ class SeaRig:
             for f, want in shots.items():
                 tmp.frame_set(f); e = mesh.evaluated_get(tmp.view_layers[0].depsgraph); m = e.to_mesh()
                 worst = max(worst, max((e.matrix_world @ v.co - p).length for v, p in zip(m.vertices, want))) if len(m.vertices) == len(want) else 99; e.to_mesh_clear()
-            info["motion difference after reload"] = round(worst, 4); info["animations in file"] = len(clips)
+            info["motion difference after reload"] = round(worst, 4); info["animations in file"] = [a.name for a in clips]
+            if len(clips) != 1 or self.clip not in clips[0].name: bad.append(f"the file should hold one animation called {self.clip}")
             if worst > .02: bad.append("the motion or direction changed in the FBX")
         win.scene = sc; bpy.data.scenes.remove(tmp)
         for kind, old in zip(kinds, before):

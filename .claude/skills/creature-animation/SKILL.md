@@ -55,7 +55,7 @@ rig = g["SeaRig"]("Button", "Fish", r"C:\path\to\save\folder")
 rig.build()                       # bones and skin weights, in a new scene: Button_Animated
 rig.swim()                        # the loop
 rig.preview(r"C:\some\folder", views=("three_quarter", "top", "side"), step=1)
-result = rig.export()             # writes Button_Swim.fbx and checks it
+result = rig.export()             # writes Button.fbx with the ButtonSwim animation inside, and checks it
 ```
 
 - `build()` replaces the `<name>_Animated` scene. Save a copy first if someone edited it by hand.
@@ -77,18 +77,22 @@ ffmpeg -framerate 30 -stream_loop 3 -i top_%03d.png -pix_fmt yuv420p swim.mp4
 - Do at least 2 passes, then show the video before calling it done.
 
 ## 6. Export for Roblox
-`rig.export()` writes one FBX with the mesh, bones, texture and swim. It loads the file back and compares the motion frame by frame. Fix everything in `problems` before handing it over.
+**One file per creature:** `rig.export()` writes `<name>.fbx` with the mesh, bones, texture and swim inside. Don't hand over a second file without the animation.
+
+**Clear names:** the animation is called `<name>Swim`, such as `ButtonSwim`, in Blender and in the file. Name any other motion the same way, such as `ButtonIdle`.
+
+The script loads the file back and compares the motion frame by frame. Fix everything in `problems` before handing it over.
 
 It follows Roblox's rules:
 - 1 to 4 bones per vertex, adding up to 1.
 - A `Root` bone at `0, 0, 0` that moves no vertices, and all scales at 1.
-- One animation per FBX. Another motion needs its own file.
+- One animation per FBX. This is Roblox's limit, so only a second motion gets its own file, named after its animation, such as `ButtonIdle.fbx`.
 - One mesh under 20,000 triangles, so Studio gets one MeshPart holding all the bones.
 
 The settings match the stud-modeling skill, except that `ARMATURE` and Bake Animation are on (every frame, Simplify 0) and Apply Transform is off, because it breaks bones.
 
-**In Studio.** This part comes from Roblox's docs and hasn't been tried with these files yet, so check every step:
-1. Import `<name>_Swim.fbx` with the 3D importer. Rig Type should be `Custom`. Check the size, direction and texture.
+**In Studio.** Importing Button worked on December 25, 2026. Playing one animation on several creatures hasn't been tried in Studio yet.
+1. Import `<name>.fbx` with the 3D importer. Rig Type should be `Custom`. Check the size, direction and texture.
 2. If the animation didn't come in with the model, open the Animation Editor on the model and use Import > From File with the same FBX.
 3. Turn on Looping, then Publish to Roblox. If a group owns the game, choose the group as the creator. Keep the animation ID.
 4. For the next creature of the same kind, import only its model and use the same ID.

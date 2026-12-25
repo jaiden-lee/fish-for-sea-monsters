@@ -42,7 +42,8 @@ exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/examples/button.py").rea
 m = g["m"]
 m.build()                    # makes a scene named after the model
 m.render(r"C:\some\folder")  # side, front, top, three_quarter, back, scale
-result = m.export()          # writes the FBX and checks it
+problems = m.check()         # for a creature: check the mesh, then go on to creature-animation
+result = m.export()          # only for things that don't move: writes the FBX and checks it
 ```
 
 - Blocks of 0.25 studs suit a creature about 6 studs long, like Button. Use bigger blocks on bigger creatures, so the triangle count stays low.
@@ -55,6 +56,8 @@ result = m.export()          # writes the FBX and checks it
 - Run at least 2–3 polish passes before finishing.
 
 ## 6. Export for Roblox
+**Creatures:** don't use `m.export()`. Save the `.blend`, then follow the [creature-animation skill](../creature-animation/SKILL.md), which writes one `<name>.fbx` with the animation inside. The rest of this section is for things that don't move.
+
 Use `.fbx`. Roblox recommends it, and it can carry the texture inside the file. `m.export()` uses these settings:
 
 | Blender FBX setting | Value |
@@ -71,6 +74,6 @@ It also checks Roblox's rules: under 20,000 triangles per mesh, watertight, one 
 
 In Studio's 3D importer, keep the defaults: Scale Unit `Studs`, World Forward `Front`, World Up `Top`. In the preview, check the size, that the texture shows and that the model faces forward. Leave each part's Color white, and don't put a stud material on it, because the texture already has both.
 
-To make a creature swim, continue with the [creature-animation skill](../creature-animation/SKILL.md). It needs the part names listed there.
+The creature-animation skill needs the part names listed there, so use them while modeling.
 
 Ask before importing into the shared Studio place.
