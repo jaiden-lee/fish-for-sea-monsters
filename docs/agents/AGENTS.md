@@ -1,6 +1,6 @@
 # Fish for Sea Monsters
 
-A Roblox collection game. Players fish down into a giant hole in the ocean, unlock each fish as a bait, and keep their monsters in a pen that earns money.
+A Roblox collection game. Players fish down into a giant hole in the ocean, use their best catch as bait, and keep their monsters in a pen that earns money.
 
 These are the working guidelines for anyone, human or agent, working in this repository. The full design is in the file below. Read it before changing gameplay.
 
@@ -36,9 +36,9 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Map positions and sizes | `docs/concept_art/map/layout-a.jpg` |
 | Map look in 3D | `docs/concept_art/map/birds-eye.jpg` |
 | Cast spot, training crane, waterfalls, bridges | `docs/concept_art/map/cast-and-training-spot.jpg` |
-| Rod shop and bait shop buildings | `docs/concept_art/map/bait-shop-building.jpg` |
+| Training ideas, not decided yet | The three pictures in `docs/concept_art/training/` |
+| Rod shop building (the same building in red) | `docs/concept_art/map/bait-shop-building.jpg` |
 | Main fishing screen | `docs/concept_art/screens/fishing.jpg` |
-| Bait shop screen | `docs/concept_art/screens/bait-shop.jpg` and `docs/concept_art/screens/bait-shop-after-buying.jpg` |
 | Monster pens | `docs/concept_art/pens/monster-pen.jpg` |
 | One underwater region | `docs/concept_art/regions/<number>-<region-name>.jpg`, such as `docs/concept_art/regions/4-jelly-glow.jpg` |
 | All regions in order | `docs/concept_art/regions/all-regions.jpg` |
