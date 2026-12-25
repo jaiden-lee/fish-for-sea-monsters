@@ -129,4 +129,11 @@ The settings match the stud-modeling skill, except that `ARMATURE` and Bake Anim
 4. For the next creature of the same kind, import only its model and use the same ID.
 5. A creature has no Humanoid, so it needs an `AnimationController` with an `Animator` inside to play it.
 
+**Uploaded animations.** An animation only plays in the live game once it's uploaded. All IDs are in [`docs/agents/creature-animations.csv`](../../../docs/agents/creature-animations.csv).
+
+- The owner is the group Angree Games (647954370), because it owns the game. The name is `<Name>Swim`.
+- After an import, Studio keeps the animation in `ServerStorage.RBX_ANIMSAVES.<Name>.<Name>Swim`. If a creature is there twice, use the last one.
+- Upload with `AssetService:CreatePlatformContentAsync(clip, Enum.AssetType.Animation, { Name, Description, CreatorId, CreatorType = Enum.AssetCreatorType.Group })` through the Studio MCP.
+- To replace one, pass only `{ UpdateTarget = "rbxassetid://<id>" }`. The ID stays the same, so scripts don't change.
+
 Ask before importing into the shared Studio place or publishing an animation.
