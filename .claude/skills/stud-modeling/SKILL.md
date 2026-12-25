@@ -71,4 +71,6 @@ It also checks Roblox's rules: under 20,000 triangles per mesh, watertight, one 
 
 In Studio's 3D importer, keep the defaults: Scale Unit `Studs`, World Forward `Front`, World Up `Top`. In the preview, check the size, that the texture shows and that the model faces forward. Leave each part's Color white, and don't put a stud material on it, because the texture already has both.
 
+To make a creature swim, continue with the [creature-animation skill](../creature-animation/SKILL.md). It needs the part names listed there.
+
 Ask before importing into the shared Studio place.
