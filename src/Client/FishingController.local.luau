@@ -60,7 +60,7 @@ local function stopFishing()
 	GuiService.TouchControlsEnabled = true
 	mustStepOff = true
 	state = "Idle"
-	player:SetAttribute("IsFishing", false) -- the hotbar and pond prompts hide while this is true
+	player:SetAttribute("InScene", false) -- the hotbar and pond prompts hide while this is true
 end
 
 local function startAiming()
@@ -79,7 +79,7 @@ local function startAiming()
 	GuiService.TouchControlsEnabled = false
 	aimStarted = os.clock()
 	state = "Aiming"
-	player:SetAttribute("IsFishing", true)
+	player:SetAttribute("InScene", true)
 end
 
 local function showDepth(depth: number)
@@ -201,7 +201,7 @@ RunService.PreRender:Connect(function()
 		local phase = ((os.clock() - aimStarted) / GameConfig.Fishing.MeterSweepTime) % 2
 		power = if phase <= 1 then phase else 2 - phase
 		meter.Marker.Position = UDim2.fromScale(0.5, 1 - power)
-		meter.Marker.DepthLabel.Text = `{math.floor(FishingMath.depthFromPower(power) + 0.5)} m`
+		meter.Marker.DepthLabel.Text = `{math.floor(FishingMath.depthFromPower(power, player:GetAttribute("MaxDepth") :: number) + 0.5)} m`
 	end
 end)
 

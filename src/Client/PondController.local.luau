@@ -132,7 +132,7 @@ local function pondToPlaceIn(): Instance?
 	local pond = MyPond.get()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not pond or not root or not heldFishId() or player:GetAttribute("IsFishing") then
+	if not pond or not root or not heldFishId() or player:GetAttribute("InScene") then
 		return nil
 	end
 	local isClose = PondMath.isInPond(

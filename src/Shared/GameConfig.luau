@@ -28,8 +28,9 @@ export type PondLook = {
 local GameConfig = {}
 
 GameConfig.Fishing = {
-	-- Stands in for the player's Depth stat until training exists.
-	MaxDepth = 300, -- meters, reached with a perfect throw
+	-- A perfect throw reaches the player's own Depth, but never deeper than this,
+	-- because the shaft ends here until more regions are built.
+	MaxDepth = 300, -- meters
 	MinDepth = 10, -- meters, reached with the worst throw
 
 	MeterSweepTime = 0.85, -- seconds for the marker to go from bottom to top
@@ -50,6 +51,36 @@ GameConfig.Fishing = {
 	LeapTime = 0.9,
 
 	CastDistance = 30, -- studs from the player to where the hook lands
+}
+
+-- Standing at the training spot raises Depth by itself.
+GameConfig.Training = {
+	DepthPerGain = 1, -- meters, with the starter anchor
+	GainEvery = 1, -- seconds
+
+	-- The x2 button that pops up while training.
+	Boost = {
+		Multiplier = 2,
+		LastsFor = 5, -- seconds of faster training after a tap
+		StaysFor = 4, -- seconds the button waits for a tap
+		MinGap = 3, -- seconds without a button, picked at random between these two
+		MaxGap = 7,
+	},
+
+	-- Server checks
+	MinSecondsBetweenStarts = 0.5,
+	ZoneTolerance = 6, -- studs a player may be outside the training spot, to allow for lag
+
+	-- One round of the anchor, in seconds
+	DropTime = 1.1,
+	DeepTime = 0.35,
+	PullTime = 2.4,
+	TopTime = 0.35,
+
+	Travel = 18, -- studs the anchor goes down. It's out of sight after about 7
+	PullLength = 3, -- studs of rope for one pull with both hands. Travel must be a multiple of it
+	CameraSpeed = 6,
+	GainFloatTime = 0.9, -- seconds a "+1" floats up
 }
 
 GameConfig.Backpack = {
@@ -101,10 +132,10 @@ GameConfig.NewFish = {
 	Mutation = "None",
 }
 
--- What a new player starts with. Rods, baits and training don't do anything yet.
+-- What a new player starts with. Rods and baits don't do anything yet.
 GameConfig.NewPlayer = {
 	Doubloons = 0,
-	MaxDepth = GameConfig.Fishing.MaxDepth, -- meters
+	MaxDepth = 25, -- meters, raised by training
 	Rod = "Twig",
 	Bait = "Worm",
 }

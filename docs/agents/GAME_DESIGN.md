@@ -65,14 +65,14 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 How a cast works. The flow is Allison's idea. How it's built, and all numbers, can be tuned.
 
 1. Walk onto the green area at the end of the dock. The timing minigame starts by itself.
-2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's max depth.
+2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's own Depth.
 3. A cutscene shows the throw, then follows the hook down through the water to that depth.
 4. A dark shape bites, the line is pulled up, and the catch is shown above the player.
 5. The player picks "Fish again" or "Leave". After leaving, they have to step off the green area before it starts again.
 
 **Depth:** every cast uses one shaft in the middle of the hole, hidden under the map in `Workspace.Map.FishingHole.Shaft`. It has one layer per region, stacked top to bottom. The camera, hook and rod only exist on the player's own screen, so casts never get in each other's way. To add a region, add a `Layer<number>` below the last one, with a `Bounds` part that fills it, and an entry in `Regions` in `src/Shared/GameConfig.luau`.
 
-**Hardcoded for now:** max depth is 300 m, and the first three regions start at 0, 100 and 200 m instead of the depths in the fish table, so that one cast can reach all three. This changes once the Depth stat exists. Letting players choose a shallower depth comes later.
+**Hardcoded for now:** a cast never goes below 300 m, even with more Depth, because only three regions are built. They start at 0, 100 and 200 m instead of the depths in the fish table. Letting players choose a shallower depth comes later.
 
 Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and each name matches its entry in `Fish` in `GameConfig`.
 
@@ -88,13 +88,14 @@ Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and e
 
 ## Training
 
-Not built yet. This is Allison's design, from December 25, 2026.
+The first version is built (see [How it works now](#how-it-works-now-prototype)). Buying anchors isn't. This is Allison's design, from December 25, 2026.
 
 **Decided:**
 
 - Training is idle, so players can leave it running. An animation plays, and Depth goes up by a set amount (+1, +2, +3 and so on) every few moments.
 - Players buy better anchors. A better anchor gives more Depth each time.
-- Now and then a small button such as x1.5, x2 or x3 pops up. Tapping it speeds up training for a while, which rewards players who are paying attention.
+- An x2 button pops up often. Tapping it doubles the Depth gained for 5 seconds, which rewards players who are paying attention. Other sizes, such as x1.5 and x3, can come later.
+- Training starts when a player steps on the platform, with no prompt. The camera is fixed on the anchor until they press Leave.
 
 **How it looks (Allison's pick):** the player stands on land and pulls a rope over a wooden frame. The anchor drops into a round black hole in the ground, goes out of sight, then comes back out, over and over. The hole is flat black, so nobody can see inside. It needs no water, and it isn't the fishing hole.
 
@@ -105,10 +106,19 @@ Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), 
 **Proposed details:**
 
 - Depth goes up once per second.
-- A boost button shows every 20 to 40 seconds and stays for about 5 seconds. It's usually x1.5, sometimes x2 and rarely x3, and the boost lasts 10 seconds.
+- The x2 button shows after a gap of 3 to 7 seconds and waits 4 seconds for a tap.
 - Anchors are sold at a small stand next to the training spot, not in the rod shop.
 - Players have to stay at the training spot, so they can't train and fish at the same time.
 - Roblox disconnects players after about 20 minutes with no input, so idle training stops there.
+
+### How it works now (prototype)
+
+- The training spot is `Workspace.Map.TrainingSpot`. There is one for now, and several players can use it at once. Each player only sees their own camera and screen.
+- The black hole is a flat black shape on the platform. The anchor passes through it into the ground.
+- To change the view, move the invisible `CameraSpot` part in the model. `StandSpot` is where the player stands, and `Grip` is where they hold the rope.
+- The screen shows the next region, a bar with the player's Depth, the "+1" gains, the x2 button and Leave.
+- The server raises Depth, picks when the x2 button shows and checks that the player is at the spot.
+- New players start at 25 m. All numbers are `Training` and `NewPlayer` in `src/Shared/GameConfig.luau`.
 
 ## Bait
 
@@ -327,7 +337,7 @@ This is Allison's design. The numbers are placeholders.
 - Every fish in a pond earns doubloons each second, from the [Fish and bait luck](#fish-and-bait-luck) table. Its name, rarity and doubloons per second float above it.
 - Above each pond: the owner's name, their avatar picture and what the whole pond earns.
 - Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. They don't do anything yet.
-- The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits higher, above the thumbstick. It hides while fishing.
+- The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits higher, above the thumbstick. It hides while fishing, but not while training.
 - The money is the `Doubloons` attribute on the Player, which only the server changes.
 
 ### Saving (prototype)
@@ -337,7 +347,7 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 | Saved | Notes |
 | --- | --- |
 | Doubloons | |
-| Max depth | The same for everyone until training exists |
+| Max depth | Starts at 25 m and goes up by training |
 | Every fish a player owns | Its own ID, type, size, mutation, and whether it's in the pond or the bag |
 | Fish caught | How many of each type, size and mutation, for a collection page later |
 | Pond fish limit | |
@@ -380,7 +390,8 @@ Region 1 only, with grey-box art. The images to use for layout and content, not 
 
 - [ ] Very basic map to prototype on: a part you can fish in and an example pen, with no functionality. It doesn't have to look good.
 - [x] Cast, wait, catch (prototype, see [Casting](#casting-prototype))
-- [ ] Idle training with boost buttons and three anchors
+- [x] Idle training with the x2 button (prototype, see [Training](#training))
+- [ ] Three anchors to buy
 - [ ] Six fish
 - [ ] Rod shop
 - [ ] Best catch as bait

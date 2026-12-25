@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local FishingMath = require(Shared.FishingMath)
 local Inventory = require(script.Parent:WaitForChild("Inventory"))
+local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 
 local castZone = Workspace:WaitForChild("Map"):WaitForChild("FishingHole"):WaitForChild("CastZone") :: BasePart
 
@@ -64,7 +65,11 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 		return nil
 	end
 
-	local depth = FishingMath.depthFromPower(power)
+	local data = PlayerData.get(player)
+	if not data then
+		return nil
+	end
+	local depth = FishingMath.depthFromPower(power, data.MaxDepth)
 	local fishId = rollFish(FishingMath.regionAt(depth))
 	if not fishId then
 		return nil

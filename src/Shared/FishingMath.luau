@@ -6,9 +6,11 @@ local GameConfig = require(script.Parent.GameConfig)
 local FishingMath = {}
 
 -- power is how high the marker was on the meter, from 0 to 1.
-function FishingMath.depthFromPower(power: number): number
+-- playerDepth is the player's Depth stat, which a perfect throw reaches.
+function FishingMath.depthFromPower(power: number, playerDepth: number): number
 	local fishing = GameConfig.Fishing
-	return fishing.MinDepth + (fishing.MaxDepth - fishing.MinDepth) * math.clamp(power, 0, 1)
+	local deepest = math.clamp(playerDepth, fishing.MinDepth, fishing.MaxDepth)
+	return fishing.MinDepth + (deepest - fishing.MinDepth) * math.clamp(power, 0, 1)
 end
 
 function FishingMath.regionAt(depth: number): number
@@ -30,7 +32,7 @@ function FishingMath.regionProgress(depth: number): (number, number)
 	return index, math.clamp((depth - top) / math.max(bottom - top, 1), 0, 1)
 end
 
--- True when a character's position is above the green area. margin is in studs.
+-- True when a character's position is above a zone, such as the green area. margin is in studs.
 function FishingMath.isInZone(zone: BasePart, position: Vector3, margin: number): boolean
 	local offset = zone.CFrame:PointToObjectSpace(position)
 	local half = zone.Size / 2
