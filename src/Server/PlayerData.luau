@@ -1,0 +1,197 @@
+--!strict
+-- Everything we save about a player, with ProfileStore. Only this module changes it,
+-- and it changes the moment something happens, so leaving at any time loses nothing.
+--
+-- To save something new, add a field to TEMPLATE. Players who already have a save
+-- get the default the next time they join. Never rename or remove a field.
+--
+-- A player has no data until it's loaded, and none after they leave. Until then
+-- get() is nil and nothing they do counts, so blank data never replaces a real save.
+--
+-- Clients see these attributes on the Player:
+--   Doubloons        nil until the save is loaded
+--   MaxDepth         meters
+--   OfflineSeconds, OfflineEarnings  what their pond earned while they were away
+--
+-- In Studio this uses its own store, so testing never touches real players' saves.
+-- Without "Enable Studio Access to API Services", ProfileStore only pretends to save.
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared.GameConfig)
+local PondMath = require(Shared.PondMath)
+local ProfileStore = require(script.Parent:WaitForChild("ProfileStore")) :: any
+
+export type Fish = {
+	FishId: string, -- key in GameConfig.Fish
+	Size: string,
+	Mutation: string,
+	InPond: boolean, -- false when it's in the player's bag
+}
+
+export type Data = {
+	Doubloons: number,
+	MaxDepth: number, -- meters
+	Fish: { [string]: Fish }, -- every fish they own, by its own id
+	Caught: { [string]: { [string]: { [string]: number } } }, -- how many of each FishId, Size, Mutation
+	PondFishLimit: number,
+	OwnedRods: { [string]: boolean },
+	EquippedRod: string,
+	OwnedBaits: { [string]: boolean }, -- bought ones. A bait can be bought once its fish is in Caught
+	EquippedBait: string,
+	TutorialDone: boolean,
+	LastPlayed: number, -- os.time(), 0 for a new player
+}
+
+local start = GameConfig.NewPlayer
+local TEMPLATE: Data = {
+	Doubloons = start.Doubloons,
+	MaxDepth = start.MaxDepth,
+	Fish = {},
+	Caught = {},
+	PondFishLimit = GameConfig.Pond.Space[1].Fish,
+	OwnedRods = { [start.Rod] = true },
+	EquippedRod = start.Rod,
+	OwnedBaits = { [start.Bait] = true },
+	EquippedBait = start.Bait,
+	TutorialDone = false,
+	LastPlayed = 0,
+}
+
+local store = ProfileStore.New(if RunService:IsStudio() then "PlayerDataStudio" else "PlayerData", TEMPLATE)
+local profiles: { [Player]: any } = {}
+local loadCallbacks: { (Player, Data) -> () } = {}
+
+local PlayerData = {}
+
+function PlayerData.get(player: Player): Data?
+	local profile = profiles[player]
+	return if profile then profile.Data else nil
+end
+
+-- Runs callback for every player whose data is loaded, now and later.
+function PlayerData.onLoad(callback: (Player, Data) -> ())
+	table.insert(loadCallbacks, callback)
+	for player, profile in profiles do
+		task.spawn(callback, player, profile.Data)
+	end
+end
+
+function PlayerData.addDoubloons(player: Player, amount: number)
+	local data = PlayerData.get(player)
+	if data then
+		data.Doubloons += amount
+		player:SetAttribute("Doubloons", data.Doubloons)
+	end
+end
+
+-- Saves a fish the player just caught. Returns its id, or nil without loaded data.
+function PlayerData.addCatch(player: Player, fishId: string): string?
+	local data = PlayerData.get(player)
+	if not data then
+		return nil
+	end
+	local id = HttpService:GenerateGUID(false)
+	local size, mutation = GameConfig.NewFish.Size, GameConfig.NewFish.Mutation
+	data.Fish[id] = { FishId = fishId, Size = size, Mutation = mutation, InPond = false }
+
+	local sizes = data.Caught[fishId] or {}
+	data.Caught[fishId] = sizes
+	local mutations = sizes[size] or {}
+	sizes[size] = mutations
+	mutations[mutation] = (mutations[mutation] or 0) + 1
+	return id
+end
+
+-- Moves a fish between the player's bag and pond.
+function PlayerData.setInPond(player: Player, id: string, inPond: boolean)
+	local data = PlayerData.get(player)
+	if data and data.Fish[id] then
+		data.Fish[id].InPond = inPond
+	end
+end
+
+-- The ids of the fish in the pond or in the bag. Leaves out fish that aren't in the
+-- game anymore. They stay saved, in case they come back.
+function PlayerData.fishIds(data: Data, inPond: boolean): { string }
+	local ids = {}
+	for id, fish in data.Fish do
+		if fish.InPond == inPond and GameConfig.Fish[fish.FishId] then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids) -- so the bag looks the same every time
+	return ids
+end
+
+-- Pays for the time since the player was last here.
+local function payOffline(player: Player, data: Data)
+	local now = os.time()
+	if data.LastPlayed > 0 then
+		local seconds = math.clamp(now - data.LastPlayed, 0, GameConfig.Offline.MaxSeconds)
+		local perSecond = 0
+		for _, id in PlayerData.fishIds(data, true) do
+			perSecond += PondMath.incomeOf(data.Fish[id].FishId)
+		end
+		data.Doubloons += perSecond * seconds
+		player:SetAttribute("OfflineSeconds", seconds)
+		player:SetAttribute("OfflineEarnings", perSecond * seconds)
+	end
+	data.LastPlayed = now
+end
+
+local function load(player: Player)
+	-- Keeps trying for as long as the player is here. It also waits for another server
+	-- to finish saving them, so two servers never use the same save.
+	local profile = store:StartSessionAsync(`User_{player.UserId}`, {
+		Cancel = function()
+			return player.Parent ~= Players
+		end,
+	})
+	if not profile then
+		player:Kick("Your save couldn't be loaded. Nothing is lost, please rejoin.")
+		return
+	end
+
+	profile:AddUserId(player.UserId) -- so Roblox can find this data for deletion requests
+	profile:Reconcile() -- fills in fields that are newer than the save
+	profile.OnSave:Connect(function()
+		profile.Data.LastPlayed = os.time()
+	end)
+	profile.OnSessionEnd:Connect(function()
+		profiles[player] = nil
+		player:Kick("You joined from somewhere else, so this game was saved and closed.")
+	end)
+
+	if player.Parent ~= Players then
+		profile:EndSession()
+		return
+	end
+
+	local data = profile.Data :: Data
+	payOffline(player, data)
+	profiles[player] = profile
+	player:SetAttribute("MaxDepth", data.MaxDepth)
+	player:SetAttribute("Doubloons", data.Doubloons)
+	for _, callback in loadCallbacks do
+		task.spawn(callback, player, data)
+	end
+end
+
+Players.PlayerAdded:Connect(load)
+for _, player in Players:GetPlayers() do
+	task.spawn(load, player)
+end
+-- ProfileStore does the same for everyone when the server shuts down.
+Players.PlayerRemoving:Connect(function(player)
+	local profile = profiles[player]
+	if profile then
+		profile:EndSession()
+	end
+end)
+
+return PlayerData

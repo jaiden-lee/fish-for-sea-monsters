@@ -271,14 +271,53 @@ Players see the pen called a "pond".
 
 - Players carry their fish in a hotbar with 10 slots and a backpack. This is Allison's design, and it replaces Roblox's own backpack.
 - The fishing rod is always in slot 1 and can't be moved. For now it's only for looks: casting still starts from the green area.
-- A catch goes into the first free hotbar slot, or into the backpack when the hotbar is full. Nothing is saved yet, so it's gone when the player leaves.
+- A catch goes into the first free hotbar slot, or into the backpack when the hotbar is full.
 - The ` key and the backpack button in the top bar open and close the backpack.
+- Empty hotbar slots only show while the backpack is open. The other slots keep their own numbers and close the gap.
 - Players drag fish between hotbar slots and in and out of the backpack. Dropping one on another swaps them.
 - Clicking an item or pressing its number holds it. The hotbar hides while fishing.
-- At a slot in their pond, players place the fish they're holding. They can pick a placed fish up again.
-- Every model in `Workspace.Map` with a `Slots` folder is a pond. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
+- Players place the fish they're holding anywhere in their own pond. It lands just in front of them, and there are no fixed spots. They can pick a placed fish up again.
+- A pond holds 6 fish for now. The sizes and prices are `Pond.Space` in `src/Shared/GameConfig.luau`, from [Pen space](#pen-space).
+- Every fish has its own ID, a size and a mutation, which it keeps when it's placed or picked up. Size and mutation don't do anything yet.
+- Every model in `Workspace.Map.Ponds` is a pond. There are two for now. To add one, copy a pond there, move it, and change its `OwnerColor` attribute and its post caps. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
 - A fish's size, height in the water and movement are its `Pond` entry in `src/Shared/GameConfig.luau`.
+
+### Income and signs (prototype)
+
+This is Allison's design. The numbers are placeholders.
+
+- The money is called doubloons and shows as gold coins.
+- Every fish in a pond earns doubloons each second, from the [Fish and bait](#fish-and-bait) table. Its name, rarity and doubloons per second float above it.
+- Above each pond: the owner's name, their avatar picture and what the whole pond earns.
+- Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. They don't do anything yet.
+- The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits higher, above the thumbstick. It hides while fishing.
+- The money is the `Doubloons` attribute on the Player, which only the server changes.
+
+### Saving (prototype)
+
+What to save, ProfileStore and the 8 hours are Allison's decisions. The code is `src/Server/PlayerData.luau`, which also explains how to save something new.
+
+| Saved | Notes |
+| --- | --- |
+| Doubloons | |
+| Max depth | The same for everyone until training exists |
+| Every fish a player owns | Its own ID, type, size, mutation, and whether it's in the pond or the bag |
+| Fish caught | How many of each type, size and mutation, for a collection page later |
+| Pond fish limit | |
+| Rods owned and equipped | Everyone has Twig for now |
+| Baits owned and equipped | Everyone has Worm for now. A bait can only be bought after catching its fish. Baits have no mutations |
+| Tutorial finished | Always no for now |
+| Last time played | For offline rewards |
+
+- Not saved: hotbar order, and where a fish is in the pond. When a player joins, their placed fish go to random spots in their pond.
+- Doubloons per second is worked out from the placed fish, so it stays right when fish values change.
+- **Offline rewards:** the pond keeps earning at the full rate while its owner is away, for 8 hours at most. They get it when they join, with a short message if they were away for a minute or more.
+- A catch is saved as the player's from the moment the line is thrown, even if they leave during the cutscene.
+- While a save is loading, the player can't fish and the screen shows "..." for depth and doubloons.
+- A save is only open in one server at a time. Joining a second server closes the first one.
+- The player list shows Depth and Earning.
+- Playtests in Studio have their own saves, separate from the real game. They are only kept when "Enable Studio Access to API Services" is on in the experience's settings.
 
 ## Making money (proposed)
 
@@ -291,7 +330,6 @@ Players see the pen called a "pond".
 
 - [ ] Final name. "Fish for Sea Monsters" is very close to two existing games.
 - [ ] Can players choose a shallower region? They need a way to go back for fish they missed.
-- [ ] How long does offline income build up?
 - [ ] Is reeling in a quick minigame or just a timer?
 - [ ] Can players steal or trade fish?
 - [ ] Do we add mutations (giant, golden, glowing) at launch or later?
@@ -309,6 +347,6 @@ Region 1 only, with grey-box art. The images to use for layout and content, not 
 - [ ] Six fish and their six baits
 - [ ] Bait shop with unlock, buy and equip
 - [ ] Pen with six slots and income
-- [ ] Saving
+- [x] Saving (prototype, see [Saving](#saving-prototype))
 
 Play this with friends before building region 2.
