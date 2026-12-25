@@ -12,27 +12,40 @@ Creatures of one kind get the same bones and the same keys, so **one uploaded an
 
 | Kind | Use for | Bones | Parts it reads |
 | --- | --- | --- | --- |
-| `Fish` | Most fish and sharks | 15 | `Head`, `Torso`, `Tail`, `DorsalFin`, `BellyFin`, `LeftFin`, `RightFin` |
-| `Serpent` | Eels, serpents, wyrms | up to 18 | The same, without `BellyFin` |
+| `Fish` | Most fish and sharks | 20 | `Head`, `Torso`, `Tail`, `DorsalFin`, `BellyFin`, `LeftFin`, `RightFin` |
+| `Serpent` | Eels, serpents, wyrms | up to 23 | The same, without `BellyFin` |
 | `Ray` | Rays and anything with wide wings | 11 | `Head`, `Torso`, `Tail`, `LeftWing`, `RightWing` |
 | `Kraken` | Krakens and octopuses | 35 | `Head`, `Torso`, `Tentacle1` to `Tentacle8` |
 
 - Fins, wings and tentacles are optional. A missing one is skipped, and the shared animation still works.
 - `Tentacle1` starts at the front right (+X, a little toward +Y). The rest go around counterclockwise, seen from above.
 - Name the parts this way while modeling, and put each part's origin at its joint. Limbs should be fairly straight in the model.
-- Add a new kind only when no existing one fits, as one entry in `KINDS` in the script. Use as few bones as the motion needs: 2 per fin, 3 per wing, 4 per tentacle.
+- Add a new kind only when no existing one fits, as one entry in `KINDS` in the script. Use as few bones as the motion needs, and build it from the fin shapes in section 3.
 - Only `Fish` has been used on a real model (Button). The others were tested on rough shapes, so look closely the first time.
 
 ## 2. Motion Rules
 - **S-curve:** a wave travels from nose to tail. It starts small at the head and grows toward the tail. The tail never swings as one stiff piece.
-- **Delayed secondary motion:** fins move later than the body, and each bone moves later and wider than the one before it, so tips trail behind (`lag` and `delay`).
-- **Mirrored sides:** left and right fins mirror each other. Tentacles each start at a different time.
+- **Delayed secondary motion:** fins move later than the body, and loose edges and tips move later and wider than the base, so they trail behind (`lag` and `delay`).
+- **Sides:** left and right fins mirror each other, slightly out of step. Tentacles each start at a different time.
 - **Life:** add a small bob, a little roll and a slightly uneven beat. Keep them small, because the game also moves the fish.
 - **Loop:** every motion is a sine that repeats a whole number of times, and the last key equals the first. No hard stops.
 - **Stiff face:** eyes and mouths must not bend.
 - **Size sets the speed:** big creatures beat slower (`seconds`).
 
-## 3. Build It With the Script
+## 3. Fin Rules
+Each fin moves the way a real one does. Never swing a fin as one stiff plate, and never flap it edge-on.
+
+| Fin | Script shape | Motion | Bones |
+| --- | --- | --- | --- |
+| Side fins | `paddles` | **Row like oars, forward and back.** A fast push back with the flat side, then the top edge tilts forward and the fin slices back slowly. The bottom edge trails the top edge | Base, top edge, bottom edge |
+| Back and belly fins | `ripple` | **A wave runs from front to back.** The front is stiff and the back is loose. The base stays on the body and the bend grows toward the edge | 2 to 3 in a row |
+| Tail fin | `lobes` | Sweeps with the S-curve. The top and bottom edges trail the middle, so it cups the water | Middle, top, bottom |
+| Wings and tentacles | `limb` | Slow flaps or curls that travel from base to tip | 3 or 4 in a chain |
+
+- Model side fins as upright paddles that point out and back. A fin lying flat would row edge-on.
+- Side fins must not push into the body at the end of the push. If they do, lower `row`.
+
+## 4. Build It With the Script
 Use [`scripts/sea_rig.py`](scripts/sea_rig.py) with the creature's `.blend` open. Keep one creature per file.
 
 ```python
@@ -41,7 +54,7 @@ exec(open(r"<repo>/.claude/skills/creature-animation/scripts/sea_rig.py").read()
 rig = g["SeaRig"]("Button", "Fish", r"C:\path\to\save\folder")
 rig.build()                       # bones and skin weights, in a new scene: Button_Animated
 rig.swim()                        # the loop
-rig.preview(r"C:\some\folder", views=("three_quarter", "top", "back"), step=1)
+rig.preview(r"C:\some\folder", views=("three_quarter", "top", "side"), step=1)
 result = rig.export()             # writes Button_Swim.fbx and checks it
 ```
 
@@ -50,19 +63,20 @@ result = rig.export()             # writes Button_Swim.fbx and checks it
 - `swim(beats, strength, seconds)` can make a calmer or faster version. For the shared animation, keep the defaults. In the game, change the speed with `AnimationTrack:AdjustSpeed()` instead.
 - To tune a kind, change its numbers in `KINDS`. That changes the swim of every creature of that kind, so upload the shared animation again.
 
-## 4. Self-Critique Loop (Mandatory)
-- Make a video of the preview and look at frames from the top, back and 3/4 view:
+## 5. Self-Critique Loop (Mandatory)
+- Make a video of the preview and look at frames from the top, side, back and 3/4 view:
 
 ```
 ffmpeg -framerate 30 -stream_loop 3 -i top_%03d.png -pix_fmt yuv420p swim.mp4
 ```
 
-- **From the top:** is there a clear S? Does the tail tip trail the tail?
-- **From the back:** do the fin tips trail? Are there gaps where fins meet the body?
+- **From the top:** is there a clear S? Does the tail tip trail the tail? Do the side fins row forward and back without cutting into the body?
+- **From the 3/4 view:** does the back fin ripple from front to back?
+- **From the back:** do the fin edges trail? Are there gaps where fins meet the body?
 - **Everywhere:** do the eyes stay flat? Do blocks look torn or overstretched? Does the loop restart without a jump?
 - Do at least 2 passes, then show the video before calling it done.
 
-## 5. Export for Roblox
+## 6. Export for Roblox
 `rig.export()` writes one FBX with the mesh, bones, texture and swim. It loads the file back and compares the motion frame by frame. Fix everything in `problems` before handing it over.
 
 It follows Roblox's rules:

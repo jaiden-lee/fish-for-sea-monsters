@@ -26,32 +26,49 @@ def around(count):      # tentacles: directions spread evenly in a circle, start
     return [Vector((math.cos(a), math.sin(a), 0)) for a in (math.tau * (i + .5) / count for i in range(count))]
 
 
-def fin(part, parent, facing, moves, bones=2, lag=.9, delay=0.):
-    """A chain of bones that hangs off the spine.
-    facing: the way its bones point on every creature of this kind.
-    moves: (axis, degrees at the base, degrees added per bone, beats per tail beat, phase).
-    lag: how much later each bone moves than the one before it. This is the delayed, flowing part."""
-    return dict(part=part, parent=parent, facing=Vector(facing), moves=moves, bones=bones, lag=lag, delay=delay)
+def stroke(x): return math.sin(x + .4 * math.sin(x))      # like a sine, but it swings one way faster than it comes back
+def feather(x): return .5 - .5 * math.cos(x)                # 0 during the push, 1 while the fin comes forward
 
 
-def side(part, parent, moves, **more):   # a left and right pair that mirror each other
-    return [fin("Right" + part, parent, X, moves, **more),
-            fin("Left" + part, parent, -X, [(a, -d, -s, b, p) for a, d, s, b, p in moves], **more)]
+# Fins come in three shapes. A move is (axis, degrees, phase), plus its own wave if it needs one. A later phase moves later.
+def limb(part, parent, facing, moves, bones=3, lag=.8, delay=0.):
+    """A chain, for wings and tentacles. moves: (axis, degrees at the base, degrees added per bone, phase)."""
+    return dict(part=part, shape="limb", facing=Vector(facing), wave=math.sin, bones=[
+        dict(name=f"{part}{j + 1}", parent=f"{part}{j}" if j else parent, moves=[(a, d + add * j, p + delay + lag * j) for a, d, add, p in moves]) for j in range(bones)])
+
+
+def ripple(part, parent, facing, degrees, lag=.9, delay=1.):
+    """A thin fin along the back or belly. Its rays stand in a row, and a wave runs through them from front to back.
+    degrees: how far each ray leans to the side, front ray first. Front rays are stiff, back rays are loose."""
+    return dict(part=part, shape="ripple", facing=Vector(facing), wave=math.sin, bones=[
+        dict(name=f"{part}{j + 1}", parent=parent, moves=[(Y if facing.z > 0 else -Y, d, delay + lag * j)]) for j, d in enumerate(degrees)])
+
+
+def paddles(part, parent, row=22, twist=32, lift=5, bend=(13, 20), lag=(.8, 1.35), apart=.3):
+    """A pair of side fins that row like oars. The fin pushes back fast and broadside, then tilts its top edge
+    forward and slices back slowly.
+    The top edge leads and the bottom edge trails, so the fin curls like cloth. apart: how far out of step the two sides are."""
+    out = []
+    for name, m, late in (("Right", 1, 0), ("Left", -1, apart)):
+        n = name + part; length = Vector((.75 * m, -.66, 0)).normalized()
+        out.append(dict(part=n, shape="paddle", facing=X * m, wave=lambda x: -stroke(x), bones=[
+            dict(name=n + "1", parent=parent, moves=[(Z, row * m, late), (length, -twist * m, late, feather), (Y, -lift * m, late + .8)]),
+            dict(name=n + "Top", parent=n + "1", moves=[(Z, bend[0] * m, late + lag[0])]),
+            dict(name=n + "Bottom", parent=n + "1", moves=[(Z, bend[1] * m, late + lag[1])])]))
+    return out
 
 
 # spine: bones from nose to tail. wave: how many S-curves fit on the body. turn: degrees at the nose, middle and tail tip.
-# seconds: one tail beat. bob: studs up and down. roll: degrees.
+# lobes: how much later the top and bottom of the tail fin move than its middle. seconds: one tail beat. bob: studs. roll: degrees.
 KINDS = {
-    "Fish": dict(spine=["Head", "Body", "Spine1", "Spine2", "Tail", "TailTip"], wave=1.0, turn=(6, 12, 38), seconds=1.2, bob=.07, roll=3,
-        fins=[fin("DorsalFin", "Spine1", Z, [(Y, 5, 6, 1, 0)], delay=1.2), fin("BellyFin", "Spine1", -Z, [(Y, -5, -6, 1, 0)], delay=1.2),
-              *side("Fin", "Body", [(Y, 13, 9, 1, 0), (Z, 8, 4, 1, 1.4)])]),
-    "Serpent": dict(spine=["Head", "Body"] + [f"Spine{i}" for i in range(1, 8)] + ["Tail", "TailTip"], wave=1.35, turn=(9, 26, 42), seconds=1.8, bob=.08, roll=4,
-        fins=[fin("DorsalFin", "Spine1", Z, [(Y, 6, 7, 1, 0)], delay=1.2), *side("Fin", "Body", [(Y, 14, 10, 1, 0), (Z, 8, 4, 1, 1.4)])]),
-    "Ray": dict(spine=["Head", "Body", "Tail", "TailTip"], wave=.7, turn=(1, 2, 16), seconds=2.2, bob=.18, roll=0,
-        fins=side("Wing", "Body", [(Y, 11, 7, 1, 0), (X, 3, 2, 1, 1.5)], bones=3, lag=.8)),
-    "Kraken": dict(spine=["Head", "Body"], wave=.5, turn=(3, 2, 2), seconds=2.6, bob=.2, roll=2,
-        fins=[fin(f"Tentacle{i + 1}", "Body", d, [(Z.cross(d), 9, 5, 1, 0), (Z, 6, 4, 1, 1.5)], bones=4, lag=.75, delay=i * .8)
-              for i, d in enumerate(around(8))]),
+    "Fish": dict(spine=["Head", "Body", "Spine1", "Spine2", "Tail", "TailTip"], wave=1.0, turn=(6, 12, 38), lobes=(.5, .75), seconds=1.2, bob=.07, roll=3,
+        fins=[ripple("DorsalFin", "Spine1", Z, (6, 14, 24)), ripple("BellyFin", "Spine1", -Z, (8, 18)), *paddles("Fin", "Body")]),
+    "Serpent": dict(spine=["Head", "Body"] + [f"Spine{i}" for i in range(1, 8)] + ["Tail", "TailTip"], wave=1.35, turn=(9, 26, 42), lobes=(.5, .75), seconds=1.8, bob=.08, roll=4,
+        fins=[ripple("DorsalFin", "Spine1", Z, (6, 14, 24)), *paddles("Fin", "Body")]),
+    "Ray": dict(spine=["Head", "Body", "Tail", "TailTip"], wave=.7, turn=(1, 2, 16), lobes=None, seconds=2.2, bob=.18, roll=0,
+        fins=[limb("RightWing", "Body", X, [(Y, 11, 7, 0), (X, 3, 2, 1.5)]), limb("LeftWing", "Body", -X, [(Y, -11, -7, 0), (X, 3, 2, 1.5)])]),
+    "Kraken": dict(spine=["Head", "Body"], wave=.5, turn=(3, 2, 2), lobes=None, seconds=2.6, bob=.2, roll=2,
+        fins=[limb(f"Tentacle{i + 1}", "Body", d, [(Z.cross(d), 9, 5, 0), (Z, 6, 4, 1.5)], bones=4, lag=.75, delay=i * .8) for i, d in enumerate(around(8))]),
 }
 
 
@@ -83,12 +100,22 @@ class SeaRig:
             at, face = (Vector((0, b, z)), Y) if n == "Head" else (Vector((0, (a + b) / 2 if n == "Body" else a, z)), -Y)
             self.bones.append((n, "Root" if n == "Body" else "Body" if i < 2 or names[i - 1] == "Body" else names[i - 1], at, face, abs(a - b) * (.5 if n == "Body" else 1)))
         self.bones.sort(key=lambda b: {"Root": 0, "Body": 1}.get(b[0], 2))
+        if self.spec["lobes"]:                                                    # top and bottom of the tail fin
+            tail = [o.location.z + v.co.z for o in [self.parts["Tail"]] for v in o.data.vertices]; self.tail_z = ((min(tail) + max(tail)) / 2, (max(tail) - min(tail)) / 2)
+            for n, up in (("TailTop", 1), ("TailBottom", -1)):
+                self.bones.append((n, "Tail", Vector((0, cuts[-2], self.tail_z[0] + up * self.tail_z[1] * .6)), -Y, cuts[-2] - cuts[-1]))
         for f in self.fins:
             o = self.parts[f["part"]]; rel = [v.co for v in o.data.vertices]; mean = sum(rel, Vector()) / len(rel)
-            f["at"] = o.location.copy(); f["dir"] = f["facing"] if abs(f["facing"].z) > .9 else mean.normalized()
-            f["len"] = max(p.dot(f["dir"]) for p in rel); f["names"] = [f"{f['part']}{j + 1}" for j in range(f["bones"])]
-            for j, n in enumerate(f["names"]):
-                step = f["len"] / f["bones"]; self.bones.append((n, f["names"][j - 1] if j else f["parent"], f["at"] + f["dir"] * step * j, f["facing"], step))
+            f["at"] = o.location.copy(); f["dir"] = f["facing"] if f["shape"] == "ripple" else mean.normalized()
+            f["len"] = max(p.dot(f["dir"]) for p in rel); f["names"] = [b["name"] for b in f["bones"]]; n = len(f["names"])
+            f["up"] = (Z - f["dir"] * Z.dot(f["dir"])).normalized(); up = [p.dot(f["up"]) for p in rel]; f["mid"] = ((min(up) + max(up)) / 2, (max(up) - min(up)) / 2)
+            f["front"], f["back"] = max(p.y for p in rel), min(p.y for p in rel)
+            for j, b in enumerate(f["bones"]):
+                step = f["len"] / n; at = f["at"] + f["dir"] * step * j
+                if f["shape"] == "ripple": at = f["at"] + Y * (f["front"] + (f["back"] - f["front"]) * (j + .5) / n); step = f["len"]
+                if f["shape"] == "paddle":
+                    step = f["len"] / 2; at = f["at"] + (f["dir"] * step + f["up"] * (f["mid"][0] + f["mid"][1] * (.5 if j == 1 else -.5)) if j else Vector())
+                self.bones.append((b["name"], b["parent"], at, f["facing"], step))
 
     # ---- skin weights come from position alone, so parts never pull apart
     @staticmethod
@@ -104,10 +131,18 @@ class SeaRig:
         cuts = [-c for c in self.cuts]
         near = 2 * cuts[1] - min(cuts[2], cuts[1] + (cuts[1] - cuts[0]))            # keep the face stiff, so eyes don't bend
         w = self._along(-p.y, [near] + cuts[1:], self.spec["spine"])
+        if part == "Tail" and self.spec["lobes"] and "TailTip" in w:
+            h = (p.z - self.tail_z[0]) / self.tail_z[1]; share = w["TailTip"] * smooth((abs(h) - .1) / .8)
+            w["TailTip"] -= share; w["TailTop" if h > 0 else "TailBottom"] = share
         f = next((f for f in self.fins if f["part"] == part), None)
         if f:
-            d = (p - f["at"]).dot(f["dir"]) / f["len"]; hold = smooth(d / .3)       # the base stays glued to the body
-            n = f["bones"]; own = self._along(d, [i / n for i in range(n + 1)], f["names"])
+            rel = p - f["at"]; d = rel.dot(f["dir"]) / f["len"]; names = f["names"]; n = len(names)
+            if f["shape"] == "ripple":                                              # bends more toward the edge instead of hinging
+                hold = smooth(d / .95); own = self._along((f["front"] - rel.y) / (f["front"] - f["back"]), [i / n for i in range(n + 1)], names)
+            elif f["shape"] == "paddle":                                            # a stiff base, then a loose top and bottom edge
+                hold = smooth(d / .3); tip = smooth((d - .3) / .65); low = smooth(.5 - (rel.dot(f["up"]) - f["mid"][0]) / f["mid"][1] * .6)
+                own = {names[0]: 1 - tip, names[1]: tip * (1 - low), names[2]: tip * low}
+            else: hold = smooth(d / .3); own = self._along(d, [i / n for i in range(n + 1)], names)
             w = {k: v * (1 - hold) for k, v in w.items()}
             for k, v in own.items(): w[k] = w.get(k, 0) + v * hold
         w = {k: v for k, v in w.items() if v > .001}; total = sum(w.values()); return {k: v / total for k, v in w.items()}
@@ -157,21 +192,22 @@ class SeaRig:
     def _pose(self, u, speed_beats, strength):
         """Rotation in body space for each bone, and the Body's movement. u: 0 to 1 through the loop."""
         s = self.spec; names = s["spine"]; beat = math.tau * speed_beats * u; swell = strength * (1 + .08 * math.sin(math.tau * u))
-        turn = {}
+        turn = {}; a, b, c = s["turn"]
         for i, n in enumerate(names):                                             # a wave that travels from nose to tail and grows
-            t = i / (len(names) - 1); a, b, c = s["turn"]
-            size = a + (b - a) * smooth(t * 2) if t < .5 else b + (c - b) * ((t - .5) * 2) ** 1.4
+            t = i / (len(names) - 1); size = a + (b - a) * smooth(t * 2) if t < .5 else b + (c - b) * ((t - .5) * 2) ** 1.4
             turn[n] = math.radians(size) * swell * math.sin(beat - math.tau * s["wave"] * t)
         q = {"Body": Quaternion(Z, turn["Body"]) @ Quaternion(Y, math.radians(s["roll"]) * swell * math.sin(beat - 1.1))
                      @ Quaternion(X, math.radians(1.5) * swell * math.sin(math.tau * u))}
         for i, n in enumerate(names):
             if n != "Body": q[n] = Quaternion(Z, turn[n] - turn["Body" if n == "Head" else names[i - 1]])
+        if s["lobes"]:                                                            # the tail fin's edges trail its middle
+            for n, late in zip(("TailTop", "TailBottom"), s["lobes"]):
+                q[n] = Quaternion(Z, math.radians(c) * swell * math.sin(beat - math.tau * s["wave"] - late) - turn["Tail"])
         for f in self.fins:
-            for j, n in enumerate(f["names"]):
+            for b in f["bones"]:
                 r = Quaternion()
-                for axis, base, add, beats, phase in f["moves"]:                  # each bone repeats the one before it, later and wider
-                    r = r @ Quaternion(axis, math.radians(base + add * j) * swell * math.sin(beat * beats - f["delay"] - phase - f["lag"] * j))
-                q[n] = r
+                for axis, degrees, late, *own in b["moves"]: r = r @ Quaternion(axis, math.radians(degrees) * swell * (own or [f["wave"]])[0](beat - late))
+                q[b["name"]] = r
         move = Vector((-.05 * swell * math.sin(beat - .4), 0, s["bob"] * strength * math.sin(math.tau * u - .6)))
         return q, move
 
