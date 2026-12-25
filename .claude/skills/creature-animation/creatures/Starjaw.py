@@ -1,11 +1,11 @@
 """Starjaw, a cosmic nautilus with an eagle's face and a black hole turning in its shell. Sheet 09-Secret-and-Forgotten/79-81-Secret.png, row 1."""
 BEATS = 4
-FEATHERS = [(1.6, 312, 178, (.36, -.72, .60), (.62, .35, .7), 7.0, 3.9), (3.1, 320, 204, (.78, -.72, .12), (.9, .45, .15), 7.0, 3.8),      # half width, side pixels, direction, the way its face looks, length, width
-            (2.8, 318, 234, (.68, -.62, -.40), (.9, .4, -.3), 6.4, 3.5)]
-ARMS = [(24, 1.16, -42, 24), (56, 1.08, -54, 26), (104, 1.0, -62, 32), (134, .92, -62, 36)]      # degrees from straight ahead, size, heading at the root, how much it bends back up
+FEATHERS = [(1.5, 312, 176, (.34, -.74, .58), (.62, .35, .7), 8.6, 3.7), (2.8, 317, 196, (.70, -.70, .22), (.85, .45, .3), 7.8, 3.6),      # half width, side pixels, direction, the way its face looks, length, width
+            (3.1, 321, 221, (.78, -.60, -.14), (.9, .45, 0), 7.0, 3.4), (2.6, 318, 247, (.66, -.46, -.58), (.9, .4, -.3), 6.0, 3.0)]
+ARMS = [(29, 1.08, (-22, -4, -26, -84, -158, -238)), (63, 1.0, (-48, -34, -14, -66, -146, -232)), (100, .98, (-26, -12, -30, -90, -166, -246)), (136, .9, (-46, -30, -16, -70, -150, -236))]      # degrees from straight ahead, size, and where each piece points: 0 is out, -90 is down
 LEAN = .62                                                                                # how far the arms' curls tip over, so they show from above too
 STARS = [80, 178, 272]                                                                    # degrees around the black hole, from the front over the top
-HOLE_R, STAR_R = 6.5, 7.95
+HOLE_R, STAR_R = 7.4, 8.75
 
 
 def KIND(r):
@@ -59,45 +59,55 @@ def bar(a, b, wide, n, color, deep=None, side=None):
     return {(i, 0, 0): color if isinstance(color, str) else color[i] for i in range(n)}, (d.length / n, wide, deep), frame(a, d, side) @ Matrix.Translation((0, -wide / 2, -deep / 2))
 
 
-# ---- shell: a big drum with gold bands around it
-MID = (Y(462), Z(243)); w, c = 4.8, 3.75; FACE = 1.5 * w
+# ---- shell: a big round shell with gold bands across it
+MID = (Y(462), Z(243)); w, c = 2.7, 2.4; FACE = 2.5 * w
 def star_depth(r):
     """How far out a star floats while it slides over the shell and down the hole."""
-    return on([(0, 5.4), (1.0, 6.6), (2.4, FACE + 1.5), (HOLE_R, FACE + 1.2), (STAR_R, FACE + .1)], r)
-RIM = [(-1, 2), (0, 2), (1, 2), (2, 1), (2, 0), (2, -1), (1, -2), (0, -2), (-1, -2), (-2, -1), (-2, 0), (-2, 1)]
-shell = {(i, j, k): "Gold" if (j, k) in RIM and RIM.index((j, k)) % 3 == 0 else "PurpleDeep" if k < 0 else "Purple" for i in (-1, 0, 1) for j in range(-2, 3) for k in range(-2, 3) if abs(j) + abs(k) < 4}
-m.part("Shell", (0, Y(372), Z(255))); m.grid("Shell", shell, (w, c, c), Matrix.Translation((-w / 2, MID[0] - c / 2, MID[1] - c / 2)))
+    return on([(0, 4.9), (1.0, 6.1), (2.4, FACE + 1.5), (HOLE_R, FACE + 1.2), (STAR_R, 1.5 * w + .1)], r)
+def shell_color(j, k):
+    r, a = math.hypot(j + .5, k + .5), math.degrees(math.atan2(k + .5, j + .5)) % 360
+    if r > 2.6 and any(abs((a + 7 * (r - 3.5) - b + 180) % 360 - 180) < 8 for b in (52, 101, 146, 191, 236, 290)): return "Gold"
+    return "PurpleDeep" if r < 3.2 or (j + k) % 5 == 0 else "Purple"
+shell = {(i, j, k): shell_color(j, k) for i in range(-2, 3) for j in range(-4, 4) for k in range(-4, 4) if math.hypot(j + .5, k + .5) < (4.2 if abs(i) < 2 else 3.3)}
+m.part("Shell", (0, Y(372), Z(255))); m.grid("Shell", shell, (w, c, c), Matrix.Translation((-w / 2, *MID)))
+m.grid("Shell", {(0, 0, 0): "Star"}, (3., 3., .8), Matrix.Translation((0, MID[0] - 3.1, MID[1] + 4 * c)) @ Matrix.Rotation(math.radians(45), 4, "Z") @ Matrix.Translation((-1.5, -1.5, -.4)))
 
-# ---- the black hole: bright bars that spiral into the dark, and a wide dark disc that rises over them when it feeds
+# ---- the black hole: curved arms of light that spiral into the dark, and a wide dark disc that rises over them when it feeds
 SIDE = Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))      # draws in (y, z), facing right
 for side, g in (("Right", I4), ("Left", MIRROR)):
     place = g @ Matrix.Translation((0, *MID)) @ SIDE; o = (0, *MID)
     def disc(part, wide, low, top, color, turn=0): m.grid(part, {(0, 0, 0): color}, (wide, wide, top - low), place @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Translation((-wide / 2, -wide / 2, low)))
-    m.part(side + "Hole", o); disc(side + "Hole", 10.4, FACE - .3, FACE + .4, "Magenta", 32)
-    for n in range(4):
-        a, b = math.radians(90 * n), math.radians(90 * n + 62); cells, scale, f = bar((2.1 * math.cos(a), 2.1 * math.sin(a), FACE + .45), (6.9 * math.cos(b), 6.9 * math.sin(b), FACE + .45), 1.7, 1 if n % 2 else 2, "Orange" if n % 2 else ("Star", "Pink"), .7 + .04 * n)
-        m.grid(side + "Hole", cells, scale, place @ f)
-    m.part(side + "Core", o); disc(side + "Core", 4.8, FACE, FACE + 1., "Ink", 20); disc(side + "Core", 7.4, FACE - .4, FACE + .25, "Ink", 65)
+    m.part(side + "Hole", o); disc(side + "Hole", 11.4, FACE - .3, FACE + .3, "Magenta", 10); disc(side + "Hole", 11.4, FACE - .3, FACE + .36, "Magenta", 55)
+    for n in range(6):
+        def at(r, a): a = math.radians(a + 60 * n); return Vector((r * math.cos(a), r * math.sin(a), FACE + .5 + .05 * (n % 3)))
+        inner, outer = (("Star", "Orange"), ("Orange", "Pink"))[n % 2]; p, q, e = at(2.7, -12), at(4.7, 38), at(7.5, 66)
+        for u, v, wide, color, tall in ((p, q, 2., inner, .8), (q - (e - q) * .14, e, 1.6, outer, .7)):
+            cells, scale, f = bar(u, v, wide, 1, color, tall); m.grid(side + "Hole", cells, scale, place @ f)
+    m.part(side + "Core", o); disc(side + "Core", 5., FACE, FACE + 1.05, "Ink", 20); disc(side + "Core", 5., FACE, FACE + 1.1, "Ink", 65)
     for i, a in enumerate(STARS):
-        at = g @ Vector((FACE + .1, MID[0] + STAR_R * math.cos(math.radians(a)), MID[1] + STAR_R * math.sin(math.radians(a)))); m.part(f"{side}Star{i + 1}", at)
+        at = g @ Vector((star_depth(STAR_R), MID[0] + STAR_R * math.cos(math.radians(a)), MID[1] + STAR_R * math.sin(math.radians(a)))); m.part(f"{side}Star{i + 1}", at)
         m.grid(f"{side}Star{i + 1}", {(0, 0, 0): "Star"}, (.9, 2.1, 2.1), Matrix.Translation(at) @ Matrix.Rotation(math.radians(45), 4, "X") @ Matrix.Translation((-.45, -1.05, -1.05)))
 
 # ---- neck, then the eagle: a feathered skull and a hooked beak in one grid
 m.part("Head", (0, Y(330), Z(270))); m.grid("Head", {(0, 0, 0): "PurpleDeep"}, (6., 5.4, 6.2), Matrix.Translation((-3, -3.6, -5.2)))
-e = 2.3; q = {n: n for n in ("Beak", "BeakDeep", "Feather", "FeatherDeep", "Ink")}
-face = slices([("0011", ["Beak", "Beak", "Beak", "BeakDeep"]), ("0110", ["Beak", "Beak", "BeakDeep", "Beak"]), ("3330", ["Feather", "FeatherDeep", "FeatherDeep", "Ink"]), ("3330", ["Feather", "FeatherDeep", "FeatherDeep", "Ink"])], q)
-for i in (-1, 1): face[i, -3, 2] = "Ink"
-m.part("Face", (0, Y(345), Z(235))); m.grid("Face", face, (e, e, e), at_middle(e, 9.2, -3.1))
+q = {n: n for n in ("Beak", "BeakDeep", "Feather", "FeatherDeep", "Ink")}; e = 2.1; b = 1.35
+skull = slices([("0333", ["Feather", "Feather", "FeatherDeep", "Ink"]), ("3333", ["Feather", "Feather", "FeatherDeep", "FeatherDeep"]), ("3330", ["FeatherDeep"] * 4)], q)
+for i in (-1, 1): skull[i, -1, 0] = "FeatherDeep"
+m.part("Face", (0, Y(345), Z(235))); m.grid("Face", skull, (e, e, e), at_middle(e, 3.7, -2.3))
+beak = slices([("001110", ["Beak"] * 5 + ["BeakDeep"]), ("013311", ["Beak"] * 4 + ["BeakDeep"] * 2), ("133300", ["Beak"] * 3 + ["BeakDeep"] * 3), ("333300", ["Beak"] * 3 + ["BeakDeep"] * 3), ("333300", ["Beak"] * 3 + ["BeakDeep"] * 3)], q)
+m.grid("Face", beak, (1.2, b, b), at_middle(1.2, 9.2, -2.7))
 for g in (I4, MIRROR):
-    m.grid("Face", {(0, 0, 0): "Cyan"}, (1.7, 1.9, .95), g @ frame((1.75, 2.95, 2.15), (1, 0, .3), (0, 1, 0)))
-    m.grid("Face", {(0, 0, 0): "Feather"}, (3.6, 2.2, .85), g @ frame((.7, 3.1, 2.95), (1, -.12, .42), (.12, 1, 0)))                                      # angry brows
-m.grid("Face", {(0, 0, 0): "Star"}, (1.5, .5, 1.5), Matrix.Translation((0, 4.45, 5.1)) @ Matrix.Rotation(math.radians(45), 4, "Y") @ Matrix.Translation((-.75, 0, -.75)))
-m.part("Jaw", (0, Y(303), Z(250))); m.grid("Jaw", *bar((0, 2.4, -1.3), (0, 6.7, -1.9), 1.9, 2, ("BeakDeep", "Beak"), 1.1))
+    f = g @ frame((2.5, 3.6, 2.55), (.86, -.5, .42), (-.35, .1, 1))                                      # x runs outward along the slant, -z looks out
+    m.grid("Face", {(0, 0, 0): "Ink"}, (3.9, 2.3, .9), f @ Matrix.Translation((-1.9, -1.4, -.3)))
+    m.grid("Face", {(0, 0, 0): "Cyan"}, (2.9, 1.35, .9), f @ Matrix.Translation((-1.3, -.85, -.5)))
+    m.grid("Face", {(0, 0, 0): "Feather"}, (5.2, 1.3, 2.4), f @ Matrix.Translation((-2.3, .55, -1.2)))      # angry brows
+m.grid("Face", {(0, 0, 0): "Star"}, (2.1, 2.1, .7), frame((0, 2.1, 6.9), (1, .6, -.8), (-1, .6, -.8)) @ Matrix.Translation((-1.05, -1.05, -.35)))
+m.part("Jaw", (0, Y(303), Z(250))); m.grid("Jaw", *bar((0, 2.2, -1.5), (0, 6.2, -2.3), 1.9, 2, ("BeakDeep", "Beak"), 1.1))
 
 # ---- feathers: a wide block and a narrow tip
 def feather(at, d, n, long, wide):
     at, d = Vector(at), Vector(d).normalized(); mid = at + d * long * .62; side = Vector(n).cross(d)
-    return [bar(at, mid, wide, 1, "FeatherDeep", .9, side), bar(mid - d * .15, at + d * long, wide * .55, 1, "Feather", .7, side)]
+    return [bar(at, mid, wide, 1, "FeatherDeep", .9, side), bar(mid - d * .15, at + d * long * 1.06, wide * .5, 1, "Feather", .7, side)]
 for i, (x, px, py, d, n, long, wide) in enumerate(FEATHERS):
     at = (x, Y(px), Z(py))
     for part, g in ((f"RightFeather{i + 1}", I4), (f"LeftFeather{i + 1}", MIRROR)):
@@ -106,12 +116,13 @@ for i, (x, px, py, d, n, long, wide) in enumerate(FEATHERS):
 m.part("Crest", (0, Y(312), Z(176)))
 for part in feather((0, Y(312), Z(176)), (0, -.8, .6), (0, .6, .8), 7.8, 4.2): m.grid("Crest", *part)
 
-# ---- arms: each one curls in its own upright plane, and ends in a cream tip
-for i, (turn, size, start, bend) in enumerate(ARMS):
-    a = math.radians(turn); d = (math.sin(a), math.cos(a), 0); at = (2.4 * math.sin(a) + .5, Y(330) + 2.2 * math.cos(a), Z((296, 306, 308, 306)[i])); f = frame(at, d, (math.cos(a) * LEAN, -math.sin(a) * LEAN, 1))
-    p = Vector((0, 0, 0)); h = start + bend * .5
+# ---- arms: each one curls in its own plane, purple outside and cream inside, and gets thinner all the way
+LONG, WIDE = (5.2, 4.7, 4.1, 3.6, 2.9, 2.2), (3.3, 3.0, 2.7, 2.35, 1.95, 1.5)
+for i, (turn, size, way_of) in enumerate(ARMS):
+    a = math.radians(turn); d = (math.sin(a), math.cos(a), 0); at = (2.2 * math.sin(a) + .4, Y(330) + 2.2 * math.cos(a), Z((290, 300, 296, 304)[i])); f = frame(at, d, (math.cos(a) * LEAN, -math.sin(a) * LEAN, 1)); p = Vector((0, 0, 0))
     for part, g in ((f"RightArm{i + 1}", I4), (f"LeftArm{i + 1}", MIRROR)): m.part(part, g @ Vector(at))
-    joints = ((7.6, 3.1, 0, "Violet"), (5.6, 2.6, bend + 14, "Purple"), (4.6, 2.1, -78, "Violet"), (3.6, 1.6, -98, "Cream")) if i < 2 else ((8.6, 3., 6, "Violet"), (6.2, 2.4, bend + 4, "Purple"), (4.4, 1.8, -100, "Cream"))      # length, width, turn, color
-    for long, wide, bent, color in joints:
-        h += bent; way = Vector((math.cos(math.radians(h)), math.sin(math.radians(h)), 0)); b = p + way * long * size; cells, scale, f2 = bar(p - way * wide * .35 * size, b + way * wide * .3 * size, wide * size, 1, color, side=(-way.y, way.x, 0)); p = b
+    for n, (long, wide, h) in enumerate(zip(LONG, WIDE, way_of)):
+        long, wide = long * size, wide * size; way = Vector((math.cos(math.radians(h)), math.sin(math.radians(h)), 0)); b = p + way * long; u, v = p - way * wide * .3, b + way * wide * .25; p = b
+        top = ("Violet", "Purple")[n % 2]; cells = {(0, 0, 0): "Cream", (0, 1, 0): top} if 0 < n < 5 else {(0, 0, 0): top}
+        f2 = frame(u, v - u, (-way.y, way.x, 0)) @ Matrix.Translation((0, -wide / 2, -wide / 2)); scale = ((v - u).length, wide / (2 if 0 < n < 5 else 1), wide)
         for part, g in ((f"RightArm{i + 1}", I4), (f"LeftArm{i + 1}", MIRROR)): m.grid(part, cells, scale, g @ f @ f2)
