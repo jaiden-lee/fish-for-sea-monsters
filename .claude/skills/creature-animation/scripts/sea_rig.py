@@ -33,6 +33,9 @@ def clap(x): return -feather(x - .6 * math.sin(x))          # 0 is open as model
 
 
 # Moving parts come in four shapes. A move is (axis, degrees, phase), plus its own wave if it needs one. A later phase moves later.
+def pulse(x): return .5 - .5 * math.cos(x + .7 * (1 - math.cos(x)))       # 0 relaxed, 1 squeezed: in during a third of the beat, then a slow glide back
+
+
 def limb(part, parent, facing, moves, bones=3, lag=.8, delay=0.):
     """A chain, for wings and tentacles. moves: (axis, degrees at the base, degrees added per bone, phase)."""
     return dict(part=part, shape="limb", facing=Vector(facing), wave=math.sin, bones=[
@@ -56,6 +59,18 @@ def pair(make, part, parent, facing, moves, **more):
     """A right and a left limb or hinge that mirror each other. Write the moves for the right side."""
     f = Vector(facing); flip = [(a, *([-d for d in r[:-1]] + [r[-1]] if a != X else r)) if make is limb else (a, r[0] if a == X else -r[0], *r[1:]) for a, *r in moves]
     left = parent.replace("Right", "Left"); return [make("Right" + part, parent, f, moves, **more), make("Left" + part, left, Vector((-f.x, f.y, f.z)), flip, **more)]
+
+
+def ring(part, parent, axis, first, tilt, count, levels):
+    """One round skin that opens and closes, for a jellyfish bell or a webbed cloak. `count` chains of bones fan out from the part's
+    origin, around `axis`. Chain 1 points along `first`, and tilt is how many degrees each one leans toward the axis.
+    levels: (degrees, phase, wave) for each bone in a chain, inner one first. More degrees closes the ring."""
+    axis = Vector(axis).normalized(); a = Vector(first); a = (a - axis * a.dot(axis)).normalized(); b = axis.cross(a); out = []
+    for i in range(count):
+        q = math.tau * i / count; side = a * math.cos(q) + b * math.sin(q); d = side * math.cos(math.radians(tilt)) + axis * math.sin(math.radians(tilt))
+        out.append(dict(part=part, shape="hinge", ring=(axis, a, b, count), facing=d, wave=math.sin, bones=[
+            dict(name=f"{part}{i + 1}{'ABCD'[j]}", parent=f"{part}{i + 1}{'ABCD'[j - 1]}" if j else parent, moves=[(side.cross(axis), *move)]) for j, move in enumerate(levels)]))
+    return out
 
 
 def paddles(part, parent, row=22, twist=32, lift=5, bend=(13, 20), lag=(.8, 1.35), apart=.3):
@@ -120,6 +135,11 @@ KINDS["Puffer"] = {**KINDS["Fish"], "turn": (3, 3, 32), "roll": 5, "bob": .1}
 # A crab with a tail that flicks up and down.
 KINDS["Lobster"] = {**KINDS["Crab"], "spine": ["Head", "Body", "Tail", "TailTip"], "axis": X, "wave": .4, "turn": (1, 1, 16), "seconds": 1.3}
 
+# A jellyfish: the bell squeezes in and glides open, the body rises after each squeeze, and the ribbons trail late.
+KINDS["Jellyfish"] = dict(spine=["Head", "Body"], wave=0, turn=(0, 0, 0), lobes=None, seconds=2.4, bob=.12, roll=2, rise=(.55, 1.3, pulse),
+    fins=[*ring("Bell", "Body", -Z, Y, 25, 8, [(12, 0, pulse), (15, .45, pulse)]),
+          *[limb(f"Ribbon{i + 1}", "Body", -Z, [(X, 3, 6, .4), (Y, 5, 4, 1.7), (Z, 3, 2, 1)], bones=4, lag=.95, delay=1.2 + (i * 1.9) % 2.6) for i in range(8)]])
+
 
 class SeaRig:
     def __init__(self, name, kind, out_dir):
@@ -129,6 +149,7 @@ class SeaRig:
         self.parts = {part_name(o): o for o in self.source}; assert self.source, "no parts found: build the model with stud-modeling first"
         self.fins = [dict(f) for f in self.spec["fins"] if f["part"] in self.parts]    # a creature may leave fins out
         known = {f["part"] for f in self.spec["fins"]} | {"Head", "Torso", "Tail"}
+        self.wide = {}
         self.unused = [p for p in self.parts if p not in known]                    # these follow the spine only
 
     # ---- fit the bones to this creature
@@ -177,7 +198,21 @@ class SeaRig:
             if d < mids[i + 1]: t = smooth((d - mids[i]) / (mids[i + 1] - mids[i])); return {names[i]: 1 - t, names[i + 1]: t}
         return {names[-1]: 1.}
 
+    def _ring(self, chains, part, p):
+        """A round skin blends between the two nearest chains, so it squeezes smoothly without seams."""
+        axis, a, b, count = chains[0]["ring"]; at = chains[0]["at"]; flat = lambda v: v - axis * v.dot(axis)
+        if part not in self.wide: self.wide[part] = max(flat(v.co).length for v in self.parts[part].data.vertices)
+        rel = flat(p - at); turn = math.atan2(rel.dot(b), rel.dot(a)) / math.tau * count % count
+        i = int(turn) % count; t = smooth(turn - int(turn)); n = len(chains[0]["names"]); w = {}
+        x = rel.length / self.wide[part] * n; j = min(int(x), n); k = x - int(x) if j < n else 0       # 0 is the parent, then each bone of the chain
+        for share, chain in ((1 - t, chains[i]), (t, chains[(i + 1) % count])):
+            names = [chain["parent"]] + chain["names"]
+            for name, v in ((names[j], share * (1 - k)), (names[min(j + 1, n)], share * k)): w[name] = w.get(name, 0) + v
+        w = {q: v for q, v in w.items() if v > .001}; total = sum(w.values()); return {q: v / total for q, v in w.items()}
+
     def _weights(self, part, p):
+        chains = [f for f in self.fins if f["part"] == part and "ring" in f]
+        if chains: return self._ring(chains, part, p)
         cuts = [-c for c in self.cuts]
         near = 2 * cuts[1] - min(cuts[2], cuts[1] + (cuts[1] - cuts[0]))            # keep the face stiff, so eyes don't bend
         w = self._along(-p.y, [near] + cuts[1:], self.spec["spine"])
@@ -262,6 +297,7 @@ class SeaRig:
                 for axis, degrees, late, *own in b["moves"]: r = r @ Quaternion(axis, math.radians(degrees) * swell * (own or [f["wave"]])[0](beat - late))
                 q[b["name"]] = r
         move = Vector((-.05 * swell * math.sin(beat - .4), 0, s["bob"] * strength * math.sin(math.tau * u - .6)))
+        if "rise" in s: studs, late, wave = s["rise"]; move.z += studs * strength * (wave(beat - late) - .5)      # lifts once per beat
         return q, move
 
     def swim(self, beats=2, strength=1., seconds=None):

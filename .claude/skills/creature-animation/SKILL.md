@@ -23,11 +23,14 @@ Creatures of one kind get the same bones and the same keys, so **one uploaded an
 | `Lobster` | Lobsters and shrimp | up to 35 | The same as `Crab`, plus `Tail` |
 | `Clam` | Clams and mussels | 5 | `Torso` (the bottom shell), `TopShell`, `Pearl` |
 | `Star` | Starfish | 18 | `Head`, `Torso`, `Arm1` to `Arm5` |
+| `Jellyfish` | Jellyfish | up to 51 | `Bell`, `Torso`, `Ribbon1` to `Ribbon8` |
 | `Slug` | Sea slugs | 19 | `Head`, `Torso`, `Tail`, `RightFrill`, `RightFeeler`, `Gills`, and the left ones |
 
 - `Fish` and `Serpent` can also have a `Jaw`, a `Lure` and a `RightWhisker` and `LeftWhisker`. `Fish` can also have a `BackFin` (second back fin), an `AnalFin`, a `RightPelvic` and `LeftPelvic`, and for sharks a `RightRearPelvic` and `LeftRearPelvic`.
 - If a back fin hangs over the tail, put its origin well inside the body. Otherwise its lower part follows the tail and stretches.
 - Fins, wings and tentacles are optional. A missing one is skipped, and the shared animation still works. Share the animation from the creature with the most parts, because a part that wasn't in the first creature stays still.
+- `Jellyfish`: model the `Bell` as one part, fully open, with its origin on the middle line near the top. Start each ribbon within 70% of the bell's radius and below the rim, or the squeeze cuts it. Raise `rise` for a much bigger one.
+- `ring` makes any round skin open and close, such as a webbed cloak (`creatures/Velvet.py`).
 - Put a `Ray` wing's origin at the wing's average Y. Otherwise it flaps at a slant and creases at the front.
 - `Tentacle1` starts at the front right (+X, a little toward +Y). The rest go around counterclockwise, seen from above.
 - Name the parts this way while modeling, and put each part's origin at its joint. Limbs should be fairly straight in the model.
