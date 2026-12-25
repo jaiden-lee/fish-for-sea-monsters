@@ -101,6 +101,7 @@ python .claude/skills/creature-animation/scripts/make_creature.py Skipper --work
 - [`creatures/Skipper.py`](creatures/Skipper.py) is the example to copy. The shape helpers are in [`shapes.py`](../stud-modeling/scripts/shapes.py).
 - It writes `model.png` (the concept art above the model), `more.png`, `swim.png`, `report.json`, the FBX and the `.blend`. `--fast` skips `swim.png`, `--video` adds `swim.mp4`, and `--publish <folder>` copies the FBX and `.blend` there if every check passed.
 - **Subagents:** give each one 2 or 3 creatures. They edit only their own creature files, never the shared scripts, git or the open Blender. The main session looks at every picture, publishes and commits.
+- **Secret and Forgotten creatures:** the rarest catches get more. Up to 16,000 triangles, a kind of their own, and a signature move that only they have, inside a loop of 3 to 6 beats. Set `beats` in the kind, and use `path()` for one-off moments, `spin()` for things that keep turning, and `slides` on a `hinge` for pieces that move in and out. Then `swim.png` shows the whole loop.
 - **Detail:** 28 to 40 blocks from nose to tail, and at most about 12,000 triangles.
 - **Size (placeholder):** about 6 to 8 studs long in the Coral Reef, 7 to 10 in the Kelp Forest, 9 to 13 in the Sunken City, 11 to 16 in the Midnight Zone, 14 to 20 in the Abyss, 18 to 26 in the Volcanic Trench, 24 to 34 in the Void and 30 to 45 below that.
 

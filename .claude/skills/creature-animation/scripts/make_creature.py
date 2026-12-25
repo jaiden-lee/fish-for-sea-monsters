@@ -5,7 +5,7 @@
 Reads creatures/<Name>.py. Writes to <work>/<Name>/: <Name>.fbx, <Name>.blend, report.json, and
     model.png   the concept art, with the model's side, front and top under it
     more.png    3/4 view, back view, and next to a 5-stud person
-    swim.png    six moments of the loop, from the top, the side and 3/4
+    swim.png    six moments of the loop, from the top, the side and 3/4. Ten moments of the whole loop for a kind with its own `beats`
     swim.mp4    the loop in motion, only with --video
 --fast skips the swim pictures. --publish copies the .fbx and .blend there, only if every check passed.
 """
@@ -32,12 +32,13 @@ def inside_blender(name, work, fast):
     g["tidy"](m); info = m.build(); bad = m.check(); t("model"); m.render(work); t("model pictures")
     r = {}; exec(compile(open(os.path.join(HERE, "sea_rig.py"), encoding="utf-8").read(), "sea_rig.py", "exec"), r)
     if isinstance(kind, str) and kind not in r["KINDS"] or callable(kind): kind = kind(r)       # a creature's own kind: a function that gets the rig tools
+    long = isinstance(kind, dict) and kind.get("beats", 2) != 2
     rig = r["SeaRig"](m.name, kind, work); built = rig.build(); rig.swim(); t("rig and swim"); out = rig.export(); t("checks and export")
     if fast is None: rig.scene.render.engine = "BLENDER_EEVEE"; rig.scene.eevee.taa_render_samples = 8      # nicer light for the video
     if not fast: rig.preview(work, views=("top", "side", "three_quarter"), step=2,
-        frames=None if fast is None else [i * rig.frames // 12 for i in range(6)]); t("swim pictures")
+        frames=None if fast is None else [i * rig.frames // 10 for i in range(10)] if long else [i * rig.frames // 12 for i in range(6)]); t("swim pictures")
     json.dump({"name": m.name, "kind": rig.kind, "problems": bad + out["problems"], "size in studs": info["size"], "triangles": built["triangles"], "bones": built["bones"],
-               "bone names": built["names"], "parts without their own bones": built["unused parts"], "frames": rig.frames, "step": 2, "seconds per stage": t.log,
+               "bone names": built["names"], "parts without their own bones": built["unused parts"], "frames": rig.frames, "step": 2, "long": long, "seconds per stage": t.log,
                **{k: v for k, v in out.items() if k not in ("file", "problems")}}, open(os.path.join(work, "report.json"), "w"), indent=1)
     bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.join(work, m.name + ".blend"))
 
@@ -59,9 +60,10 @@ def pictures(name, work, fast, video):
     strip(["three_quarter", "back", "scale"]).save(os.path.join(work, "more.png"))
     if fast: return
     views = ["top", "side", "three_quarter"]; have = {v: sorted(f for f in os.listdir(work) if f.startswith(v + "_") and f[len(v) + 1:-4].isdigit()) for v in views}
-    im = Image.new("RGB", (6 * 320, 3 * 240)); n = len(have["top"]) // 2 if video else 6                       # one beat of the two
+    long = json.load(open(os.path.join(work, "report.json")))["long"]; k = 10 if long else 6                    # the whole loop, or one beat of the two
+    im = Image.new("RGB", (k * 320, 3 * 240)); n = (len(have["top"]) if long else len(have["top"]) // 2) if video else k
     for r, v in enumerate(views):
-        for i in range(6): im.paste(Image.open(os.path.join(work, have[v][i * n // 6])).convert("RGB").resize((320, 240)), (i * 320, r * 240))
+        for i in range(k): im.paste(Image.open(os.path.join(work, have[v][i * n // k])).convert("RGB").resize((320, 240)), (i * 320, r * 240))
     im.save(os.path.join(work, "swim.png"))
     if video: film(work, views)
     for v in views:

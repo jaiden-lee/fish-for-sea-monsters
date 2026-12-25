@@ -11,6 +11,7 @@ Every creature of one kind gets the same bones, facing the same way, and the sam
 so one animation uploaded to Roblox plays on all of them.
 """
 import bpy, math, os
+import numpy as np
 from mathutils import Vector, Matrix, Quaternion
 
 FPS = 30
@@ -36,6 +37,22 @@ def clap(x): return -feather(x - .6 * math.sin(x))          # 0 is open as model
 def pulse(x): return .5 - .5 * math.cos(x + .7 * (1 - math.cos(x)))       # 0 relaxed, 1 squeezed: in during a third of the beat, then a slow glide back
 
 
+def path(beats, *stops):
+    """A wave for one-off moments in a longer loop, such as a lid that opens once. stops: (beat, value), in order. It eases from each
+    stop to the next, and from the last back to the first. Set the kind's `beats` to the same number."""
+    def wave(x):
+        t = x / math.tau % beats; after = [*stops, (stops[0][0] + beats, stops[0][1])]
+        if t < stops[0][0]: t += beats
+        for (a, v), (b, w) in zip(after, after[1:]):
+            if t <= b: return v + (w - v) * smooth((t - a) / (b - a) if b > a else 1)
+    wave.steady = True; return wave
+
+
+def spin(beats, turns=1):
+    """A wave that keeps turning the same way: use it with 360 degrees. turns: whole turns in one loop."""
+    wave = lambda x: x / math.tau / beats * turns; wave.steady = True; return wave
+
+
 def limb(part, parent, facing, moves, bones=3, lag=.8, delay=0.):
     """A chain, for wings and tentacles. moves: (axis, degrees at the base, degrees added per bone, phase)."""
     return dict(part=part, shape="limb", facing=Vector(facing), wave=math.sin, bones=[
@@ -50,9 +67,10 @@ def ripple(part, parent, facing, degrees, lag=.9, delay=1.):
         dict(name=f"{part}{j + 1}", parent=parent, moves=[(Y if facing.z > .5 or facing.x < -.5 else -Y, d, delay + lag * j)]) for j, d in enumerate(degrees)])
 
 
-def hinge(part, parent, facing, moves):
-    """One stiff piece that turns at its origin: a jaw, a pincer, a shell lid. moves: (axis, degrees, phase, wave)."""
-    return dict(part=part, shape="hinge", facing=Vector(facing), wave=math.sin, bones=[dict(name=part, parent=parent, moves=moves)])
+def hinge(part, parent, facing, moves, slides=()):
+    """One stiff piece that turns at its origin: a jaw, a pincer, a shell lid. moves: (axis, degrees, phase, wave).
+    slides: (axis, studs, phase, wave), for a piece that also moves in and out, such as a coin or a button."""
+    return dict(part=part, shape="hinge", facing=Vector(facing), wave=math.sin, bones=[dict(name=part, parent=parent, moves=moves, slides=slides)])
 
 
 def pair(make, part, parent, facing, moves, **more):
@@ -94,7 +112,7 @@ MOUTH = [hinge("Jaw", "Head", Y, [(X, -7, 0, feather)]), *pair(limb, "Whisker", 
 # spine: bones from nose to tail. wave: how many S-curves fit on the body. turn: degrees at the nose, middle and tail tip.
 # axis: what the body bends around. Z bends side to side like a fish, X bends up and down like a slug or a dolphin.
 # head: extra moves for the head. lobes: how much later the top and bottom of the tail fin move than its middle.
-# seconds: one tail beat. bob: studs. roll: degrees.
+# seconds: one tail beat. beats: whole beats in the loop, 2 if left out. bob: studs. roll: degrees.
 KINDS = {
     "Fish": dict(spine=["Head", "Body", "Spine1", "Spine2", "Tail", "TailTip"], wave=1.0, turn=(6, 12, 38), lobes=(.5, .75), seconds=1.2, bob=.07, roll=3,
         fins=[ripple("DorsalFin", "Spine1", Z, (6, 14, 24)), ripple("BellyFin", "Spine1", -Z, (8, 18)), *paddles("Fin", "Body"),
@@ -279,7 +297,7 @@ class SeaRig:
     def _pose(self, u, speed_beats, strength):
         """Rotation in body space for each bone, and the Body's movement. u: 0 to 1 through the loop."""
         s = self.spec; names = s["spine"]; bend = s.get("axis", Z); beat = math.tau * speed_beats * u; swell = strength * (1 + .08 * math.sin(math.tau * u))
-        turn = {}; a, b, c = s["turn"]
+        turn = {}; slide = {}; a, b, c = s["turn"]
         for i, n in enumerate(names):                                             # a wave that travels from nose to tail and grows
             t = i / (len(names) - 1); size = a + (b - a) * smooth(t * 2) if t < .5 else b + (c - b) * ((t - .5) * 2) ** 1.4
             turn[n] = math.radians(size) * swell * math.sin(beat - math.tau * s["wave"] * t)
@@ -294,24 +312,28 @@ class SeaRig:
         for f in self.fins:
             for b in f["bones"]:
                 r = Quaternion()
-                for axis, degrees, late, *own in b["moves"]: r = r @ Quaternion(axis, math.radians(degrees) * swell * (own or [f["wave"]])[0](beat - late))
+                for axis, degrees, late, *own in b["moves"]:
+                    wave = (own or [f["wave"]])[0]; r = r @ Quaternion(axis, math.radians(degrees) * (1 if hasattr(wave, "steady") else swell) * wave(beat - late))
                 q[b["name"]] = r
+                if b.get("slides"): slide[b["name"]] = sum((Vector(axis) * studs * wave(beat - late) for axis, studs, late, wave in b["slides"]), Vector())
         move = Vector((-.05 * swell * math.sin(beat - .4), 0, s["bob"] * strength * math.sin(math.tau * u - .6)))
         if "rise" in s: studs, late, wave = s["rise"]; move.z += studs * strength * (wave(beat - late) - .5)      # lifts once per beat
-        return q, move
+        return q, move, slide
 
-    def swim(self, beats=2, strength=1., seconds=None):
+    def swim(self, beats=None, strength=1., seconds=None):
         """A loop of `beats` tail beats. Keep the defaults for the shared animation."""
+        beats = beats or self.spec.get("beats", 2); assert beats == int(beats), "a loop needs whole beats"
         self.frames = round((seconds or self.spec["seconds"]) * beats * FPS); sc = self.scene
         act = bpy.data.actions.new(self.clip); self.arm.animation_data_create().action = act; last = {}
         rest = {b.name: b.matrix_local.to_quaternion() for b in self.arm.data.bones}
         for pb in self.arm.pose.bones: pb.rotation_mode = "QUATERNION"
         for fr in range(self.frames + 1):                                         # the last key equals the first, as Roblox loops need
-            q, move = self._pose((fr % self.frames) / self.frames, beats, strength)
+            q, move, slide = self._pose((fr % self.frames) / self.frames, beats, strength)
             for n, r in q.items():
                 pb = self.arm.pose.bones[n]; r = rest[n].inverted() @ r @ rest[n]
                 if n in last and r.dot(last[n]) < 0: r.negate()
                 last[n] = r; pb.rotation_quaternion = r; pb.keyframe_insert("rotation_quaternion", frame=fr)
+            for n, v in slide.items(): pb = self.arm.pose.bones[n]; pb.location = rest[n].inverted() @ v; pb.keyframe_insert("location", frame=fr)
             pb = self.arm.pose.bones["Body"]; pb.location = rest["Body"].inverted() @ move; pb.keyframe_insert("location", frame=fr)
         sc.frame_start, sc.frame_end = 0, self.frames - 1; sc.frame_set(0)
         return {"frames": self.frames, "seconds": self.frames / FPS}
@@ -320,6 +342,11 @@ class SeaRig:
     def _skin(self, frame):
         self.scene.frame_set(frame); e = self.mesh.evaluated_get(self.scene.view_layers[0].depsgraph); m = e.to_mesh()
         out = [e.matrix_world @ v.co for v in m.vertices]; e.to_mesh_clear(); return out
+
+    def _points(self, frame):
+        """Like _skin, but as a numpy array, which long loops need."""
+        self.scene.frame_set(frame); e = self.mesh.evaluated_get(self.scene.view_layers[0].depsgraph); m = e.to_mesh(); out = np.empty(len(m.vertices) * 3, np.float32)
+        m.vertices.foreach_get("co", out); e.to_mesh_clear(); w = np.array(e.matrix_world); return out.reshape(-1, 3) @ w[:3, :3].T.astype(np.float32) + w[:3, 3].astype(np.float32)
 
     def preview(self, folder, views=("top", "three_quarter"), step=2, frames=None):
         """Numbered pictures of the loop, <view>_000.png and so on. Turn them into a GIF or video to judge the motion."""
@@ -339,12 +366,14 @@ class SeaRig:
             if not 1 <= len(w) <= 4 or abs(sum(w) - 1) > .001: bad.append("a vertex needs 1 to 4 bones with weights that add up to 1"); break
         if sum(len(p.vertices) - 2 for p in me.polygons) > 20000: bad.append("over 20,000 triangles")
         if any((s - 1).magnitude > 1e-4 if isinstance(s, Vector) else abs(s - 1) > 1e-4 for o in (self.arm, self.mesh) for s in o.scale): bad.append("scale isn't 1")
-        shots = [self._skin(f) for f in range(self.frames + 1)]; n = self.frames
-        if max((a - b).length for a, b in zip(shots[0], shots[n])) > 1e-4: bad.append("the loop doesn't close")
+        shots = [self._points(f) for f in range(self.frames + 1)]; n = self.frames
+        size = lambda v: np.sqrt((v * v).sum(-1))
+        if size(shots[0] - shots[n]).max() > 1e-4: bad.append("the loop doesn't close")
         # biggest change of speed from one frame to the next, at the seam and everywhere else
-        jolt = [max((shots[(f + 1) % n][i] - 2 * shots[f][i] + shots[(f - 1) % n][i]).length for i in range(0, len(shots[0]), 7)) for f in range(n)]
+        jolt = [float(size((shots[(f + 1) % n] - 2 * shots[f] + shots[(f - 1) % n])[::7]).max()) for f in range(n)]
         if jolt[0] > 1.05 * max(jolt[1:]): bad.append("the loop jumps at the seam")
-        stretch, spot = max((max((s[a] - s[b]).length for s in shots[::4]) / max(1e-6, (me.vertices[a].co - me.vertices[b].co).length), a) for a, b in (e.vertices for e in me.edges))
+        ends = np.array([e.vertices[:] for e in me.edges]); rest = np.array([v.co[:] for v in me.vertices]); a, b = ends.T
+        ratio = np.max([size(s[a] - s[b]) for s in shots[::4]], axis=0) / np.maximum(1e-6, size(rest[a] - rest[b])); stretch, spot = float(ratio.max()), int(a[ratio.argmax()])
         where = ", ".join(self.mesh.vertex_groups[g.group].name for g in me.vertices[spot].groups)
         if stretch > 1.8: bad.append(f"blocks stretch {stretch:.2f}x at {where}: lower the angles, or make that part longer or thinner")
         self.scene.frame_set(0); return bad, {"most stretch": round(stretch, 2), "stretch at": where, "biggest jolt": round(max(jolt), 3), "jolt at seam": round(jolt[0], 3)}
