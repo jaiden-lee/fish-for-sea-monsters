@@ -1,6 +1,6 @@
 # Style guide
 
-Last updated: December 24, 2026
+Last updated: December 25, 2026
 
 How the game looks: colors, menus, sea creatures, 3D models and the map. Read this before making anything a player can see.
 
@@ -119,17 +119,35 @@ These are not in `Palette.luau`, because a fish's colors belong on its model.
 
 ## 3D models (proposed)
 
-- Build from flat, square blocks with sharp edges. Make curves from many small blocks in steps. No thin, fragile details, since most players are on phones.
+- **Triangle limit (decided):** see [Triangle limits](#triangle-limits). Nothing ever goes over 3,000, because more would lag. The whole creature counts, with fins and eyes.
+- Build from flat, square blocks with sharp edges. Make curves in steps, with as few blocks as still read well. No thin, fragile details, since most players are on phones.
 - Material is Plastic or SmoothPlastic. Neon only for glow, and for the bobber so it stays bright in dark water.
-- Models made in Blender use flat colors with the Roblox stud drawn on them, in one shared texture per model. No other image textures.
+- Models made in Blender use flat colors with square studs drawn on them, in one shared texture per model. No other image textures.
 - Follow the workflow in [`.claude/skills/stud-modeling/SKILL.md`](../../.claude/skills/stud-modeling/SKILL.md) for every model.
+- Creatures swim with a flowing S-curve, and their fins and tail trail behind. Side fins row like oars, and back fins ripple. Follow [`.claude/skills/creature-animation/SKILL.md`](../../.claude/skills/creature-animation/SKILL.md).
 - Studs go on ground, docks, shops and sea creatures. Water and plants are smooth.
-- Studs are always drawn in the texture, never raised, so models don't look like LEGO. The six fish already in the game are still smooth.
+- Studs on models are square with sharp corners, never round. They are always drawn in the texture, never raised, so models don't look like LEGO. The six fish already in the game are still smooth.
+- The 87 creatures from the new concept art were all remade at 1,200 or fewer on December 25, 2026. The 15 Secret and Forgotten ones haven't used their higher limit yet. `Button.py` in `.claude/skills/creature-animation/creatures/` is the example to follow.
 - Fish models face forward (-Z), and their name matches `Fish` in `GameConfig`.
+
+### Triangle limits
+
+Decided: 300 to 800 for normal creatures, 1,200 at most for complex ones, about 1,500 to 3,000 for Secret and Forgotten ones, and rarer means more. The steps in between are proposed.
+
+| Creature | Triangles | Hard limit |
+| --- | --- | --- |
+| Simple (a plain fish, shark, clam or turtle) | 300 to 800 | 800 |
+| Complex (many limbs, heads, spikes or moving parts) | 800 to 1,200 | 1,200 |
+| Secret, Coral Reef and Kelp Forest | 1,500 to 1,700 | 2,500 |
+| Secret, Sunken City and Midnight Zone | 1,700 to 1,900 | 2,500 |
+| Secret, The Abyss and Volcanic Trench | 1,900 to 2,200 | 2,500 |
+| Secret, The Void and Unknown | 2,200 to 2,500 | 2,500 |
+| Forgotten: Krill Lion, The First Tide, Last Cast | about 2,600, 2,800 and 3,000 | 3,000 |
 
 ## Map (proposed)
 
 - Positions and sizes come from `docs/concept_art/map/layout-a.jpg`.
+- **Keep triangles low on the map too (decided).** Use the limits for normal creatures for each map model, such as a palm, rock or fence: 300 to 800, and never over 1,200. Use plain Parts where they do the job, and copies of one model instead of many different ones.
 - Warm island, cool water. The hole is the darkest thing on the map (`BoneTrench`), so it's the first thing you notice.
 - Keep `Lure` off the scenery, so it always points at something to do.
 - Leave open space around cast spots, ponds and shops. Put decoration at the edges.

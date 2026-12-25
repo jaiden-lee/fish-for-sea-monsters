@@ -1,6 +1,6 @@
 ---
 name: stud-modeling
-description: Step-by-step workflow for building flat, square-block Roblox models with a drawn stud texture in Blender and exporting them as FBX. Use for every model, creature or prop in this game, whether modeling, texturing, polishing or exporting.
+description: Step-by-step workflow for building flat, voxel-like Roblox models with a drawn square-stud texture in Blender and exporting them as FBX. Use for every model, creature or prop in this game, whether modeling, texturing, polishing or exporting.
 ---
 
 # Stud-Style Roblox Model Workflow
@@ -13,44 +13,58 @@ When asked to build a stud-style Roblox model, creature, or prop, follow this ex
 - For a sea creature, open its sheet in `docs/concept_art/fish/` and trace the side, front and top views.
 
 ## 2. Geometry Rules
-- **Flat and square:** build only from square and rectangular blocks with sharp edges and flat faces. No bevels, cylinders or smooth surfaces.
-- **No LEGO look:** never model raised studs or any other bumps. Studs are drawn in the texture.
-- **Curves:** make them from many small blocks in steps, like stairs. Round eyes and fins are stepped blocks too.
+- **Flat and square:** build only from square and rectangular blocks with sharp edges and flat faces. A few simple 45-degree wedges are fine, but the script only makes blocks.
+- **Never use:** sphere, icosphere, cylinder or torus primitives, `SUBSURF` or `BEVEL` modifiers, or smooth shading.
+- **No LEGO look:** never model raised studs or any other bumps, and never use round studs. Studs are square and drawn in the texture.
+- **No brick seams:** no lines or gaps between blocks, and no hollow undersides. Parts are solid.
+- **Grid:** keep every block of a part on one grid. Use 0.5 or 1 stud blocks for props and big creatures, and 0.25 for small creatures that need the detail.
+- **Triangle limit:** 300 to 800 for the whole model, and up to 1,200 for complex ones. It counts for creatures, props and map models. Only Secret and Forgotten creatures get more, about 1,500 to 3,000, and nothing ever goes over 3,000. The full table is under "Triangle limits" in `docs/agents/STYLE_GUIDE.md`. `m.check()` fails anything over 1,200, or over 2,500 for a Secret and 3,000 for a Forgotten one (`m.tier`).
+- **Where triangles go:** on the outline first (head, fins, tail, horns), then the face, then the one thing people remember. Keep flat body areas to big blocks. When a model has to shrink, redraw it with bigger blocks and never thin it out evenly.
+- **Detail without triangles:** paint it with block colors and the stud texture. No smooth shading, bevels or normal maps, because the look is flat square blocks.
+- **Plan for the limit first:** every visible block face costs 2 triangles, so 800 triangles is 400 faces, and a separate block costs 12. Start with big blocks and add small ones only where they matter most, such as the face. Leave out blocks nobody sees.
+- **Ways to save triangles**, all used in `creature-animation/creatures/Button.py` (696): blocks of about 0.6 studs on a 5-stud creature, head and body as one grid so no faces hide between them, fins one block thick, and eyes painted onto corner blocks of the head with one small white glint.
+- **Curves:** make them in steps, like stairs, with as few blocks as still read well. Round eyes and fins are stepped blocks too.
 - **Detailed but flat:** add detail with block color, stepped layers and thin square plates, such as fin rays, tips, bands, scales and eye rims. Remove stray single blocks.
 - **Proportions:** bold, readable silhouettes, oversized heads, chunky fins and limbs. No thin, fragile strips.
+- **Overlapping faces:** two colors in the same plane at the same spot flicker in the game. The script pushes them apart by a hair on its own, and reports any it can't fix.
 - **Tilted parts:** side fins and eye plates can be turned as a whole. Their blocks stay square.
-- **Moving parts:** one separate mesh per articulated part (such as `Head`, `Torso`, `Tail`, `LeftFin`), with its origin where it should rotate.
+- **Moving parts:** one separate mesh per articulated part (such as `Head`, `Torso`, `Tail`, `LeftFin`), with its origin where it should rotate. The whole model's bottom center sits at `0, 0, 0`, which the script does.
 
 ## 3. Texture Rules
-- One shared texture per model, 512 x 512, made by the script. Each color has one tile with the Roblox stud drawn on it: a soft circle with a light and a dark edge.
-- Every block face shows one whole stud, on all sides.
+- One shared texture per model, 512 x 512, made by the script. Each color has one tile with a **square stud** drawn on it: sharp corners, a light top-left edge and a dark bottom-right edge. No circles or rounded corners.
+- Every block face shows one whole stud, on all sides, at the same scale across the model.
+- Map studs with UVs, as the script does. Blender's `Box` projection and procedural shaders don't export to Roblox.
 - Eyes and mouths are plain, with no studs.
 - Take colors from the creature's sheet. Add a slightly darker shade of a color for detail, such as `OrangeDeep`.
 - **Glow:** at most one `Neon` color. Neon can't come from the texture, so make the glowing part its own mesh and set its material in Studio.
 
 ## 4. Build It With the Script
-Use [`scripts/stud_blocks.py`](scripts/stud_blocks.py) in Blender. It makes the blocks, texture, lighting, dummy and FBX. [`scripts/examples/button.py`](scripts/examples/button.py) is a full example.
+Use [`scripts/stud_blocks.py`](scripts/stud_blocks.py) in Blender. It makes the blocks, texture, lighting, dummy and FBX. [`Button.py`](../creature-animation/creatures/Button.py) is a full example, and [`scripts/shapes.py`](scripts/shapes.py) has helpers for bodies, fins, eyes and mouths.
 
 ```python
 g = {"OUT": r"C:\path\to\save\folder"}
 exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/stud_blocks.py").read(), g)
-exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/examples/button.py").read(), g)
+exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/shapes.py").read(), g)
+exec(open(r"<repo>/.claude/skills/creature-animation/creatures/Button.py").read(), g)
 m = g["m"]
 m.build()                    # makes a scene named after the model
 m.render(r"C:\some\folder")  # side, front, top, three_quarter, back, scale
-result = m.export()          # writes the FBX and checks it
+problems = m.check()         # for a creature: check the mesh, then go on to creature-animation
+result = m.export()          # only for things that don't move: writes the FBX and checks it
 ```
 
-- Blocks of 0.25 studs suit a creature about 6 studs long. Use bigger blocks on bigger creatures, so the triangle count stays low.
+- Pick the block size from the triangle limit, not from the size of the creature. Blocks of 0.25 studs on a 6-stud creature gave Button 4,784 triangles, which is far too many.
 - Face the model toward Blender +Y with Z up. That becomes -Z forward in Roblox.
 - `build()` replaces the scene with the model's name. Save a copy first if someone edited it by hand.
 
 ## 5. Self-Critique Loop (Mandatory)
 - After the initial block-out, look at the renders from the front, side, top, back and 3/4 angles, next to the concept art.
-- Critique proportions, part intersections, silhouette, stray blocks and symmetry. Check that nothing pokes through the eyes.
+- Critique proportions, part intersections, silhouette, stray blocks and symmetry. Check that every stud is square and whole. Check that nothing pokes through the eyes.
 - Run at least 2–3 polish passes before finishing.
 
 ## 6. Export for Roblox
+**Creatures:** don't use `m.export()`. Save the `.blend`, then follow the [creature-animation skill](../creature-animation/SKILL.md), which writes one `<name>.fbx` with the animation inside. The rest of this section is for things that don't move.
+
 Use `.fbx`. Roblox recommends it, and it can carry the texture inside the file. `m.export()` uses these settings:
 
 | Blender FBX setting | Value |
@@ -60,10 +74,13 @@ Use `.fbx`. Roblox recommends it, and it can carry the texture inside the file. 
 | Forward / Up | -Z Forward / Y Up |
 | Apply Transform | On |
 | Object Types | Mesh only |
+| Triangulate Faces | On (keep clean quads in Blender) |
 | Add Leaf Bones, Bake Animation | Off |
 
-It also checks Roblox's rules: under 20,000 triangles per mesh, watertight, one material per mesh and UVs between 0 and 1. Then it imports the FBX back into Blender and compares it. Fix everything listed in `problems` before handing it over.
+It also checks our triangle limit and Roblox's rules: watertight, one material per mesh, UVs between 0 and 1, flat shading and no modifiers. Then it imports the FBX back into Blender and compares it. Fix everything listed in `problems` before handing it over.
 
 In Studio's 3D importer, keep the defaults: Scale Unit `Studs`, World Forward `Front`, World Up `Top`. In the preview, check the size, that the texture shows and that the model faces forward. Leave each part's Color white, and don't put a stud material on it, because the texture already has both.
+
+The creature-animation skill needs the part names listed there, so use them while modeling.
 
 Ask before importing into the shared Studio place.

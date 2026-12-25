@@ -157,7 +157,7 @@ Names, depths and numbers are all placeholders.
 
 ### New creature art
 
-Added December 24, 2026. 72 creatures on 24 sheets, three per sheet. Each creature has a side, front and top view, its main colors, and a suggested size.
+Added December 24, 2026. The first 72 creatures, on 24 sheets, three per sheet. Each creature has a side, front and top view, its main colors, and a suggested size.
 
 - Every creature with its size and a short description: [`Creature-index.csv`](../concept_art/fish/Creature-index.csv)
 - To browse them all, open `docs/concept_art/fish/Bestiary.html` in a web browser.
@@ -173,6 +173,47 @@ Added December 24, 2026. 72 creatures on 24 sheets, three per sheet. Each creatu
 | Volcanic Trench | 1,500 m | [Matchstick, Bellows, Kiln](../concept_art/fish/06-Volcanic-Trench-1500m/46-48.png) | [Boiler, Tongs, Cinderback](../concept_art/fish/06-Volcanic-Trench-1500m/49-51.png) | [Furnace, Brass Makara, Pyre Drake](../concept_art/fish/06-Volcanic-Trench-1500m/52-54.png) |
 | The Void | 3,000 m | [Glitch, Parasol, Monolith](../concept_art/fish/07-The-Void-3000m/55-57.png) | [Veilwing, Hollow, Star Chain](../concept_art/fish/07-The-Void-3000m/58-60.png) | [Charybdis, Eclipse Kraken, Glass Wyrm](../concept_art/fish/07-The-Void-3000m/61-63.png) |
 | Unknown | 5,000 m | [Tollkeeper, Bone Choir, Cataclysm](../concept_art/fish/08-Unknown-5000m/64-66.png) | [Scylla, Worldcoil, Island Kraken](../concept_art/fish/08-Unknown-5000m/67-69.png) | [The Deep One, Tide Emperor, Endless](../concept_art/fish/08-Unknown-5000m/70-72.png) |
+
+### Secret and Forgotten creatures (proposed)
+
+Added December 25, 2026. Not built yet. 15 more creatures in two new tiers above Mythic, on 5 sheets in `docs/concept_art/fish/09-Secret-and-Forgotten/`. They are in `Creature-index.csv` too, but not in `Bestiary.html`.
+
+**Secret:** each area has a combined 1 in 500 chance, split equally between its Secrets.
+
+**Where each Secret lives:** this table decides, not the pictures. Ignore the sheet titles, such as "Shallows", "Deep Water" and "Beyond", and which creatures share a sheet. For example, Locksmith is on the "Shallows" sheet but lives in Sunken City.
+
+| Area | Creature | Size | Chance per catch | Reveal idea |
+| --- | --- | --- | --- | --- |
+| Coral Reef | [Reef Royal](../concept_art/fish/09-Secret-and-Forgotten/73-75-Secret.png) | 0.9 m | 1 in 1,000 | Tiny coral branches bloom around the hook |
+| Coral Reef | [Paper Tiger](../concept_art/fish/09-Secret-and-Forgotten/82-84-Secret.png) | 4 m | 1 in 1,000 | A paper square folds into a shark |
+| Kelp Forest | [Mossback](../concept_art/fish/09-Secret-and-Forgotten/73-75-Secret.png) | 3 m | 1 in 1,000 | Amber fruit illuminates the kelp |
+| Kelp Forest | [Hitchhiker](../concept_art/fish/09-Secret-and-Forgotten/82-84-Secret.png) | 2 m | 1 in 1,000 | Yellow boots march out of the bucket |
+| Sunken City | [Locksmith](../concept_art/fish/09-Secret-and-Forgotten/73-75-Secret.png) | 7 m | 1 in 1,000 | The safe clicks open |
+| Sunken City | [Jackpot](../concept_art/fish/09-Secret-and-Forgotten/82-84-Secret.png) | 1 m | 1 in 1,000 | Coin scales chime in sequence |
+| Midnight Zone | [Blackout](../concept_art/fish/09-Secret-and-Forgotten/76-78-Secret.png) | 12 m | 1 in 500 | Nearby lights go dark before the jelly pulses |
+| The Abyss | [Wreckbite](../concept_art/fish/09-Secret-and-Forgotten/76-78-Secret.png) | 28 m | 1 in 500 | A ghost sail rises through the surface |
+| Volcanic Trench | [Sunforge](../concept_art/fish/09-Secret-and-Forgotten/76-78-Secret.png) | 42 m | 1 in 500 | Hammer strikes send out steam rings |
+| The Void | [Starjaw](../concept_art/fish/09-Secret-and-Forgotten/79-81-Secret.png) | 90 m | 1 in 500 | Nearby stars spiral into the shell |
+| Unknown | [The Ferryman](../concept_art/fish/09-Secret-and-Forgotten/79-81-Secret.png) | 220 m | 1 in 1,000 | A lighthouse sweeps the dock |
+| Unknown | [False Hook](../concept_art/fish/09-Secret-and-Forgotten/79-81-Secret.png) | 0.6 m | 1 in 1,000 | A second bobber blinks and sprouts arms |
+
+**Forgotten:** can be caught at every depth, including the starting area.
+
+| Creature | Size | Chance per catch | Special catch animation |
+| --- | --- | --- | --- |
+| [Krill Lion](../concept_art/fish/09-Secret-and-Forgotten/85-87-Forgotten.png) | 0.07 m | 1 in 1,000,000 | A huge golden lion shape appears underwater, then shrinks into a tiny golden shrimp. "You're one in a Krillion." |
+| [The First Tide](../concept_art/fish/09-Secret-and-Forgotten/85-87-Forgotten.png) | 350 m | 1 in 2,000,000 | The ocean goes perfectly still, then a whole miniature world rises from the water. |
+| [Last Cast](../concept_art/fish/09-Secret-and-Forgotten/85-87-Forgotten.png) | 700 m | 1 in 5,000,000 | A solar eclipse begins, chains rise from the depths, and the creature reels the *player* in. |
+
+- Keep Krill Lion tiny. Being one of the smallest creatures and one of the rarest is what makes it special.
+- Ideas for Forgotten creatures only: a server-wide announcement, an animated inventory background, a unique name tag and special pond effects.
+
+**To decide before building:**
+
+- With the current placeholder numbers, a Secret (1 in 500) is more common than a Mythic (1 in 1,000 in region 1, and rarer deeper).
+- Whether luck changes these chances.
+- What they earn, and their tier colors.
+- How the 8 areas on the sheets fit the regions in the game.
 
 ### How each region looks
 
