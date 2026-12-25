@@ -14,7 +14,6 @@ export type Fish = {
 	Name: string,
 	Region: number, -- index in Regions
 	Rarity: string,
-	Weight: number, -- chance compared to the other fish in the same region
 	Pond: PondLook,
 }
 
@@ -25,8 +24,13 @@ export type PondLook = {
 	Motion: "Swim" | "Loiter", -- Swim circles its spot and hops, Loiter sways in place
 }
 
+export type Rod = {
+	Name: string,
+	Dice: { string }, -- keys in Luck.Dice, in the order they roll
+}
+
 export type Mutation = {
-	Chance: number, -- from 0 to 1, for every catch
+	Chance: number, -- from 0 to 1, for every catch at x1 luck
 	Income: number, -- times the normal doubloons
 	Material: Enum.Material,
 	Reflectance: number,
@@ -59,6 +63,49 @@ GameConfig.Fishing = {
 	LeapTime = 0.9,
 
 	CastDistance = 30, -- studs from the player to where the hook lands
+}
+
+-- Luck is all dice of the rod times each other, times the bait. It shows as one big number.
+-- src/Shared/Luck.luau turns it into a much smaller boost, which every chance is multiplied by.
+GameConfig.Luck = {
+	Dice = {
+		Silver = { Min = 1, Max = 6 },
+		Gold = { Min = 3, Max = 6 }, -- never rolls badly
+	} :: { [string]: { Min: number, Max: number } },
+
+	-- Boost is 1 at x1 luck and goes up by this much every time luck doubles.
+	-- So x6 is 2.3, x108 is 4.4 and x1,296 is 6.2.
+	BoostPerDoubling = 0.5,
+
+	BaitMultiplier = 1, -- the same for everyone until bait is built
+
+	-- The dice on the screen, in seconds
+	RollTime = 0.5, -- for each die
+	FaceTime = 0.06, -- how long a rolling die shows one number
+	CountTime = 0.25, -- how long the luck number climbs after a die lands
+	ResultTime = 0.8, -- how long the final number stays, even after a skip
+	PopSize = 0.2, -- how much a die and the number grow when it lands
+}
+
+-- Three rods to test with. Only Twig can be used in the real game until there is a rod shop.
+-- Saves use the key, so don't rename it.
+GameConfig.Rods = {
+	Twig = { Name = "Twig", Dice = { "Silver" } },
+	Reef = { Name = "Reef", Dice = { "Gold", "Silver", "Silver" } },
+	Leviathan = { Name = "Leviathan", Dice = { "Gold", "Gold", "Gold", "Gold" } },
+} :: { [string]: Rod }
+
+-- How likely each rarity is at x1 luck, in the first region. Rolled from top to bottom,
+-- and skipped when the region has no fish of that rarity. If nothing hits, it's Common.
+GameConfig.CatchChance = {
+	RarestFirst = {
+		{ Rarity = "Mythic", Chance = 0.001 },
+		{ Rarity = "Legendary", Chance = 0.004 },
+		{ Rarity = "Epic", Chance = 0.02 },
+		{ Rarity = "Rare", Chance = 0.08 },
+		{ Rarity = "Uncommon", Chance = 0.25 },
+	},
+	RegionDivider = 2, -- every region deeper divides the chances by this
 }
 
 -- Standing at the training spot raises Depth by itself.
@@ -141,11 +188,11 @@ GameConfig.Pond = {
 GameConfig.FishSize = {
 	Min = 1,
 	Max = 10,
-	Rareness = 15, -- higher makes big fish rarer
+	Rareness = 15, -- higher makes big fish rarer. Luck lowers it
 	ModelGrowth = 0.25, -- 1 makes the model as many times bigger as its size, 0 not at all
 
 	-- Smallest first. Saves count catches by these names, so don't rename them.
-	-- With these numbers: 86%, 7%, 3%, 3% and 1% of catches.
+	-- With these numbers: 86%, 7%, 3%, 3% and 1% of catches at x1 luck.
 	Names = {
 		{ Name = "Normal", From = 1 },
 		{ Name = "Big", From = 2 },
@@ -158,9 +205,9 @@ GameConfig.FishSize = {
 -- What a fish can turn out as, on top of its kind and size. Fish without one are "None".
 -- To add one, add it here and its color in Palette. Saves use the key, so don't rename it.
 GameConfig.Mutations = {
-	Gold = { Chance = 0.04, Income = 2, Material = Enum.Material.Metal, Reflectance = 0.15, Transparency = 0 },
-	Frozen = { Chance = 0.02, Income = 3, Material = Enum.Material.Ice, Reflectance = 0, Transparency = 0.35 },
-	Rainbow = { Chance = 0.005, Income = 5, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0 },
+	Gold = { Chance = 0.02, Income = 2, Material = Enum.Material.Metal, Reflectance = 0.15, Transparency = 0 },
+	Frozen = { Chance = 0.005, Income = 3, Material = Enum.Material.Ice, Reflectance = 0, Transparency = 0.35 },
+	Rainbow = { Chance = 0.001, Income = 5, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0 },
 } :: { [string]: Mutation }
 
 -- How the colors of a Rainbow fish move.
@@ -171,7 +218,7 @@ GameConfig.Rainbow = {
 	UpdateEvery = 0.07, -- seconds
 }
 
--- What a new player starts with. Rods and baits don't do anything yet.
+-- What a new player starts with. Baits don't do anything yet.
 GameConfig.NewPlayer = {
 	Doubloons = 0,
 	MaxDepth = 25, -- meters, raised by training
@@ -232,27 +279,27 @@ GameConfig.DeepestWater = Palette.Water.WreckBottom -- color at the bottom of th
 -- Each key matches a model in ReplicatedStorage.FishModels.
 GameConfig.Fish = {
 	Minnow = {
-		Name = "Minnow", Region = 1, Rarity = "Common", Weight = 2,
+		Name = "Minnow", Region = 1, Rarity = "Common",
 		Pond = { Scale = 1.7, Sink = 0.2, Motion = "Swim" },
 	},
 	BabySerpent = {
-		Name = "Baby Serpent", Region = 1, Rarity = "Mythic", Weight = 1,
+		Name = "Baby Serpent", Region = 1, Rarity = "Mythic",
 		Pond = { Scale = 1, Sink = 0.2, Motion = "Loiter" },
 	},
 	KelpGuppy = {
-		Name = "Kelp Guppy", Region = 2, Rarity = "Common", Weight = 2,
+		Name = "Kelp Guppy", Region = 2, Rarity = "Common",
 		Pond = { Scale = 1.6, Sink = 0.2, Motion = "Swim" },
 	},
 	ReefShark = {
-		Name = "Reef Shark", Region = 2, Rarity = "Epic", Weight = 1,
+		Name = "Reef Shark", Region = 2, Rarity = "Epic",
 		Pond = { Scale = 1, Sink = 0.2, Motion = "Loiter" },
 	},
 	BlueTuna = {
-		Name = "Blue Tuna", Region = 3, Rarity = "Common", Weight = 2,
+		Name = "Blue Tuna", Region = 3, Rarity = "Common",
 		Pond = { Scale = 1.2, Sink = 0.2, Motion = "Swim" },
 	},
 	CaptainKraken = {
-		Name = "Captain Kraken", Region = 3, Rarity = "Mythic", Weight = 1,
+		Name = "Captain Kraken", Region = 3, Rarity = "Mythic",
 		Pond = { Scale = 1, Sink = 0.1, Motion = "Loiter" },
 	},
 } :: { [string]: Fish }

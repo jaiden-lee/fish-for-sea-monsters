@@ -97,6 +97,7 @@ Proposed:
 - Buy buttons are `Butter` with `Ink` text. Disabled buttons are `Muted` with `Pearl` text.
 - Rounded corners: 20 px on panels and buttons. Buttons have a darker bottom edge so they look pressable: copy the `PressEdge` gradient from an existing button.
 - The throw meter uses the water colors: `SunnyShallows` at the bottom, `WreckGraveyard` at the top. Its marker is `Lure`.
+- Luck text is `Glow`. Silver dice are the Common color, gold dice are the Gold mutation color, and both have `Ink` dots and outlines.
 - The circle that shows where a fish will go is player Orange, see-through.
 - Text floating in the world has an `Ink` outline.
 - Doubloons are a round coin: `Butter` with player Orange rings and an `Ink` edge. Copy the `Money` row from `FishLabel` in `CollectionGui`, and set it with `src/Shared/CoinText.luau`. Amounts are `Butter`.
