@@ -99,6 +99,7 @@ function CastCutscene.new(character: Model, zone: BasePart, hole: Model, onFlash
 	}, CastCutscene)
 
 	self.tip.Transparency = 1
+	self.bobber.Material = Enum.Material.Neon -- keeps its color in dark water
 
 	local tipAttachment = Instance.new("Attachment")
 	tipAttachment.Parent = self.tip

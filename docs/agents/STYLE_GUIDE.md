@@ -109,12 +109,14 @@ Colors for the fish that exist so far:
 | Blue Tuna | `#4A90D9` | `#DCEBF2` | `#2F62A8` |
 | Captain Kraken | `#8A5BD0` | `#B48FE6` | `#5E3A9E` |
 
+On Captain Kraken, every other tentacle is halfway between body and belly, and the brows use the fin color.
+
 These are not in `Palette.luau`, because a fish's colors belong on its model.
 
 ## 3D models (proposed)
 
 - Build from simple parts or low-poly meshes with rounded edges. No thin or tiny details, since most players are on phones.
-- Material is Plastic or SmoothPlastic. Neon only for glow. No image textures.
+- Material is Plastic or SmoothPlastic. Neon only for glow, and for the bobber so it stays bright in dark water. No image textures.
 - Color each part with one flat color.
 - Studs go on things you stand on or build with: ground, docks, shops. Creatures, water and plants are smooth.
 - Fish models face forward (-Z), and their name matches `Fish` in `GameConfig`.
@@ -122,19 +124,29 @@ These are not in `Palette.luau`, because a fish's colors belong on its model.
 ## Map (proposed)
 
 - Positions and sizes come from `docs/concept_art/map/layout-a.jpg`.
-- Warm island, cool water. The hole gets darker toward its middle, so it's the first thing you notice.
+- Warm island, cool water. The hole is the darkest thing on the map (`BoneTrench`), so it's the first thing you notice.
 - Keep `Lure` off the scenery, so it always points at something to do.
 - Leave open space around cast spots, ponds and shops. Put decoration at the edges.
 - Lighting is soft late afternoon with a `Sky` tint. Underwater, the lighting comes from the region's water color.
+- Current lighting: ClockTime 15.6, Ambient `#7A6E80`, OutdoorAmbient `#A89AA0`, ColorShift_Top `#4A2E1C`. Atmosphere: Color and Decay `Sky`, Density 0.24, Haze 1.2, Glare 0.4.
+
+Inside the shaft, start from the water color at that depth (`water`) and mix in a second color:
+
+| Part | Color |
+| --- | --- |
+| Walls | `water` + 8% black |
+| Floor, ledges, rocks | `water` + 20%, 28%, 38% `Ink` |
+| Kelp | Stalks `Leaf` + 30% `Ink`, leaves player Green |
+| Coral | `CoralPink`, player Purple, Yellow and Orange |
+| Shipwreck | `WoodDark`, trims + 30% black, sail `Pearl` |
+
+Above water: the green cast area is player Green, docks and fences are `Wood`, empty pond spots are `Foam`.
 
 ## Still to decide
 
 - [ ] Where exactly studs show, and whether any creature has them.
 - [ ] Final colors for Jelly Glow and The Red Deep.
 
-## Not matching yet
+## What matches so far
 
-The map, lighting and fish models in Studio were made before this guide. Remove an item once it has been recolored.
-
-- [ ] Map and lighting
-- [ ] Fish models
+Menus, map, lighting and the six fish models in Studio were recolored on December 24, 2026. Anything new should follow this guide from the start.
