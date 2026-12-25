@@ -2,6 +2,7 @@
 -- Plays the cast on this player's own screen: rod, hook, camera and water.
 -- Nothing here is seen by other players, so casts never get in each other's way.
 
+local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,6 +20,8 @@ local CAMERA_STEP = "FishingCamera"
 local UP = Vector3.yAxis
 
 local timing = GameConfig.Fishing
+local SHAKE_FADE = 6 -- higher settles faster
+local ZOOM_FADE = 7
 
 local CastCutscene = {}
 CastCutscene.__index = CastCutscene
@@ -78,7 +81,6 @@ function CastCutscene.new(character: Model, zone: BasePart, hole: Model, onFlash
 		root = root,
 		shaft = shaft,
 		folder = folder,
-		onFlash = onFlash,
 		waterY = water.Position.Y + 0.2,
 		wasAnchored = root.Anchored,
 		rodAngle = 35,
@@ -86,6 +88,13 @@ function CastCutscene.new(character: Model, zone: BasePart, hole: Model, onFlash
 		hookPosition = root.Position,
 		lineTop = nil :: Vector3?, -- where the line goes, when it isn't the rod
 		cameraGoal = CFrame.identity,
+		cameraAt = Workspace.CurrentCamera.CFrame, -- without the shake, so it doesn't add up
+		normalFieldOfView = Workspace.CurrentCamera.FieldOfView,
+		fieldOfView = Workspace.CurrentCamera.FieldOfView,
+		fieldOfViewGoal = Workspace.CurrentCamera.FieldOfView,
+		shaking = 0,
+		zoom = 0,
+		onStep = nil :: ((number) -> ())?, -- runs every frame before the camera moves
 		cameraSpeed = 8,
 		bubblesOn = false,
 		savedLighting = nil :: { [Instance]: { [string]: any } }?,
@@ -96,7 +105,14 @@ function CastCutscene.new(character: Model, zone: BasePart, hole: Model, onFlash
 		bobber = makeBall("Bobber", 0.8, Palette.Lure, folder),
 		bait = makeBall("Bait", 0.6, Palette.World.CoralPink, folder),
 		destroyed = false,
-	}, CastCutscene)
+	}, CastCutscene) :: any
+
+	-- A flash that is still fading must not show after the scene was closed.
+	self.onFlash = function(alpha: number)
+		if not self.destroyed then
+			onFlash(alpha)
+		end
+	end
 
 	self.tip.Transparency = 1
 	self.bobber.Material = Enum.Material.Neon -- keeps its color in dark water
@@ -161,6 +177,10 @@ function CastCutscene._step(self: any, dt: number)
 		return
 	end
 
+	if self.onStep then
+		self.onStep(dt)
+	end
+
 	-- Rod
 	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
 	local base = if hand then hand.Position else (root.CFrame * CFrame.new(1.5, 0, -1)).Position
@@ -194,12 +214,63 @@ function CastCutscene._step(self: any, dt: number)
 
 	-- Camera
 	local camera = Workspace.CurrentCamera
-	camera.CFrame = camera.CFrame:Lerp(self.cameraGoal, 1 - math.exp(-self.cameraSpeed * dt))
+	self.cameraAt = self.cameraAt:Lerp(self.cameraGoal, 1 - math.exp(-self.cameraSpeed * dt))
+	self.fieldOfView += (self.fieldOfViewGoal - self.fieldOfView) * (1 - math.exp(-4 * dt))
+	self.shaking *= math.exp(-SHAKE_FADE * dt)
+	self.zoom *= math.exp(-ZOOM_FADE * dt)
+	local time = os.clock() * 22
+	camera.CFrame = self.cameraAt
+		* CFrame.new(math.noise(time, 0.5) * self.shaking * 2, math.noise(0.5, time) * self.shaking * 2, 0)
+		* CFrame.Angles(0, 0, math.noise(time, time) * self.shaking * 0.07)
+	camera.FieldOfView = self.fieldOfView - self.zoom
+end
+
+-- Shakes the camera and zooms in for a moment. zoom is in degrees.
+function CastCutscene.shake(self: any, power: number, zoom: number)
+	local amount = CastCutscene.effectAmount()
+	self.shaking = math.max(self.shaking, power * amount)
+	self.zoom = math.max(self.zoom, zoom * amount)
+end
+
+-- How strong shakes and flashes are: 1, or less for players who turned on Reduce Motion.
+function CastCutscene.effectAmount(): number
+	return if GuiService.ReducedMotionEnabled then GameConfig.LuckScene.ReducedMotion else 1
+end
+
+-- Bubbles shoot out in every direction and float up.
+function CastCutscene.burst(self: any, position: Vector3, count: number)
+	for _ = 1, count do
+		local bubble = makeBall("BurstBubble", 0.3 + math.random() * 0.7, Palette.World.Foam, self.folder)
+		local velocity = Random.new():NextUnitVector() * (8 + math.random() * 16)
+		local duration = 0.6 + math.random() * 0.5
+		task.spawn(function()
+			animate(duration, function(alpha)
+				local out = 1 - (1 - alpha) ^ 2
+				bubble.Position = position + velocity * out * duration + UP * 5 * alpha * alpha
+				bubble.Transparency = 0.15 + 0.85 * alpha
+			end)
+			bubble:Destroy()
+		end)
+	end
+end
+
+-- A see-through ball of water that grows from the hook and fades. size is in studs.
+function CastCutscene.wave(self: any, position: Vector3, size: number)
+	local wave = makeBall("Wave", 1, Palette.World.Foam, self.folder)
+	wave.Position = position
+	task.spawn(function()
+		animate(0.5, function(alpha)
+			local out = 1 - (1 - alpha) ^ 3
+			wave.Size = Vector3.one * (1 + (size - 1) * out)
+			wave.Transparency = 0.7 + 0.3 * alpha
+		end)
+		wave:Destroy()
+	end)
 end
 
 function CastCutscene._cutCamera(self: any, goal: CFrame)
 	self.cameraGoal = goal
-	Workspace.CurrentCamera.CFrame = goal
+	self.cameraAt = goal
 end
 
 function CastCutscene._splash(self: any, position: Vector3, size: number)
@@ -310,20 +381,8 @@ function CastCutscene.throw(self: any)
 	end)
 end
 
--- How long the hook takes to sink to a depth, unless something else needs more time.
-function CastCutscene.sinkTime(depth: number): number
-	return timing.MinSinkTime + (timing.MaxSinkTime - timing.MinSinkTime) * depth / timing.MaxDepth
-end
-
--- Sink from the surface to the depth. onStep gets the current depth in meters and the
--- seconds that have passed. Once isSkipped returns true, the rest goes by much faster.
-function CastCutscene.sink(
-	self: any,
-	depth: number,
-	duration: number,
-	isSkipped: () -> boolean,
-	onStep: (number, number) -> ()
-)
+-- Sink from the surface to the depth. onDepth gets the current depth in meters.
+function CastCutscene.sink(self: any, depth: number, onDepth: (number) -> ())
 	local top = self:_shaftPosition(0)
 	self.lineTop = top + UP * 10
 	self.hookPosition = top - UP * 6
@@ -343,55 +402,35 @@ function CastCutscene.sink(
 		self:_setWaterLighting(currentDepth)
 	end
 
-	self.cameraSpeed = 30 -- stay close, so the hook isn't hidden behind the dice
+	self.cameraSpeed = 6
 	follow(0)
-	onStep(0, 0)
+	onDepth(0)
 	self:_cutCamera(self.cameraGoal)
 	task.spawn(animate, 0.4, function(alpha)
 		self.onFlash(1 - alpha)
 	end)
 
-	local elapsed = 0
-	while elapsed < duration do
-		local speed = if isSkipped() then duration / GameConfig.Luck.SkippedSinkTime else 1
-		elapsed = math.min(elapsed + RunService.PreRender:Wait() * speed, duration)
-		local currentDepth = depth * ease(elapsed / duration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	local duration = timing.MinSinkTime + (timing.MaxSinkTime - timing.MinSinkTime) * depth / timing.MaxDepth
+	animate(duration, function(alpha)
+		local currentDepth = depth * ease(alpha, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 		follow(currentDepth)
-		onStep(currentDepth, elapsed)
-	end
-	self.cameraSpeed = 6
-
-	local rest = self.hookPosition
-	animate(timing.WaitForBiteTime, function(alpha)
-		self.hookPosition = rest + UP * math.sin(alpha * math.pi * 2) * 0.6
+		onDepth(currentDepth)
 	end)
-	self.hookPosition = rest
 end
 
--- shadow is a new model of the fish. It turns dark, swims in and takes the hook,
--- fights for a moment, and is pulled up.
-function CastCutscene.bite(self: any, shadow: Model, onBite: () -> ())
-	for _, part in shadow:GetDescendants() do
-		if part:IsA("BasePart") then
-			part.Color = Palette.Ink
-			part.Material = Enum.Material.SmoothPlastic
-		end
-	end
-	shadow.Parent = self.folder
-
+-- The dark fish is on the hook. It fights for a moment, side on so players can guess
+-- what it is, and is pulled up.
+function CastCutscene.reel(self: any, shadow: Model)
 	-- Fish models face -Z, so the mouth is half the model's length in front.
 	local reach = shadow:GetExtentsSize().Z / 2
 	local hook: Vector3 = self.hookPosition - UP
-	local from = hook + Vector3.new(-34, -14, -8)
-	local to = hook - Vector3.new(reach + 0.5, 0, 0)
+	-- It stays on the side it bit from.
+	local forward = if shadow:GetPivot().X > hook.X then -Vector3.xAxis else Vector3.xAxis
+	local center = hook - forward * (reach + 0.5)
+	shadow:PivotTo(CFrame.lookAt(center, center + forward))
 	local pullBack = math.clamp(reach * 3.2, 24, 40) -- the shaft is 45 studs to each side
-	animate(timing.BiteTime, function(alpha)
-		local position = from:Lerp(to, ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
-		shadow:PivotTo(CFrame.lookAt(position, position + Vector3.xAxis + UP * 0.3 * (1 - alpha)))
-		self.cameraGoal = CFrame.lookAt(self.hookPosition + Vector3.new(0, 4, pullBack), self.hookPosition - UP * 2)
-	end)
+	self:_cutCamera(CFrame.lookAt(self.hookPosition + Vector3.new(0, 4, pullBack), self.hookPosition - UP * 2))
 
-	onBite()
 	local caughtAt: Vector3 = self.hookPosition
 	local grip = shadow:GetPivot()
 	animate(timing.FightTime, function(alpha)
@@ -404,7 +443,7 @@ function CastCutscene.bite(self: any, shadow: Model, onBite: () -> ())
 	animate(timing.ReelTime, function(alpha)
 		local rise = UP * 45 * ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		self.hookPosition = caughtAt + rise
-		shadow:PivotTo(CFrame.lookAt(grip.Position + rise, grip.Position + rise + Vector3.xAxis + UP * alpha))
+		shadow:PivotTo(CFrame.lookAt(grip.Position + rise, grip.Position + rise + forward + UP * alpha))
 		self.onFlash(math.max(0, alpha * 2 - 1))
 	end)
 	shadow:Destroy()
@@ -413,6 +452,8 @@ end
 -- Back at the surface, the fish (a new model) leaps out and hangs above the player.
 -- It starts at its normal size and grows by growth, which is 1 for a fish that isn't big.
 function CastCutscene.reveal(self: any, fish: Model, growth: number)
+	self.fieldOfView = self.normalFieldOfView
+	self.fieldOfViewGoal = self.normalFieldOfView
 	self.bubblesOn = false
 	for _, bubble in self.bubbles do
 		bubble:Destroy()
@@ -472,15 +513,16 @@ function CastCutscene.destroy(self: any)
 	if self.destroyed then
 		return
 	end
+	self.onFlash(0)
 	self.destroyed = true
 	RunService:UnbindFromRenderStep(CAMERA_STEP)
 	for _, connection in self.connections do
 		connection:Disconnect()
 	end
 	self:_restoreLighting()
-	self.onFlash(0)
 	self.folder:Destroy()
 	self.root.Anchored = self.wasAnchored
+	Workspace.CurrentCamera.FieldOfView = self.normalFieldOfView
 	Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 end
 

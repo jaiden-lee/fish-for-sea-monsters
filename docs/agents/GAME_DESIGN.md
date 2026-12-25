@@ -67,10 +67,13 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 1. Walk onto the green area at the end of the dock. The timing minigame starts by itself.
 2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's own Depth.
 3. A cutscene shows the throw, then follows the hook down through the water to that depth.
-4. While the hook sinks, the rod's dice roll and land one by one, and the [luck](#luck) number climbs. The last one lands when the hook stops. A tap skips to the end of this.
-5. After a short pause, a black shape bites, so players can guess what it is. It always has the normal size of its kind.
-6. The line is pulled up. The catch leaps out, grows to its real size and shows its mutation.
-7. The player picks "Fish again" or "Leave". After leaving, they have to step off the green area before it starts again.
+4. The hook stops and the scene turns cinematic: black bars, darker water and a slow zoom. The rod's dice roll in front, while a black shape of the fish circles behind the hook.
+5. The dice land one by one and the [luck](#luck) number climbs. Every landing shakes the scene, stronger with more luck, and the fish comes closer. A tap lands all dice at once.
+6. The fish stares at the hook, lunges and bites, and the screen flashes. It always has the normal size of its kind, so players can guess what it is but not how big.
+7. The line is pulled up. The catch leaps out, grows to its real size and shows its mutation.
+8. The player picks "Fish again" or "Leave". After leaving, they have to step off the green area before it starts again.
+
+**The dice scene:** `src/Client/LuckScene.luau` plays the water, fish and camera, and `src/Client/LuckRoll.luau` plays the dice. Their numbers are `LuckScene` and `Luck` in `src/Shared/GameConfig.luau`. The bars and the flash are `CinemaGui` in `StarterGui`. With Roblox's Reduce Motion setting, shakes and flashes are much weaker.
 
 **Depth:** every cast uses one shaft in the middle of the hole, hidden under the map in `Workspace.Map.FishingHole.Shaft`. It has one layer per region, stacked top to bottom. The camera, hook and rod only exist on the player's own screen, so casts never get in each other's way. To add a region, add a `Layer<number>` below the last one, with a `Bounds` part that fills it, and an entry in `Regions` in `src/Shared/GameConfig.luau`.
 
@@ -80,7 +83,7 @@ Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and e
 
 ### Luck
 
-**Decided:** luck comes from the rod's dice, like in Snipe For Animals. It affects which fish you get as well as mutations, so a better rod means better fish. The dice roll underwater, before the bite, so nothing about the fish is known yet. In later regions the same luck gives worse odds, so players have to upgrade their rod. Bait gives no luck.
+**Decided:** luck comes from the rod's dice, like in Snipe For Animals. It affects which fish you get as well as mutations, so a better rod means better fish. The dice roll underwater, before the bite, while a dark fish circles the hook. Income goes up 3 times per region, so a weak rod isn't the best way to earn in deep water. In later regions the same luck gives worse odds, so players have to upgrade their rod. Bait gives no luck.
 
 **Proposed:** all the numbers here.
 
@@ -105,7 +108,13 @@ How often a catch is Legendary or Mythic, from a simulation of 120,000 catches e
 | Reef | 1 in 55 | 1 in 100 | 1 in 285 |
 | Leviathan | 1 in 39 | 1 in 56 | 1 in 109 |
 
-**Not solved yet:** a weak rod still earns the most in the deepest region, because income goes up 10 times per region. A pond with the best 6 of 200 Twig catches earns about 940 per second from region 1 and 9,200 from region 3. With income x3 per region instead, Twig earns about the same everywhere, Reef does best in region 2 and Leviathan in region 3. Ask Allison before changing it.
+**Why income goes up 3 times per region:** with 10 times, a weak rod earned the most in the deepest region. With 3, a pond with the best 6 of 200 catches earns about this much per second:
+
+| Rod | Region 1 | Region 2 | Region 3 |
+| --- | --- | --- | --- |
+| Twig | 940 | 750 | 830 |
+| Reef | 2,200 | 3,300 | 2,900 |
+| Leviathan | 3,400 | 6,500 | 9,200 |
 
 **How it works now (prototype):**
 
@@ -282,7 +291,7 @@ Region 1 values:
 
 Each region deeper:
 
-- income x10
+- income x3
 - 10 times as much [luck](#luck) needed for the same chances
 
 Rules behind the table:
@@ -290,7 +299,7 @@ Rules behind the table:
 - Sell price = 10 seconds of that fish's income.
 - Real chance = catch chance x boost, which comes from [luck](#luck). Roll Mythic first, then Legendary, and so on. If nothing hits, it's Common.
 
-Example: Reef Shark is Epic in region 2, so it earns $250 per second.
+Example: Reef Shark is Epic in region 2, so it earns $75 per second.
 
 ### Anchors
 
@@ -491,7 +500,6 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 
 - [ ] Final name. "Fish for Sea Monsters" is very close to two existing games.
 - [ ] Are the first [luck](#luck) numbers right?
-- [ ] Should income go up 3 times per region instead of 10, so a weak rod is not the best way to earn in deep water? See [Luck](#luck).
 - [ ] Can players choose a shallower region? They need a way to go back for fish they missed.
 - [ ] Is reeling in a quick minigame or just a timer?
 - [ ] Can players steal or trade fish?

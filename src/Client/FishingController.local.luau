@@ -13,7 +13,7 @@ local FishingMath = require(Shared:WaitForChild("FishingMath"))
 local FishModel = require(Shared:WaitForChild("FishModel"))
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
 local CastCutscene = require(script.Parent:WaitForChild("CastCutscene"))
-local LuckRoll = require(script.Parent:WaitForChild("LuckRoll"))
+local LuckScene = require(script.Parent:WaitForChild("LuckScene"))
 
 local player = Players.LocalPlayer
 local castRemote = ReplicatedStorage:WaitForChild("CastLine") :: RemoteFunction
@@ -24,6 +24,7 @@ local gui = player:WaitForChild("PlayerGui"):WaitForChild("FishingGui") :: any
 local minigame = gui:WaitForChild("Minigame")
 local meter = minigame:WaitForChild("Meter")
 local luckRoll = gui:WaitForChild("LuckRoll")
+local cinema = player.PlayerGui:WaitForChild("CinemaGui") :: any
 local hud = gui:WaitForChild("DepthHud")
 local card = gui:WaitForChild("CatchCard")
 local flash = gui:WaitForChild("Flash")
@@ -33,13 +34,13 @@ local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("Fish
 local throwAction = inputContext:WaitForChild("Throw") :: InputAction
 local leaveAction = inputContext:WaitForChild("Leave") :: InputAction
 
-type State = "Idle" | "Aiming" | "Casting" | "Sinking" | "Caught"
+type State = "Idle" | "Aiming" | "Casting" | "Rolling" | "Caught"
 
 local state: State = "Idle"
 local mustStepOff = false -- stops the minigame restarting while the player still stands on the green area
 local cutscene: any = nil
 local sequence: thread? = nil
-local skipped = false -- true after a tap while the hook sinks
+local skipped = false -- true after a tap while the dice roll
 local power = 0
 local aimStarted = 0
 
@@ -58,7 +59,7 @@ local function stopFishing()
 		cutscene = nil
 	end
 	minigame.Visible = false
-	luckRoll.Visible = false
+	LuckScene.hide(cinema, luckRoll)
 	hud.Visible = false
 	card.Visible = false
 	setFlash(0)
@@ -127,23 +128,17 @@ local function throwLine()
 
 		showDepth(0)
 		hud.Visible = true
-		local sinkTime, showDice =
-			LuckRoll.start(luckRoll, result.Rod, result.Dice, CastCutscene.sinkTime(result.Depth))
+		cutscene:sink(result.Depth, showDepth)
+		hud.Visible = false
+
 		skipped = false
-		state = "Sinking"
-		cutscene:sink(result.Depth, sinkTime, function()
+		state = "Rolling"
+		LuckScene.play(cutscene, cinema, luckRoll, shape, result.Rod, result.Dice, function()
 			return skipped
-		end, function(depth, elapsed)
-			showDepth(depth)
-			showDice(elapsed)
 		end)
 		state = "Casting"
-		luckRoll.Visible = false
-
-		cutscene:bite(shape, function()
-			hud.Region.Text = "Something bit!"
-		end)
-		hud.Visible = false
+		cutscene:reel(shape)
+		LuckScene.finish(cutscene, cinema, luckRoll)
 
 		local growth = FishTraits.modelScale(result.Size)
 		cutscene:reveal(FishModel.make(result.FishId, result.Mutation, growth), growth)
@@ -160,7 +155,7 @@ throwAction.Pressed:Connect(function()
 	-- The short delay ignores a tap that was already on its way.
 	if state == "Aiming" and os.clock() - aimStarted > 0.3 then
 		throwLine()
-	elseif state == "Sinking" then
+	elseif state == "Rolling" then
 		skipped = true
 	elseif state == "Caught" then
 		startAiming()

@@ -58,8 +58,6 @@ GameConfig.Fishing = {
 	FlightTime = 1.1,
 	MinSinkTime = 1.5,
 	MaxSinkTime = 5,
-	WaitForBiteTime = 1.2, -- the final luck shows until this is over
-	BiteTime = 1.3,
 	FightTime = 0.9, -- how long the black shape shakes on the hook, so players can guess what it is
 	ReelTime = 0.8,
 	LeapTime = 0.9,
@@ -79,15 +77,62 @@ GameConfig.Luck = {
 	-- In region 1, x6 is 2.3, x108 is 4.4 and x1,296 is 6.2.
 	BoostPerDoubling = 0.5,
 
-	-- The dice on the screen, in seconds. They land one by one while the hook sinks,
-	-- and the last one lands when it stops.
-	MinTimePerDie = 0.6, -- a cast with many dice sinks slower if it has to
-	SkippedSinkTime = 0.4, -- how long the whole sink takes after a tap
+	-- The dice on the screen, in seconds. LuckRoll in src/Client plays them.
+	FirstDieTime = 1.1, -- until the first die lands
+	TimePerDie = 0.7, -- between dice. Keep it over 0.4, so the screen never flashes 3 times a second
+	LastDieExtraTime = 0.45, -- the last of several dice makes players wait
+	FinalTime = 1.1, -- how long the finished luck stays
+	SkippedFinalTime = 0.5,
+	DropTime = 0.4, -- how long a die takes to jump in from below
+	DropDelay = 0.08, -- between dice jumping in
+	LeaveTime = 0.25,
 	FaceTime = 0.06, -- how long a rolling die shows one number
 	CountTime = 0.25, -- how long the luck number climbs after a die lands
-	PopSize = 0.2, -- how much a die and the number grow when it lands
-	RollTilt = 10, -- degrees a rolling die tips to each side
-	RollTiltSpeed = 14,
+	PopSize = 0.35, -- how much a die and the number grow when it lands
+	RollTilt = 12, -- degrees a rolling die tips to each side
+	RollTiltSpeed = 16,
+	TenseTime = 0.35, -- a die swells and shakes harder for this long before it lands
+	FullStrengthLuck = 1296, -- effects are strongest from this luck on
+	RainbowLuck = 200, -- the finished number turns rainbow from here on
+}
+
+-- The scene around the dice: a dark fish circles the hook, and comes closer with every die.
+-- Effects take a strength from 0 to 1, which grows with luck. "Per strength" is added on top.
+GameConfig.LuckScene = {
+	-- Camera and screen
+	EnterTime = 0.7, -- the black bars slide in before the dice appear
+	FieldOfView = 58,
+	StareFieldOfView = 48,
+	CameraDistance = 24, -- studs from the hook
+	CloseCameraDistance = 20, -- when the last die has landed
+	Darkness = 0.1,
+	WhiteFadeTime = 0.45, -- how long a flash takes to clear
+
+	-- The circling fish. "Far" is before the first die lands and "near" after the last.
+	RiseTime = 1.6, -- it comes up from below
+	RiseFrom = -34, -- studs under the hook
+	FarWidth = 21, -- studs to each side of the hook
+	NearWidth = 9, -- plus half the fish
+	FarBack = 20, -- studs behind the hook
+	NearBack = 7, -- plus half the fish
+	CircleDepth = 4,
+	CircleSpeed = 1, -- radians per second
+	DartSpeed = 3.2, -- extra right after a die lands
+	WiggleAngle = 9, -- degrees
+	WiggleSpeed = 7,
+
+	-- Every time a die lands
+	Hit = { Shake = 0.25, ShakePerStrength = 0.8, Zoom = 3, ZoomPerStrength = 7, White = 0.08, WhitePerStrength = 0.2, Bubbles = 6, BubblesPerStrength = 14, Wave = 8, WavePerStrength = 16 },
+
+	-- The end: it stares at the hook, backs off and lunges
+	StareTime = 0.8,
+	StareDistance = 9, -- studs between its mouth and the hook
+	WindUpTime = 0.28,
+	WindUpDistance = 4,
+	LungeTime = 0.16,
+	Bite = { Shake = 1.8, Zoom = 14, White = 0.9, Bubbles = 34, Wave = 34 },
+
+	ReducedMotion = 0.25, -- shake, zoom and flashes are this much weaker with Roblox's Reduce Motion setting
 }
 
 -- Three rods to test with. Only Twig can be used in the real game until there is a rod shop.
@@ -239,7 +284,7 @@ GameConfig.Offline = {
 -- Doubloons per second for a fish in a pond. Each region deeper earns more.
 GameConfig.Income = {
 	ByRarity = { Common = 1, Uncommon = 3, Rare = 8, Epic = 25, Legendary = 90, Mythic = 400 } :: { [string]: number },
-	RegionMultiplier = 10,
+	RegionMultiplier = 3, -- with 10, a weak rod earned the most in the deepest region
 }
 
 -- The depth and doubloons on the screen.
