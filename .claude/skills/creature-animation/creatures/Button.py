@@ -69,3 +69,4 @@ f=Matrix((X,Vector((0,0,1)),n)).transposed().to_4x4(); f.translation=ec+n*(reach
 for s in (1,-1): m.grid("Head",cells,(e,e,.14),Matrix.Diagonal((s,1,1,1))@f)
 front=(max(j for _,j,_ in head)+1)*c; a=.11
 m.grid("Head",{(i,0,2-r):"Ink" for r,row in enumerate(["X......X","XX....XX",".XXXXXX."]) for i,ch in enumerate(row,-4) if ch=="X"},(a,.09,a),Matrix.Translation((0,front-.02,-.46)))
+KIND="Fish"

@@ -29,9 +29,10 @@ def around(count):      # tentacles: directions spread evenly in a circle, start
 
 def stroke(x): return math.sin(x + .4 * math.sin(x))      # like a sine, but it swings one way faster than it comes back
 def feather(x): return .5 - .5 * math.cos(x)                # 0 during the push, 1 while the fin comes forward
+def clap(x): return -feather(x - .6 * math.sin(x))          # 0 is open as modeled, then a gentle close and open
 
 
-# Fins come in three shapes. A move is (axis, degrees, phase), plus its own wave if it needs one. A later phase moves later.
+# Moving parts come in four shapes. A move is (axis, degrees, phase), plus its own wave if it needs one. A later phase moves later.
 def limb(part, parent, facing, moves, bones=3, lag=.8, delay=0.):
     """A chain, for wings and tentacles. moves: (axis, degrees at the base, degrees added per bone, phase)."""
     return dict(part=part, shape="limb", facing=Vector(facing), wave=math.sin, bones=[
@@ -42,7 +43,18 @@ def ripple(part, parent, facing, degrees, lag=.9, delay=1.):
     """A thin fin along the back or belly. Its rays stand in a row, and a wave runs through them from front to back.
     degrees: how far each ray leans to the side, front ray first. Front rays are stiff, back rays are loose."""
     return dict(part=part, shape="ripple", facing=Vector(facing), wave=math.sin, bones=[
-        dict(name=f"{part}{j + 1}", parent=parent, moves=[(Y if facing.z > 0 else -Y, d, delay + lag * j)]) for j, d in enumerate(degrees)])
+        dict(name=f"{part}{j + 1}", parent=parent, moves=[(Y if facing.z > .5 or facing.x < -.5 else -Y, d, delay + lag * j)]) for j, d in enumerate(degrees)])
+
+
+def hinge(part, parent, facing, moves):
+    """One stiff piece that turns at its origin: a jaw, a pincer, a shell lid. moves: (axis, degrees, phase, wave)."""
+    return dict(part=part, shape="hinge", facing=Vector(facing), wave=math.sin, bones=[dict(name=part, parent=parent, moves=moves)])
+
+
+def pair(make, part, parent, facing, moves, **more):
+    """A right and a left limb or hinge that mirror each other. Write the moves for the right side."""
+    f = Vector(facing); flip = [(a, *([-d for d in r[:-1]] + [r[-1]] if a != X else r)) if make is limb else (a, r[0] if a == X else -r[0], *r[1:]) for a, *r in moves]
+    left = parent.replace("Right", "Left"); return [make("Right" + part, parent, f, moves, **more), make("Left" + part, left, Vector((-f.x, f.y, f.z)), flip, **more)]
 
 
 def paddles(part, parent, row=22, twist=32, lift=5, bend=(13, 20), lag=(.8, 1.35), apart=.3):
@@ -59,26 +71,59 @@ def paddles(part, parent, row=22, twist=32, lift=5, bend=(13, 20), lag=(.8, 1.35
     return out
 
 
+MOUTH = [hinge("Jaw", "Head", Y, [(X, -7, 0, feather)]), *pair(limb, "Whisker", "Head", X, [(Z, 8, 6, 0), (Y, 6, 5, 1)], bones=2),
+         limb("Lure", "Head", Z, [(X, 6, 5, 0), (Y, 7, 6, .7)])]
+
+# Every part except Head, Torso and Tail is optional, so a kind can list more parts than most creatures have.
 # spine: bones from nose to tail. wave: how many S-curves fit on the body. turn: degrees at the nose, middle and tail tip.
-# lobes: how much later the top and bottom of the tail fin move than its middle. seconds: one tail beat. bob: studs. roll: degrees.
+# axis: what the body bends around. Z bends side to side like a fish, X bends up and down like a slug or a dolphin.
+# head: extra moves for the head. lobes: how much later the top and bottom of the tail fin move than its middle.
+# seconds: one tail beat. bob: studs. roll: degrees.
 KINDS = {
     "Fish": dict(spine=["Head", "Body", "Spine1", "Spine2", "Tail", "TailTip"], wave=1.0, turn=(6, 12, 38), lobes=(.5, .75), seconds=1.2, bob=.07, roll=3,
-        fins=[ripple("DorsalFin", "Spine1", Z, (6, 14, 24)), ripple("BellyFin", "Spine1", -Z, (8, 18)), *paddles("Fin", "Body")]),
+        fins=[ripple("DorsalFin", "Spine1", Z, (6, 14, 24)), ripple("BellyFin", "Spine1", -Z, (8, 18)), *paddles("Fin", "Body"),
+              ripple("BackFin", "Spine2", Z, (10, 20), delay=1.7), ripple("AnalFin", "Spine2", -Z, (10, 20), delay=1.7),
+              *pair(limb, "Pelvic", "Body", -Z, [(X, 8, 6, .5), (Y, -6, -4, 1.2)], bones=2), *MOUTH]),
     "Serpent": dict(spine=["Head", "Body"] + [f"Spine{i}" for i in range(1, 8)] + ["Tail", "TailTip"], wave=1.35, turn=(9, 26, 42), lobes=(.5, .75), seconds=1.8, bob=.08, roll=4,
-        fins=[ripple("DorsalFin", "Spine1", Z, (6, 14, 24)), *paddles("Fin", "Body")]),
+        fins=[ripple("DorsalFin", "Spine1", Z, (6, 14, 24)), *paddles("Fin", "Body"), *MOUTH]),
     "Ray": dict(spine=["Head", "Body", "Tail", "TailTip"], wave=.7, turn=(1, 2, 16), lobes=None, seconds=2.2, bob=.18, roll=0,
-        fins=[limb("RightWing", "Body", X, [(Y, 11, 7, 0), (X, 3, 2, 1.5)]), limb("LeftWing", "Body", -X, [(Y, -11, -7, 0), (X, 3, 2, 1.5)])]),
+        fins=pair(limb, "Wing", "Body", X, [(Y, 11, 7, 0), (X, 3, 2, 1.5)])),
     "Kraken": dict(spine=["Head", "Body"], wave=.5, turn=(3, 2, 2), lobes=None, seconds=2.6, bob=.2, roll=2,
         fins=[limb(f"Tentacle{i + 1}", "Body", d, [(Z.cross(d), 9, 5, 0), (Z, 6, 4, 1.5)], bones=4, lag=.75, delay=i * .8) for i, d in enumerate(around(8))]),
+    # Front flippers beat like wings, back flippers steer one after the other. The shell never bends.
+    "Turtle": dict(spine=["Head", "Body"], wave=0, turn=(0, 0, 0), head=[(X, 4, 1.2), (Z, 4, .4)], lobes=None, seconds=1.7, bob=.12, roll=2,
+        fins=[*pair(limb, "Flipper", "Body", X, [(Y, -17, -6, 0), (X, 9, 3, 1.4), (Z, 7, 3, .8)], lag=.7),
+              limb("RightBackFlipper", "Body", X, [(Z, 9, 5, 0), (Y, -5, -3, 1)], bones=2), limb("LeftBackFlipper", "Body", -X, [(Z, 9, 5, 0), (Y, 5, 3, 1)], bones=2),
+              limb("Tail", "Body", -Y, [(Z, 6, 5, 0)], bones=2)]),
+    # Legs step in turn. Claws, pincers and eye stalks sway. Leg 1 is the front one.
+    "Crab": dict(spine=["Head", "Body"], wave=0, turn=(0, 0, 0), lobes=None, seconds=1.1, bob=.06, roll=2,
+        fins=[*(limb(f"{side}Leg{i + 1}", "Body", X * m, [(Z, 11 * m, 3 * m, i * 1.6 + late), (Y, -7 * m, -7 * m, i * 1.6 + late + 1.57)], bones=2, lag=.5)
+                for side, m, late in (("Right", 1, 0), ("Left", -1, math.pi)) for i in range(4)),
+              *pair(limb, "Claw", "Body", Y, [(X, 5, 4, .6), (Z, 5, 3, 0)], bones=2), *pair(hinge, "Pincer", "RightClaw2", Y, [(X, -13, .4, feather)]),
+              *pair(limb, "Eye", "Body", Z, [(Y, 5, 4, .5), (X, 4, 3, 1.2)], bones=2), *pair(limb, "Whisker", "Body", Y, [(Z, 7, 6, 0), (X, 5, 5, 1)], bones=2)]),
+    # The lid is modeled open and claps slowly. Its origin is the hinge at the back.
+    "Clam": dict(spine=["Head", "Body"], wave=0, turn=(0, 0, 0), lobes=None, seconds=2.0, bob=.15, roll=2,
+        fins=[hinge("TopShell", "Body", Y, [(X, 16, 0, clap)]), hinge("Pearl", "Body", Z, [(Y, 5, .8), (X, 4, 0)])]),
+    # Arm1 points forward (+Y). The rest go counterclockwise, seen from above.
+    "Star": dict(spine=["Head", "Body"], wave=0, turn=(0, 0, 0), lobes=None, seconds=2.2, bob=.12, roll=2,
+        fins=[limb(f"Arm{i + 1}", "Body", d, [(-Z.cross(d), 6, 7, 0), (Z, 3, 3, 1.3)], lag=.7, delay=i * math.tau / 5)
+              for i, d in enumerate(Vector((-math.sin(math.tau * k / 5), math.cos(math.tau * k / 5), 0)) for k in range(5))]),
+    # The body bends up and down and the side frills ripple from front to back.
+    "Slug": dict(spine=["Head", "Body", "Spine1", "Spine2", "Tail", "TailTip"], axis=X, wave=1.0, turn=(3, 6, 14), lobes=None, seconds=1.8, bob=.06, roll=2,
+        fins=[ripple("RightFrill", "Body", X, (14, 18, 20), lag=1.4), ripple("LeftFrill", "Body", -X, (14, 18, 20), lag=1.4),
+              *pair(limb, "Feeler", "Head", Z, [(X, 6, 7, .4), (Y, 5, 5, 0)], bones=2), limb("Gills", "Spine1", Z, [(X, 5, 7, 1), (Y, 5, 6, 0)], bones=2)]),
 }
+# A crab with a tail that flicks up and down.
+KINDS["Lobster"] = {**KINDS["Crab"], "spine": ["Head", "Body", "Tail", "TailTip"], "axis": X, "wave": .4, "turn": (1, 1, 16), "seconds": 1.3}
 
 
 class SeaRig:
     def __init__(self, name, kind, out_dir):
-        self.name, self.kind, self.spec, self.out = name, kind, KINDS[kind], out_dir; self.clip = name + "Swim"
+        """kind: a name from KINDS, or a dict like the ones in it for a creature that needs its own."""
+        self.name, self.kind, self.out = name, kind if isinstance(kind, str) else name, out_dir; self.spec = kind if isinstance(kind, dict) else KINDS[kind]; self.clip = name + "Swim"
         self.source = [o for o in bpy.data.scenes[name].objects if o.type == "MESH" and o.parent and o.parent.name == name]
         self.parts = {part_name(o): o for o in self.source}; assert self.source, "no parts found: build the model with stud-modeling first"
-        self.fins = [f for f in self.spec["fins"] if f["part"] in self.parts]      # a creature may leave fins out
+        self.fins = [dict(f) for f in self.spec["fins"] if f["part"] in self.parts]    # a creature may leave fins out
         known = {f["part"] for f in self.spec["fins"]} | {"Head", "Torso", "Tail"}
         self.unused = [p for p in self.parts if p not in known]                    # these follow the spine only
 
@@ -89,7 +134,7 @@ class SeaRig:
         names = self.spec["spine"]; length = self.hi.y - self.lo.y
         head = self.parts["Head"].location.y if "Head" in self.parts else self.hi.y - length / 3
         mid = [n for n in names if n not in ("Head", "Tail", "TailTip")]
-        tail = self.parts["Tail"].location.y if "Tail" in self.parts else self.lo.y
+        tail = self.parts["Tail"].location.y if "Tail" in names and "Tail" in self.parts else self.lo.y
         cuts = [self.hi.y] + [head + (tail - head) * i / len(mid) for i in range(len(mid) + 1)]
         if "Tail" in names:
             assert "Tail" in self.parts, "this kind needs a Tail part"
@@ -106,9 +151,9 @@ class SeaRig:
             for n, up in (("TailTop", 1), ("TailBottom", -1)):
                 self.bones.append((n, "Tail", Vector((0, cuts[-2], self.tail_z[0] + up * self.tail_z[1] * .6)), -Y, cuts[-2] - cuts[-1]))
         for f in self.fins:
-            o = self.parts[f["part"]]; rel = [v.co for v in o.data.vertices]; mean = sum(rel, Vector()) / len(rel)
-            f["at"] = o.location.copy(); f["dir"] = f["facing"] if f["shape"] == "ripple" else mean.normalized()
-            f["len"] = max(p.dot(f["dir"]) for p in rel); f["names"] = [b["name"] for b in f["bones"]]; n = len(f["names"])
+            o = self.parts[f["part"]]; rel = [v.co for v in o.data.vertices]; assert rel, f"{f['part']} has no blocks: make it thicker, or use smaller blocks"; mean = sum(rel, Vector()) / len(rel)
+            f["at"] = o.location.copy(); f["dir"] = f["facing"] if f["shape"] in ("ripple", "hinge") else mean.normalized()
+            f["len"] = max(.05, max(p.dot(f["dir"]) for p in rel)); f["names"] = [b["name"] for b in f["bones"]]; f["parent"] = f["bones"][0]["parent"]; n = len(f["names"])
             f["up"] = (Z - f["dir"] * Z.dot(f["dir"])).normalized(); up = [p.dot(f["up"]) for p in rel]; f["mid"] = ((min(up) + max(up)) / 2, (max(up) - min(up)) / 2)
             f["front"], f["back"] = max(p.y for p in rel), min(p.y for p in rel)
             for j, b in enumerate(f["bones"]):
@@ -138,6 +183,8 @@ class SeaRig:
         f = next((f for f in self.fins if f["part"] == part), None)
         if f:
             rel = p - f["at"]; d = rel.dot(f["dir"]) / f["len"]; names = f["names"]; n = len(names)
+            if f["shape"] == "hinge": return {names[0]: 1.}
+            if f["parent"] not in self.spec["spine"]: w = {f["parent"]: 1.}         # grows out of another limb
             if f["shape"] == "ripple":                                              # bends more toward the edge instead of hinging
                 hold = smooth(d / .95); own = self._along((f["front"] - rel.y) / (f["front"] - f["back"]), [i / n for i in range(n + 1)], names)
             elif f["shape"] == "paddle":                                            # a stiff base, then a loose top and bottom edge
@@ -157,7 +204,7 @@ class SeaRig:
         for kind in (bpy.data.meshes, bpy.data.armatures, bpy.data.cameras, bpy.data.lights, bpy.data.actions):
             for x in [x for x in kind if not x.users or x.name in (self.clip, f"{self.kind}_Swim")]: kind.remove(x)
         sc = self.scene = bpy.data.scenes.new(label); src = bpy.data.scenes[self.name]; sc.world = src.world
-        sc.view_settings.view_transform = "Standard"; sc.render.engine = src.render.engine; sc.render.fps = FPS
+        sc.view_settings.view_transform = "Standard"; sc.render.engine = "BLENDER_WORKBENCH"; sc.display.shading.light = "STUDIO"; sc.display.shading.color_type = "TEXTURE"; sc.display.shading.show_cavity = True; sc.render.fps = FPS
         win = bpy.context.window_manager.windows[0]; win.scene = sc
         # one mesh, so Roblox gets one MeshPart that holds every bone
         verts, faces, uvs, weights = [], [], [], []
@@ -192,15 +239,16 @@ class SeaRig:
     # ---- motion. Everything is a sine of the loop, so the end always meets the start
     def _pose(self, u, speed_beats, strength):
         """Rotation in body space for each bone, and the Body's movement. u: 0 to 1 through the loop."""
-        s = self.spec; names = s["spine"]; beat = math.tau * speed_beats * u; swell = strength * (1 + .08 * math.sin(math.tau * u))
+        s = self.spec; names = s["spine"]; bend = s.get("axis", Z); beat = math.tau * speed_beats * u; swell = strength * (1 + .08 * math.sin(math.tau * u))
         turn = {}; a, b, c = s["turn"]
         for i, n in enumerate(names):                                             # a wave that travels from nose to tail and grows
             t = i / (len(names) - 1); size = a + (b - a) * smooth(t * 2) if t < .5 else b + (c - b) * ((t - .5) * 2) ** 1.4
             turn[n] = math.radians(size) * swell * math.sin(beat - math.tau * s["wave"] * t)
-        q = {"Body": Quaternion(Z, turn["Body"]) @ Quaternion(Y, math.radians(s["roll"]) * swell * math.sin(beat - 1.1))
+        q = {"Body": Quaternion(bend, turn["Body"]) @ Quaternion(Y, math.radians(s["roll"]) * swell * math.sin(beat - 1.1))
                      @ Quaternion(X, math.radians(1.5) * swell * math.sin(math.tau * u))}
         for i, n in enumerate(names):
-            if n != "Body": q[n] = Quaternion(Z, turn[n] - turn["Body" if n == "Head" else names[i - 1]])
+            if n != "Body": q[n] = Quaternion(bend, turn[n] - turn["Body" if n == "Head" else names[i - 1]])
+        for axis, degrees, late in s.get("head", ()): q["Head"] = q["Head"] @ Quaternion(axis, math.radians(degrees) * swell * math.sin(beat - late))
         if s["lobes"]:                                                            # the tail fin's edges trail its middle
             for n, late in zip(("TailTop", "TailBottom"), s["lobes"]):
                 q[n] = Quaternion(Z, math.radians(c) * swell * math.sin(beat - math.tau * s["wave"] - late) - turn["Tail"])
@@ -233,13 +281,13 @@ class SeaRig:
         self.scene.frame_set(frame); e = self.mesh.evaluated_get(self.scene.view_layers[0].depsgraph); m = e.to_mesh()
         out = [e.matrix_world @ v.co for v in m.vertices]; e.to_mesh_clear(); return out
 
-    def preview(self, folder, views=("top", "three_quarter"), step=2):
+    def preview(self, folder, views=("top", "three_quarter"), step=2, frames=None):
         """Numbered pictures of the loop, <view>_000.png and so on. Turn them into a GIF or video to judge the motion."""
         sc = self.scene; w = max(self.hi - self.lo) * 1.3; mid = (self.lo + self.hi) / 2; self.cam.data.ortho_scale = w; self.cam.data.clip_end = w * 10
         for v in views:
             d = Vector({"top": (0, 0, 1), "side": (-1, 0, 0), "front": (0, 1, 0), "three_quarter": (-1, 1.1, .6), "back": (-1, -1.2, .7)}[v]).normalized()
             self.cam.location = mid + d * w * 4; self.cam.rotation_euler = (0, 0, -math.pi / 2) if v == "top" else (-d).to_track_quat("-Z", "Y").to_euler()
-            for i, fr in enumerate(range(0, self.frames, step)):
+            for i, fr in enumerate(frames or range(0, self.frames, step)):
                 sc.frame_set(fr); sc.render.filepath = os.path.join(folder, f"{v}_{i:03d}.png"); bpy.ops.render.render(write_still=True, scene=sc.name)
         sc.frame_set(0)
 
@@ -256,9 +304,10 @@ class SeaRig:
         # biggest change of speed from one frame to the next, at the seam and everywhere else
         jolt = [max((shots[(f + 1) % n][i] - 2 * shots[f][i] + shots[(f - 1) % n][i]).length for i in range(0, len(shots[0]), 7)) for f in range(n)]
         if jolt[0] > 1.05 * max(jolt[1:]): bad.append("the loop jumps at the seam")
-        stretch = max((max((s[a] - s[b]).length for s in shots[::4]) / max(1e-6, (me.vertices[a].co - me.vertices[b].co).length) for a, b in (e.vertices for e in me.edges)))
-        if stretch > 1.8: bad.append(f"blocks stretch {stretch:.2f}x: lower the angles or add bones")
-        self.scene.frame_set(0); return bad, {"most stretch": round(stretch, 2), "biggest jolt": round(max(jolt), 3), "jolt at seam": round(jolt[0], 3)}
+        stretch, spot = max((max((s[a] - s[b]).length for s in shots[::4]) / max(1e-6, (me.vertices[a].co - me.vertices[b].co).length), a) for a, b in (e.vertices for e in me.edges))
+        where = ", ".join(self.mesh.vertex_groups[g.group].name for g in me.vertices[spot].groups)
+        if stretch > 1.8: bad.append(f"blocks stretch {stretch:.2f}x at {where}: lower the angles, or make that part longer or thinner")
+        self.scene.frame_set(0); return bad, {"most stretch": round(stretch, 2), "stretch at": where, "biggest jolt": round(max(jolt), 3), "jolt at seam": round(jolt[0], 3)}
 
     def export(self):
         """Writes <name>.fbx (mesh, bones, texture and one animation), loads it back and compares the motion."""

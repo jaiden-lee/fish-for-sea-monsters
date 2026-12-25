@@ -12,16 +12,25 @@ Creatures of one kind get the same bones and the same keys, so **one uploaded an
 
 | Kind | Use for | Bones | Parts it reads |
 | --- | --- | --- | --- |
-| `Fish` | Most fish and sharks | 20 | `Head`, `Torso`, `Tail`, `DorsalFin`, `BellyFin`, `LeftFin`, `RightFin` |
+| `Fish` | Most fish and sharks | 20 or more | `Head`, `Torso`, `Tail`, `DorsalFin`, `BellyFin`, `LeftFin`, `RightFin` |
 | `Serpent` | Eels, serpents, wyrms | up to 23 | The same, without `BellyFin` |
 | `Ray` | Rays and anything with wide wings | 11 | `Head`, `Torso`, `Tail`, `LeftWing`, `RightWing` |
 | `Kraken` | Krakens and octopuses | 35 | `Head`, `Torso`, `Tentacle1` to `Tentacle8` |
 
-- Fins, wings and tentacles are optional. A missing one is skipped, and the shared animation still works.
+| `Turtle` | Turtles | 15 | `Head`, `Torso`, `RightFlipper`, `RightBackFlipper`, `Tail`, and the left ones |
+| `Crab` | Crabs | up to 33 | `Head`, `Torso`, `RightLeg1` to `RightLeg4`, `RightClaw`, `RightPincer`, `RightEye`, `RightWhisker`, and the left ones |
+| `Lobster` | Lobsters and shrimp | up to 35 | The same as `Crab`, plus `Tail` |
+| `Clam` | Clams and mussels | 5 | `Torso` (the bottom shell), `TopShell`, `Pearl` |
+| `Star` | Starfish | 18 | `Head`, `Torso`, `Arm1` to `Arm5` |
+| `Slug` | Sea slugs | 19 | `Head`, `Torso`, `Tail`, `RightFrill`, `RightFeeler`, `Gills`, and the left ones |
+
+- `Fish` and `Serpent` can also have a `Jaw`, a `Lure` and a `RightWhisker` and `LeftWhisker`. `Fish` can also have a `BackFin` (second back fin), an `AnalFin` and a `RightPelvic` and `LeftPelvic`.
+- Fins, wings and tentacles are optional. A missing one is skipped, and the shared animation still works. Share the animation from the creature with the most parts, because a part that wasn't in the first creature stays still.
 - `Tentacle1` starts at the front right (+X, a little toward +Y). The rest go around counterclockwise, seen from above.
 - Name the parts this way while modeling, and put each part's origin at its joint. Limbs should be fairly straight in the model.
 - Add a new kind only when no existing one fits, as one entry in `KINDS` in the script. Use as few bones as the motion needs, and build it from the fin shapes in section 3.
-- Only `Fish` has been used on a real model (Button). The others were tested on rough shapes, so look closely the first time.
+- A crest along a long body belongs in `Torso`, so it bends with the body.
+- A shape no kind fits gets its own: set `KIND` in the creature file to a function that takes the rig tools and returns an entry like the ones in `KINDS`, such as `KIND = lambda r: dict(spine=["Head", "Body"], ...)`. If more creatures could use it, move it into `KINDS`.
 
 ## 2. Motion Rules
 - **S-curve:** a wave travels from nose to tail. It starts small at the head and grows toward the tail. The tail never swings as one stiff piece.
@@ -76,7 +85,20 @@ ffmpeg -framerate 30 -stream_loop 3 -i top_%03d.png -pix_fmt yuv420p swim.mp4
 - **Everywhere:** do the eyes stay flat? Do blocks look torn or overstretched? Does the loop restart without a jump?
 - Do at least 2 passes, then show the video before calling it done.
 
-## 6. Export for Roblox
+## 6. Make Many Creatures
+Each creature is one file, `creatures/<Name>.py`, with no spaces in the name. One command builds it in a hidden Blender, so several can run at once and the open Blender window isn't touched.
+
+```
+python .claude/skills/creature-animation/scripts/make_creature.py Skipper --work <temp folder> --fast
+```
+
+- [`creatures/Skipper.py`](creatures/Skipper.py) is the example to copy. The shape helpers are in [`shapes.py`](../stud-modeling/scripts/shapes.py).
+- It writes `model.png` (the concept art above the model), `more.png`, `swim.png`, `report.json`, the FBX and the `.blend`. `--fast` skips `swim.png`, `--video` adds `swim.mp4`, and `--publish <folder>` copies the FBX and `.blend` there if every check passed.
+- **Subagents:** give each one 2 or 3 creatures. They edit only their own creature files, never the shared scripts, git or the open Blender. The main session looks at every picture, publishes and commits.
+- **Detail:** 28 to 40 blocks from nose to tail, and at most about 12,000 triangles.
+- **Size (placeholder):** about 6 to 8 studs long in the Coral Reef, 7 to 10 in the Kelp Forest, 9 to 13 in the Sunken City, 11 to 16 in the Midnight Zone, 14 to 20 in the Abyss, 18 to 26 in the Volcanic Trench, 24 to 34 in the Void and 30 to 45 below that.
+
+## 7. Export for Roblox
 **One file per creature:** `rig.export()` writes `<name>.fbx` with the mesh, bones, texture and swim inside. Don't hand over a second file without the animation.
 
 **Clear names:** the animation is called `<name>Swim`, such as `ButtonSwim`, in Blender and in the file. Name any other motion the same way, such as `ButtonIdle`.

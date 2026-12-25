@@ -1,6 +1,6 @@
 """Flat, square-block models with a Roblox stud texture, built in Blender and exported for Roblox.
 
-Use from Blender (see examples/button.py):
+Use from Blender (see creature-animation/creatures/Skipper.py):
     g = {}; exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/stud_blocks.py").read(), g)
     m = g["StudModel"]("Button", palette, out_dir)
     m.part("Head", pivot); m.grid("Head", {(i, j, k): "Orange"}, (0.25, 0.25, 0.25))
@@ -113,7 +113,7 @@ class StudModel:
 
     def _stage(self):
         sc = self.scene; sc.view_settings.view_transform = "Standard"; sc.render.engine = "BLENDER_EEVEE"
-        sc.render.resolution_x, sc.render.resolution_y = 600, 480
+        sc.render.resolution_x, sc.render.resolution_y = 600, 480; sc.eevee.taa_render_samples = 16
         world = bpy.data.worlds.get("StudWorld") or bpy.data.worlds.new("StudWorld"); world.use_nodes = True; sc.world = world
         bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = .6
         sun = bpy.data.lights.new("Sun", "SUN"); sun.energy = 2.2; sun.angle = .1

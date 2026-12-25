@@ -33,12 +33,13 @@ When asked to build a stud-style Roblox model, creature, or prop, follow this ex
 - **Glow:** at most one `Neon` color. Neon can't come from the texture, so make the glowing part its own mesh and set its material in Studio.
 
 ## 4. Build It With the Script
-Use [`scripts/stud_blocks.py`](scripts/stud_blocks.py) in Blender. It makes the blocks, texture, lighting, dummy and FBX. [`scripts/examples/button.py`](scripts/examples/button.py) is a full example.
+Use [`scripts/stud_blocks.py`](scripts/stud_blocks.py) in Blender. It makes the blocks, texture, lighting, dummy and FBX. [`Skipper.py`](../creature-animation/creatures/Skipper.py) is a full example, and [`scripts/shapes.py`](scripts/shapes.py) has helpers for bodies, fins, eyes and mouths.
 
 ```python
 g = {"OUT": r"C:\path\to\save\folder"}
 exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/stud_blocks.py").read(), g)
-exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/examples/button.py").read(), g)
+exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/shapes.py").read(), g)
+exec(open(r"<repo>/.claude/skills/creature-animation/creatures/Skipper.py").read(), g)
 m = g["m"]
 m.build()                    # makes a scene named after the model
 m.render(r"C:\some\folder")  # side, front, top, three_quarter, back, scale
