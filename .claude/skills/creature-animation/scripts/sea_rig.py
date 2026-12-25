@@ -83,7 +83,8 @@ KINDS = {
     "Fish": dict(spine=["Head", "Body", "Spine1", "Spine2", "Tail", "TailTip"], wave=1.0, turn=(6, 12, 38), lobes=(.5, .75), seconds=1.2, bob=.07, roll=3,
         fins=[ripple("DorsalFin", "Spine1", Z, (6, 14, 24)), ripple("BellyFin", "Spine1", -Z, (8, 18)), *paddles("Fin", "Body"),
               ripple("BackFin", "Spine2", Z, (10, 20), delay=1.7), ripple("AnalFin", "Spine2", -Z, (10, 20), delay=1.7),
-              *pair(limb, "Pelvic", "Body", -Z, [(X, 8, 6, .5), (Y, -6, -4, 1.2)], bones=2), *MOUTH]),
+              *pair(limb, "Pelvic", "Body", -Z, [(X, 8, 6, .5), (Y, -6, -4, 1.2)], bones=2),
+              *pair(limb, "RearPelvic", "Spine2", -Z, [(X, 7, 5, 1.6), (Y, -6, -4, 2.2)], bones=2), *MOUTH]),
     "Serpent": dict(spine=["Head", "Body"] + [f"Spine{i}" for i in range(1, 8)] + ["Tail", "TailTip"], wave=1.35, turn=(9, 26, 42), lobes=(.5, .75), seconds=1.8, bob=.08, roll=4,
         fins=[ripple("DorsalFin", "Spine1", Z, (6, 14, 24)), *paddles("Fin", "Body"), *MOUTH]),
     "Ray": dict(spine=["Head", "Body", "Tail", "TailTip"], wave=.7, turn=(1, 2, 16), lobes=None, seconds=2.2, bob=.18, roll=0,
@@ -113,6 +114,8 @@ KINDS = {
         fins=[ripple("RightFrill", "Body", X, (14, 18, 20), lag=1.4), ripple("LeftFrill", "Body", -X, (14, 18, 20), lag=1.4),
               *pair(limb, "Feeler", "Head", Z, [(X, 6, 7, .4), (Y, 5, 5, 0)], bones=2), limb("Gills", "Spine1", Z, [(X, 5, 7, 1), (Y, 5, 6, 0)], bones=2)]),
 }
+# A round, stiff fish: only the tail and the fins do the work.
+KINDS["Puffer"] = {**KINDS["Fish"], "turn": (3, 3, 32), "roll": 5, "bob": .1}
 # A crab with a tail that flicks up and down.
 KINDS["Lobster"] = {**KINDS["Crab"], "spine": ["Head", "Body", "Tail", "TailTip"], "axis": X, "wave": .4, "turn": (1, 1, 16), "seconds": 1.3}
 

@@ -102,9 +102,10 @@ def rays(origin, step, name, deep):
 EYE = [". . W W W . .", ". W I I I W .", "W I I I I I W", "W I G G I I W", "W I G G I I W", "W I I I I I W", "W I I I I I W", ". W I I I W .", ". . W W W . ."]
 
 
-def eyes(m, part, cells, c, at, out, size=1.2, pattern=EYE, colors=None):
+def eyes(m, part, cells, c, at, out, size=1.2, pattern=EYE, colors=None, skin=None):
     """Two flat square-block eyes on the body blocks `cells` (which must be symmetric). Call it before m.grid(part, cells, ...).
     at: near the middle of the right eye. out: the way it looks. size: height in studs. Blocks that would poke through get trimmed.
+    skin: the head color around the eyes. It colors the sides of the plate, so the eye looks set in instead of stuck on.
     pattern letters are looked up in colors: W White, I Ink, G White unless you pass your own."""
     names = {"W": "White", "I": "Ink", "G": "White", **(colors or {})}; rows = [r.split() for r in pattern]; e = size / len(rows); wide = e * len(rows[0])
     n = Vector(out).normalized(); side = Vector((-n.y, n.x, 0)).normalized(); up = n.cross(side); at = Vector(at); up = up if up.z > 0 else -up; side = up.cross(n)
@@ -113,7 +114,7 @@ def eyes(m, part, cells, c, at, out, size=1.2, pattern=EYE, colors=None):
     front = sorted(d.dot(n) for b in cells if (b[0] + .5) * at.x > 0 for d in corners(b) if near(d, .45) and d.dot(n) > -size * .5); reach = front[int(len(front) * .93)] if front else 0
     for b in [b for b in cells if any(near(d, .58) and d.dot(n) > reach - .06 for d in corners(b))]: cells.pop(b, None); cells.pop((-1 - b[0], b[1], b[2]), None)
     thick = .1; f = Matrix((side, up, n)).transposed().to_4x4(); f.translation = at + n * reach - side * wide / 2 - up * size / 2
-    plate = {(i, len(rows) - 1 - r, k): names[ch] for r, row in enumerate(rows) for i, ch in enumerate(row) if ch != "." for k in range(-3, 1)}
+    plate = {(i, len(rows) - 1 - r, k): skin if skin and k < 0 else names[ch] for r, row in enumerate(rows) for i, ch in enumerate(row) if ch != "." for k in range(-3, 1)}
     for s in (Matrix.Identity(4), MIRROR): m.grid(part, plate, (e, e, thick), s @ f)
 
 
@@ -140,6 +141,24 @@ def sticker(m, part, cells, c, at, out, pattern, colors, size=.12):
 
 
 Z_UP = Vector((0, 0, 1))
+
+
+def spots(points, name, other):
+    """Color function for round spots on a curved body. points: (x, y, z, radius) on the skin, right side only.
+    other: the color, or color function, everywhere else."""
+    def color(x, y, z):
+        if any((abs(x) - a) ** 2 + (y - b) ** 2 + (z - d) ** 2 < r * r for a, b, d, r in points): return name
+        return other(x, y, z) if callable(other) else other
+    return color
+
+
+def spike(m, part, at, out, width, length, color, deep=None, steps=3):
+    """A stepped square spike that stands straight out of the body at `at`. deep: a darker color for its foot."""
+    n = Vector(out).normalized(); a = n.cross(Vector((0, 1, 0)) if abs(n.y) < .8 else Vector((1, 0, 0))).normalized()
+    f = Matrix((a, n.cross(a), n)).transposed().to_4x4(); f.translation = Vector(at); h = length / steps
+    for i in range(steps):
+        w = width * (1 - i / steps) / 2; low = i * h - (.2 * width if i == 0 else 0)
+        m.grid(part, {(q, r, 0): deep if deep and i == 0 else color for q in (-1, 0) for r in (-1, 0)}, (w, w, (i + 1) * h - low), f @ Matrix.Translation((0, 0, low)))
 
 
 def tidy(m):
