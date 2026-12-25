@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Palette = require(Shared:WaitForChild("Palette"))
 
 local settings = GameConfig.Pond
 local fishModels = ReplicatedStorage:WaitForChild("FishModels")
@@ -37,7 +38,7 @@ function PondFish.new(fishId: string, home: CFrame, seed: number, labelTemplate:
 	ripple.Name = "Ripple"
 	ripple.Shape = Enum.PartType.Cylinder
 	ripple.Size = Vector3.new(0.1, size.Z + 1, size.Z + 1)
-	ripple.Color = Color3.new(1, 1, 1)
+	ripple.Color = Palette.World.Foam
 	ripple.Material = Enum.Material.SmoothPlastic
 	ripple.Transparency = 0.6
 	ripple.Anchored = true
