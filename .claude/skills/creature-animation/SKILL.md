@@ -98,7 +98,7 @@ Each creature is one file, `creatures/<Name>.py`, with no spaces in the name. On
 python .claude/skills/creature-animation/scripts/make_creature.py Skipper --work <temp folder> --fast
 ```
 
-- [`creatures/Skipper.py`](creatures/Skipper.py) is the example to copy. The shape helpers are in [`shapes.py`](../stud-modeling/scripts/shapes.py).
+- [`creatures/Button.py`](creatures/Button.py) is the example to copy: 696 triangles, with `slices`, `drawn` and `drawn_flat`. The shape helpers are in [`shapes.py`](../stud-modeling/scripts/shapes.py).
 - It writes `model.png` (the concept art above the model), `more.png`, `swim.png`, `report.json`, the FBX and the `.blend`. `--fast` skips `swim.png`, `--video` adds `swim.mp4`, and `--publish <folder>` copies the FBX and `.blend` there if every check passed.
 - **Subagents:** give each one 2 or 3 creatures. They edit only their own creature files, never the shared scripts, git or the open Blender. The main session looks at every picture, publishes and commits.
 - **Secret and Forgotten creatures:** the rarest catches get more. The triangle limit is the same, so what makes them special is a kind of their own and a signature move that only they have, inside a loop of 3 to 6 beats. Set `beats` in the kind, and use `path()` for one-off moments, `spin()` for things that keep turning, and `slides` on a `hinge` for pieces that move in and out. Then `swim.png` shows the whole loop.

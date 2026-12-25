@@ -171,3 +171,30 @@ def tidy(m):
             key = tuple(round(s, 4) for s in scale); have = taken.setdefault(key, {})
             for b in [b for b in cells if have.get(b, name) != name]: del cells[b]
             for b in cells: have[b] = name
+
+
+# ---- few big blocks: for models of 300 to 800 triangles, see creature-animation/creatures/Button.py
+def slices(rows, names, bottom=0):
+    """A symmetric body, one row per slice from the nose back: (widths, color letter). widths has one digit per layer, top to bottom,
+    all odd or 0, such as "03530". A color may also be a string with one letter per layer. Place it with at_middle."""
+    out = {}
+    for j, (row, col) in enumerate(rows):
+        for r, w in enumerate(row):
+            w = int(w); assert w == 0 or w % 2, "slice widths must be odd or 0"
+            for i in range(-(w // 2), w // 2 + 1) if w else (): out[i, -1 - j, len(row) - 1 - r + bottom] = names[col[r] if len(col) > 1 else col]
+    return out
+
+
+def drawn(rows, names):
+    """An upright picture, one block thick, seen with the nose to the left. Its first letter is the top front block. "." is empty."""
+    return {(0, -1 - j, -1 - r): names[ch] for r, row in enumerate(rows) for j, ch in enumerate(row) if ch != "."}
+
+
+def drawn_flat(rows, names):
+    """A side fin or wing drawn flat, root first, centered on its length. Place it with frame, or with both_sides."""
+    return {(i, len(rows) // 2 - r, 0): names[ch] for r, row in enumerate(rows) for i, ch in enumerate(row) if ch != "."}
+
+
+def at_middle(c, front, height=0):
+    """The place for slices() and drawn(): block 0 sits on the middle line, the front face at y = front, and layer 0 starts (for drawn: the top is) at z = height."""
+    return Matrix.Translation((-c / 2, front, height))
