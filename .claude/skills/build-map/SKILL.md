@@ -64,6 +64,7 @@ It takes about 20 seconds. `--fast` skips the pictures, and `--only spawn,aerial
 | `MapPalm` | Sways around its middle, so center the crown on the trunk |
 | `MapFloat`, `MapFoam` | Bobs up and down |
 | `MapWaterRow` | Follows `Path`, then starts over. Needs `Row`, `Rows` and `X` |
+| `MapFlowers`, `MapVine` | Plants that lean in the wind, held at the bottom or the top |
 | `MapWater` | A sheet of water. Its `Flow` bones sway and rise |
 | `MapBeam` | Turns around the lens |
 | `MapFish`, `MapShadow` | Swims in the hole |
@@ -91,6 +92,9 @@ The shared place is live and uploads are permanent, so only do this when the use
 
 - Compare screenshots with the pictures from Blender. Something off-center, such as the lighthouse, must be on the right side.
 - Water is as see-through as the `Transparency` of its sheet. Start with `clear` in `studio_assemble.luau`. Any number above 0 also shows the see-through spots of the picture. A `SurfaceAppearance` isn't needed.
+- Put an invisible `Ramp` (`shape="Wedge"`) over stairs. Exact steps feel bumpy to walk on.
+- Roblox's camera ignores invisible hitboxes, so `MapCamera.local.luau` stops it at the `Island` and `Lighthouse` groups. Add new cliffs and buildings there.
+- `SCALE` in `studio_assemble.luau` makes the whole map bigger. Paths and movement follow by themselves.
 - Dark flat things under water need Neon, and floors under water need Fabric. Smooth plastic reflects the sky and looks silver.
 - Turn on **Show Decomposition Geometry**, or make the `Hitboxes` folders see-through red for a moment.
 - Write what could be better in `docs/agents/MAP_NOTES.md`.

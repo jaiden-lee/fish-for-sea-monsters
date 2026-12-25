@@ -376,7 +376,9 @@ Kai's art direction for Layout A, from December 25, 2026: a sunny lagoon with tw
 - A 14-stud sand path goes all the way around, over two bridges. Stairs lead up to the lighthouse.
 - Players spawn in the south, between two stalls, and look over the hole at the waterfalls. The red stall is the rod shop. The blue one has no use yet, because [there is no bait shop](#decided).
 - A dark shape crosses the hole now and then, and a school of tiny fish flees from it. Only for looks.
-- Players wade in the water. Every dock has a ladder, and steps lead out of the sea.
+- Players wade in the water. Every dock has a ladder, steps lead out of the sea, and a step leads out of each pen.
+- In Studio it's 12% bigger than these sizes, because Kai wanted a bit more room. The hole is about 134 studs wide and the island 224.
+- Palms, flowers and vines lean in a wind that rolls over the island, and the water flows calmly.
 - It's built by the [build-map skill](../../.claude/skills/build-map/SKILL.md). To change it, edit [`beacon_falls.py`](../../.claude/skills/build-map/maps/beacon_falls.py).
 
 ### Sizes

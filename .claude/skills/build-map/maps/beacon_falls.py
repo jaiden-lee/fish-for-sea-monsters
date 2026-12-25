@@ -105,6 +105,8 @@ for i, color in enumerate(PLAYERS):
     kit.place("Lantern", at(67, 8.5, TOP), yaw, g); kit.native("Light", (1.3, 1.8, 1.3), at(63.1, 8.5, TOP + 7.2), WATER["amber"], rot, material="Neon", group=g, shadow=False, tag="MapLantern")
     kit.native("NumberSign", (.3, 2.6, 2.6), at(66, 8.5, TOP + 3.6), color, rot, group=g, tag="MapNumber", Station=i + 1)
     for s in (-3.2, 3.2): kit.native("Ladder", (2, 10.4, .6), at(50 + 0, s * 2.03, 2.8), "#C06E2E", rot, collide=True, group=g, tag="MapLadder")
+    kit.native("PenStep", (2.5, 1.3, 8), at(110.2, 0, 6.05), "#E48F43", rot, collide=True, group=g)
+    kit.native("Ramp", (8, 2.6, 4.5), at(111.25, 0, 6.7), "#E48F43", turn(yaw - 90), shape="Wedge", transparency=1., collide=True, group=g, shadow=False)      # walk out of the pen
     for k in range(4): kit.native("PenFloor", (56, 1, 23.2), at(135, 0, 4.9), WATER["shallow"], turn(yaw + 45 * k), collide=True, group=g, shadow=False)
     for k in range(8):
         w = a + 45 * k; c = at(135); d = Vector((cos(rad(w)), 0, sin(rad(w)))); t = Vector((-d.z, 0, d.x))
@@ -194,10 +196,14 @@ for a, r, lean in ((18, 93, -30), (41, 94, 60), (138, 94, 100), (162, 93, 210), 
 palm(-29, TOP, 109.5, 160); palm(29, TOP, 109.5, 20)
 palm(-29, 22, -108, 200); palm(-9, 30, -113, 120); palm(24, 30, -98.5, 330)
 for a, r, yaw in ((22, 95, 0), (45, 66, 40), (134, 96, 90), (158, 66, 130), (196, 95, 200), (322, 95, 60), (344, 66, 300)): x, _, z = polar(r, a); kit.place("Rocks", (x, TOP - .2, z), yaw, "Plants")
-for a, r, yaw in ((15, 92.5, 0), (25, 91.5, 70), (47, 69, 20), (75, 66, 10), (105, 66, 200), (132, 92, 80), (155, 68, 0), (165, 91, 50), (203, 91, 120), (225, 90.5, 0), (315, 91, 30), (336, 91, 300)): x, _, z = polar(r, a); kit.place("Flowers", (x, TOP, z), yaw, "Plants")
-for x, z, yaw in ((-28.6, 108.6, 0), (28.6, 108.8, 90), (-30, 90, 40), (30, 90, 10)): kit.place("Flowers", (x, TOP, z), yaw, "Plants")
+for a, r, yaw in ((15, 92.5, 0), (25, 91.5, 70), (47, 69, 20), (75, 66, 10), (105, 66, 200), (132, 92, 80), (155, 68, 0), (165, 91, 50), (203, 91, 120), (225, 90.5, 0), (315, 91, 30), (336, 91, 300)): x, _, z = polar(r, a); kit.place("Flowers", (x, TOP, z), yaw, "Plants", tag="MapFlowers")
+for x, z, yaw in ((-28.6, 108.6, 0), (28.6, 108.8, 90), (-30, 90, 40), (30, 90, 10)): kit.place("Flowers", (x, TOP, z), yaw, "Plants", tag="MapFlowers")
 
-for x in (-24, -13, 13, 24): kit.place("Vine", (x, 25, -87), 0, "Plants")
+for x in (-24, -13, 13, 24): kit.place("Vine", (x, 25, -87), 0, "Plants", tag="MapVine")
+
+# invisible ramps over the stairs, so walking up is smooth. A wedge is high at +Z, so these are turned around
+kit.native("Ramp", (6, 21.6, 30), (30, 19.2, -99), "#A2C0D4", turn(180), shape="Wedge", transparency=1., collide=True, group="Island", shadow=False)
+kit.native("Ramp", (12, 10.5, 15), (0, 2.75, 120.5), "#A2C0D4", turn(180), shape="Wedge", transparency=1., collide=True, group="Island", shadow=False)
 
 # ---- water. Sheets with bones on top, so shadows can pass under them. See water_kit.py
 def disc(name, r, y, color, tall=1., **k): kit.native(name, (tall, 2 * r, 2 * r), (0, y - tall / 2, 0), color, turn(0, 0, 90), shape="Cylinder", group="Water", shadow=False, **k)

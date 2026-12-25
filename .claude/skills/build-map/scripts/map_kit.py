@@ -229,7 +229,7 @@ class Kit:
             tags = f'<BinaryString name="Tags">{base64.b64encode(tag.encode()).decode()}</BinaryString>' if tag else ""
             return (f'<Item class="Part" referent="P{ref[0]}"><Properties><string name="Name">{name}</string>{b("Anchored", 1)}{b("CanCollide", collide)}{b("CanTouch", 0)}{b("CanQuery", query)}{b("CastShadow", shadow)}'
                     f'<CoordinateFrame name="CFrame"><X>{pos[0]:.4f}</X><Y>{pos[1]:.4f}</Y><Z>{pos[2]:.4f}</Z>{r}</CoordinateFrame>{vec("size", size)}<Color3uint8 name="Color3uint8">{0xFF000000 + int(color[1:], 16)}</Color3uint8>'
-                    f'<token name="Material">{dict(SmoothPlastic=272, Plastic=256, Neon=288, Glass=1568)[material]}</token><float name="Transparency">{transparency}</float><token name="shape">{dict(Block=1, Cylinder=2)[shape]}</token>'
+                    f'<token name="Material">{dict(SmoothPlastic=272, Plastic=256, Neon=288, Glass=1568)[material]}</token><float name="Transparency">{transparency}</float><token name="shape">{dict(Block=1, Cylinder=2, Wedge=3)[shape]}</token>'
                     f'<token name="TopSurface">0</token><token name="BottomSurface">0</token>{tags}{attributes(values)}</Properties></Item>')
         for p in self.placed:
             i = self.info[p["piece"]]; groups[p["group"]].append(part(p["name"], i["size"], p["pos"] + p["rot"] @ i["center"], p["rot"], collide=False, tag=p["tag"], query=False, values={"Piece": p["piece"], **p["attributes"]}))

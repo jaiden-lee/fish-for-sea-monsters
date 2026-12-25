@@ -355,15 +355,20 @@ GameConfig.RarityColors = Palette.Rarity
 
 -- The parts of the Beacon Falls map that move. Studs, seconds and degrees.
 GameConfig.MapMotion = {
-	ShowDistance = 450, -- from the middle of the hole to the camera. Nothing moves farther away
-	Palm = { Sway = 2.5, Time = 4.5 },
+	ShowDistance = 500, -- from the middle of the hole to the camera. Nothing moves farther away
+	SmallDistance = 240, -- from the camera. Flowers, floats, foam and the water in pens stop moving farther away
+	Wind = { Length = 130, Mix = 0.12 }, -- a gust rolls over the island in waves this long. Mix makes plants differ a little
+	Palm = { Sway = 3.5, Time = 4.5 },
+	Flowers = { Sway = 6, Time = 3.2 },
+	Vine = { Sway = 4, Time = 3.8 },
 	Float = { Rise = 0.25, Time = 3.2 },
 	Foam = { Rise = 0.35, Time = 0.9 },
 	River = { Speed = 6 }, -- the slabs of both rivers and waterfalls
-	Water = { Rise = 0.22, RiseTime = 5, Bend = 0.8, BendTime = 11, WaveLength = 60 }, -- calm on purpose
+	Water = { Rise = 0.4, RiseTime = 5, Bend = 1.5, BendTime = 9, WaveLength = 70 }, -- flowing, but calm on purpose
 	Beam = { TurnTime = 14 },
-	School = { Radius = 27, Height = -1.2, LapTime = 34, FleeAt = 24, FleeBy = 11 },
-	Shadow = { First = 2, Every = 50, CrossTime = 11, Reach = 44, FadeAt = 0.15 },
+	Camera = { Radius = 0.4, EaseOut = 6 }, -- keeps the camera out of rocks. A higher EaseOut moves it back faster
+	School = { Radius = 27, Height = -1.2, LapTime = 34, FleeAt = 24, FleeBy = 11, Wiggle = 14, WiggleTime = 0.7 },
+	Shadow = { First = 2, Every = 50, CrossTime = 11, Reach = 44, FadeAt = 0.15, Swing = 2.6, SwingTime = 2.4, SwingLength = 38 }, -- it swims in an S-curve, and the tail swings most
 }
 
 return GameConfig
