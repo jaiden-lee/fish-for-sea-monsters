@@ -6,14 +6,16 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 
 ## Status
 
-- **Not uploaded and not in Studio yet.** Kai decided on December 25, 2026 to wait. Ask before uploading. The three files are on Kai's computer, in `Documents/GameModels/FishiModels/BeaconFalls`, and `make_map.py` makes them again anywhere. The steps are in the skill under "Put it in Studio".
+- **Halfway into Studio.** On December 25, 2026, Kai imported the two FBX files by hand. The layout, `BeaconFalls_Layout.rbxmx`, isn't in yet, so nothing is assembled. The files are on Kai's computer, in `Documents/GameModels/FishiModels/BeaconFalls`. The steps are in the skill under "Put it in Studio".
+- `MapMotion`, `GameConfig` and `Palette` are in Studio. `MapMotion` waits until `Workspace.Map.BeaconFalls` exists.
+- Tested in Studio: the bones bend the water, and the floor and shapes show through it.
 - Tested outside Studio: hitboxes match the picture on about 25,000 rays, all pieces are under 1,200 triangles, and the river loops without a jump.
 - Never tried yet: `MapMotion.local.luau` in a playtest, and `studio_assemble.luau`.
 
 ## Check first
 
 - [ ] **Water in the hole.** Is the middle dark enough, and is the bobber easy to see? Its colors are the `StudWaterDeep` line in `beacon_falls.py`.
-- [ ] **See-through water.** The pictures `StudWater` and `StudWaterDeep` have transparency. If the sheets look solid, give them a `SurfaceAppearance` with `AlphaMode` Transparency.
+- [ ] **See-through water.** Kai wants to tune this. It's the `Transparency` of each part in `WaterSheets`: the hole starts at 0.2, the sea at 0.15 and the pens at 0.25. Higher is clearer.
 - [ ] **Water movement.** `Bend` and `Rise` under `Water` set how much it moves. Keep it calm.
 - [ ] **Waterfalls.** Do the slabs start inside the rock and end under the water? `River.Speed` sets how fast they run.
 - [ ] **Speed on a phone.** The map moves about 150 parts and 140 bones. If it's slow, lower `ShowDistance` or skip the pens' water first.

@@ -89,7 +89,9 @@ local moves: { [string]: (Moving, number) -> CFrame } = {
 		local front = pointOn(river, along + 0.9)
 		local flow = (front - back).Unit
 		local at = (back + front) / 2 + Vector3.xAxis * (part:GetAttribute("X") :: number)
-		return origin * CFrame.fromMatrix(at, Vector3.xAxis, flow:Cross(Vector3.xAxis), flow)
+		-- The importer turned the mesh around, and this turns it back.
+		local turn = CFrame.Angles(0, math.rad((part:GetAttribute("MeshTurn") or 0) :: number), 0)
+		return origin * CFrame.fromMatrix(at, Vector3.xAxis, flow:Cross(Vector3.xAxis), flow) * turn
 	end,
 
 	MapBeam = function(item, time)
@@ -173,7 +175,8 @@ local function addSheet(part: Instance)
 	local sheet: Sheet = { bones = {} }
 	for _, bone in part:GetDescendants() do
 		if bone:IsA("Bone") and bone.Name:sub(1, 4) == "Flow" then
-			local at = origin:PointToObjectSpace(bone.WorldPosition)
+			-- "At" is the middle of the water this bone moves. The bone itself can be somewhere else.
+			local at = origin:PointToObjectSpace(part.CFrame:PointToWorldSpace(bone:GetAttribute("At") :: Vector3))
 			-- Moves are planned in the map's directions. This turns them into the bone's own.
 			local turn = bone.WorldCFrame.Rotation:Inverse() * origin.Rotation
 			table.insert(sheet.bones, { bone = bone, x = at.X, z = at.Z, turn = turn })

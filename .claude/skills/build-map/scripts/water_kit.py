@@ -76,14 +76,15 @@ class WaterKit:
     def sheet(self, name, radii, parts, bones, still, image):
         """bones: [(distance, how many), ...]. still(distance) is 1 where the water may not move, such as at the shore."""
         spots, faces = self._rings(radii, parts); verts = [(x, .15 * (-1) ** i, z) for i, (x, z) in enumerate(spots)]; o, mid = self._object(name, verts, faces, [(x / STUDS_PER_TILE, -z / STUDS_PER_TILE) for x, z in spots], image)
-        joints = [("Edge", (0., 0.))] + [(f"Flow{a}_{i}", (r * math.cos(2 * math.pi * (i + a / 2) / n), r * math.sin(2 * math.pi * (i + a / 2) / n)) if r else (0., 0.)) for a, (r, n) in enumerate(bones) for i in range(n)]
+        # Names must differ between sheets, or the Studio importer mixes up their positions.
+        joints = [(f"Edge_{name}", (0., 0.))] + [(f"Flow_{name}_{a}_{i}", (r * math.cos(2 * math.pi * (i + a / 2) / n), r * math.sin(2 * math.pi * (i + a / 2) / n)) if r else (0., 0.)) for a, (r, n) in enumerate(bones) for i in range(n)]
         arm = bpy.data.armatures.new(name + "_Rig"); rig = bpy.data.objects.new(name + "_Rig", arm); bpy.context.scene.collection.objects.link(rig); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode="EDIT")
-        root = arm.edit_bones.new("Root"); root.head = (0, 0, 0); root.tail = (0, 0, 2)
+        root = arm.edit_bones.new(f"Root_{name}"); root.head = (0, 0, 0); root.tail = (0, 0, 2)
         for n, (x, z) in joints: b = arm.edit_bones.new(n); b.head = TO_BLENDER @ Vector((x, 0, z)); b.tail = b.head + Vector((0, 0, 2)); b.parent = root
         bpy.ops.object.mode_set(mode="OBJECT"); groups = {n: o.vertex_groups.new(name=n) for n, _ in joints}; moving = joints[1:]
         for i, (x, z) in enumerate(spots):
             hold = min(1, max(0, still(math.hypot(x, z)))); near = sorted((math.hypot(x - a, z - b), n) for n, (a, b) in moving)[:3]; w = [1 / (d + 1.5) ** 2 for d, _ in near]
-            if hold > 0: groups["Edge"].add([i], hold, "REPLACE")
+            if hold > 0: groups[f"Edge_{name}"].add([i], hold, "REPLACE")
             for (d, n), v in zip(near, w):
                 if hold < 1: groups[n].add([i], v / sum(w) * (1 - hold), "REPLACE")
         o.parent = rig; o.modifiers.new("Armature", "ARMATURE").object = rig; self.info[name]["bones"] = len(joints) + 1; self.sheets.append((o, rig))
