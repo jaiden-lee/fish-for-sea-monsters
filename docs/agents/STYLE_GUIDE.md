@@ -28,7 +28,8 @@ The concept art shows what things are and where they go. This guide decides the 
 | `Butter` | `#FFD66B` | Money, buy buttons, Legendary |
 | `Glow` | `#C8FFD4` | Glowing lights and glowing monster eyes |
 | `Ink` | `#14183A` | Panels, outlines, text on light colors |
-| `Muted` | `#5A5F8C` | Disabled buttons, dividers (proposed) |
+| `Muted` | `#5A5F8C` | Disabled buttons, dividers, panel and card borders (proposed) |
+| `Card` | `#2B3266` | Cards on top of an `Ink` panel (proposed) |
 
 ### Water
 
@@ -75,15 +76,16 @@ One per player, on their cast spot, training spot and pond posts: Blue `#5B9BE8`
 
 Decided:
 
-- **Fonts:** Titan One for titles, buttons and numbers. Nunito, bold, for everything else.
+- **Fonts:** Fredoka One for titles, buttons and numbers. Nunito ExtraBold for everything else. Both are built into Roblox.
 - **Panels:** `Ink` at 0.15 transparency with `Pearl` text.
 - **Buttons:** `Lure` for the main action, `Pearl` for the others, both with `Ink` text.
 
 Proposed:
 
-- One `Lure` button per screen.
+- One kind of `Lure` button per screen.
 - Buy buttons are `Butter` with `Ink` text. Disabled buttons are `Muted` with `Pearl` text.
-- Rounded corners: 20 px on panels and buttons. Buttons have a darker bottom edge so they look pressable.
+- Rounded corners: 20 px on panels and buttons. Buttons have a darker bottom edge so they look pressable: copy the `PressEdge` gradient from an existing button.
+- The throw meter uses the water colors: `SunnyShallows` at the bottom, `WreckGraveyard` at the top. Its marker is `Lure`.
 - Text floating in the world has an `Ink` outline.
 - Buttons are at least 44 px tall on a phone, and the main button is bigger.
 
@@ -132,8 +134,7 @@ These are not in `Palette.luau`, because a fish's colors belong on its model.
 
 ## Not matching yet
 
-The menus, map, lighting and fish models in Studio were made before this guide. Remove an item once it has been recolored.
+The map, lighting and fish models in Studio were made before this guide. Remove an item once it has been recolored.
 
-- [ ] Menus in `StarterGui` (`FishingGui`, `CollectionGui`)
 - [ ] Map and lighting
 - [ ] Fish models

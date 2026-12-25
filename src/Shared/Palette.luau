@@ -12,6 +12,7 @@ Palette.Butter = hex("#FFD66B") -- money
 Palette.Glow = hex("#C8FFD4")
 Palette.Ink = hex("#14183A")
 Palette.Muted = hex("#5A5F8C")
+Palette.Card = hex("#2B3266") -- cards on an Ink panel
 
 -- Color at the top of each region.
 Palette.Water = {
