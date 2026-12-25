@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local FishingMath = require(Shared.FishingMath)
+local FishTraits = require(Shared.FishTraits)
 local Inventory = require(script.Parent:WaitForChild("Inventory"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 
@@ -76,11 +77,12 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 	end
 
 	-- The fish is theirs from here on, even if they leave before the cutscene ends.
-	if not Inventory.addCatch(player, fishId) then
+	local size, mutation = FishTraits.rollSize(), FishTraits.rollMutation()
+	if not Inventory.addCatch(player, fishId, size, mutation) then
 		return nil
 	end
 	lastCast[player] = now
-	return { FishId = fishId, Depth = depth }
+	return { FishId = fishId, Size = size, Mutation = mutation, Depth = depth }
 end
 
 Players.PlayerRemoving:Connect(function(player)

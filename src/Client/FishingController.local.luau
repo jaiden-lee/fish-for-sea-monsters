@@ -10,11 +10,12 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local FishingMath = require(Shared:WaitForChild("FishingMath"))
+local FishModel = require(Shared:WaitForChild("FishModel"))
+local FishTraits = require(Shared:WaitForChild("FishTraits"))
 local CastCutscene = require(script.Parent:WaitForChild("CastCutscene"))
 
 local player = Players.LocalPlayer
 local castRemote = ReplicatedStorage:WaitForChild("CastLine") :: RemoteFunction
-local fishModels = ReplicatedStorage:WaitForChild("FishModels")
 local hole = Workspace:WaitForChild("Map"):WaitForChild("FishingHole") :: Model
 local zone = hole:WaitForChild("CastZone") :: BasePart
 
@@ -24,6 +25,7 @@ local meter = minigame:WaitForChild("Meter")
 local hud = gui:WaitForChild("DepthHud")
 local card = gui:WaitForChild("CatchCard")
 local flash = gui:WaitForChild("Flash")
+local nameColor: Color3 = card:WaitForChild("FishName").TextColor3
 
 local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("FishingContext") :: InputContext
 local throwAction = inputContext:WaitForChild("Throw") :: InputAction
@@ -110,8 +112,10 @@ local function throwLine()
 		while not answered do
 			task.wait()
 		end
-		local template = result and fishModels:FindFirstChild(result.FishId)
-		if not template then
+		local scale = if result then FishTraits.modelScale(result.Size) else 1
+		-- The dark shape shows how big it is, but the mutation stays a surprise.
+		local shape = result and FishModel.make(result.FishId, FishTraits.NO_MUTATION, scale)
+		if not shape then
 			warn("The cast was refused, or the fish has no model")
 			stopFishing()
 			return
@@ -121,14 +125,15 @@ local function throwLine()
 		showDepth(0)
 		hud.Visible = true
 		cutscene:sink(result.Depth, showDepth)
-		cutscene:bite(template, function()
+		cutscene:bite(shape, function()
 			hud.Region.Text = "Something bit!"
 		end)
 		hud.Visible = false
 
-		cutscene:reveal(template)
-		card.FishName.Text = fish.Name
-		card.Details.Text = `{fish.Rarity}, caught at {math.floor(result.Depth + 0.5)} m`
+		cutscene:reveal(FishModel.make(result.FishId, result.Mutation, scale))
+		card.FishName.Text = FishTraits.fullName(result.FishId, result.Mutation)
+		card.FishName.TextColor3 = FishTraits.mutationColor(result.Mutation) or nameColor
+		card.Details.Text = `{FishTraits.details(result.FishId, result.Size)}, caught at {math.floor(result.Depth + 0.5)} m`
 		card.Details.TextColor3 = GameConfig.RarityColors[fish.Rarity]
 		card.Visible = true
 		state = "Caught"

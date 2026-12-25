@@ -54,6 +54,14 @@ The color at the top of each region. The game blends down to the next one.
 
 Always write the rarity name too, so it never depends on color alone.
 
+### Mutations (proposed)
+
+| Gold | Frozen | Rainbow |
+| --- | --- | --- |
+| `#FFC93C` | `#A6DCFF` | `#FF9BE8` |
+
+Gold and Frozen fish take this color, with dark parts a bit darker. Text about a mutation uses it too. A Rainbow fish gets every color, so its hex is only for text.
+
 ### World (proposed)
 
 | Name | Hex | Use |

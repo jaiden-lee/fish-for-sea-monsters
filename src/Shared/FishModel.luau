@@ -1,0 +1,87 @@
+--!strict
+-- Makes the model of a fish, with its mutation. Every mutation works on every fish,
+-- because it only recolors the parts and never needs its own model or texture.
+--
+-- Textured models: put the texture in a SurfaceAppearance, not in TextureID. Then the
+-- mutation tints it and the drawn studs and eyes stay. A TextureID can't be tinted, so
+-- it's removed and that part gets one flat color.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameConfig = require(script.Parent.GameConfig)
+local Palette = require(script.Parent.Palette)
+local FishTraits = require(script.Parent.FishTraits)
+
+local fishModels = ReplicatedStorage:WaitForChild("FishModels")
+
+-- These parts keep their own look, so the face stays easy to read.
+local FACE_PARTS = { Eye = true, Pupil = true, Mouth = true, MouthIn = true, Tooth = true }
+
+local FishModel = {}
+
+FishModel.RAINBOW_TAG = "RainbowFish" -- RainbowFish in src/Client moves the colors of these
+
+local function setColor(part: BasePart, color: Color3)
+	part.Color = color
+	local surface = part:FindFirstChildOfClass("SurfaceAppearance")
+	if surface then
+		surface.Color = color
+	end
+end
+
+-- Every part gets the next color of the rainbow. shift is from 0 to 1 and moves them along.
+function FishModel.setRainbow(model: Instance, shift: number)
+	local rainbow = GameConfig.Rainbow
+	local index = 0
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and not FACE_PARTS[part.Name] then
+			index += 1
+			setColor(part, Color3.fromHSV((index * rainbow.Step + shift) % 1, rainbow.Saturation, 1))
+		end
+	end
+end
+
+local function mutate(model: Model, mutation: string)
+	local look = GameConfig.Mutations[mutation]
+	if not look then
+		return
+	end
+	local hue, saturation, brightness = Palette.Mutation[mutation]:ToHSV()
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and not FACE_PARTS[part.Name] then
+			-- Dark parts stay darker than light ones, so the fish keeps its pattern.
+			local _, _, light = part.Color:ToHSV()
+			if part:IsA("MeshPart") and not part:FindFirstChildOfClass("SurfaceAppearance") then
+				part.TextureID = ""
+			end
+			setColor(part, Color3.fromHSV(hue, saturation, brightness * (0.55 + 0.45 * light)))
+			part.Material = look.Material
+			part.Reflectance = look.Reflectance
+			part.Transparency = math.max(part.Transparency, look.Transparency)
+		end
+	end
+	if mutation == "Rainbow" then
+		FishModel.setRainbow(model, 0)
+		CollectionService:AddTag(model, FishModel.RAINBOW_TAG)
+	end
+end
+
+-- Returns nil when the fish has no model. scale is compared to the model as it was made.
+function FishModel.make(fishId: string, mutation: string, scale: number): Model?
+	local template = fishModels:FindFirstChild(fishId)
+	if not template then
+		return nil
+	end
+	local model = (template :: Model):Clone()
+	model:ScaleTo(model:GetScale() * scale)
+	mutate(model, mutation)
+	return model
+end
+
+-- How big a fish of this size is in a pond.
+function FishModel.pondScale(fishId: string, size: number): number
+	return GameConfig.Fish[fishId].Pond.Scale * FishTraits.modelScale(size)
+end
+
+return FishModel

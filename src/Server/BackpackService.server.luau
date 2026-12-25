@@ -6,9 +6,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
+local FishModel = require(Shared.FishModel)
+local FishTraits = require(Shared.FishTraits)
 local Inventory = require(script.Parent:WaitForChild("Inventory"))
 
-local fishModels = ReplicatedStorage:WaitForChild("FishModels")
 local rodModel = ReplicatedStorage:WaitForChild("ToolModels"):WaitForChild("Rod") :: Model
 
 local TOOL_NAME = "HeldItem"
@@ -24,13 +25,18 @@ local function buildTool(player: Player): Tool?
 		offset = CFrame.Angles(math.rad(-40), 0, 0) -- the rod model points up, so lean it forward
 	else
 		local fish = Inventory.heldFish(player)
-		local template = fish and fishModels:FindFirstChild(fish:GetAttribute("FishId") :: string)
-		if not template then
+		if not fish then
 			return nil
 		end
-		model = (template :: Model):Clone()
+		local fishId, fishSize, mutation = FishTraits.of(fish)
+		local made = FishModel.make(fishId, mutation, 1)
+		if not made then
+			return nil
+		end
+		model = made
 		local size = model:GetExtentsSize()
-		local scale = GameConfig.Backpack.HeldSize / math.max(size.X, size.Y, size.Z)
+		local longest = GameConfig.Backpack.HeldSize * FishTraits.modelScale(fishSize)
+		local scale = longest / math.max(size.X, size.Y, size.Z)
 		model:ScaleTo(model:GetScale() * scale)
 		offset = CFrame.new(0, size.Y * scale / 2, -size.Z * scale / 4)
 	end

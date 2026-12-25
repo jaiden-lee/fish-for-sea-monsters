@@ -366,17 +366,44 @@ Players see the pen called a "pond".
   - Equip best fills the pond with the highest-earning fish from the pond and inventory together. The rest go to the inventory.
   - Sell doesn't do anything yet.
 - A pond holds 6 fish for now. The sizes and prices are `Pond.Space` in `src/Shared/GameConfig.luau`, from [Pen space](#pen-space).
-- Every fish has its own ID, a size and a mutation, which it keeps wherever it moves. Size and mutation don't do anything yet.
+- Every fish has its own ID, a size and a mutation, which it keeps wherever it moves. See [Sizes and mutations](#sizes-and-mutations-prototype).
 - Every model in `Workspace.Map.Ponds` is a pond. There are two for now. To add one, copy a pond there, move it, and change its `OwnerColor` attribute, its post caps, and the pad and post caps of its training spot. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
 - A fish's size, height in the water and movement are its `Pond` entry in `src/Shared/GameConfig.luau`.
+
+### Sizes and mutations (prototype)
+
+Allison asked for both on December 25, 2026. How they work here is **proposed**, and all numbers are placeholders. They are `FishSize`, `Mutations` and `Rainbow` in `src/Shared/GameConfig.luau`, and the rules are in `src/Shared/FishTraits.luau`.
+
+**Size** is a number from 1 to 10, with one decimal. Its name comes from the number.
+
+| | Normal | Big | Huge | Giant | Colossal |
+| --- | --- | --- | --- | --- | --- |
+| Size | 1 to 1.9 | 2 to 3.9 | 4 to 5.9 | 6 to 8.4 | 8.5 to 10 |
+| Share of catches | 86% | 7% | 3% | 3% | 1% |
+
+- A size 3 fish earns 3 times as much. The model grows less than the number: size 10 is about 1.8 times as big, so it still fits in a pond.
+- The number and name only show for Big and up.
+
+**Mutations** are an extra on any fish of any size. Most fish have none.
+
+| | Gold | Frozen | Rainbow |
+| --- | --- | --- | --- |
+| Chance | 4% | 2% | 0.5% |
+| Earns | x2 | x3 | x5 |
+| Look | Shiny gold | Icy blue, see-through | Colors that keep moving |
+
+- A script recolors the normal model (`src/Shared/FishModel.luau`), so no fish needs its own gold or frozen model. Eyes, mouths and teeth keep their colors.
+- **For textured models from Blender:** put the texture in a `SurfaceAppearance`, not in the mesh's `TextureID`. Then the mutation tints it and the studs and eyes stay. With `TextureID`, the whole mesh turns one flat color. This hasn't been tried on one of our own textured creatures yet.
+- The dark shape in the cutscene shows how big the catch is. The mutation stays a surprise until it comes out of the water.
+- Fish caught before this are size 1 with no mutation.
 
 ### Income and signs (prototype)
 
 This is Allison's design. The numbers are placeholders.
 
 - The money is called doubloons and shows as gold coins.
-- Every fish in a pond earns doubloons each second, from the [Fish and bait luck](#fish-and-bait-luck) table. Its name, rarity and doubloons per second float above it.
+- Every fish in a pond earns doubloons each second, from the [Fish and bait luck](#fish-and-bait-luck) table. Its size and mutation multiply that. Its name, rarity, size and doubloons per second float above it.
 - Above each pond: the owner's name, their avatar picture and what the whole pond earns.
 - Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. They don't do anything yet.
 - The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits higher, above the thumbstick. It hides while fishing, but not while training.
@@ -391,7 +418,7 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 | Doubloons | |
 | Max depth | Starts at 25 m and goes up by training |
 | Every fish a player owns | Its own ID, type, size, mutation, and whether it's in the pond or the bag |
-| Fish caught | How many of each type, size and mutation, for a collection page later |
+| Fish caught | How many of each type, size name and mutation, for a collection page later |
 | Pond fish limit | |
 | Rods owned and equipped | Everyone has Twig for now |
 | Baits owned and equipped | Left over from the old bait shop. Everyone has Worm. The new [bait](#bait) can come from "Fish caught" instead |
@@ -421,7 +448,7 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 - [ ] Can players choose a shallower region? They need a way to go back for fish they missed.
 - [ ] Is reeling in a quick minigame or just a timer?
 - [ ] Can players steal or trade fish?
-- [ ] Do we add mutations (giant, golden, glowing) at launch or later?
+- [ ] Are the first [sizes and mutations](#sizes-and-mutations-prototype) right? Allison hasn't confirmed them yet.
 - [ ] Do we add rebirths?
 
 ## First version to build

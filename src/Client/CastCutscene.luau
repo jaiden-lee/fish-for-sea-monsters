@@ -350,9 +350,8 @@ function CastCutscene.sink(self: any, depth: number, onDepth: (number) -> ())
 	self.hookPosition = rest
 end
 
--- A dark shape swims in and takes the hook, then the line is pulled up.
-function CastCutscene.bite(self: any, template: Model, onBite: () -> ())
-	local shadow = template:Clone()
+-- shadow is a new model of the fish. It turns dark, swims in and takes the hook, then the line is pulled up.
+function CastCutscene.bite(self: any, shadow: Model, onBite: () -> ())
 	for _, part in shadow:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.Color = Palette.Ink
@@ -366,7 +365,7 @@ function CastCutscene.bite(self: any, template: Model, onBite: () -> ())
 	local hook: Vector3 = self.hookPosition - UP
 	local from = hook + Vector3.new(-34, -14, -8)
 	local to = hook - Vector3.new(reach + 0.5, 0, 0)
-	local pullBack = math.max(24, reach * 3.2)
+	local pullBack = math.clamp(reach * 3.2, 24, 40) -- the shaft is 45 studs to each side
 	animate(timing.BiteTime, function(alpha)
 		local position = from:Lerp(to, ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
 		shadow:PivotTo(CFrame.lookAt(position, position + Vector3.xAxis + UP * 0.3 * (1 - alpha)))
@@ -391,8 +390,8 @@ function CastCutscene.bite(self: any, template: Model, onBite: () -> ())
 	shadow:Destroy()
 end
 
--- Back at the surface, the fish leaps out and hangs above the player.
-function CastCutscene.reveal(self: any, template: Model)
+-- Back at the surface, the fish (a new model) leaps out and hangs above the player.
+function CastCutscene.reveal(self: any, fish: Model)
 	self.bubblesOn = false
 	for _, bubble in self.bubbles do
 		bubble:Destroy()
@@ -406,7 +405,6 @@ function CastCutscene.reveal(self: any, template: Model)
 
 	local root: BasePart = self.root
 	local look = root.CFrame.LookVector
-	local fish = template:Clone()
 	local size = fish:GetExtentsSize()
 	local biggest = math.max(size.X, size.Y, size.Z)
 	fish.Parent = self.folder

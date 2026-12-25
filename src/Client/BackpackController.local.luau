@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FishTraits = require(Shared:WaitForChild("FishTraits"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
 
@@ -94,12 +95,13 @@ local startPress: (InputObject, string, GuiObject) -> ()
 
 local function makeCard(item: Instance): any
 	local card = cardTemplate:Clone()
-	local fish = GameConfig.Fish[item:GetAttribute("FishId") :: string]
+	local fishId, size, mutation = FishTraits.of(item)
+	local fish = GameConfig.Fish[fishId]
 	card.Name = item.Name
-	card.FishName.Text = fish.Name
+	card.FishName.Text = FishTraits.fullName(fishId, mutation)
 	card.FishName.TextColor3 = GameConfig.RarityColors[fish.Rarity]
-	card.Info.Text = fish.Rarity
-	ItemPicture.set(card.Picture, item:GetAttribute("FishId") :: string)
+	card.Info.Text = FishTraits.details(fishId, size)
+	ItemPicture.set(card.Picture, fishId, mutation)
 	card.InputBegan:Connect(function(input)
 		startPress(input, item.Name, card)
 	end)
@@ -113,7 +115,12 @@ local function refresh()
 	for index, slot in slots do
 		local itemId = itemIdInSlot(index)
 		local item = if index > 1 then itemInSlot(index) else nil
-		ItemPicture.set(slot.Picture, if index == 1 then ROD elseif item then item:GetAttribute("FishId") :: string else nil)
+		if item then
+			local fishId, _, mutation = FishTraits.of(item)
+			ItemPicture.set(slot.Picture, fishId, mutation)
+		else
+			ItemPicture.set(slot.Picture, if index == 1 then ROD else nil)
+		end
 		slot.HeldOutline.Enabled = itemId ~= nil and held == itemId
 		-- Empty slots only show while the backpack is open, to drop fish into.
 		slot.Visible = itemId ~= nil or isOpen()
@@ -220,7 +227,8 @@ local function startDrag(position: Vector2)
 	ghost.AnchorPoint = Vector2.new(0.5, 0.5)
 	ghost.Size = UDim2.fromOffset(slots[1].AbsoluteSize.X * 1.2, slots[1].AbsoluteSize.Y * 1.2)
 	ghost.ZIndex = 100
-	ItemPicture.set(ghost, item:GetAttribute("FishId") :: string)
+	local fishId, _, mutation = FishTraits.of(item)
+	ItemPicture.set(ghost, fishId, mutation)
 	ghost.Parent = gui
 	press.Ghost = ghost
 	moveGhost(position)
