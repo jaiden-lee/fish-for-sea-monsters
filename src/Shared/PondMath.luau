@@ -36,12 +36,10 @@ function PondMath.randomSpot(size: Vector3): (number, number)
 	return random:NextNumber(-maxX, maxX), random:NextNumber(-maxZ, maxZ)
 end
 
--- Where a fish lands: in front of the player, but never too close to the fence.
--- distance is from the player to the middle of the fish.
-function PondMath.placeSpot(frame: CFrame, size: Vector3, character: CFrame, distance: number): (number, number)
-	local spot = frame:PointToObjectSpace(character.Position + character.LookVector * distance)
+-- The closest spot where a fish can be.
+function PondMath.clampSpot(size: Vector3, x: number, z: number): (number, number)
 	local maxX, maxZ = limits(size)
-	return math.clamp(spot.X, -maxX, maxX), math.clamp(spot.Z, -maxZ, maxZ)
+	return math.clamp(x, -maxX, maxX), math.clamp(z, -maxZ, maxZ)
 end
 
 return PondMath

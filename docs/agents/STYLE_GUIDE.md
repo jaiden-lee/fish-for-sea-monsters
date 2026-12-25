@@ -80,6 +80,7 @@ Decided:
 - **Panels:** `Ink` at 0.15 transparency with `Pearl` text.
 - **Buttons:** `Lure` for the main action, `Pearl` for the others, both with `Ink` text.
 - **Hotbar and backpack:** the exception to the panel rule. They use see-through black panels and white text, to match Allison's reference screenshots. The held item has a white outline, and the slot a fish would drop into has a `Lure` outline.
+- **My Creatures:** also matches Allison's reference screenshots. Its header is `Butter`. Its buttons have `Pearl` text with an `Ink` outline: Pick up is player Blue, Sell and the tab are player Red, Equip best is player Green. Cards are `Card` with a `Pearl` outline, and pictures sit on the rarity color.
 
 Proposed:
 
@@ -87,6 +88,7 @@ Proposed:
 - Buy buttons are `Butter` with `Ink` text. Disabled buttons are `Muted` with `Pearl` text.
 - Rounded corners: 20 px on panels and buttons. Buttons have a darker bottom edge so they look pressable: copy the `PressEdge` gradient from an existing button.
 - The throw meter uses the water colors: `SunnyShallows` at the bottom, `WreckGraveyard` at the top. Its marker is `Lure`.
+- The circle that shows where a fish will go is player Orange, see-through.
 - Text floating in the world has an `Ink` outline.
 - Doubloons are a round coin: `Butter` with player Orange rings and an `Ink` edge. Copy the `Money` row from `FishLabel` in `CollectionGui`, and set it with `src/Shared/CoinText.luau`. Amounts are `Butter`.
 - Buttons are at least 44 px tall on a phone, and the main button is bigger.

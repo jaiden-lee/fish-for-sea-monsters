@@ -15,8 +15,9 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
 
-local ROD = "Rod"
+local ROD = ItemPicture.ROD
 local SLOTS = GameConfig.Backpack.HotbarSlots
 local settings = GameConfig.Backpack
 
@@ -24,8 +25,6 @@ local player = Players.LocalPlayer
 local inventory = player:WaitForChild("Inventory")
 local moveRemote = ReplicatedStorage:WaitForChild("MoveItem") :: RemoteEvent
 local holdRemote = ReplicatedStorage:WaitForChild("HoldItem") :: RemoteEvent
-local fishModels = ReplicatedStorage:WaitForChild("FishModels")
-local rodModel = ReplicatedStorage:WaitForChild("ToolModels"):WaitForChild("Rod") :: Model
 
 local playerGui = player:WaitForChild("PlayerGui")
 local gui = playerGui:WaitForChild("BackpackGui") :: any
@@ -68,39 +67,6 @@ local function toggleBackpack()
 	end
 end
 
--- Pictures ------------------------------------------------------------------
-
--- Fills a ViewportFrame with a rod or a fish. Does nothing if it already shows it.
-local function setPicture(picture: any, kind: string?)
-	if picture:GetAttribute("Kind") == kind then
-		return
-	end
-	picture:SetAttribute("Kind", kind)
-	picture:ClearAllChildren()
-	if not kind then
-		return
-	end
-	local isRod = kind == ROD
-	local template = if isRod then rodModel else fishModels:WaitForChild(kind) :: Model
-	local model = template:Clone()
-	-- Center it, whatever its pivot is.
-	local box = model:GetBoundingBox()
-	model:PivotTo(CFrame.new(-box.Position) * model:GetPivot())
-	model.Parent = picture
-
-	local size = model:GetExtentsSize()
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 20
-	if isRod then
-		-- Seen from the side and turned, so it fills the square corner to corner.
-		camera.CFrame = CFrame.lookAt(Vector3.new(size.Y * 2.35, 0, 0), Vector3.zero) * CFrame.Angles(0, 0, math.rad(45))
-	else
-		camera.CFrame = CFrame.lookAt(Vector3.new(-1, 0.35, -1).Unit * size.Magnitude * 2.3, Vector3.zero)
-	end
-	camera.Parent = picture
-	picture.CurrentCamera = camera
-end
-
 -- Showing the inventory -----------------------------------------------------
 
 local function itemInSlot(slot: number): Instance?
@@ -133,7 +99,7 @@ local function makeCard(item: Instance): any
 	card.FishName.Text = fish.Name
 	card.FishName.TextColor3 = GameConfig.RarityColors[fish.Rarity]
 	card.Info.Text = fish.Rarity
-	setPicture(card.Picture, item:GetAttribute("FishId") :: string)
+	ItemPicture.set(card.Picture, item:GetAttribute("FishId") :: string)
 	card.InputBegan:Connect(function(input)
 		startPress(input, item.Name, card)
 	end)
@@ -147,7 +113,7 @@ local function refresh()
 	for index, slot in slots do
 		local itemId = itemIdInSlot(index)
 		local item = if index > 1 then itemInSlot(index) else nil
-		setPicture(slot.Picture, if index == 1 then ROD elseif item then item:GetAttribute("FishId") :: string else nil)
+		ItemPicture.set(slot.Picture, if index == 1 then ROD elseif item then item:GetAttribute("FishId") :: string else nil)
 		slot.HeldOutline.Enabled = itemId ~= nil and held == itemId
 		-- Empty slots only show while the backpack is open, to drop fish into.
 		slot.Visible = itemId ~= nil or isOpen()
@@ -254,7 +220,7 @@ local function startDrag(position: Vector2)
 	ghost.AnchorPoint = Vector2.new(0.5, 0.5)
 	ghost.Size = UDim2.fromOffset(slots[1].AbsoluteSize.X * 1.2, slots[1].AbsoluteSize.Y * 1.2)
 	ghost.ZIndex = 100
-	setPicture(ghost, item:GetAttribute("FishId") :: string)
+	ItemPicture.set(ghost, item:GetAttribute("FishId") :: string)
 	ghost.Parent = gui
 	press.Ghost = ghost
 	moveGhost(position)
