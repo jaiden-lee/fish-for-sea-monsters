@@ -6,19 +6,17 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 
 ## Status
 
-- **Halfway into Studio.** On December 25, 2026, Kai imported the two FBX files by hand. The layout, `BeaconFalls_Layout.rbxmx`, isn't in yet, so nothing is assembled. The files are on Kai's computer, in `Documents/GameModels/FishiModels/BeaconFalls`. The steps are in the skill under "Put it in Studio".
-- `MapMotion`, `GameConfig` and `Palette` are in Studio. `MapMotion` waits until `Workspace.Map.BeaconFalls` exists.
-- Tested in Studio: the bones bend the water, and the floor and shapes show through it.
-- Tested outside Studio: hitboxes match the picture on about 25,000 rays, all pieces are under 1,200 triangles, and the river loops without a jump.
-- Never tried yet: `MapMotion.local.luau` in a playtest, and `studio_assemble.luau`.
+- **In Studio since December 25, 2026**, as `Workspace.Map.BeaconFalls`. The middle of the hole is at (700, 22, 0), next to the old test map, which is unchanged and still the one the game uses.
+- `src/Client/MapMotion.local.luau` moves it. All its numbers are `MapMotion` in `GameConfig`.
+- The files are on Kai's computer, in `Documents/GameModels/FishiModels/BeaconFalls`. `make_map.py` makes them again anywhere.
+- Tested in Studio: hitboxes match what you see on about 18,000 rays, except the rope wraps on posts, which stick out 0.15 studs on purpose. In a playtest, everything moves at 60 FPS on Kai's laptop, and the lighthouse stairs, bridges, a dock, its ladder, the steps out of the sea and a pen all work. Getting out of a pen takes a jump.
 
 ## Check first
 
-- [ ] **Water in the hole.** Is the middle dark enough, and is the bobber easy to see? Its colors are the `StudWaterDeep` line in `beacon_falls.py`.
-- [ ] **See-through water.** Kai wants to tune this. It's the `Transparency` of each part in `WaterSheets`: the hole starts at 0.2, the sea at 0.15 and the pens at 0.25. Higher is clearer.
-- [ ] **Water movement.** `Bend` and `Rise` under `Water` set how much it moves. Keep it calm.
-- [ ] **Waterfalls.** Do the slabs start inside the rock and end under the water? `River.Speed` sets how fast they run.
-- [ ] **Speed on a phone.** The map moves about 150 parts and 140 bones. If it's slow, lower `ShowDistance` or skip the pens' water first.
+- [ ] **See-through water.** It's the `Transparency` of each part in `WaterSheets`: the hole is 0.12, the sea 0.15 and the pens 0.25. Higher is clearer.
+- [ ] **Bobber.** Is it easy to see in the hole? Try it when casting works on this map.
+- [ ] **Speed on a phone.** Not tested. The map moves about 230 parts and 140 bones. If it's slow, lower `ShowDistance` or skip the pens' water first.
+- [ ] A step inside each pen, so players can walk out without jumping.
 
 ## Could be better
 

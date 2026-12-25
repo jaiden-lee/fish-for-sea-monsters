@@ -239,7 +239,7 @@ for s in (-1, 1):
     for i in range(5): b = 1 + .6 * noise("u", s, i); kit.native("Foam", (b, b, b), (x - 3.6 + i * 1.8, 7.7, -85.2), ("#F5FFFA", "#C9DCE5")[i % 2], group="Falls", shadow=False, tag="MapFoam")
 # what lives in the hole: a dark shape and a school of tiny fish, moved by the client
 for name, size, at in (("Body", (15, .2, 7), (0, 0)), ("Head", (6, .2, 8.4), (9, 0)), ("Snout", (3, .2, 5), (13, 0)), ("TailBase", (7, .2, 3.4), (-10, 0)), ("TailA", (3, .2, 5), (-15, 3)), ("TailB", (3, .2, 5), (-15, -3)), ("FinA", (4, .2, 4), (2, 5)), ("FinB", (4, .2, 4), (2, -5))):
-    kit.native(name, size, (at[0], -4, at[1]), "#02101F", group="Shadow", shadow=False, tag="MapShadow")
+    kit.native(name, size, (at[0], -4, at[1]), "#02101F", material="Neon", group="Shadow", shadow=False, tag="MapShadow")
 kit.native("Lure", (1.3, 1.3, 1.3), (17, -3.4, 0), WATER["gold"], material="Neon", group="Shadow", shadow=False, tag="MapShadow")
 for i in range(12): kit.native("SmallFish", (1.5, .3, .6), (-20 + 3 * (i % 4), -1.2, 28 + 2.4 * (i // 4) + noise("q", i)), "#9FF3EA" if i % 3 else "#FFE07A", group="School", shadow=False, tag="MapFish")
 

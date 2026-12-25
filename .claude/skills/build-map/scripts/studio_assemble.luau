@@ -8,7 +8,7 @@ local MESH_TURN = 180 -- Studio's importer turns every mesh of our FBX files hal
 local SHEETS = { -- from "water" in report.json: the middle of each sheet, and the size it should have. clear: 0.02 is the most solid, 1 is invisible
 	{ name = "HoleFloor", size = Vector3.new(124, 14.3, 124), at = { Vector3.new(0, -9.85, 0) } },
 	{ name = "SeaFloor", size = Vector3.new(640, 2.3, 640), at = { Vector3.new(0, -3.85, 0) } },
-	{ name = "HoleWater", size = Vector3.new(123, 0.3, 123), clear = 0.2, at = { Vector3.zero } },
+	{ name = "HoleWater", size = Vector3.new(123, 0.3, 123), clear = 0.12, at = { Vector3.zero } },
 	{ name = "SeaWater", size = Vector3.new(640, 0.3, 640), clear = 0.15, at = { Vector3.zero } },
 	{ name = "PenWater", size = Vector3.new(57, 0.3, 57), clear = 0.25, at = {} },
 }
@@ -112,6 +112,7 @@ for _, sheet in SHEETS do
 		part:ClearAllChildren()
 		part.CFrame = ORIGIN * CFrame.new(at) * turn
 		part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = true, false, false, false, false
+		if not sheet.clear then part.Material = Enum.Material.Fabric end -- smooth floors reflect the sky and show pale rings
 		if sheet.clear then -- any number above 0 also shows the see-through spots of the picture
 			part.Transparency = sheet.clear
 			addBones(part)

@@ -83,7 +83,7 @@ It takes about 20 seconds. `--fast` skips the pictures, and `--only spawn,aerial
 The shared place is live and uploads are permanent, so only do this when the user asked for it.
 
 1. The output folder must be approved: Roblox Studio > Start Page > Background agents > Permissions > Local file access. Only the user can do this. Never copy the files elsewhere to get around it.
-2. Upload `<Name>_Kit.fbx`, `<Name>_Water.fbx` and `<Name>_Layout.rbxmx` with `open_cloud_invoke`, as in the `rbx-import-asset` Roblox skill. The creator is the group. Insert all three into Workspace. Or the user does it by hand: File > Import 3D for the two FBX files, and right-click Workspace > Insert from File for the layout, which arrives as a model named `<Name>`.
+2. Upload `<Name>_Kit.fbx`, `<Name>_Water.fbx` and `<Name>_Layout.rbxmx` with `open_cloud_invoke`, as in the `rbx-import-asset` Roblox skill. The creator is the group. Insert all three into Workspace. Or the user does it by hand: File > Import 3D for the two FBX files, and right-click Workspace > Insert from File for the layout, which arrives as a model named `<Name>`. If Studio doesn't have that option, build the layout with `execute_luau` instead: send each piece's hitboxes once plus the list of places, read the land's hitboxes from the top faces of its meshes, and compare the totals with the layout file.
 3. Set the values at the top of [`scripts/studio_assemble.luau`](scripts/studio_assemble.luau) and run it with `execute_luau`. `problems` must be empty. It also fixes two things the importer does: it turns every mesh around by 180°, and it puts the bones of all water sheets together in one `RootPart`.
 4. Put a new map next to the old one. Replace the old one only after the other person agrees, because scripts look for `Map.Ponds` and `Map.FishingHole`.
 
@@ -91,6 +91,7 @@ The shared place is live and uploads are permanent, so only do this when the use
 
 - Compare screenshots with the pictures from Blender. Something off-center, such as the lighthouse, must be on the right side.
 - Water is as see-through as the `Transparency` of its sheet. Start with `clear` in `studio_assemble.luau`. Any number above 0 also shows the see-through spots of the picture. A `SurfaceAppearance` isn't needed.
+- Dark flat things under water need Neon, and floors under water need Fabric. Smooth plastic reflects the sky and looks silver.
 - Turn on **Show Decomposition Geometry**, or make the `Hitboxes` folders see-through red for a moment.
 - Write what could be better in `docs/agents/MAP_NOTES.md`.
 - Playtest: walk the whole path, every dock, every stair and out of the water. Look at it on a phone-sized screen.

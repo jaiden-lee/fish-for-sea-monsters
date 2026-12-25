@@ -368,7 +368,7 @@ Region 6 comes fast, so plan the next regions early.
 
 ### Beacon Falls
 
-Kai's art direction for Layout A, from December 25, 2026: a sunny lagoon with two waterfalls and a lighthouse in the north. It's modeled, but **not in the game yet**. The cast, ponds and training still use the old test map. What's left to do is in [`MAP_NOTES.md`](MAP_NOTES.md).
+Kai's art direction for Layout A, from December 25, 2026: a sunny lagoon with two waterfalls and a lighthouse in the north. It stands next to the old test map in Studio, but **the game doesn't use it yet**. The cast, ponds and training still use the old one. What's left to do is in [`MAP_NOTES.md`](MAP_NOTES.md).
 
 **Look at:** [`spawn-view.png`](../concept_art/map/beacon-falls/spawn-view.png), [`aerial.png`](../concept_art/map/beacon-falls/aerial.png), [`blueprint.png`](../concept_art/map/beacon-falls/blueprint.png) for measurements, and [`depth-study.png`](../concept_art/map/beacon-falls/depth-study.png) for ideas for the regions.
 
