@@ -79,7 +79,9 @@ def main():
     work = os.path.abspath(os.path.join(get("--work", os.path.join(os.environ.get("TEMP", "."), "creatures")), name)); os.makedirs(work, exist_ok=True); fast, video = "--fast" in a, "--video" in a
     for f in os.listdir(work):
         if f.endswith((".png", ".json", ".fbx", ".mp4", ".blend")): os.remove(os.path.join(work, f))
-    run = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P", os.path.abspath(__file__), "--", "--inside", name, work, "fast" if fast else "video" if video else "full"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    build = lambda: subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P", os.path.abspath(__file__), "--", "--inside", name, work, "fast" if fast else "video" if video else "full"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    run = build()
+    if "EXCEPTION_ACCESS_VIOLATION" in run.stdout + run.stderr: run = build()      # Blender itself crashed, which is rare: try once more
     if run.returncode or not os.path.exists(os.path.join(work, "report.json")):
         print((run.stdout + run.stderr)[-3500:]); sys.exit("Building " + name + " failed")
     pictures(name, work, fast, video); report = json.load(open(os.path.join(work, "report.json"))); print(json.dumps({**report, "folder": work}, indent=1))
