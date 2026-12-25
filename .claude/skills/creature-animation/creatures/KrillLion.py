@@ -91,147 +91,69 @@ def KIND(r):
 
 
 m = StudModel("KrillLion", [("Cream", "FFF4CC", True), ("Pale", "FFE87C", True), ("Sun", "FFD321", True), ("Gold", "FAB40E", True), ("Honey", "EC960A", True), ("Amber", "CC7206", True), ("Bronze", "9E5208", True), ("Brown", "6E3608", True),
-    ("Ink", "1D0F12", False), ("Iris", "5C2C16", False), ("White", "FFFFFF", False), ("Mouth", "5A1414", False), ("Tongue", "F4574F", False), ("Star", "FFFBE8", False), ("Face", "FFDC3C", True)], OUT)
+    ("Ink", "1D0F12", False), ("White", "FFFFFF", False), ("Mouth", "5A1414", False), ("Tongue", "F4574F", False), ("Star", "FFFBE8", False), ("Face", "FFDC3C", True)], OUT)
+T = Matrix.Translation; I = Matrix.Identity(4); SIDES_ = (("Right", 1, I), ("Left", -1, MIRROR))
+def box(part, at, size, name, f=I): m.grid(part, {(0, 0, 0): name}, size, f @ T([a - b / 2 for a, b in zip(at, size)]))
+def turned(degrees, axis): return Matrix.Rotation(math.radians(degrees), 4, axis)
 
-
-def draw(part, cells, e, thick, f):
-    """A flat drawing in plain colors, made of as few blocks as possible. cells: {(across, up): color}."""
-    left = dict(cells)
-    while left:
-        i, j = min(left, key=lambda b: (b[1], b[0])); color = left[i, j]; w = h = 1
-        while left.get((i + w, j)) == color: w += 1
-        while all(left.get((i + q, j + h)) == color for q in range(w)): h += 1
-        for a in range(w):
-            for b in range(h): del left[i + a, j + b]
-        m.grid(part, {(0, 0, 0): color}, (w * e, h * e, thick), f @ Matrix.Translation((i * e, j * e, 0)))
-SPARK = ["....W....", "....W....", "...WWW...", "..WWWWW..", "WWWWWWWWW", "..WWWWW..", "...WWW...", "....W....", "....W...."]
-def star(part, at, out, up, e):
-    """A bright four-pointed star with a dark edge."""
-    n = Vector(out).normalized(); u = Vector(up); u = (u - n * u.dot(n)).normalized(); f = Matrix((u.cross(n), u, n)).transposed().to_4x4(); f.translation = Vector(at)
-    on = {(i - 4, 4 - j) for j, row in enumerate(SPARK) for i, ch in enumerate(row) if ch == "W"}; g = f @ Matrix.Translation((-e / 2, -e / 2, 0))
-    draw(part, {(i + a, j + b): "Amber" for i, j in on for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))}, e, .3, g @ Matrix.Translation((0, 0, -.18)))
-    draw(part, {q: "Star" for q in on}, e, .2, g)
-
-# ---- face: a wide ball with a real mouth. The jaw is its own piece
-FACE = Vector((0, 3.35, 3.8)); R = (2.05, 1.6, 1.48); e = .2; SPLIT = 3.8
-SMILE = {20: (6, 7), 19: (5, 7), 18: (0, 7), 17: (0, 6), 16: (0, 5), 15: (0, 4)}      # row of blocks: from and to, counted from the middle
-def in_mouth(b): i = b[0] if b[0] >= 0 else -1 - b[0]; return b[2] in SMILE and SMILE[b[2]][0] <= i < SMILE[b[2]][1]
-ball_ = ball(FACE, R, e, "Face", power=1.95)
-def skin(x, y, z): return "Pale" if z > 4.7 else "Sun" if z < 2.9 else "Face"
-head, jaw = {}, {}
-HINGE = Vector((0, 2.75, 3.7))
-for b in ball_:
-    x, y, z = ((q + .5) * e for q in b); deep = sum((abs(p - f) / (k - .3)) ** 2 for p, f, k in zip((x, y, z), FACE, R)) < 1        # inside, behind the skin
-    if y > 4.85 or y < 2.4: continue
-    if y < HINGE.y + .1: head[b] = "Mouth" if deep and z < 4.4 else skin(x, y, z)
-    elif in_mouth(b): continue
-    elif z > SPLIT: head[b] = "Mouth" if deep and z < 4.4 else skin(x, y, z)
-    else: jaw[b] = skin(x, y, z)
-for b in list(jaw):                                                       # hollow out the jaw, and lay a tongue in it
-    x, y, z = ((q + .5) * e for q in b); deep = sum((abs(p - f) / (k - .3)) ** 2 for p, f, k in zip((x, y, z), FACE, R)) < 1
-    if deep and z > 2.75: del jaw[b]
-    elif deep: jaw[b] = "Mouth"
-tongue = ball((0, 3.85, 2.9), (.55, .62, .34), e, "Tongue"); jaw.update({b: v for b, v in tongue.items() if b not in jaw and (b[1] + .5) * e < 4.5})
+# ---- face: three blocks wide, with a real jaw. The dark smile hangs on the jaw
+HINGE = Vector((0, 2.9, 3.55)); w, d, h = 1.16, 1.05, 1.3
 m.part("Head", (0, 2.0, 3.5)); m.part("Jaw", HINGE)
-star("Head", (0, 4.27, 4.95), (0, .54, .84), (0, 0, 1), .125)
-m.grid("Head", head, (e,) * 3); m.grid("Jaw", jaw, (e,) * 3)
-m.grid("Head", ball(MANE - Vector((0, .45, 0)), (1.75, .6, 1.6), .45, "Brown"), (.45,) * 3)                        # the dark middle that the petals grow from
+m.grid("Head", {(i, j, 0): "Face" for i in (-1, 0, 1) for j in (0, 1)}, (w, d, h + .1), T((-w / 2, 2.8, 3.6)))
+m.grid("Jaw", {(i, j, 0): "Face" if j else "Sun" for i in (-1, 0, 1) for j in (0, 1)}, (w, d, h - .1), T((-w / 2, 2.78, 2.35)))
+box("Jaw", (0, 3.9, 3.62), (2.5, 2.1, .36), "Mouth"); box("Jaw", (0, 3.92, 3.3), (1.8, 2.1, .5), "Mouth"); box("Jaw", (0, 4.05, 3.2), (1.1, 1.9, .42), "Tongue"); box("Head", (0, 3.75, 3.7), (2.7, 1.8, .3), "Mouth")
+box("Head", (0, 2.3, 3.7), (3.1, 1.5, 3.1), "Bronze")                                     # the dark middle that the petals grow from
+box("Head", (0, 0, 0), (.62, .62, .2), "Star", T((0, 4.92, 4.5)) @ turned(45, "Y") @ turned(90, "X"))
 
-# ---- eyes: dark shiny balls in gold cups, on stalks
-c = .18; EYE_AT = Vector((7.5, 22.5, 35.5)) * c; LOOK = Vector((.42, .9, .12)).normalized()
-def eyeball(x, y, z):
-    d = Vector((x, y, z)) - EYE_AT; t = d.dot(LOOK); i, k = round(d.x / c), round(d.z / c)
-    if -.3 < t < -.02: return "Cream"                                                         # the rim of the cup
-    if d.length > .67: return None
-    if t < 0: return "Gold"
-    if i in (0, 1) and k in (1, 2) and d.y > .3: return "White"
-    return "Iris" if k < -1 and t > .3 else "Ink"
-eye = ball(EYE_AT, .84, c, eyeball)
-stalk = {(i, j, k): "Honey" if k % 2 else "Gold" for i in (-1, 0) for j in (-1, 0) for k in range(5)}; foot = Vector((.8, 3.75, 4.8)); lift = EYE_AT - LOOK * .3 - foot
-f = frame(foot, (1, 0, 0), (0, 1, 0)); up = lift.normalized(); side = Vector((0, 1, 0)).cross(up).normalized(); f = Matrix((side, up.cross(side), up)).transposed().to_4x4(); f.translation = foot - up * .15
-for s, k in (("Right", 1), ("Left", -1)):
-    g = f if k > 0 else MIRROR @ f
-    m.part(s + "Stalk", (foot.x * k, foot.y, foot.z)); m.grid(s + "Stalk", stalk, (.17, .17, (lift.length - .2) / 5), g)
-    m.part(s + "Ball", ((EYE_AT.x - .12) * k, EYE_AT.y - .1, EYE_AT.z - .5)); m.grid(s + "Ball", eye if k > 0 else mirrored(eye), (c, c, c))
+# ---- eyes: dark shiny blocks in cream cups, on stalks
+EYE_AT = Vector((1.35, 4.05, 6.35)); foot = Vector((.95, 3.6, 4.8))
+for side, k, g in SIDES_:
+    m.part(side + "Stalk", g @ foot); d = EYE_AT - foot; box(side + "Stalk", (d.length / 2 - .1, 0, 0), (d.length, .46, .46), "Honey", g @ frame(foot, d, (0, 1, 0)))
+    m.part(side + "Ball", g @ (EYE_AT + Vector((-.12, -.1, -.5)))); f = g @ T(EYE_AT) @ turned(-16, "Z")
+    box(side + "Ball", (0, -.3, 0), (1.5, .5, 1.5), "Cream", f); box(side + "Ball", (0, .2, 0), (1.24, 1.0, 1.24), "Ink", f); box(side + "Ball", (-.22, .55, .3), (.42, .42, .42), "White", f)
 
-# ---- mane: three layers of petals, bright in front and dark at the back. The two back layers share their bones
-q = .23
-def petal(part, turn, layer, sweep, wide, long, y, shades, tip=2, puffy=False):
-    """turn: degrees from the chest, plus is the creature's right. sweep: degrees it leans back. wide: half widths in blocks, row by row."""
-    a, b = math.radians(turn), math.radians(sweep); out = Vector((math.sin(a), 0, -math.cos(a))); d = out * math.cos(b) - Vector((0, 1, 0)) * math.sin(b); t = Vector((math.cos(a), 0, math.sin(a)))
-    at = MANE + Vector((1.42 * out.x, y, 1.3 * out.z)); f = frame(at, d, -t); size = long / len(wide); lit, dim, root, end = shades; cells = {}
-    for i, n in enumerate(wide):
-        if sweep == 60 and i < 2: continue                              # out of sight
-        for j in range(-n, n + 1):
-            up = -j * (1 if turn > 0 else -1) if abs(turn) not in (0, 180) else 1
-            cells[i, j, 0] = root if i < (4 if layer == 0 else 2) else end if i >= len(wide) - tip else lit if up > 0 or j == 0 and i > 2 else dim
-            if puffy and i > 1 and abs(j) < n - .5: cells[i, j, 1] = cells[i, j, 0]
-    m.grid(part, cells, (size, q, .13), f @ Matrix.Translation((0, -q / 2, 0))); return at, d, d.cross(Vector((0, -1, 0))).normalized(), f
-BRIGHT, MIDDLE, DARK = ("Sun", "Gold", "Honey", "Cream"), ("Honey", "Amber", "Bronze", "Sun"), ("Bronze", "Bronze", "Brown", "Honey")
-LEAF = [1, 1, 2, 2, 2, 2, 1, 1, 1, 0]
-def leaf(name, turn, layer, *more):
-    a = math.radians(turn); at = MANE + Vector((1.42 * math.sin(a), more[3], -1.3 * math.cos(a))); m.part(name, at); _, _, axis, f = petal(name, turn, layer, *more, puffy=layer == 0); PETALS.append((name, axis, turn, layer)); return f
-f = leaf("Petal0", 0, 0, 8, [2, 3, 4, 4, 4, 4, 4, 3, 3, 2, 1, 0], 2.75, .34, BRIGHT, 3)              # the chest petal, with its star
-q = .28
-p, n = f @ Vector((1.32, 0, .24)), f.to_3x3().col[2]; star("Petal0", p, n, (0, 0, 1), .15)
+# ---- mane: ten bright petals with pointed tips, and eight dark ones behind them in the gaps
+def petal(name, turn, layer, sweep, wide, long, y, color, tip=None):
+    """turn: degrees from the chest, plus is the creature's right. sweep: degrees it leans back."""
+    a, b = math.radians(turn), math.radians(sweep); out = Vector((math.sin(a), 0, -math.cos(a))); d = out * math.cos(b) - Vector((0, 1, 0)) * math.sin(b)
+    at = MANE + Vector((1.3 * out.x, y, 1.2 * out.z)); f = frame(at, d, -Vector((math.cos(a), 0, math.sin(a)))); m.part(name, at); q = wide / 2 ** .5
+    box(name, (long / 2 - .3, 0, 0), (long + .6, wide, .42), color, f)
+    if tip: box(name, (0, 0, 0), (q, q, .36), tip, f @ T((long, 0, 0)) @ turned(45, "Z"))
+    PETALS.append((name, d.cross(Vector((0, -1, 0))).normalized(), turn, layer)); return f
+f = petal("Petal0", 0, 0, 8, 1.9, 2.1, .34, "Sun", "Pale")                                 # the chest petal, with its star
+box("Petal0", (0, 0, 0), (.85, .85, .2), "Star", f @ T((1.75, 0, .24)) @ turned(45, "Z"))
 for i, turn in enumerate((36, 72, 108, 144)):
-    for s, k in (("Right", 1), ("Left", -1)): leaf(f"{s}Petal{i + 1}", turn * k, 0, 17, LEAF, 3.0, .3 if i % 2 else .2, BRIGHT)
-leaf("Petal5", 180, 0, 22, LEAF, 2.8, .3, BRIGHT)
-for i, turn in enumerate((18, 54, 90, 126, 162)):
-    for s, k in (("Right", 1), ("Left", -1)):
-        name = f"{s}Under{i + 1}"; leaf(name, turn * k, 1, 42, LEAF, 2.95, -.02 if i % 2 else -.1, MIDDLE)
-        if i: petal(name, (turn - 18) * k, 1, 60, LEAF, 3.0, -.4 if i % 2 else -.5, DARK, 2)
-petal("Petal5", 180, 1, 60, LEAF, 3.1, -.4, DARK, 2)
+    for side, k, _ in SIDES_: petal(f"{side}Petal{i + 1}", turn * k, 0, 17, 1.35, 2.6, .3 if i % 2 else .2, "Sun" if i % 2 else "Gold", "Pale")
+petal("Petal5", 180, 0, 22, 1.35, 2.6, .3, "Sun", "Pale")
+for i, turn in enumerate((54, 90, 126, 162)):
+    for side, k, _ in SIDES_: petal(f"{side}Under{i + 2}", turn * k, 1, 40, 1.5, 3.3, -.2 if i % 2 else -.35, "Amber" if i % 2 else "Honey")
 
-# ---- body: a chest under the mane, and six round segments that get smaller and curl up. Each has a pale rim at the back that covers the next one
-h = .32; SHELL = ["Bronze", "Honey", "Gold", "Sun", "Pale"]
-def band(part, at, way, wide, high, rows, step):
-    """Slices across the body. rows: (how much smaller, color above, color below), from front to back."""
-    f = frame(at, way, (0, 0, 1)); f = Matrix((f.to_3x3().col[0], -f.to_3x3().col[2], f.to_3x3().col[1])).transposed().to_4x4(); f.translation = Vector(at); cells = {}
-    n = math.ceil(max(wide, high) / h) + 1
-    for i, (less, top, low) in enumerate(rows):
-        for j in range(-n, n):
-            for k in range(-n, n):
-                if (abs(j + .5) * h / (wide - less)) ** 2.4 + (abs(k + .5) * h / (high - less)) ** 2.4 <= 1: cells[i, j, k] = top if (k + .5) * h > -.35 * high else low
-    m.grid(part, cells, (step, h, h), f)
-m.part("Torso", (0, .2, 2.7))
-band("Torso", (0, 1.7, 3.1), (0, -1, -.16), 1.42, 1.4, [(.1, "Bronze", "Bronze")] + [(.12, "Amber", "Bronze"), (.06, "Honey", "Amber"), (0, "Gold", "Honey"), (0, "Gold", "Honey"), (0, "Sun", "Honey"), (-.04, "Pale", "Gold")], .3)
+# ---- body: a chest under the mane, and six segments that get smaller and curl up
+m.part("Torso", (0, .2, 2.7)); box("Torso", (0, 1.0, 2.95), (2.6, 2.0, 2.5), "Honey"); box("Torso", (0, .35, 2.9), (2.8, .7, 2.7), "Sun")
 SPINE = curve([(0, .35, 2.85), (0, -.5, 2.68), (0, -1.45, 2.66), (0, -2.4, 2.88), (0, -3.25, 3.42), (0, -3.85, 4.2), (0, -4.1, 5.1)], 60)
-WIDE = [1.42, 1.34, 1.22, 1.06, .9, .74]
-for i, w in enumerate(WIDE):
-    a, b = at_share(SPINE, i / 6), at_share(SPINE, (i + 1) / 6); name = f"Segment{i + 1}"; way = (b - a).normalized(); m.part(name, a)
-    band(name, a - way * .02, way, w, w * .98, [(.2, "Brown", "Brown"), (.02, "Honey", "Amber"), (0, "Sun", "Honey"), (-.06, "Pale", "Gold")], ((b - a).length + .06) / 4)
+for i in range(6):
+    a, b = at_share(SPINE, i / 6), at_share(SPINE, (i + 1) / 6); name = f"Segment{i + 1}"; w = 2.55 - .24 * i; m.part(name, a); d = b - a
+    box(name, (d.length / 2, 0, 0), (d.length + .25, w, w), ("Honey", "Gold")[i % 2], frame(a, d, (1, 0, 0)))
+    if i < 5: box(name, (d.length - .1, 0, 0), (.36, w + .22, w + .22), "Pale", frame(a, d, (1, 0, 0)))
 
-# ---- tail fan: seven petals in a cup, so it shows from every side
-END = SPINE[-1]; UP = Vector((0, -.38, .92)).normalized(); OUT_ = Vector((0, .92, .38)).normalized(); g_ = .31
-SCALLOP = [1, 1, 1, 2, 2, 2, 3, 3, 2, 1]
-for n, turn in enumerate((-69, -46, -23, 0, 23, 46, 69)):
-    a = math.radians(turn); d = UP * math.cos(a) + Vector((1, 0, 0)) * math.sin(a); d = (d + OUT_ * abs(math.sin(a)) * .36).normalized()
-    side = OUT_.cross(d); side = (side + OUT_ * (.55 * math.sin(a))).normalized(); at = END - UP * .15 + OUT_ * (.08 * abs(n - 3) - .1); long = 3.4 if n == 3 else 3.3 if abs(n - 3) < 3 else 2.9
-    f = frame(at, d, side); cells = {}; odd = n % 2
-    for i, w in enumerate(SCALLOP):
-        for j in range(-w, w + 1):
-            color = "Bronze" if i < 2 else "Cream" if i >= 9 else "Pale" if j == 0 else ("Honey" if i < 5 else "Gold") if odd else ("Gold" if i < 5 else "Sun")
-            if abs(j) == w and 2 < i < 8: color = "Honey" if odd else "Gold"
-            cells[i, j, 0] = color
-    name = f"Fan{n + 1}"; m.part(name, at); m.grid(name, cells, (long / 10, g_, .13), f @ Matrix.Translation((0, -g_ / 2, 0))); LOBES.append((name, OUT_, -turn))
+# ---- tail fan: five petals in a cup, so it shows from every side
+END = SPINE[-1]; UP = Vector((0, -.38, .92)).normalized(); OUT_ = Vector((0, .92, .38)).normalized()
+for n, turn in enumerate((-64, -32, 0, 32, 64)):
+    a = math.radians(turn); d = UP * math.cos(a) + Vector((1, 0, 0)) * math.sin(a); d = (d + OUT_ * abs(math.sin(a)) * .36).normalized(); side = OUT_.cross(d); side = (side + OUT_ * (.55 * math.sin(a))).normalized()
+    at = END - UP * .15 + OUT_ * (.1 * abs(n - 2) - .1); name = f"Fan{n + 1}"; m.part(name, at); f = frame(at, d, side); long = 3.0 - .15 * abs(n - 2)
+    box(name, (long * .3, 0, 0), (long * .7, 1.0, .4), "Honey" if n % 2 else "Amber", f); box(name, (long * .78, 0, 0), (long * .5, 1.6, .46), "Gold" if n % 2 else "Sun", f); LOBES.append((name, OUT_, -turn))
 
-# ---- legs: a short thick thigh and a claw that curls down to a point
-def block(part, p, w, way, size, color): m.grid(part, {(0, 0, 0): color}, (size, w, w), frame(p, way, (0, 1, 0)) @ Matrix.Translation((-size / 2, -w / 2, -w / 2)))
-for i, (y, z) in enumerate(((1.5, 1.95), (.75, 1.85), (0, 1.75), (-.85, 1.65), (-1.7, 1.75))):
-    hip, knee = Vector((.85, y, z)), Vector((1.85, y - .06, z - .42)); line = curve([knee, knee + Vector((.34, .04, -.55)), knee + Vector((.34, .16, -1.15)), knee + Vector((.05, .34, -1.65))], 20)
-    for s, k in (("Right", 1), ("Left", -1)):
-        flip = lambda p: Vector((p.x * k, p.y, p.z)); m.part(f"{s}Leg{i + 1}", flip(hip)); m.part(f"{s}Foot{i + 1}", flip(knee))
-        way = (knee - hip).normalized(); long = (knee - hip).length
-        for j, color in enumerate(("Amber", "Honey", "Gold")): block(f"{s}Leg{i + 1}", flip(hip + way * long * (j + .5) / 3), (.42, .46, .5)[j], flip(way), long / 3 + .02, color)
-        for j, color in enumerate(("Amber", "Gold", "Sun", "Cream")):
-            t = (j + .4) / 4; block(f"{s}Foot{i + 1}", flip(at_share(line, t)), (.46, .4, .32, .22)[j], flip(at_share(line, t + .1) - at_share(line, t - .1)), .47, color)
+# ---- legs: a thick thigh and a claw that points down
+for i, (y, z) in enumerate(((1.5, 1.95), (.6, 1.85), (-.3, 1.75), (-1.2, 1.7))):
+    hip, knee, toe = Vector((.85, y, z)), Vector((1.9, y - .06, z - .42)), Vector((2.05, y + .25, z - 1.85))
+    for side, k, g in SIDES_:
+        for part, a, b, w, color in ((f"{side}Leg{i + 1}", hip, knee, .6, "Honey"), (f"{side}Foot{i + 1}", knee, toe, .5, "Sun")):
+            m.part(part, g @ a); d = b - a; box(part, (d.length / 2, 0, 0), (d.length + .3, w, w), color, g @ frame(a, d, (0, 1, 0)))
 
-# ---- feelers: square beads along a curve, thinner toward the tip
+# ---- feelers: square pieces along a curve, thinner toward the tip
 for name, line in FEELERS.items():
-    m.part(name, line[0]); count = 34; step = sum((b - a).length for a, b in zip(line, line[1:])) / count
-    for i in range(count):
-        t = (i + .5) / count; way = at_share(line, t + .5 / count) - at_share(line, t - .5 / count); block(name, at_share(line, t), .33 - .17 * t, way, step * 1.12, "Amber" if i < 2 else "Cream" if i >= count - 3 else "Gold" if i % 4 < 2 else "Sun")
+    m.part(name, line[0]); count = JOINTS
+    for i in range(count): a, b = at_share(line, i / count), at_share(line, (i + 1) / count); d = b - a; w = .42 - .035 * i; box(name, (d.length / 2, 0, 0), (d.length + w * .7, w, w), "Cream" if i == count - 1 else "Gold" if i % 2 else "Honey", frame(a, d, (0, 1, 0)))
 
 # ---- shrink it: this is one of the smallest catches in the game
 for name, (at, grids) in m.parts.items():

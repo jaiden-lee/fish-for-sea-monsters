@@ -19,7 +19,7 @@ def curve(pts, n=40):
     return out
 # One arm, as (out, sideways, up). It arches out, hangs down and curls its tip. Seven of them stand around the head, and the hook arm is the eighth.
 ARM = curve([(.6, 0, -1.75), (1.15, 0, -1.45), (1.7, .02, -1.55), (2.05, .06, -2.0), (2.0, .16, -2.55), (2.2, .34, -3.0), (2.62, .52, -3.0), (2.78, .6, -2.62), (2.55, .62, -2.4)])
-TURNS = {f"Arm{n + 1}": a for n, a in enumerate((64, 103, 141, 180, 219, 257, 296))}           # degrees from the front, toward the creature's left
+TURNS = {f"Arm{n + 1}": a for n, a in enumerate((70, 106, 143, 180, 217, 254, 290))}           # degrees from the front, toward the creature's left
 def placed(name): a = math.radians(TURNS[name]); return Matrix(((-math.sin(a), -math.cos(a), 0), (math.cos(a), -math.sin(a), 0), (0, 0, 1))).to_4x4()
 def curl(name): return -1 if TURNS[name] > 180 else 1            # left and right arms curl the opposite way
 LINES = {n: [placed(n) @ Vector((p.x, p.y * curl(n), p.z)) for p in ARM] for n in TURNS}
@@ -45,7 +45,7 @@ def KIND(r):
     f["bones"][0]["slides"] = [(Vector((0, -1.05, .85)), 1, 0, hide)]
     fins += [f, hinge("Hook", "HookArm3", Y, [(Z, 14, .7, swipe), (X, 6, 1.9, sway), (X, 18, .6, raise_)])]
     # the bobber is the lid. It drops over the eyes, lifts a little to peek, then pops up
-    lid = path((0, 0), (1.2, 0), (1.36, .16), (1.7, -1.24), (1.85, -1.18), (2.62, -1.18), (2.76, -.5), (2.98, -.5), (3.1, -1.26), (3.18, -1.26), (3.36, .4), (3.62, -.14), (3.9, .06), (4.2, 0))
+    lid = path((0, 0), (1.2, 0), (1.36, .16), (1.7, -1.7), (1.85, -1.64), (2.62, -1.64), (2.76, -.5), (2.98, -.5), (3.1, -1.7), (3.18, -1.7), (3.36, .4), (3.62, -.14), (3.9, .06), (4.2, 0))
     tip = path((0, 1), (1.2, 1), (1.7, 0), (2.62, 0), (2.76, 1.7), (2.98, 1.7), (3.1, 0), (3.36, 3.0), (3.65, -.4), (4.1, 1)); look = path((0, 0), (2.66, 0), (2.76, -1), (2.84, -1), (2.95, 1), (3.0, 1), (3.12, 0))
     fins += [hinge("Bobber", "Body", Z, [(X, 6, 0, tip), (Y, 2.5, 1, sway), (Z, 5, .6, sway)], slides=[(Z, .98, 0, lid)]),
              hinge("Ring", "Bobber", Z, [(Y, 13, 1.7), (X, 10, .5)])]
@@ -69,51 +69,36 @@ def KIND(r):
     return dict(spine=["Head", "Body"], wave=0, turn=(0, 0, 0), lobes=None, seconds=1.5, beats=BEATS, bob=.05, roll=1.5, fins=fins)
 
 
-m = StudModel("FalseHook", [("Yellow", "FFC21A", True), ("YellowDeep", "EDA40C", True), ("YellowLight", "FFD545", True), ("Sucker", "FFF0C8", False), ("Red", "DC2138", True), ("RedDeep", "B8142C", True),
-    ("Cream", "FBEFE4", True), ("CreamDeep", "E2D0C6", True), ("Shine", "FFF8F0", False), ("Silver", "A9A8BE", True), ("SilverLight", "D3D2E2", True), ("SilverDeep", "7F7D99", True), ("Ink", "14101C", False), ("White", "FFFFFF", False)], OUT)
-c = .2; s = (c, c, c)
+m = StudModel("FalseHook", [("Yellow", "FFC21A", True), ("YellowDeep", "EDA40C", True), ("Sucker", "FFF0C8", False), ("Red", "DC2138", True), ("RedDeep", "B8142C", True),
+    ("Cream", "FBEFE4", True), ("Shine", "FFF8F0", False), ("Silver", "A9A8BE", True), ("SilverLight", "D3D2E2", True), ("SilverDeep", "7F7D99", True), ("Ink", "14101C", False), ("White", "FFFFFF", False)], OUT)
+def box(part, size, name, f): m.grid(part, {(0, 0, 0): name}, size, f @ Matrix.Translation([-q / 2 for q in size]))
 
-# ---- head: a soft yellow bulb. Its top half is inside the bobber
-HEAD = [(-2.2, .8), (-2.0, 1.05), (-1.6, 1.28), (-1.1, 1.34), (-.6, 1.2), (-.4, .9), (-.15, .5)]
-def head_wide(z): return next((b + (d - b) * (z - a) / (e - a) for (a, b), (e, d) in zip(HEAD, HEAD[1:]) if a <= z <= e), 0)
-head = solid(lambda x, y, z: math.hypot(x, y) < head_wide(z), (-1.4, -1.4, -2.3), (1.4, 1.4, 0), .16, lambda x, y, z: "YellowDeep" if z < -1.9 else "Yellow")
-m.part("Head", PIVOT)
-SLY = ["I . . . . . . . . .", "I I I . . . . . . .", "I I I I I . . . . .", "I I I W I I I . . .", "I I W W W I I I I .", ". I I W W W I I I I", ". I I I W W I I I .", ". . . I I I I I . ."]
-eyes(m, "Head", head, .16, at=(.76, 1.04, -1.27), out=(.6, .8, 0), size=1.12, pattern=SLY, skin="Yellow"); m.grid("Head", head, (.16,) * 3)
+# ---- head: three blocks wide, with sly eyes painted around its front corners
+h = .7; m.part("Head", PIVOT)
+m.grid("Head", {(i, j, k): "Ink" if k == 1 and j == 1 and i else "YellowDeep" if k == 0 else "Yellow" for i in (-1, 0, 1) for j in (-1, 0, 1) for k in range(3)}, (h, h, h), Matrix.Translation((-h / 2, -h / 2, -2.25)))
+for g in (Matrix.Identity(4), MIRROR):
+    box("Head", (.6, .6, .36), "White", g @ Matrix.Translation((.85, .82, -1.27)) @ Matrix.Rotation(math.radians(-20), 4, "Y"))
+    box("Head", (.96, .4, .3), "Yellow", g @ Matrix.Translation((.53, .86, -.86)) @ Matrix.Rotation(math.radians(-22), 4, "Y"))
 
 # ---- bobber: red on top, cream below, with a square shine
-def bob_wide(z): return 1.68 * max(0, 1 - (abs(z - .1) / (1.2 if z > .1 else 1.3)) ** (2.2 if z > .1 else 3.4)) ** .5
-def bob_color(x, y, z):
-    turn, high = math.degrees(math.atan2(x, y)), math.degrees(math.atan2(z - .1, math.hypot(x, y)))
-    if 15 < turn < 41 and .56 < z < 1.02: return "Shine"
-    if z > .22: return "Red" if int((abs(turn) + 15) / 30) % 2 or z > 1.0 else "RedDeep"
-    return "Cream" if z > -.5 else "CreamDeep"
-bob = solid(lambda x, y, z: math.hypot(x, y) < bob_wide(z), (-1.8, -1.8, -.85), (1.8, 1.8, 1.3), .16, bob_color)
-m.part("Bobber", (0, 0, 0)); m.grid("Bobber", bob, (.16,) * 3)
-m.grid("Bobber", solid(lambda x, y, z: math.hypot(x, y) < (.66 if z < 1.32 else .46), (-.8, -.8, 1.05), (.8, .8, 1.5), .15, lambda x, y, z: "Silver" if z < 1.32 else "SilverLight"), (.15,) * 3)
-q = .14; m.part("Ring", (0, 0, 1.4)); ring_ = {(i, j, k): "SilverLight" if j > 2 else "Silver" if j > -2 else "SilverDeep" for i in range(-4, 4) for j in range(-4, 4) for k in (-1, 0) if 1.7 < math.hypot(i + .5, j + .5) < 4.2}
-m.grid("Ring", ring_, (q, q, q * 1.15), Matrix.Translation((0, 0, 1.92)) @ Matrix.Rotation(math.radians(38), 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X"))
+b, t = .72, .58; bob = {}
+for k in range(4):
+    for i in range(-2, 3):
+        for j in range(-2, 3):
+            if abs(i) + abs(j) < 4 and (k < 3 or max(abs(i), abs(j)) < 2): bob[i, j, k] = "Cream" if k == 0 else "RedDeep" if (i + j) % 2 and k < 3 else "Red"
+bob[-1, 2, 2] = "Shine"
+m.part("Bobber", (0, 0, 0)); m.grid("Bobber", bob, (b, b, t), Matrix.Translation((-b / 2, -b / 2, -.44))); box("Bobber", (1.1, 1.1, .4), "Silver", Matrix.Translation((0, 0, 1.95)))
+q = .4; m.part("Ring", (0, 0, 1.6)); m.grid("Ring", {(i, 0, k): "SilverLight" if k == 2 else "Silver" if k else "SilverDeep" for i in range(3) for k in range(3) if (i, k) != (1, 1)}, (q, q, q), Matrix.Translation((0, 0, 2.08)) @ Matrix.Rotation(math.radians(38), 4, "Z") @ Matrix.Translation((-1.5 * q, -q / 2, 0)))
 
-# ---- arms: short square pieces that follow the curve and get thinner, with pale suckers on the sides and underneath
-h = .16
+# ---- arms: five square pieces that follow the curve and get thinner. A sucker block goes right through, so it shows on both sides
 def limb_blocks(name, line, wide, count, side, suckers=()):
-    """side: the arm's sideways direction. wide: a function of how far along the arm it is, 0 to 1."""
-    m.part(name, line[0]); long = sum((b - a).length for a, b in zip(line, line[1:])); step = long / count
-    for k in range(count):
-        t = (k + .5) / count; way = (at_share(line, t + .5 / count) - at_share(line, t - .5 / count)).normalized(); w = wide(t); f = frame(at_share(line, t), way, side); half = step / 2 + w * .16; n = 1 if w > .4 else 0
-        # along the frame: way, side, and out of the bend
-        if n: m.grid(name, {(0, i, j): "YellowLight" if (j < 0) == (f.to_3x3().col[2].z < 0) and t < .45 else "Yellow" if k % 2 else "YellowDeep" for i in (-1, 0) for j in (-1, 0)}, (half * 2, w / 2, w / 2), f @ Matrix.Translation((-half, 0, 0)))
-        else: m.grid(name, {(0, 0, 0): "Yellow" if k % 2 else "YellowDeep"}, (half * 2, w, w), f @ Matrix.Translation((-half, -w / 2, -w / 2)))
-    for t in suckers:
-        way = (at_share(line, t + .02) - at_share(line, t - .02)).normalized(); w = wide(t); f = frame(at_share(line, t), way, side); q = w * .5; low = -1 if f.to_3x3().col[2].z > 0 else 1
-        m.grid(name, {(0, 0, 0): "Sucker"}, (q, w + .14, q), f @ Matrix.Translation((-q / 2, -w / 2 - .07, -q / 2)))
-for name in TURNS:
-    limb_blocks(name, LINES[name], lambda t: .74 - .52 * t, 13, placed(name).to_3x3() @ Vector((0, 1, 0)), (.27, .4, .52, .63, .74, .84))
+    m.part(name, line[0]); long = sum((b - a).length for a, b in zip(line, line[1:]))
+    def at(t): return frame(at_share(line, t), at_share(line, t + .5 / count) - at_share(line, t - .5 / count), side)
+    for k in range(count): t = (k + .5) / count; w = wide(t); box(name, (long / count + w * .22, w, w), "YellowDeep" if k == count - 1 else "Yellow", at(t))
+    for t in suckers: w = wide(t); box(name, (w * .5, w + .16, w * .5), "Sucker", at(t))
+for name in TURNS: limb_blocks(name, LINES[name], lambda t: .8 - .42 * t, 5, placed(name).to_3x3() @ Vector((0, 1, 0)), (.3, .5))
+limb_blocks("HookArm", LINES["HookArm"], lambda t: .84 - .12 * t, 3, Vector((1, 0, 0)))
 
-# ---- the hook arm and its hook, traced from the side view
-limb_blocks("HookArm", LINES["HookArm"], lambda t: .78 - .1 * t, 6, Vector((1, 0, 0)))
-OUTLINE = [(420, 372), (375, 400), (300, 408), (270, 435), (225, 460), (170, 460), (130, 432), (118, 395), (126, 368), (196, 408), (172, 330), (185, 310), (232, 284), (170, 286), (110, 306), (65, 345), (40, 405), (42, 465), (80, 505), (150, 530), (235, 520), (300, 485), (350, 445), (420, 420)]
-OUTLINE = [(Y(80 + a * .5435), Z(705 + b * .5435)) for a, b in OUTLINE]
-def steel(y, z):
-    a = math.hypot(y - Y(155), z - Z(912)); return "SilverLight" if a < .58 or z > -.75 else "SilverDeep" if a > 1.0 and z < -1.9 else "Silver"
-m.part("Hook", (0, 2.05, -1.7)); m.grid("Hook", upright(OUTLINE, h, steel, half=2), (h, h, h))
+# ---- the hook
+o = .5; m.part("Hook", (0, 2.05, -1.7))
+m.grid("Hook", drawn([".lls..", "l..s..", "l.....", "s....s", "ddddd."], {"l": "SilverLight", "s": "Silver", "d": "SilverDeep"}), (o, o, o), at_middle(o, 5.0, .15))

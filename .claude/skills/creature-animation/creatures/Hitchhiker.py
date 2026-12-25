@@ -62,92 +62,36 @@ def KIND(r):
               hinge("Handle", "Bucket", Z, [(X, 1, 0, table(lambda t: clank(t) + 7 * ring(1.9, math.sin)(t)))]), *arms, *boots])
 
 
-m = StudModel("Hitchhiker", [("Red", "E04F36", True), ("RedDeep", "B93A28", True), ("Stripe", "FBEBDD", True), ("Rust", "A35A30", True), ("RustDeep", "74402B", True), ("Grey", "A79DAE", True), ("GreyDeep", "7C7386", True),
-    ("Blue", "4DA6E6", True), ("BlueDeep", "2E82C4", True), ("Sucker", "F0DDDA", False), ("SuckerDeep", "C9A9AB", False), ("Boot", "FFCB1F", True), ("BootDeep", "EDA40E", True), ("Sole", "4A3B42", True),
-    ("Ink", "17152A", False), ("Eye", "FFE03A", False)], OUT)
-c = .25; s = (c, c, c)
+m = StudModel("Hitchhiker", [("Red", "E04F36", True), ("RedDeep", "B93A28", True), ("Stripe", "FBEBDD", True), ("Rust", "A35A30", True), ("RustDeep", "74402B", True), ("Grey", "A79DAE", True),
+    ("Blue", "4DA6E6", True), ("BlueDeep", "2E82C4", True), ("Sucker", "F0DDDA", False), ("Boot", "FFCB1F", True), ("Sole", "4A3B42", True), ("Ink", "17152A", False), ("Eye", "FFE03A", False)], OUT)
+T = Matrix.Translation; I = Matrix.Identity(4)
+def box(part, at, size, name, f=I): m.grid(part, {(0, 0, 0): name}, size, f @ T([a - b / 2 for a, b in zip(at, size)]))
 
-
-def draw(part, cells, e, thick, f):
-    """A flat drawing in plain colors, made of as few blocks as possible. cells: {(across, up): color}."""
-    left = dict(cells)
-    while left:
-        i, j = min(left, key=lambda b: (b[1], b[0])); color = left[i, j]; w = h = 1
-        while left.get((i + w, j)) == color: w += 1
-        while all(left.get((i + q, j + h)) == color for q in range(w)): h += 1
-        for a in range(w):
-            for b in range(h): del left[i + a, j + b]
-        m.grid(part, {(0, 0, 0): color}, (w * e, h * e, thick), f @ Matrix.Translation((i * e, j * e, 0)))
-
-
-# ---- head: a soft dome that fits inside the bucket, with a skirt where the arms start
-def in_head(x, y, z):
-    r = math.hypot(x, y)
-    if z > 2.4: return (r / 1.78) ** 2.3 + ((z - 2.4) / 2.2) ** 2.3 < 1
-    return z > 1.1 and r < 1.78 - .75 * ((2.4 - z) / 1.3) ** 2
-ch = .28; head = solid(in_head, (-2, -2, .9), (2, 2, 4.7), ch, lambda x, y, z: "BlueDeep" if z < 2.0 else "Blue")
-m.part("Head", (0, 0, 1.9))
-GLARE = ["K K K . . . . . . .", "K Y Y K K K . . . .", "K Y Y I I I K K K .", "K Y Y I I I Y Y K K", "K Y Y I W I Y Y Y K", "K Y Y I I I Y Y Y K", ". K Y Y Y Y Y Y K .", ". . K K K K K K . ."]
-class Plain:                              # the eye plates in as few blocks as possible
-    def grid(self, part, plate, scale, f): draw(part, {b[:2]: v for b, v in plate.items() if b[2] == 0}, scale[0], .3, f @ Matrix.Translation((0, 0, scale[2] - .3)))
-eyes(Plain(), "Head", head, ch, at=(.88, 1.5, 3.48), out=(.42, .9, .02), size=1.3, pattern=GLARE, colors={"K": "Ink", "Y": "Eye", "I": "Ink", "W": "Sucker"}, skin="Ink")
-mouth(m, "Head", head, ch, z=2.6, pattern=["..XXXX..", ".XX..XX.", "XX....XX"], size=.1)
-m.grid("Head", head, (ch,) * 3)
-m.part("Brow", (0, 1.4, 4)); f = frame((.02, 1.36, 3.62), (1, -.24, .46), (0, 1, 0))
-for g in (f, MIRROR @ f): m.grid("Brow", {(i, j, k): "Blue" if k else "BlueDeep" for i in range(6) for j in (0, 1) for k in (0, 1)}, (.26, .24, .19), g)
+# ---- head: three blocks wide. Its top is inside the bucket
+h = 1.1; m.part("Head", (0, 0, 1.9)); m.part("Brow", (0, 1.4, 4))
+m.grid("Head", {(i, j, k): "BlueDeep" if k == 0 else "Blue" for i in (-1, 0, 1) for j in (-1, 0, 1) for k in range(3)}, (h, h, h), T((-h / 2, -h / 2, 1.1)))
+for g in (I, MIRROR):                     # big yellow eyes around the corners, and angry brows
+    box("Head", (1.12, 1.12, 3.4), (1.2, 1.2, .95), "Ink", g); box("Head", (1.14, 1.14, 3.38), (1.3, 1.3, .7), "Eye", g); box("Head", (1.05, 1.22, 3.42), (.42, 1.3, .55), "Ink", g)
+    box("Brow", (0, 0, 0), (1.5, .8, .45), "Blue", g @ frame((.85, 1.5, 3.86), (1, -.24, .42), (0, 1, 0)))
+box("Head", (0, 1.62, 2.62), (.75, .2, .2), "Ink")
 
 # ---- bucket, drawn upright with its rim at 0 and then tilted back around the rear edge of the rim
-TILT = Matrix.Translation((0, -2.5, 3.1)) @ Matrix.Rotation(math.radians(14), 4, "X") @ Matrix.Translation((0, 2.6, 0))
-import random; dice = random.Random(8)
-RUST = [(dice.uniform(-math.pi, math.pi), dice.uniform(.2, 3.3), dice.uniform(.45, .85), dice.uniform(.3, .6)) for _ in range(14)] + [(1.75, 2.7, .6, .4), (1.2, .9, .4, .35), (2.6, 2.6, .5, .5), (2.9, 1.6, .5, .5)]
-def rust(x, y, z):
-    a = math.atan2(y, x); best = 9
-    for u, v, w, h in RUST: d = (a - u + math.pi) % math.tau - math.pi; best = min(best, abs(d) * 2.1 / w + abs(z - v) / h)
-    return best + .35 * math.sin(a * 9 + 2) * math.sin(z * 8 + a * 3)
-wide = lambda z: 2.42 - .19 * z + (.2 if z < .5 else 0)
-def in_bucket(x, y, z):
-    r = math.hypot(x, y); return r < wide(z) and (r > wide(z) - .54 or 2.75 < z < (3.25 if r < 1.35 else 9))
-def bucket_skin(x, y, z):
-    r = math.hypot(x, y)
-    if z < 2.75 and all(in_bucket(*p) for p in ((x + math.copysign(.28, x), y, z), (x, y + math.copysign(.28, y), z), (x, y, z + .28))): return "RustDeep"
-    q = rust(x, y, z) if z < 3.25 else 9 if r > 1.35 else rust(x + 1, y * 1.4, 2.6)
-    if q < .45: return "RustDeep"
-    if q < 1: return "Rust"
-    return "RedDeep" if z < .5 or z > 3.25 and r > 1.35 else "Stripe" if 1.25 < z < 2.0 else "Red"
-cb = .28; bucket = solid(in_bucket, (-2.8, -2.8, 0), (2.8, 2.8, 3.55), cb, bucket_skin)
-m.part("Bucket", TILT @ Vector((0, -2.6, 0))); m.grid("Bucket", bucket, (cb,) * 3, TILT)
+TILT = T((0, -2.5, 3.1)) @ Matrix.Rotation(math.radians(14), 4, "X") @ T((0, 2.6, 0))
+b, t = 1.0, .95; RUST = {(2, 0, 2): "Rust", (-2, 0, 1): "Rust", (0, 2, 2): "Rust", (1, -2, 1): "Rust", (-1, -2, 2): "RustDeep", (2, -1, 0): "RustDeep", (-1, 2, 0): "Rust", (0, 0, 3): "Rust"}
+pail = {(i, j, k): RUST.get((i, j, k), "RedDeep" if k == 0 else "Stripe" if k == 1 else "Red") for i in range(-2, 3) for j in range(-2, 3) for k in range(4) if abs(i) + abs(j) < 4 and (k < 3 or max(abs(i), abs(j)) < 2) and (k > 0 or max(abs(i), abs(j)) == 2)}
+m.part("Bucket", TILT @ Vector((0, -2.6, 0))); m.grid("Bucket", pail, (b, b, t), TILT @ T((-b / 2, -b / 2, 0)))
 
-# handle: a square wire with bolts and a rusty grip
-BOLT = 2.0; m.part("Handle", TILT @ Vector((0, 0, BOLT))); wire = {}
-points = [Vector(p) for p in ((2.38, 0, BOLT), (2.42, 0, 3.3), (2.0, 0, 4.15), (1.2, 0, 4.6), (0, 0, 4.7))]
-for p, q in zip(points, points[1:]):
-    for t in range(25):
-        a = [round(v / c) for v in p.lerp(q, t / 24)]
-        for i in (-1, 0):
-            for j in (-1, 0):
-                for k in (-1, 0): wire[a[0] + i, a[1] + j, a[2] + k] = "Grey"
-wire = {b: v for b, v in {**mirrored(wire), **wire}.items() if abs(b[0] + .5) > 4}
-m.grid("Handle", wire, s, TILT)
-m.grid("Handle", {(i, j, k): "RustDeep" if i in (-3, 2) or (i, k) in ((-1, 1), (0, 1)) and j else "Rust" for i in range(-3, 3) for j in (-1, 0) for k in (0, 1)}, (.36, .36, .36), TILT @ Matrix.Translation((0, 0, 4.22)))
-for k in (1, -1):
-    m.grid("Handle", {(i, j, 0): "GreyDeep" for i in (-1, 0) for j in (-1, 0)}, (.42, .42, .55), TILT @ Matrix(((0, 0, k, 1.95 * k), (0, 1, 0, 0), (1, 0, 0, BOLT), (0, 0, 0, 1))))
-    m.grid("Handle", {(0, 0, 0): "Grey"}, (.42, .42, .3), TILT @ Matrix(((0, 0, k, 2.5 * k), (0, 1, 0, -.21), (1, 0, 0, BOLT - .21), (0, 0, 0, 1))))
+# handle: a square wire with a rusty grip
+BOLT = 2.0; m.part("Handle", TILT @ Vector((0, 0, BOLT)))
+for g in (I, MIRROR): box("Handle", (2.65, 0, 3.0), (.4, .55, 2.6), "Grey", TILT @ g); box("Handle", (1.9, 0, 4.45), (1.9, .5, .4), "Grey", TILT @ g)
+box("Handle", (0, 0, 4.5), (2.1, .8, .8), "Rust", TILT)
 
-# ---- arms, all from one drawing that points along X, with pale suckers on both sides, and a boot on each
-PATH = [(1.2, 1.9, .5), (2.1, 2.1, .5), (2.75, 2.5, .5), (3.3, 2.52, .5), (3.68, 2.1, .46), (3.75, 1.5, .4), (3.75, 1.2, .3)]
-def arm_skin(x, y, z):
-    near = min(((x - a - (b - a) * t / 8) ** 2 + (z - p - (q - p) * t / 8) ** 2, p + (q - p) * t / 8) for (a, p, _), (b, q, _) in zip(PATH, PATH[1:]) for t in range(9)); return "BlueDeep" if z < near[1] - .22 or x < 3.5 and z < 1.5 else "Blue"
-arm = tube([(a, 0, b, w) for a, b, w in PATH], ch, arm_skin)
-e = .26
-boot = {(i, j, k): "BootDeep" if k == 3 or k == 0 and i > 3 else "Boot" for k, n in enumerate((6, 6, 4, 4)) for i in range(n) for j in range(-2, 2) if not (k == 1 and i == 5 and j in (-2, 1))}
-sole = {(i, j, 0): "Sole" for i in range(6) for j in range(-2, 2)}; cuff = {(i, j, 0): "Boot" for i in range(4) for j in range(-2, 2)}
+# ---- arms, all from one drawing that points along X, with a pale sucker block through each, and a boot on every one
+PATH = [(1.2, 1.9), (2.3, 2.55), (3.45, 2.4), (3.75, 1.2)]
 for n, turn in enumerate(TURNS):
-    F = Matrix.Rotation(turn, 4, "Z"); name = f"Arm{n + 1}"
-    m.part(name, F @ Vector((1.35, 0, 1.95))); m.grid(name, arm, (ch,) * 3, F)
-    for side in (1, -1):
-        for x, z in ((2.0, 1.78), (2.45, 1.98), (2.92, 2.12), (3.36, 1.95)):
-            g = F @ Matrix(((side, 0, 0, x), (0, 0, side, .53 * side), (0, 1, 0, z), (0, 0, 0, 1)))
-            m.grid(name, {(0, 0, 0): "Sucker"}, (.38, .38, .18), g @ Matrix.Translation((-.19, -.19, 0))); m.grid(name, {(0, 0, 0): "SuckerDeep"}, (.16, .16, .05), g @ Matrix.Translation((-.08, -.08, .17)))
-    name = f"Boot{n + 1}"; root = ANKLE[0] - 2 * e
-    m.part(name, F @ Vector((ANKLE[0], 0, ANKLE[1])))
-    m.grid(name, sole, (.28, .3, .24), F @ Matrix.Translation((root - .06, 0, 0))); m.grid(name, boot, (e, e, e), F @ Matrix.Translation((root, 0, .22))); m.grid(name, cuff, (.3, .3, .26), F @ Matrix.Translation((root - .08, 0, .22 + 4 * e - .02)))
+    F = Matrix.Rotation(turn, 4, "Z"); name = f"Arm{n + 1}"; m.part(name, F @ Vector((1.35, 0, 1.95)))
+    for i, (p, q) in enumerate(zip(PATH, PATH[1:])):
+        d = Vector((q[0] - p[0], 0, q[1] - p[1])); w = (1.05, .98, .85)[i]; box(name, (d.length / 2, 0, 0), (d.length + (.45, .5, .35)[i], w, w), "Blue" if i < 2 else "BlueDeep", F @ frame((p[0], 0, p[1]), d, (0, 1, 0)))
+    box(name, (2.75, 0, 1.98), (.5, 1.14, .5), "Sucker", F)
+    name = f"Boot{n + 1}"; m.part(name, F @ Vector((ANKLE[0], 0, ANKLE[1])))
+    box(name, (3.95, 0, .13), (1.66, 1.2, .26), "Sole", F); box(name, (3.95, 0, .5), (1.5, 1.1, .6), "Boot", F); box(name, (3.75, 0, 1.0), (1.1, 1.16, .75), "Boot", F)

@@ -16,46 +16,30 @@ def KIND(r):
     return dict(spine=["Head", "Body"], wave=0, turn=(0, 0, 0), lobes=None, seconds=2.3, bob=.28, roll=4, fins=[*fins, r["hinge"]("Crown", "Body", r["Z"], [(r["Y"], 3, 2.0), (r["X"], 2.5, .9)])])
 
 
-m = StudModel("UrchinKing", [("Lilac", "C76AE0", True), ("Purple", "A544C4", True), ("Violet", "7E2C9E", True), ("Dark", "5B1C78", True), ("Gold", "FFD21E", True), ("GoldDeep", "F5A800", True), ("Stone", "DCC29C", True), ("StoneMid", "BFA282", True),
-    ("StoneDeep", "8E7763", True), ("Moss", "8A9A10", True), ("MossDeep", "687608", True), ("Mark", "FFE6C4", True), ("Cheek", "FF8096", True), ("Tongue", "FF5C6C", False), ("White", "FFFFFF", False), ("Ink", "14183A", False)], OUT)
-c = .4; s = (c, c, c); S = 25
-Y = lambda px: (337 - px) / S            # sheet pixels to studs, side view
-Z = lambda py: (880 - py) / S
-R = (4.1, 4.1, 3.62)
-CROWN = Vector((0, -.7, 3.22))
-
-def skin(x, y, z):
-    a, y2, z2 = abs(x) / R[0], y / R[1], z / R[2]
-    if (a * R[0] - 2.55) ** 2 / .5 + (z + .8) ** 2 / .3 < 1 and y > 0: return "Cheek"
-    if a > .6 and any(abs(y + q * c) / .8 + abs(z - c / 2) / 1.15 < 1 for q in (1.5, 5.5)): return "Mark"
-    if z > 2 and abs(x) / .9 + abs(y - CROWN.y) / 1.2 < 1: return "Mark"
-    lit = .75 * y2 + .75 * z2 - .1 * a + .12 * math.sin(7 * a + 2) * math.sin(6 * z2 + 5 * y2)          # lighter toward the face and the top, in patches
-    return "Lilac" if lit > .5 else "Purple" if lit > .02 else "Violet" if lit > -.5 else "Dark"
-body = ball((0, 0, 0), R, c, skin, power=2.1)
-head = dict(body); m.part("Head", (0, 1.5, 0))                     # all one stiff piece
-eyes(m, "Head", head, c, at=(1.9, 3.4, .5), out=(.46, .88, .1), size=1.95)
-mouth(m, "Head", head, c, z=-.7, size=.16, pattern=["XXXXXXXXXXX", "XXXXXXXXXXX", "XXXXXXXXXXX", "XXXXXXXXXXX", "XXXTTTTTXXX", "XXTTTTTTTXX", ".XTTTTTTTX.", "..XTTTTTX..", "...XXXXX..."], colors={"T": "Tongue"})
-m.grid("Head", head, s)
+m = StudModel("UrchinKing", [("Lilac", "C76AE0", True), ("Purple", "A544C4", True), ("Violet", "7E2C9E", True), ("Gold", "FFD21E", True), ("Stone", "DCC29C", True), ("StoneMid", "BFA282", True),
+    ("Moss", "8A9A10", True), ("Mark", "FFE6C4", True), ("Cheek", "FF8096", True), ("Tongue", "FF5C6C", False), ("White", "FFFFFF", False), ("Ink", "14183A", False)], OUT)
+m.part("Head", (0, 1.5, 0))
+# body: a stepped ball, 7 blocks each way. It gets darker toward the back and the bottom
+c = 1.14; body = {}
+for k, rows in enumerate(["0033300", "0555550", "3577753", "3577753", "3577753", "0555550", "0033300"]):
+    for j, w in enumerate(rows):
+        for i in range(-(int(w) // 2), int(w) // 2 + 1) if w != "0" else ():
+            lit = (3 - j) + (3 - k) * .8; body[i, -1 - j, -k] = "Lilac" if lit > 1.9 else "Purple" if lit > -2 else "Violet"
+for i in (-2, 2): body[i, -2, -2] = body[i, -2, -3] = "Ink"; body[i, -2, -4] = "Cheek"
+for i in (-3, 3): body[i, -4, -3] = body[i, -5, -3] = "Mark"
+place = at_middle(c, 3.5 * c, 2.5 * c); m.grid("Head", body, (c, c, c), place)
+E = .5; f = Matrix.Translation((2.5 * c + .05 - E, 2.5 * c + .05 - E, 1.36 * c - E))
+for g in (f, MIRROR @ f): m.grid("Head", {(0, 0, 0): "White"}, (E, E, E), g)
+a = .66; m.grid("Head", {(i, 0, k): "Tongue" if (i, k) == (0, -1) else "Ink" for i in (-1, 0, 1) for k in (0, -1)}, (a, .16, a), Matrix.Translation((-a / 2, 3.5 * c - .02, -.75)))
 
 for name, d, n, _ in spikes():
-    # a stepped cone of square blocks, turned as a whole so it points straight out
-    out = 1 / math.sqrt(sum((d[k] / R[k]) ** 2 for k in range(3))); base = d * (out - .3); size = n / 6.5
-    cells = {(i, j, k): ("Violet" if j >= 0 else "Dark") if i < 3 else "Gold" if j >= 0 else "GoldDeep"
-             for i, r in enumerate((2.3, 2.3, 2.3, 2.3, 1.5, 1.5, .5, .5)) for j in range(-2, 3) for k in range(-2, 3) if math.hypot(j, k) <= r}
-    f = frame(base, d, (0, 0, 1)); m.part(name, base); m.grid(name, cells, (size, c, c), f @ Matrix.Translation((0, -c / 2, -c / 2)))
+    # a thick purple foot and a gold tip, turned as a whole so they point straight out
+    out = min(3.45 / max(abs(d.x), abs(d.y), abs(d.z)), 4.05); base = d * (out - .5); f = frame(base, d, (0, 0, 1)); m.part(name, base)
+    for w, start, end, color in ((1.45, 0, 1.5, "Violet"), (.95, 1.45, n + .55, "Gold")): m.grid(name, {(0, 0, 0): color}, (end - start, w, w), f @ Matrix.Translation((start, -w / 2, -w / 2)))
 
-# ---- crown: a ring of old stone, tilted back, with a tall front point that holds a gem
-def crown(x, y, z):
-    r = math.hypot(x, y); a = math.degrees(math.atan2(abs(x), y)); h = math.floor(z / c)
-    if h == 0: return 1.45 < r < 2.75
-    if not 1.65 < r < 2.5: return False
-    if y > 0 and abs(x) < 1.75 - .3 * (h - 3) and h < 8: return True
-    return h < 4 or h < 6 and (68 < a < 100 or 135 < a < 162)
-def stone(x, y, z):
-    h = math.floor(z / c); a = math.degrees(math.atan2(x, y)) % 360
-    if y > 0 and y > 1.5 and abs(x) < c * {3: 1, 4: 2, 5: 2, 6: 1}.get(h, 0): return "Lilac" if x < 0 else "Purple"
-    for at, low, high, wide in ((62, 0, 2, 30), (95, 3, 6, 12), (200, 0, 3, 22), (305, 0, 2, 24), (280, 3, 6, 14), (12, 6, 9, 13)):
-        if abs((a - at + 180) % 360 - 180) < wide - 5 * abs(h - low) * (low == 0) and low <= h < high: return "Moss" if h > low else "MossDeep"
-    return "StoneDeep" if h == 0 else "StoneMid" if (int(a // 24) + h // 2) % 3 == 0 else "Stone"
-m.part("Crown", CROWN)
-m.grid("Crown", solid(crown, (-3, -3, 0), (3, 3, 3.4), c, stone), s, Matrix.Translation(CROWN) @ Matrix.Rotation(math.radians(13), 4, "X"))
+# crown: a square ring of old stone, tilted back, with a tall front point that holds a gem
+CROWN = Vector((0, -.6, 3.05)); s = 1.02; m.part("Crown", CROWN)
+ring = {(i, j, 0): "Stone" for i in range(-2, 3) for j in range(-2, 3) if max(abs(i), abs(j)) == 2}
+ring.update({(i, j, 1): "StoneMid" for i, j in ((-2, -2), (2, -2), (-2, 0), (2, 0), (0, -2))}); ring[-2, 2, 1] = ring[2, 2, 1] = "Stone"; ring[0, 2, 1] = "Lilac"; ring[0, 2, 2] = "Stone"; del ring[0, -2, 1]
+for q in ((-2, 2, 0), (-2, 2, 1), (-2, 1, 0), (2, 0, 1), (2, 0, 0), (2, -2, 0), (0, -2, 0), (-2, -2, 1)): ring[q] = "Moss"
+m.grid("Crown", ring, (s, s, s * 1.15), Matrix.Translation(CROWN) @ Matrix.Rotation(math.radians(13), 4, "X") @ Matrix.Translation((-s / 2, -s / 2, 0)))

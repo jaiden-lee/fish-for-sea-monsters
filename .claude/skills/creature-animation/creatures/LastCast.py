@@ -4,10 +4,11 @@ Sheet 09-Secret-and-Forgotten/85-87-Forgotten.png, row 3."""
 BEATS = 4
 # which way each piece points, from the shoulders to the hook, in degrees: 0 is straight back, 90 is up, 180 is forward over the back, 270 hangs down again
 SPINE = 7
-RESTING = [0] * SPINE + [50, 62, 72, 78, 74, 62, 44, 20, -6, -30, -50, -64, -75, -83, -88, -90]
-WOUND = [2, 4, 9, 20, 40, 62, 82, 86, 82, 74, 62, 46, 28, 10, -8, -26, -42, -56, -67, -76, -82, -86, -88]
-THROWN = [6, 17, 32, 56, 88, 112, 130, 138, 143, 148, 152, 157, 162, 167, 172, 177, 183, 189, 197, 211, 234, 258, 270]
+RESTING = [0] * SPINE + [50, 67, 78, 68, 44, 7, -30, -57, -75, -86, -90]
+WOUND = [2, 4, 9, 20, 40, 62, 82, 86, 78, 62, 37, 10, -17, -42, -62, -76, -84, -88]
+THROWN = [6, 17, 32, 56, 88, 112, 130, 138, 146, 152, 160, 167, 174, 183, 193, 211, 246, 270]
 N = len(RESTING)
+def even(k): return k if k < SPINE else SPINE + (k - SPINE) * 1.5         # the chain has fewer, longer pieces than the wave was made for
 def ease(t): t = min(1, max(0, t)); return t * t * t * (t * (6 * t - 15) + 10)
 def stops(t, *s):
     """Eases from stop to stop: (beat, value). Before the first and after the last it holds still."""
@@ -23,11 +24,11 @@ def lift(k, t):
     out = stops(t, (.95 + .15 * f, 0), (1.8 + .15 * f, w), (1.88 + .2 * f, w), (2.36 + .36 * f, c), (3.2 + .1 * f, c), (4.1 + .28 * f, 0))
     since = t - (2.36 + .36 * f)                                       # after the throw the chain swings on, less and less
     if since > 0: out += 8 * f * math.sin(since * 9) * math.exp(-since * 3.2) * ease(since * 5) * (1 - ease((t - 3.6) / .6))
-    return out + (1 + 3 * f) * math.sin(math.tau * t - 1.2 - .42 * k)
+    return out + (1 + 3 * f) * math.sin(math.tau * t - 1.2 - .42 * even(k))
 def sway(k, t):
     """The slow serpent wave from side to side. It calms down during the throw."""
     if k < 0: return 0
-    return (2.5 + 15 * (k / (N - 1)) ** .8) * math.sin(math.tau * t - .52 * min(k, 7) - .3 * max(0, k - 7)) * (1 - .8 * stops(t % BEATS, (.9, 0), (1.7, 1), (3.0, 1), (3.9, 0)))
+    return (2.5 + 15 * (k / (N - 1)) ** .8) * math.sin(math.tau * t - .52 * min(k, SPINE) - .3 * max(0, even(k) - SPINE)) * (1 - .8 * stops(t % BEATS, (.9, 0), (1.7, 1), (3.0, 1), (3.9, 0)))
 def pay(k, t):
     """The line pays out during the throw: how far piece k slides away from the one before it, 0 to 1. The reel pulls it back in."""
     f = k / (N - 1); return stops(t % BEATS, (2.1 + .1 * f, 0), (2.5 + .25 * f, 1), (3.2, 1), (3.8, 0))
@@ -69,231 +70,70 @@ def KIND(r):
     return dict(spine=["Head", "Body"], wave=0, turn=(0, 0, 0), lobes=None, seconds=2.1, beats=BEATS, bob=.5, roll=3, fins=fins)
 
 
-m = StudModel("LastCast", [("Black", "262230", True), ("BlackLight", "3F384C", True), ("Plum", "5E3D5A", True), ("Red", "F2222F", True), ("RedDeep", "B9142A", True), ("RedDark", "7A1027", True), ("RedLight", "FF6A5E", True), ("Bone", "FBF1E3", True),
+m = StudModel("LastCast", [("Black", "262230", True), ("BlackLight", "3F384C", True), ("Plum", "5E3D5A", True), ("Red", "F2222F", True), ("RedDeep", "B9142A", True), ("RedLight", "FF6A5E", True), ("Bone", "FBF1E3", True),
     ("BoneDeep", "CDB29C", True), ("Gold", "FFC234", True), ("GoldDeep", "C98412", True), ("Ink", "0B0810", False), ("Eye", "FF2B2B", False), ("Sun", "FFE788", False), ("Flame", "FF9A1C", True), ("Mouth", "6B0F20", False)], OUT)
-S = 36
-Y = lambda px: (800 - px) / S            # pixels of the side view (three times its size on the sheet) to studs
-Z = lambda py: (540 - py) / S
-def on(table, v): return next((b + (d - b) * (v - a) / (e - a) for (a, b), (e, d) in zip(table, table[1:]) if a <= v <= e), table[0][1] if v < table[0][0] else table[-1][1])
-BOTH = (Matrix.Identity(4), MIRROR); ONE = BOTH[:1]
+T = Matrix.Translation; I = Matrix.Identity(4); BOTH = (I, MIRROR)
+def box(part, at, size, name, f=I): m.grid(part, {(0, 0, 0): name}, size, f @ T([a - b / 2 for a, b in zip(at, size)]))
+def bar(part, a, b, up, wide, thick, name, more=.6, sides=(I,)):
+    """A long block from a to b, and a little further at both ends."""
+    a, b = Vector(a), Vector(b); d = b - a
+    for g in sides: box(part, (d.length / 2, 0, 0), (d.length + more, wide, thick), name, g @ frame(a, d, up))
+def turned(f, degrees): return f @ Matrix.Rotation(math.radians(degrees), 4, "Z")
 
+# ---- body: black plates that get smaller toward the tail, with a gold rim behind each one
+SHOULDER = 5.0; MID = -.4
+for part, y in (("Torso", SHOULDER), ("Neck", SHOULDER), ("Heart", SHOULDER)): m.part(part, (0, y, -.3))
+STEP = 23 / 6
+for i in range(6):
+    w = 5.9 - .62 * i; y = SHOULDER - STEP * i; box("Torso", (0, y - STEP / 2, MID), (w, STEP + .3, w), "BlackLight" if i % 2 else "Black"); box("Torso", (0, y - STEP + .2, MID), (w + .75, .7, w + .75), "Gold")
+box("Neck", (0, 7.4, MID), (5.4, 5, 5.4), "BlackLight"); box("Neck", (0, 12, MID), (4.6, 5, 4.6), "Black")
 
-def thorn(part, a, b, up, wide, thick, color, steps=4, sides=BOTH, tip=.2, root=0.):
-    """A stepped spike from a to b, made of square boxes. color: a name, or (0 to 1) -> name. root: how much narrower its foot is."""
-    a, b = Vector(a), Vector(b); L = (b - a).length; f = frame(a, b - a, up)
-    for i in range(steps):
-        t = i / steps; k = 1 - (1 - tip) * t; k *= 1 - root * (i == 0); w, h = wide * k, thick * (1 - .6 * t); x0 = L * t - (.12 * L / steps if i else 0)
-        name = color(t) if callable(color) else color
-        for g in sides: m.grid(part, {(0, 0, 0): name}, (L * (i + 1) / steps - x0, w, h), g @ f @ Matrix.Translation((x0, -w / 2, -h / 2)))
+box("Heart", (0, 3.6, -3.4), (2.4, 2.4, 1.4), "Gold")                                # the clasp where the big chain hangs
 
+# ---- skull mask, with a beak that hooks down
+q = (2.25, 3, 2.4); m.part("Head", (0, 13.7, .8)); m.part("Jaw", (0, 17.4, -1.3)); NAMES = {"b": "Bone", "d": "BoneDeep"}
+m.grid("Head", slices([("011", "b"), ("110", "b"), ("330", "bbd"), ("300", "d")], NAMES), q, at_middle(q[0], 26.2, -3.4))
+for g in BOTH:
+    box("Head", (2.55, 19.4, 0), (2, 2.2, 2.1), "Ink", g); box("Head", (2.6, 19.5, -.1), (2.16, 2.3, 1.15), "Eye", g)
+    bar("Head", (.9, 21.6, 1.0), (4.2, 17.4, 2.7), (0, 0, 1), 1.5, 1.1, "Bone", .4, (g,))
+    bar("Head", (2.4, 17, 2.8), (5.0, 12.2, 6.6), (0, 0, 1), 1.7, 1.3, "Bone", .4, (g,)); box("Head", (.9, 22, -1.7), (.8, .9, 2.2), "Bone", g)
 
-def link(part, a, b, face, wide=1.25, thick=.42, over=.27, sides=ONE):
-    """One chain link from a to b, with a hole. face: the way its flat side looks."""
-    a, b = Vector(a), Vector(b); d = (b - a).normalized(); L = (b - a).length + 2 * over; f = frame(a - d * over, d, Vector(face).cross(d)); q = wide * .29
-    for x, y, u, v, name in ((0, wide / 2 - q, L, q, "Gold"), (0, -wide / 2, L, q, "GoldDeep"), (0, q - wide / 2, q, wide - 2 * q, "Gold"), (L - q, q - wide / 2, q, wide - 2 * q, "Gold")):
-        for g in sides: m.grid(part, {(0, 0, 0): name}, (u, v, thick), g @ f @ Matrix.Translation((x, y, -thick / 2)))
+bar("Head", (0, 17.6, 3.4), (0, 13.6, 8.8), (0, 1, 1), 2, 1.6, "Bone", .4)
+box("Head", (0, 0, 0), (1.5, 1.5, .4), "Gold", turned(T((0, 18.7, 3.85)), 45))
+bar("Jaw", (0, 16.4, -1.8), (0, 24.2, -4), (0, 0, 1), 3.4, 1.5, "Black", 0); bar("Jaw", (0, 16.4, -1.3), (0, 23.6, -3.3), (0, 0, 1), 2.4, 1.2, "Mouth", 0); bar("Jaw", (0, 23.6, -3.6), (0, 24.6, -7), (0, 1, 0), 1.7, 1.6, "Plum")
 
-
-def walk(line, step):
-    """Points at even steps along a line."""
-    line = [Vector(p) for p in line]; out = [line[0]]; left = step
-    for a, b in zip(line, line[1:]):
-        d = (b - a).length; at = left
-        while at <= d + 1e-6: out.append(a.lerp(b, at / d)); at += step
-        left = at - d
-    return out
-
-
-# ---- body: overlapping plates that flare toward the back, each with a gold rim. (pixel, top, bottom, half width in studs)
-c = .9; s = (c, c, c)
-ROWS = [(250, 476, 596, 1.9), (360, 468, 618, 2.3), (480, 456, 650, 2.8), (600, 448, 660, 3.0), (720, 446, 652, 3.0), (840, 450, 634, 2.75), (960, 456, 626, 2.5), (1080, 470, 622, 2.25), (1200, 484, 612, 1.9), (1320, 488, 592, 1.5), (1400, 484, 570, 1.2), (1470, 476, 540, .95)]
-at_ = lambda y, n: on([(r[0], r[n]) for r in ROWS], 800 - y * S)
-top, low, side_ = (lambda y: Z(at_(y, 1))), (lambda y: Z(at_(y, 2))), (lambda y: at_(y, 3))
-RIMS = [14.4, 10.8, 7.0, 2.8, -1.8, -6.6, -11.2, -15.2, -18.6]
-def plate(x, y):
-    e = y - 1.0 * math.floor(abs(x) / 1.8 + .01) + .9; i = next((i for i, q in enumerate(RIMS) if e > q), len(RIMS) - 1); a, b = RIMS[i - 1] if i else 18, RIMS[i]
-    return e - b, (a - e) / (a - b)                                # studs to its back rim, and how far back in the plate (0 to 1)
-def in_body(x, y, z):
-    grow = -.4 + .85 * min(1, max(0, plate(x, y)[1])); a, b = low(y) - grow, top(y) + grow; return (abs(x) / (side_(y) + grow)) ** 2.5 + (abs(z - (a + b) / 2) / ((b - a) / 2)) ** 2.5 <= 1
-def skin(x, y, z):
-    left, t = plate(x, y)
-    return "Plum" if left < c * .98 else "BlackLight" if left < c * 1.98 else "Black"
-SHOULDER = 5.0
-body = solid(in_body, (-4.5, -18.6, -5), (4.5, 15, 4), c, skin)
-for part, y0, keep in (("Torso", SHOULDER, lambda y: y < SHOULDER), ("Neck", SHOULDER, lambda y: y > SHOULDER)):
-    m.part(part, (0, y0, -.3)); m.grid(part, {b: v for b, v in body.items() if keep((b[1] + .5) * c)}, s)
-    rows = {}
-    for i, j, k in m.parts[part][1][0][0]:                                       # thin gold rims that follow the steps of the plates
-        if plate((i + .5) * c, (j + .5) * c)[0] < c * .98 and any(b not in body for b in ((i + 1, j, k), (i - 1, j, k), (i, j, k + 1), (i, j, k - 1))): rows.setdefault(j, {})[i, 0, k] = "Gold"
-    for j, cells in rows.items():
-        if j * c > 12.4: continue                                                 # under the mane
-        y = j * c; mid = (low(y) + top(y)) / 2; m.grid(part, cells, (c, .36, c), Matrix.Translation((0, y - .1, mid)) @ Matrix.Diagonal((1.05, 1, 1.05, 1)) @ Matrix.Translation((0, 0, -mid)))
-# hooked blades along the back
-for y, long in ((1.6, 3.6), (-2.6, 3.8), (-7, 3.4), (-10.8, 3.0), (-14.2, 2.4)):
-    foot = Vector((0, y, top(y) - .3)); thorn("Torso", foot, foot + Vector((0, -.86, .62)) * long, (0, 1, 1), long * .56, 1.0, lambda t: "BlackLight" if t < .5 else "Plum", 4, ONE)
-
-# ---- skull mask
-h = .6; hs = (h, h, h); H = 1.22
-Yh = lambda px: Y(400) + 2.6 + (400 - px) / S * H
-Zh = lambda py: Z(500) + (500 - py) / S * H
-Q = lambda *pts: [(Yh(a), Zh(b)) for a, b in pts]
-pxh, pyh = (lambda y: 400 - (y - Y(400) - 2.6) * S / H), (lambda z: 500 - (z - Z(500)) * S / H)
-def carve(poly, wide, c, color, power=3.):
-    """A shape cut out along its side view. wide: (y, 0 to 1 from bottom to top) -> half width."""
-    ys, zs = [p[0] for p in poly], [p[1] for p in poly]
-    def span(y):
-        hits = [a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]) for a, b in zip(poly, poly[1:] + poly[:1]) if (a[0] > y) != (b[0] > y)]
-        return (min(hits), max(hits)) if hits else (0, 0)
-    def inside(x, y, z):
-        if not in_polygon((y, z), poly): return False
-        a, b = span(y); q = max(.01, b - a); t = (z - a) / q; return abs(x) <= wide(y, t) * max(0, 1 - max(0, 2 * t - 1) ** power) ** (1 / power) + .02
-    return solid(inside, (-5, min(ys), min(zs)), (5, max(ys), max(zs)), c, color)
-SKULL = Q((30, 634), (28, 606), (44, 562), (76, 522), (120, 492), (170, 464), (230, 438), (300, 416), (380, 414), (412, 440), (412, 505), (370, 540), (300, 566), (240, 584), (205, 556), (160, 540), (112, 546), (76, 566), (56, 596), (44, 634))
-half = lambda y, t: on([(24, .35), (44, .55), (74, .85), (110, 1.25), (150, 1.75), (190, 2.5), (240, 3.0), (320, 3.1), (412, 2.6)], pxh(y)) * (.72 + .28 * min(1, t * 1.7))
-def bone(x, y, z):
-    a, b = pxh(y), pyh(z)
-    if b > 540 + (a - 100) * .06 and a > 90 or a > 392: return "BoneDeep"
-    return "Bone"
-skull = carve(SKULL, half, h, bone)
-m.part("Head", (0, Yh(400), Zh(510)))
-eyes(m, "Head", skull, h, at=(2.3, Yh(214), Zh(502)), out=(.80, .56, .2), size=2.0, skin="Ink", colors={"K": "Ink", "R": "Eye", "D": "RedDeep", "G": "Sun"},
-     pattern=["K K K K . . . . . .", "K K R K K K K . . .", ". K R R R R K K K .", ". K D R R G G R K K", ". K K D R G G R R K", ". . K K D R R R K K", ". . . K K K K K K ."])
-for n in (-2, -1):                                                               # two layers are enough for the eye plates
-    cells, e, f = m.parts["Head"][1][n]; m.parts["Head"][1][n] = ({(i, j, k): cells[i, j, 0 if k == 0 else -1] for i, j, z in cells if z == 0 for k in (-1, 0)}, Vector((e.x, e.y, .2)), f @ Matrix.Translation((0, 0, -.1)))
-m.grid("Head", skull, hs)
-m.grid("Head", {(0, 0, 0): "Mouth"}, (3.4, Yh(235) - Yh(390), Zh(530) - Zh(606)), Matrix.Translation((-1.7, Yh(390), Zh(606))))
-for g in BOTH: m.grid("Head", {(0, 0, 0): "Ink"}, (.3, 1.3, .55), g @ Matrix.Translation((.62, Yh(98), Zh(526))))       # nostrils
-# the crown: a tall middle spike and three that sweep back on each side
-pale = lambda t: "BoneDeep" if t < .2 else "Bone"
-thorn("Head", (0, Yh(270), Zh(440)), (0, Yh(352), Zh(318)), (0, 1, 1), 2.0, 1.5, pale, 4, ONE)
-for a, b, w in (((1.5, Yh(240), Zh(448)), (3.1, Yh(345), Zh(352)), 1.5), ((2.7, Yh(300), Zh(470)), (4.9, Yh(430), Zh(410)), 1.6), ((2.8, Yh(320), Zh(520)), (4.9, Yh(455), Zh(505)), 1.5), ((2.4, Yh(300), Zh(550)), (3.9, Yh(400), Zh(580)), 1.2)):
-    thorn("Head", a, b, (-.3, 0, 1), w, 1.1, pale, 4)
-for g in BOTH: m.grid("Head", {(i, 0, k): "Bone" for i in range(5) for k in (0, 1)}, (.72, .62, .42), g @ frame((1.35, Yh(152), Zh(484)), (.56, -.8, .3), (.6, .6, 0)))       # angry brows
-def fang(part, x, px, py, long, w, up=-1): thorn(part, (x, Yh(px), Zh(py)), (x, Yh(px) + .15, Zh(py) + long * up), (0, 1, 0), w, w, "Bone", 2, tip=.3)
-for x, px, long, w in ((.9, 98, 1.7, .8), (1.4, 138, 1.3, .75), (1.85, 178, 1.6, .8)): fang("Head", x, px, 550, long, w)
-# gold star on the forehead
-n = Vector((0, .5, 1)).normalized(); f = frame((0, Yh(196), Zh(452)), (0, 1, -.5), (1, 0, 0)); f = f if f.to_3x3() @ Vector((0, 0, 1)) @ n > 0 else frame((0, Yh(196), Zh(452)), (0, 1, -.5), (-1, 0, 0))
-for a, b, name, z in ((3.3, .5, "Gold", .30), (.5, 2.3, "Gold", .33), (1.9, 1.0, "Gold", .36), (1.0, 1.5, "Gold", .39), (.62, .62, "Sun", .46)): m.grid("Head", {(0, 0, 0): name}, (a, b, 1.0), f @ Matrix.Translation((-a / 2, -b / 2, z - 1.0)))
-
-# ---- black lower jaw with a hooked chin
-JAW = Q((300, 560), (286, 606), (246, 634), (200, 652), (160, 684), (128, 742), (108, 760), (100, 706), (116, 662), (150, 634), (190, 606), (232, 580))
-jaw = carve(JAW, lambda y, t: on([(100, .5), (130, .85), (170, 1.35), (230, 1.9), (300, 2.2)], pxh(y)), h, lambda x, y, z: "Mouth" if abs(x) < on([(130, .3), (170, .8), (230, 1.3)], pxh(y)) and in_polygon((y, z), Q((300, 556), (232, 576), (190, 602), (150, 630), (160, 650), (200, 628), (246, 606), (300, 590))) else "Plum" if pyh(z) > 700 else "Black", 6)
-m.part("Jaw", (0, Yh(290), Zh(572))); m.grid("Jaw", jaw, hs)
-for x, px, py, long in ((.6, 122, 664, 1.7), (1.15, 170, 622, 1.2)): fang("Jaw", x, px, py, long, .7, 1)
-thorn("Jaw", (1.6, Yh(240), Zh(620)), (2.3, Yh(300), Zh(690)), (1, 0, 0), 1.2, .8, "Plum", 3)
-
-# ---- horns: out, back, then curling up and forward. Gold cuffs hold them
-HORN = [(2.2, 13.8, 3.6, 2.3), (4.8, 12.8, 4.2, 2.5), (7.8, 11.8, 5.2, 2.6), (10.2, 11.2, 7.1, 2.5), (11.1, 11.2, 9.6, 2.2), (10.5, 12.0, 11.8, 1.8), (9.0, 13.6, 13.0, 1.4), (7.2, 15.4, 12.9, 1.0), (6.0, 16.8, 12.0, .75)]
-def horn():
-    pts = [Vector(p[:3]) for p in HORN]; line = []
-    for i in range(len(pts) - 1):                                               # a smooth curve through the points
-        a, b, d, e = pts[max(0, i - 1)], pts[i], pts[i + 1], pts[min(len(pts) - 1, i + 2)]
-        for q in range(4): t = q / 4; line.append((.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t ** 3), HORN[i][3] + (HORN[i + 1][3] - HORN[i][3]) * t))
-    return line + [(pts[-1], HORN[-1][3])]
-def ribbed(x, y, z):
-    p = Vector((x, y, z)); d, i = min(((p - q).length, i) for i, (q, _) in enumerate(RIB)); return "RedDark" if i % 5 == 4 or i < 5 else "RedLight" if i > 26 else "RedDeep" if i < 14 or z < RIB[i][0].z - .1 else "Red"      # dark at the root, so it stands out from the wings
-RIB = horn(); hc = .95; cells = tube([(*p, w / 2) for p, w in RIB], hc, ribbed)
-for v in (cells, mirrored(cells)): m.grid("Head", v, (hc, hc, hc))
-f = frame((3.7, 13.1, 4.0), (.88, -.4, .25), (0, 0, 1))
-for g in BOTH: m.grid("Head", {(0, 0, 0): "GoldDeep", (1, 0, 0): "Gold"}, (.7, 3.3, 3.3), g @ f @ Matrix.Translation((-.7, -1.65, -1.65)))
-thorn("Head", (3.5, 13.0, 5.2), (3.7, 12.0, 7.8), (1, -.4, 0), 1.3, .9, "Gold", 3)
-
-# ---- black mane behind the mask
-for a, b, w in (((2.0, 13.4, 1.2), (6.0, 11.0, 1.4), 1.9), ((2.0, 13.4, -.6), (5.2, 10.4, -1.6), 1.8), ((1.5, 13.4, -2.0), (3.6, 10.6, -3.8), 1.6)): thorn("Head", a, b, (0, -.3, 1), w, 1.0, lambda t: "BlackLight" if t < .5 else "Plum", 4)
+# ---- horns: out, back, then curling up and forward
+HORN = [(2.2, 13.8, 2.6), (7.8, 11.8, 4.6), (11.1, 11.2, 9.0), (9.4, 13.4, 13.0), (5.8, 17.0, 13)]
+for i, (a, b) in enumerate(zip(HORN, HORN[1:])): w = (2.5, 2.7, 2.2, 1.5)[i]; bar("Head", a, b, (0, 1, 0), w, w, ("RedDeep", "Red", "Red", "RedLight")[i], w * .6, BOTH)
 
 # ---- eclipse: a black moon in a turning corona, on a gold mount that stands on the neck
-LEAN = math.radians(20); HALO = Vector((0, 6.4, 9.8)); HALO_N = Vector((0, math.cos(LEAN), math.sin(LEAN))); q = .7
-f = frame(HALO, (-1, 0, 0), (0, -math.sin(LEAN), math.cos(LEAN)))
-m.part("Halo", (0, 6.2, 2.4)); m.part("Corona", HALO)
-m.grid("Halo", {(i, j, k): "Ink" for i in range(-6, 6) for j in range(-6, 6) for k in range(-2, 2) if math.hypot(i + .5, j + .5) * q < (3.55 if k in (-1, 0) else 2.6)}, (q, q, q), f)
-m.grid("Corona", {(i, j, 0): "Sun" if math.hypot(i + .5, j + .5) * q < 4.0 else "Flame" for i in range(-7, 7) for j in range(-7, 7) if 2.9 < math.hypot(i + .5, j + .5) * q < 4.65}, (q, q, .8), f @ Matrix.Translation((0, 0, -.4)))
-for i in range(16):
-    a = math.tau * i / 16; d = f.to_3x3() @ Vector((math.cos(a), math.sin(a), 0)); far = 6.9 if i % 2 == 0 else 5.7
-    thorn("Corona", HALO + d * 4.2, HALO + d * far, HALO_N.cross(d), 1.2 if i % 2 == 0 else .9, 1.0, lambda t: "Sun" if t < .3 else "Gold", 3 if i % 2 == 0 else 2, ONE)
-back = lambda u, v, w: f @ Vector((-u, v, w))                                    # right, up and forward, seen on the moon
-for a, b in ((Vector((0, 3.8, 1.2)), back(0, -4.4, -1.7)), (back(0, -4.6, -1.7), back(0, .4, -1.7))): thorn("Halo", a, b, (1, 0, 0), 1.2, 1.2, "GoldDeep", 1, ONE, 1)
-thorn("Halo", back(0, -.6, -1.7), back(4.6, 2.6, -1.7), HALO_N, .8, 1.3, "Gold", 3)
-thorn("Halo", (1.0, 4.0, 1.6), (3.1, 5.2, 3.6), (0, 1, 0), 1.3, 1.0, "Gold", 3)
-m.part("Heart", (0, SHOULDER, -.3))                                              # a gold clasp on the chest, where the big chain hangs
-m.grid("Heart", {(i, j, k): "Red" if (i, j, k) in ((-1, 0, 0), (0, 0, 0)) else "Gold" for i in range(-2, 2) for j in range(-1, 2) for k in (0, 1) if abs(i + .5) + abs(j) < 2.6}, (.62, .8, .5), Matrix.Translation((0, 2.4, low(2.4) - .75)))
+LEAN = math.radians(20); HALO = Vector((0, 6.4, 9.8)); HALO_N = Vector((0, math.cos(LEAN), math.sin(LEAN)))
+f = frame(HALO, (-1, 0, 0), (0, -math.sin(LEAN), math.cos(LEAN))); m.part("Halo", (0, 6.2, 2.4)); m.part("Corona", HALO)
+for turn in (0, 45): box("Halo", (0, 0, 0), (6, 6, 2 + turn / 200), "Ink", turned(f, turn))
+for turn, name, thick in ((0, "Flame", .8), (30, "Gold", 1.0), (60, "Sun", 1.2)): box("Corona", (0, 0, 0), (9.2, 9.2, thick), name, turned(f, turn))
+bar("Halo", (0, 5.6, 1.6), (0, 5.2, 7), (0, 1, 0), 1.6, 1.4, "GoldDeep")
 
-# ---- wings: a black arm in front, fingers, and red skin between them that ends in ragged points
-LEAD = [(-.6, -.6), (2.4, -.7), (6.4, -1.2), (10.6, -.5), (14.4, 1.2), (17.4, 4.0), (19.4, 8.4)]
-TRAIL = [(16.8, 6.0), (14.6, 6.2), (13.8, 11.6), (11.6, 7.0), (9.8, 6.8), (8.6, 11.8), (6.6, 6.8), (4.8, 6.4), (3.4, 10.0), (1.8, 5.0), (-.6, 3.4)]
-FINGERS = [[(6.4, -.6), (11.4, 4.0), (13.8, 11.6)], [(6.2, -.6), (8.2, 5.0), (8.6, 11.8)], [(5.8, -.6), (4.6, 3.6), (3.4, 10.0)]]
-def away(p, line):
-    p = Vector(p); best = 99
-    for a, b in zip(line, line[1:]): a, b = Vector(a), Vector(b); d = b - a; best = min(best, (p - a - d * min(1, max(0, (p - a).dot(d) / d.length_squared))).length)
-    return best
+# ---- wings: a black arm in front, and red skin behind it that ends in ragged points
 WINGS = {"Wing1": ((2.2, .8, 1.4), 29, 33, 1.15), "Wing2": ((1.8, -8.0, .2), -9, 22, 1.06), "Low1": ((2.0, -1.0, -2.0), -52, -20, .56), "Low2": ((1.7, -10.4, -1.6), -50, -16, .48)}
+SKIN = {"k": "Black", "p": "Plum", "r": "Red", "R": "RedDeep"}
 for name, (at, tilt, rise, k) in list(WINGS.items()):                               # degrees up toward the tip, degrees up toward the back, size
     a = math.radians(tilt); out = Vector((math.cos(a), 0, math.sin(a))); a = math.radians(rise); rear = Vector((0, -math.cos(a), math.sin(a))); WINGS[name] = (at, tilt, k, rear.cross(out).normalized())
-    w = 1.1 if k > 1.1 else 1.05 if k > 1 else .9; scale = lambda line: [(u * k, v * k) for u, v in line]; shape = scale(LEAD + TRAIL); lead = scale(LEAD); fingers = [scale(q) for q in FINGERS]; cells = {}
-    for i in range(-2, 30):
-        for j in range(-4, 24):
-            p = ((i + .5) * w, (j + .5) * w)
-            if not in_polygon(p, shape): continue
-            u, v = p[0] / k, p[1] / k; arm = away(p, lead) < max(w * .62, on([(0, 1.2), (6, 1.1), (12, .75), (17, .4)], u) * k); d, near_ = min((away(p, q), n) for n, q in enumerate(fingers))
-            # which panel: count the fingers between this block and the body
-            panel = sum(in_polygon((u, v), [*q, (q[-1][0] + 3, 20), (40, 20), (40, -9), (q[0][0], -9)]) for q in FINGERS)
-            if arm: tone = "Plum" if u > 13 else "Black"
-            elif d < w * .44 and k > 1 and v < 8: tone = "Black"
-            else: tone = "Red" if panel % 2 else "RedDeep"
-            for z in (0,) if not arm or u > 13 else (-1, 0, 1) if k > 1 and u < 8 else (0, 1): cells[i, j, z] = tone
-    whole, todo = set(), [(3, 1, 0)]                                              # leave out blocks that only touch the rest at a corner
-    while todo:
-        b = todo.pop()
-        if b in cells and b not in whole: whole.add(b); todo += [(b[0] + i, b[1] + j, 0) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))]
-    cells = {b: v for b, v in cells.items() if (b[0], b[1], 0) in whole}
-    both_sides(m, name, at, cells, (w, w, .56), frame(at, out, rear))
-    across = (rear - out * rear.dot(out)).normalized(); claw = Vector(at) + (out * 6.2 - across * 1.2) * k; tip = claw + (out * .7 - across * 2.0) * k
-    for side, g in (("Right", BOTH[0]), ("Left", MIRROR)): thorn(side + name, g @ claw, g @ tip, g @ out, 1.0 * k, .9, "BoneDeep", 3, ONE)
+    big = name[0] == "W"; w = (4.7 if big else 5.4) * k; both_sides(m, name, at, drawn_flat([".R.R", ".rRr", "kkp."] if big else ["r", "k"], SKIN), (w, w * .92, 1.1), frame(at, out, rear) @ T((-1.2, -w * (1.3 if big else .5), -.55)))
 
-# ---- the chain that winds around the tail
-line = []
-for i in range(161):
-    t = i / 160; y = 2.6 - 20.4 * t; a = math.radians(-90 + 360 * 2.5 * t); g = .62; b, d = low(y) - g, top(y) + g
-    line.append((math.copysign(abs(math.cos(a)) ** .85, math.cos(a)) * (side_(y) + g), y, (b + d) / 2 + math.copysign(abs(math.sin(a)) ** .85, math.sin(a)) * (d - b) / 2))
-pts = walk(line, 1.34)
-for i, (a, b) in enumerate(zip(pts, pts[1:])):
-    y = (a.y + b.y) / 2; n = Vector(((a.x + b.x) / 2, 0, (a.z + b.z) / 2 - (low(y) + top(y)) / 2))
-    if i % 2 == 0: link("Torso", a, b, n)
-    else: thorn("Torso", a - (b - a) * .12, b + (b - a) * .12, n.cross(b - a), .42, .8, "GoldDeep", 1, ONE, 1)
+# ---- the big chain that hangs below the neck
+LOOPS = []; line = [Vector((0, 11.4 - 8.2 * t, -2.6 - 5.6 * (1 - (2 * t - 1) ** 2) ** .8)) for t in (0, .2, .5, .8, 1)]
+for i, (a, b) in enumerate(zip(line, line[1:])):
+    part = f"Loop{i + 1}"; m.part(part, (0, a.y, -2.6)); LOOPS.append((part, ("Neck1", "Heart", "Heart", "Heart")[i])); w, h = (1.5, .6) if i % 2 else (.6, 1.5); bar(part, a, b, (1, 0, 0), w, h, "Gold" if i % 2 else "GoldDeep", .7)
 
-# ---- the chains that hang below it. Each piece swings around the line between the two ends
-LOOPS = []
-def loop(name, y0, y1, deep, count, parents):
-    z0, z1 = low(y0) + .2, low(y1) + .2; line = [(0, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t - deep * (1 - (2 * t - 1) ** 2) ** .8) for t in (i / 60 for i in range(61))]
-    long = sum((Vector(a) - Vector(b)).length for a, b in zip(line, line[1:])); n = round(long / 1.36); pts = walk(line, long / n - 1e-4)
-    for i, (a, b) in enumerate(zip(pts, pts[1:])):
-        g = i * count // n; part = f"{name}{g + 1}"
-        if part not in m.parts: y = y0 + (y1 - y0) * (g + .5) / count; m.part(part, (0, y, z0 + (z1 - z0) * (g + .5) / count)); LOOPS.append((part, parents[g]))
-        link(part, a, b, (1, 0, 0) if i % 2 == 0 else (b - a).cross(Vector((1, 0, 0))))
-loop("Loop", 11.4, 3.2, 5.4, 4, ("Neck1", "Heart", "Heart", "Heart")); loop("Sag", 1.6, -4.0, 3.2, 3, ("Spine2",) * 3)
-
-# ---- tail: ten links, a gold lantern, and the hook
-LINKS = [f"Link{i + 1}" for i in range(N - SPINE - 1)] + ["Hook"]; P = 1.5
-p = Vector((0, -18.0, (top(-18.2) + low(-18.2)) / 2))
+# ---- tail: links that lie flat and stand up in turn, a gold lantern, and the hook
+LINKS = [f"Link{i + 1}" for i in range(N - SPINE - 1)] + ["Hook"]; P = 1.5 * 15 / (N - SPINE - 1)
+p = Vector((0, -17.6, MID))
 for i, name in enumerate(LINKS[:-1]):
-    a = math.radians(RESTING[SPINE + i]); d = Vector((0, -math.cos(a), math.sin(a))); m.part(name, p); link(name, p, p + d * P, (1, 0, 0) if i % 2 == 0 else (0, -d.z, d.y), 1.8, .58, .52); p = p + d * P
-m.part("Hook", p); TURN = Matrix.Translation(p) @ Matrix.Rotation(math.radians(28), 4, "Z")
-for w, a, b, name in ((.7, -.35, .5, "GoldDeep"), (2.1, .4, .95, "Gold"), (1.5, .95, 3.0, "GoldDeep"), (2.1, 3.0, 3.55, "Gold"), (1.3, 3.55, 4.0, "GoldDeep")): m.grid("Hook", {(0, 0, 0): name}, (w, w, b - a), TURN @ Matrix.Translation((-w / 2, -w / 2, -b)))
-for turn in range(4):
-    g = TURN @ Matrix.Rotation(turn * math.pi / 2, 4, "Z")
-    for w, tall, z in ((.95, .5, .08), (.5, 1.2, .08)): m.grid("Hook", {(0, 0, 0): "Eye"}, (w, .3, tall), g @ Matrix.Translation((-w / 2, .75 - .3 + z, -1.98 - tall / 2)))
-    for u in (-1, 1): m.grid("Hook", {(0, 0, 0): "Gold"}, (.4, .4, 2.1), g @ Matrix.Translation((.6 - .02 if u > 0 else 99, .58, -3.02))) if u > 0 else None
-BEND = [(0, 0, 1.0), (-.35, 2.4, 1.05), (.1, 4.4, 1.2), (1.4, 6.0, 1.35), (3.2, 6.5, 1.4), (5.0, 5.8, 1.3), (6.0, 4.1, 1.1), (6.1, 2.2, .85), (5.3, .3, .55), (4.3, -1.3, .25)]
-e = .7; cells = {}
-for i in range(-3, 12):
-    for j in range(-12, 4):
-        u, v = (i + .5) * e, -(j + .5) * e; best = 9
-        for (a, b, ra), (a2, b2, rb) in zip(BEND, BEND[1:]):
-            d = Vector((a2 - a, b2 - b)); t = min(1, max(0, (Vector((u - a, v - b))).dot(d) / d.length_squared)); best = min(best, (Vector((u - a, v - b)) - d * t).length / (ra + (rb - ra) * t))
-        barb = in_polygon((u, v), [(5.9, .9), (5.6, 2.6), (3.3, 3.5), (4.3, 2.2), (4.9, 1.2)])
-        if best > 1 and not barb: continue
-        for k in (-1, 0, 1) if best < .62 else (0,): cells[k, i, j] = "RedLight" if best < .42 else "Red"
-m.grid("Hook", cells, (.72, e, e), TURN @ Matrix.Translation((-.36, 0, -3.8)))
+    a = math.radians(RESTING[SPINE + i]); d = Vector((0, -math.cos(a), math.sin(a))); m.part(name, p); w, h = (1.9, .8) if i % 2 else (.8, 1.9); bar(name, p, p + d * P, (1, 0, 0), w, h, "Gold" if i % 2 else "GoldDeep", 1); p = p + d * P
+m.part("Hook", p); TURN = T(p) @ Matrix.Rotation(math.radians(28), 4, "Z")
+box("Hook", (0, 0, -1.8), (2.2, 2.2, 3.4), "Gold", TURN); box("Hook", (0, 0, -1.8), (1.2, 2.5, 1.8), "Eye", TURN)
+e = 2.2; m.grid("Hook", drawn(["..r", "l.r", "rrr"], {"r": "Red", "l": "RedLight"}), (1.7, e, e), TURN @ T((-.85, 2 * e + e / 2, -3.4)))
 
 # ---- final size
-tidy(m); G = .86
+G = .86
 for name, (at, grids) in m.parts.items(): m.parts[name] = (at * G, [(cells, scale, Matrix.Diagonal((G, G, G, 1)) @ f) for cells, scale, f in grids])
