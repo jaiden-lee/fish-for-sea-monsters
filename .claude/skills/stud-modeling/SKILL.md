@@ -18,7 +18,9 @@ When asked to build a stud-style Roblox model, creature, or prop, follow this ex
 - **No LEGO look:** never model raised studs or any other bumps, and never use round studs. Studs are square and drawn in the texture.
 - **No brick seams:** no lines or gaps between blocks, and no hollow undersides. Parts are solid.
 - **Grid:** keep every block of a part on one grid. Use 0.5 or 1 stud blocks for props and big creatures, and 0.25 for small creatures that need the detail.
-- **Curves:** make them from many small blocks in steps, like stairs. Round eyes and fins are stepped blocks too.
+- **Triangle limit:** 300 to 800 for the whole model, and up to 1,200 for complex ones. 1,200 is a hard limit, and `m.check()` fails anything over it. It counts for creatures, props and map models.
+- **Plan for the limit first:** every visible block face costs 2 triangles, so 800 triangles is 400 faces, and a separate block costs 12. Start with big blocks and add small ones only where they matter most, such as the face. Leave out blocks nobody sees.
+- **Curves:** make them in steps, like stairs, with as few blocks as still read well. Round eyes and fins are stepped blocks too.
 - **Detailed but flat:** add detail with block color, stepped layers and thin square plates, such as fin rays, tips, bands, scales and eye rims. Remove stray single blocks.
 - **Proportions:** bold, readable silhouettes, oversized heads, chunky fins and limbs. No thin, fragile strips.
 - **Tilted parts:** side fins and eye plates can be turned as a whole. Their blocks stay square.
@@ -47,7 +49,7 @@ problems = m.check()         # for a creature: check the mesh, then go on to cre
 result = m.export()          # only for things that don't move: writes the FBX and checks it
 ```
 
-- Blocks of 0.25 studs suit a creature about 6 studs long, like Button. Use bigger blocks on bigger creatures, so the triangle count stays low.
+- Pick the block size from the triangle limit, not from the size of the creature. Blocks of 0.25 studs on a 6-stud creature gave Button 4,784 triangles, which is far too many.
 - Face the model toward Blender +Y with Z up. That becomes -Z forward in Roblox.
 - `build()` replaces the scene with the model's name. Save a copy first if someone edited it by hand.
 
@@ -71,7 +73,7 @@ Use `.fbx`. Roblox recommends it, and it can carry the texture inside the file. 
 | Triangulate Faces | On (keep clean quads in Blender) |
 | Add Leaf Bones, Bake Animation | Off |
 
-It also checks Roblox's rules: under 20,000 triangles per mesh, watertight, one material per mesh, UVs between 0 and 1, flat shading and no modifiers. Then it imports the FBX back into Blender and compares it. Fix everything listed in `problems` before handing it over.
+It also checks our limit of 1,200 triangles and Roblox's rules: watertight, one material per mesh, UVs between 0 and 1, flat shading and no modifiers. Then it imports the FBX back into Blender and compares it. Fix everything listed in `problems` before handing it over.
 
 In Studio's 3D importer, keep the defaults: Scale Unit `Studs`, World Forward `Front`, World Up `Top`. In the preview, check the size, that the texture shows and that the model faces forward. Leave each part's Color white, and don't put a stud material on it, because the texture already has both.
 

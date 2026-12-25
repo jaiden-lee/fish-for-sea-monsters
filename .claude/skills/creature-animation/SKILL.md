@@ -101,8 +101,9 @@ python .claude/skills/creature-animation/scripts/make_creature.py Skipper --work
 - [`creatures/Skipper.py`](creatures/Skipper.py) is the example to copy. The shape helpers are in [`shapes.py`](../stud-modeling/scripts/shapes.py).
 - It writes `model.png` (the concept art above the model), `more.png`, `swim.png`, `report.json`, the FBX and the `.blend`. `--fast` skips `swim.png`, `--video` adds `swim.mp4`, and `--publish <folder>` copies the FBX and `.blend` there if every check passed.
 - **Subagents:** give each one 2 or 3 creatures. They edit only their own creature files, never the shared scripts, git or the open Blender. The main session looks at every picture, publishes and commits.
-- **Secret and Forgotten creatures:** the rarest catches get more. Up to 16,000 triangles, a kind of their own, and a signature move that only they have, inside a loop of 3 to 6 beats. Set `beats` in the kind, and use `path()` for one-off moments, `spin()` for things that keep turning, and `slides` on a `hinge` for pieces that move in and out. Then `swim.png` shows the whole loop.
-- **Detail:** 28 to 40 blocks from nose to tail, and at most about 12,000 triangles.
+- **Secret and Forgotten creatures:** the rarest catches get more. The triangle limit is the same, so what makes them special is a kind of their own and a signature move that only they have, inside a loop of 3 to 6 beats. Set `beats` in the kind, and use `path()` for one-off moments, `spin()` for things that keep turning, and `slides` on a `hinge` for pieces that move in and out. Then `swim.png` shows the whole loop.
+- **Triangle limit:** 300 to 800 per creature, and up to 1,200 for complex ones. 1,200 is a hard limit, so a creature over it doesn't pass the checks. See "Plan for the limit first" in the stud-modeling skill.
+- **Older creature files:** the 87 made before this limit, Skipper included, have 4,784 to 18,976 triangles. Copy how they are written and how they move, not their number of blocks. They fail the checks until they are remade.
 - **Size (placeholder):** about 6 to 8 studs long in the Coral Reef, 7 to 10 in the Kelp Forest, 9 to 13 in the Sunken City, 11 to 16 in the Midnight Zone, 14 to 20 in the Abyss, 18 to 26 in the Volcanic Trench, 24 to 34 in the Void and 30 to 45 below that.
 
 ## 7. Export for Roblox
@@ -116,7 +117,7 @@ It follows Roblox's rules:
 - 1 to 4 bones per vertex, adding up to 1.
 - A `Root` bone at `0, 0, 0` that moves no vertices, and all scales at 1.
 - One animation per FBX. This is Roblox's limit, so only a second motion gets its own file, named after its animation, such as `ButtonIdle.fbx`.
-- One mesh under 20,000 triangles, so Studio gets one MeshPart holding all the bones.
+- One mesh of at most 1,200 triangles (our limit, Roblox allows 20,000), so Studio gets one MeshPart holding all the bones.
 
 The settings match the stud-modeling skill, except that `ARMATURE` and Bake Animation are on (every frame, Simplify 0) and Apply Transform is off, because it breaks bones.
 

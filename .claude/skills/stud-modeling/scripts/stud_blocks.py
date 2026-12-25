@@ -14,6 +14,7 @@ from mathutils import Vector, Matrix
 
 SIDES = [((1,0,0),(0,1,0),(0,0,1)), ((-1,0,0),(0,-1,0),(0,0,1)), ((0,1,0),(-1,0,0),(0,0,1)),
          ((0,-1,0),(1,0,0),(0,0,1)), ((0,0,1),(1,0,0),(0,1,0)), ((0,0,-1),(1,0,0),(0,-1,0))]  # normal, right, up
+MAX_TRIANGLES = 1200                  # our hard limit for a whole model. Aim for 300 to 800
 SIZE, SHEET, TILE = 512, 128, 64      # texture, one color's square, one stud (the rest is a repeat border)
 
 
@@ -145,10 +146,10 @@ class StudModel:
     # ---- export
     def check(self):
         """Roblox's mesh rules. Returns the problems found, so an empty list is good."""
-        bad = []
+        bad = []; total = sum(2 * len(o.data.polygons) for o in self.objects)
+        if total > MAX_TRIANGLES: bad.append(f"{total} triangles, the hard limit is {MAX_TRIANGLES}")
         for o in self.objects:
-            b = bmesh.new(); b.from_mesh(o.data); uv = b.loops.layers.uv.active; tris = 2 * len(b.faces)
-            if tris > 20000: bad.append(f"{o.name}: {tris} triangles, the limit is 20,000")
+            b = bmesh.new(); b.from_mesh(o.data); uv = b.loops.layers.uv.active
             if any(len(e.link_faces) < 2 for e in b.edges): bad.append(f"{o.name}: not watertight")
             if b.calc_volume(signed=True) <= 0: bad.append(f"{o.name}: inside out")
             if any(not 0 <= x <= 1 for f in b.faces for l in f.loops for x in l[uv].uv): bad.append(f"{o.name}: UVs outside 0 to 1")

@@ -15,6 +15,7 @@ import numpy as np
 from mathutils import Vector, Matrix, Quaternion
 
 FPS = 30
+MAX_TRIANGLES = 1200      # our hard limit for one creature. Aim for 300 to 800
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 
 
@@ -364,7 +365,8 @@ class SeaRig:
         for v in me.vertices:
             w = [g.weight for g in v.groups]
             if not 1 <= len(w) <= 4 or abs(sum(w) - 1) > .001: bad.append("a vertex needs 1 to 4 bones with weights that add up to 1"); break
-        if sum(len(p.vertices) - 2 for p in me.polygons) > 20000: bad.append("over 20,000 triangles")
+        tris = sum(len(p.vertices) - 2 for p in me.polygons)
+        if tris > MAX_TRIANGLES: bad.append(f"{tris} triangles, the hard limit is {MAX_TRIANGLES}")
         if any((s - 1).magnitude > 1e-4 if isinstance(s, Vector) else abs(s - 1) > 1e-4 for o in (self.arm, self.mesh) for s in o.scale): bad.append("scale isn't 1")
         shots = [self._points(f) for f in range(self.frames + 1)]; n = self.frames
         size = lambda v: np.sqrt((v * v).sum(-1))
