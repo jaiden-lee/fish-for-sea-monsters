@@ -248,7 +248,7 @@ Sizes are placeholders. Default walk speed is 16 studs per second.
 
 ### Collection (prototype)
 
-In progress. Players see the pen called a "pond".
+Players see the pen called a "pond".
 
 - A catch goes into the player's inventory, called "My Fish". Nothing is saved yet, so it's gone when they leave.
 - Near their pond, players place a fish from My Fish, or walk up to a slot to choose that spot. They can pick a placed fish up again.
