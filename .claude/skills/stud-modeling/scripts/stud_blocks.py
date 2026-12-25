@@ -14,7 +14,7 @@ from mathutils import Vector, Matrix
 
 SIDES = [((1,0,0),(0,1,0),(0,0,1)), ((-1,0,0),(0,-1,0),(0,0,1)), ((0,1,0),(-1,0,0),(0,0,1)),
          ((0,-1,0),(1,0,0),(0,0,1)), ((0,0,1),(1,0,0),(0,1,0)), ((0,0,-1),(1,0,0),(0,-1,0))]  # normal, right, up
-MAX_TRIANGLES = 1200                  # our hard limit for a whole model. Aim for 300 to 800
+MAX_TRIANGLES = {"Regular": 1200, "Secret": 2500, "Forgotten": 3000}      # hard limits for a whole model. Nothing ever goes over 3,000
 SIZE, SHEET, TILE = 512, 128, 64      # texture, one color's square, one stud (the rest is a repeat border)
 
 
@@ -42,7 +42,7 @@ class StudModel:
         """palette: up to 16 of (name, hex, has_studs). pitch: blocks per stud (1 keeps every stud whole)."""
         assert len(palette) <= 16
         self.name, self.palette, self.out, self.pitch = name, palette, out_dir, pitch
-        self.index = {p[0]: i for i, p in enumerate(palette)}; self.parts = {}; self.objects = []
+        self.index = {p[0]: i for i, p in enumerate(palette)}; self.parts = {}; self.objects = []; self.tier = "Regular"      # or "Secret" or "Forgotten". make_creature.py sets it from the creature list
 
     def part(self, name, pivot): self.parts[name] = (Vector(pivot), [])
 
@@ -140,7 +140,7 @@ class StudModel:
         for c in list(sc.collection.children): bpy.data.collections.remove(c)
         for me in [m for m in bpy.data.meshes if not m.users]: bpy.data.meshes.remove(me)
         col = bpy.data.collections.new(self.name); sc.collection.children.link(col); mat = self._material()
-        self._separate(); root = bpy.data.objects.new(self.name, None); col.objects.link(root); self.objects = []
+        sc["max_triangles"] = MAX_TRIANGLES[self.tier]; self._separate(); root = bpy.data.objects.new(self.name, None); col.objects.link(root); self.objects = []
         for n, (pivot, _) in self.parts.items():
             me = self._mesh(n); me.materials.append(mat); o = bpy.data.objects.new(n, me)
             o.location = pivot; o.parent = root; col.objects.link(o); self.objects.append(o)
@@ -186,7 +186,7 @@ class StudModel:
     def check(self):
         """Roblox's mesh rules. Returns the problems found, so an empty list is good."""
         bad = []; total = sum(2 * len(o.data.polygons) for o in self.objects)
-        if total > MAX_TRIANGLES: bad.append(f"{total} triangles, the hard limit is {MAX_TRIANGLES}")
+        if total > MAX_TRIANGLES[self.tier]: bad.append(f"{total} triangles, the hard limit for {self.tier} is {MAX_TRIANGLES[self.tier]}")
         if self.flicker(): bad.append(f"surfaces that flicker: {sorted(self.flicker())[:3]}")
         for o in self.objects:
             b = bmesh.new(); b.from_mesh(o.data); uv = b.loops.layers.uv.active

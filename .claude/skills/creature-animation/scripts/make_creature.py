@@ -21,6 +21,10 @@ class Timer:
     def __call__(self, what): now = time.time(); self.log[what] = round(now - self.last, 1); self.last = now
 
 
+def in_index(name):
+    with open(os.path.join(REPO, "docs/concept_art/fish/Creature-index.csv"), encoding="utf-8") as f: return next((r for r in csv.DictReader(f) if r["Name"].replace(" ", "") == name), None)
+
+
 def inside_blender(name, work, fast):
     import bpy; t = Timer()
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
@@ -29,6 +33,7 @@ def inside_blender(name, work, fast):
         with open(path, encoding="utf-8") as f: exec(compile(f.read(), path, "exec"), g)
     load(os.path.join(STUDS, "stud_blocks.py")); load(os.path.join(STUDS, "shapes.py")); load(os.path.join(FILES, name + ".py"))
     m, kind = g["m"], g["KIND"]; assert m.name == name.replace("_", ""), "the StudModel name must match the file"
+    row = in_index(name); m.tier = next((t for t in ("Secret", "Forgotten") if row and t + ".png" in row["File"]), "Regular")
     g["tidy"](m); info = m.build(); bad = m.check(); t("model"); m.render(work); t("model pictures")
     r = {}; exec(compile(open(os.path.join(HERE, "sea_rig.py"), encoding="utf-8").read(), "sea_rig.py", "exec"), r)
     if isinstance(kind, str) and kind not in r["KINDS"] or callable(kind): kind = kind(r)       # a creature's own kind: a function that gets the rig tools
@@ -45,7 +50,7 @@ def inside_blender(name, work, fast):
 
 def pictures(name, work, fast, video):
     from PIL import Image
-    row = next((r for r in csv.DictReader(open(os.path.join(REPO, "docs/concept_art/fish/Creature-index.csv"), encoding="utf-8")) if r["Name"].replace(" ", "") == name), None)
+    row = in_index(name)
     def strip(names, size=(512, 410)):
         im = Image.new("RGB", (size[0] * len(names), size[1]))
         for i, n in enumerate(names): im.paste(Image.open(os.path.join(work, n + ".png")).convert("RGB").resize(size), (i * size[0], 0))

@@ -18,7 +18,9 @@ When asked to build a stud-style Roblox model, creature, or prop, follow this ex
 - **No LEGO look:** never model raised studs or any other bumps, and never use round studs. Studs are square and drawn in the texture.
 - **No brick seams:** no lines or gaps between blocks, and no hollow undersides. Parts are solid.
 - **Grid:** keep every block of a part on one grid. Use 0.5 or 1 stud blocks for props and big creatures, and 0.25 for small creatures that need the detail.
-- **Triangle limit:** 300 to 800 for the whole model, and up to 1,200 for complex ones. 1,200 is a hard limit, and `m.check()` fails anything over it. It counts for creatures, props and map models.
+- **Triangle limit:** 300 to 800 for the whole model, and up to 1,200 for complex ones. It counts for creatures, props and map models. Only Secret and Forgotten creatures get more, about 1,500 to 3,000, and nothing ever goes over 3,000. The full table is under "Triangle limits" in `docs/agents/STYLE_GUIDE.md`. `m.check()` fails anything over 1,200, or over 2,500 for a Secret and 3,000 for a Forgotten one (`m.tier`).
+- **Where triangles go:** on the outline first (head, fins, tail, horns), then the face, then the one thing people remember. Keep flat body areas to big blocks. When a model has to shrink, redraw it with bigger blocks and never thin it out evenly.
+- **Detail without triangles:** paint it with block colors and the stud texture. No smooth shading, bevels or normal maps, because the look is flat square blocks.
 - **Plan for the limit first:** every visible block face costs 2 triangles, so 800 triangles is 400 faces, and a separate block costs 12. Start with big blocks and add small ones only where they matter most, such as the face. Leave out blocks nobody sees.
 - **Ways to save triangles**, all used in `creature-animation/creatures/Button.py` (696): blocks of about 0.6 studs on a 5-stud creature, head and body as one grid so no faces hide between them, fins one block thick, and eyes painted onto corner blocks of the head with one small white glint.
 - **Curves:** make them in steps, like stairs, with as few blocks as still read well. Round eyes and fins are stepped blocks too.
@@ -75,7 +77,7 @@ Use `.fbx`. Roblox recommends it, and it can carry the texture inside the file. 
 | Triangulate Faces | On (keep clean quads in Blender) |
 | Add Leaf Bones, Bake Animation | Off |
 
-It also checks our limit of 1,200 triangles and Roblox's rules: watertight, one material per mesh, UVs between 0 and 1, flat shading and no modifiers. Then it imports the FBX back into Blender and compares it. Fix everything listed in `problems` before handing it over.
+It also checks our triangle limit and Roblox's rules: watertight, one material per mesh, UVs between 0 and 1, flat shading and no modifiers. Then it imports the FBX back into Blender and compares it. Fix everything listed in `problems` before handing it over.
 
 In Studio's 3D importer, keep the defaults: Scale Unit `Studs`, World Forward `Front`, World Up `Top`. In the preview, check the size, that the texture shows and that the model faces forward. Leave each part's Color white, and don't put a stud material on it, because the texture already has both.
 
