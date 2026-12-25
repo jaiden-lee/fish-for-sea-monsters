@@ -97,7 +97,7 @@ Proposed:
 
 - **Shape:** one big simple shape first, then fins and a tail. You should know what it is from its outline.
 - **Colors:** three at most: body, lighter belly, darker fins. Take them from the color swatches on the creature's sheet in `docs/concept_art/fish/`.
-- **Eyes:** big and round. White with an `Ink` pupil for friendly fish. `Butter` or `Glow` for monsters.
+- **Eyes:** big and round, made of flat square blocks. White with an `Ink` pupil for friendly fish. `Butter` or `Glow` for monsters.
 - **Rarer means bigger and stranger**, not more detailed. Add one thing people remember, like Captain Kraken's hat.
 - **Scary but cute.** Big teeth and grins are fine. No blood or gore.
 - **Glow:** only regions 4 to 6, plus Mythics. Use Neon on small parts like eyes, spots and lures.
@@ -119,12 +119,12 @@ These are not in `Palette.luau`, because a fish's colors belong on its model.
 
 ## 3D models (proposed)
 
-- Build from simple parts or low-poly meshes with rounded edges. No thin or tiny details, since most players are on phones.
-- Material is Plastic or SmoothPlastic. Neon only for glow, and for the bobber so it stays bright in dark water. No image textures.
-- Color each part with one flat color.
+- Build from flat, square blocks with sharp edges. Make curves from many small blocks in steps. No thin, fragile details, since most players are on phones.
+- Material is Plastic or SmoothPlastic. Neon only for glow, and for the bobber so it stays bright in dark water.
+- Models made in Blender use flat colors with the Roblox stud drawn on them, in one shared texture per model. No other image textures.
 - Follow the workflow in [`.claude/skills/stud-modeling/SKILL.md`](../../.claude/skills/stud-modeling/SKILL.md) for every model.
 - Studs go on ground, docks, shops and sea creatures. Water and plants are smooth.
-- Sea creatures are built from chunky stepped and tilted plates, with raised studs on the upward faces. Studs are part of the mesh, not a texture. The six fish already in the game are still smooth.
+- Studs are always drawn in the texture, never raised, so models don't look like LEGO. The six fish already in the game are still smooth.
 - Fish models face forward (-Z), and their name matches `Fish` in `GameConfig`.
 
 ## Map (proposed)

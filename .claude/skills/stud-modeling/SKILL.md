@@ -1,6 +1,6 @@
 ---
 name: stud-modeling
-description: Step-by-step workflow for building stud-style Roblox models. Use when asked to model, build or polish a stud-style Roblox model, creature or prop.
+description: Step-by-step workflow for building flat, square-block Roblox models with a drawn stud texture in Blender and exporting them as FBX. Use for every model, creature or prop in this game, whether modeling, texturing, polishing or exporting.
 ---
 
 # Stud-Style Roblox Model Workflow
@@ -9,15 +9,61 @@ When asked to build a stud-style Roblox model, creature, or prop, follow this ex
 
 ## 1. Planning & Scale Setup
 - Before placing parts, output a brief structural plan listing the sub-assemblies.
-- Always ensure a standard Roblox character dummy (5 studs tall) is present in Workspace next to the build origin for scale comparison.
+- Always have a standard Roblox character dummy (5 studs tall) next to the model for scale comparison. The script below adds one in Blender. It is not exported.
+- For a sea creature, open its sheet in `docs/concept_art/fish/` and trace the side, front and top views.
 
-## 2. Geometry & Aesthetic Rules
-- **Style:** Classic Roblox stud-style aesthetic. Apply flat `Studs` top surfaces (or your MaterialService stud variants) consistently.
-- **Proportions:** Use bold, readable silhouettes—oversized heads, chunky limbs, and layered/tilted overlapping plates rather than thin, fragile strips.
-- **Color & Glow:** Use a cohesive palette with **at most one** `Neon` glow color for eyes, cores, or accents.
-- **Animation-Ready Hierarchy:** Group every articulated body part (e.g., `Head`, `Torso`, `LeftArm`, `RightArm`, `Tail`, `Wings`) into separate named sub-models with logical pivot points.
+## 2. Geometry Rules
+- **Flat and square:** build only from square and rectangular blocks with sharp edges and flat faces. No bevels, cylinders or smooth surfaces.
+- **No LEGO look:** never model raised studs or any other bumps. Studs are drawn in the texture.
+- **Curves:** make them from many small blocks in steps, like stairs. Round eyes and fins are stepped blocks too.
+- **Detailed but flat:** add detail with block color, stepped layers and thin square plates, such as fin rays, tips, bands, scales and eye rims. Remove stray single blocks.
+- **Proportions:** bold, readable silhouettes, oversized heads, chunky fins and limbs. No thin, fragile strips.
+- **Tilted parts:** side fins and eye plates can be turned as a whole. Their blocks stay square.
+- **Moving parts:** one separate mesh per articulated part (such as `Head`, `Torso`, `Tail`, `LeftFin`), with its origin where it should rotate.
 
-## 3. Self-Critique Loop (Mandatory)
-- After the initial block-out, inspect the model from front, side, and 3/4 angles (via viewport screenshots/renders if available, or coordinate/bounding-box audits).
-- Critique proportions, part intersections, and silhouette against the user's concept.
-- Run at least 2–3 iterative polish passes to refine curves, overlapping plates, and symmetry before finishing.
+## 3. Texture Rules
+- One shared texture per model, 512 x 512, made by the script. Each color has one tile with the Roblox stud drawn on it: a soft circle with a light and a dark edge.
+- Every block face shows one whole stud, on all sides.
+- Eyes and mouths are plain, with no studs.
+- Take colors from the creature's sheet. Add a slightly darker shade of a color for detail, such as `OrangeDeep`.
+- **Glow:** at most one `Neon` color. Neon can't come from the texture, so make the glowing part its own mesh and set its material in Studio.
+
+## 4. Build It With the Script
+Use [`scripts/stud_blocks.py`](scripts/stud_blocks.py) in Blender. It makes the blocks, texture, lighting, dummy and FBX. [`scripts/examples/button.py`](scripts/examples/button.py) is a full example.
+
+```python
+g = {"OUT": r"C:\path\to\save\folder"}
+exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/stud_blocks.py").read(), g)
+exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/examples/button.py").read(), g)
+m = g["m"]
+m.build()                    # makes a scene named after the model
+m.render(r"C:\some\folder")  # side, front, top, three_quarter, back, scale
+result = m.export()          # writes the FBX and checks it
+```
+
+- Blocks of 0.25 studs suit a creature about 6 studs long. Use bigger blocks on bigger creatures, so the triangle count stays low.
+- Face the model toward Blender +Y with Z up. That becomes -Z forward in Roblox.
+- `build()` replaces the scene with the model's name. Save a copy first if someone edited it by hand.
+
+## 5. Self-Critique Loop (Mandatory)
+- After the initial block-out, look at the renders from the front, side, top, back and 3/4 angles, next to the concept art.
+- Critique proportions, part intersections, silhouette, stray blocks and symmetry. Check that nothing pokes through the eyes.
+- Run at least 2–3 polish passes before finishing.
+
+## 6. Export for Roblox
+Use `.fbx`. Roblox recommends it, and it can carry the texture inside the file. `m.export()` uses these settings:
+
+| Blender FBX setting | Value |
+| --- | --- |
+| Path Mode | Copy, with Embed Textures on |
+| Apply Scalings | FBX Units Scale |
+| Forward / Up | -Z Forward / Y Up |
+| Apply Transform | On |
+| Object Types | Mesh only |
+| Add Leaf Bones, Bake Animation | Off |
+
+It also checks Roblox's rules: under 20,000 triangles per mesh, watertight, one material per mesh and UVs between 0 and 1. Then it imports the FBX back into Blender and compares it. Fix everything listed in `problems` before handing it over.
+
+In Studio's 3D importer, keep the defaults: Scale Unit `Studs`, World Forward `Front`, World Up `Top`. In the preview, check the size, that the texture shows and that the model faces forward. Leave each part's Color white, and don't put a stud material on it, because the texture already has both.
+
+Ask before importing into the shared Studio place.
