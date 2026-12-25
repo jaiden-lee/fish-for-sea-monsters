@@ -1,6 +1,6 @@
 """Flat, square-block models with a Roblox stud texture, built in Blender and exported for Roblox.
 
-Use from Blender (see creature-animation/creatures/Skipper.py):
+Use from Blender (see creature-animation/creatures/Button.py):
     g = {}; exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/stud_blocks.py").read(), g)
     m = g["StudModel"]("Button", palette, out_dir)
     m.part("Head", pivot); m.grid("Head", {(i, j, k): "Orange"}, (0.25, 0.25, 0.25))

@@ -127,7 +127,7 @@ These are not in `Palette.luau`, because a fish's colors belong on its model.
 - Creatures swim with a flowing S-curve, and their fins and tail trail behind. Side fins row like oars, and back fins ripple. Follow [`.claude/skills/creature-animation/SKILL.md`](../../.claude/skills/creature-animation/SKILL.md).
 - Studs go on ground, docks, shops and sea creatures. Water and plants are smooth.
 - Studs on models are square with sharp corners, never round. They are always drawn in the texture, never raised, so models don't look like LEGO. The six fish already in the game are still smooth.
-- The 87 creatures made from the new concept art before this limit have 4,784 to 18,976 triangles. They are over it, so don't put them in the game as they are.
+- The 87 creatures from the new concept art were all remade to fit this limit on December 25, 2026. `Button.py` in `.claude/skills/creature-animation/creatures/` is the example to follow.
 - Fish models face forward (-Z), and their name matches `Fish` in `GameConfig`.
 
 ## Map (proposed)

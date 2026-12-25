@@ -24,6 +24,7 @@ When asked to build a stud-style Roblox model, creature, or prop, follow this ex
 - **Curves:** make them in steps, like stairs, with as few blocks as still read well. Round eyes and fins are stepped blocks too.
 - **Detailed but flat:** add detail with block color, stepped layers and thin square plates, such as fin rays, tips, bands, scales and eye rims. Remove stray single blocks.
 - **Proportions:** bold, readable silhouettes, oversized heads, chunky fins and limbs. No thin, fragile strips.
+- **Overlapping faces:** two colors in the same plane at the same spot flicker in the game. The script pushes them apart by a hair on its own, and reports any it can't fix.
 - **Tilted parts:** side fins and eye plates can be turned as a whole. Their blocks stay square.
 - **Moving parts:** one separate mesh per articulated part (such as `Head`, `Torso`, `Tail`, `LeftFin`), with its origin where it should rotate. The whole model's bottom center sits at `0, 0, 0`, which the script does.
 
@@ -36,13 +37,13 @@ When asked to build a stud-style Roblox model, creature, or prop, follow this ex
 - **Glow:** at most one `Neon` color. Neon can't come from the texture, so make the glowing part its own mesh and set its material in Studio.
 
 ## 4. Build It With the Script
-Use [`scripts/stud_blocks.py`](scripts/stud_blocks.py) in Blender. It makes the blocks, texture, lighting, dummy and FBX. [`Skipper.py`](../creature-animation/creatures/Skipper.py) is a full example, and [`scripts/shapes.py`](scripts/shapes.py) has helpers for bodies, fins, eyes and mouths.
+Use [`scripts/stud_blocks.py`](scripts/stud_blocks.py) in Blender. It makes the blocks, texture, lighting, dummy and FBX. [`Button.py`](../creature-animation/creatures/Button.py) is a full example, and [`scripts/shapes.py`](scripts/shapes.py) has helpers for bodies, fins, eyes and mouths.
 
 ```python
 g = {"OUT": r"C:\path\to\save\folder"}
 exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/stud_blocks.py").read(), g)
 exec(open(r"<repo>/.claude/skills/stud-modeling/scripts/shapes.py").read(), g)
-exec(open(r"<repo>/.claude/skills/creature-animation/creatures/Skipper.py").read(), g)
+exec(open(r"<repo>/.claude/skills/creature-animation/creatures/Button.py").read(), g)
 m = g["m"]
 m.build()                    # makes a scene named after the model
 m.render(r"C:\some\folder")  # side, front, top, three_quarter, back, scale

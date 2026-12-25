@@ -95,7 +95,7 @@ ffmpeg -framerate 30 -stream_loop 3 -i top_%03d.png -pix_fmt yuv420p swim.mp4
 Each creature is one file, `creatures/<Name>.py`, with no spaces in the name. One command builds it in a hidden Blender, so several can run at once and the open Blender window isn't touched.
 
 ```
-python .claude/skills/creature-animation/scripts/make_creature.py Skipper --work <temp folder> --fast
+python .claude/skills/creature-animation/scripts/make_creature.py Button --work <temp folder> --fast
 ```
 
 - [`creatures/Button.py`](creatures/Button.py) is the example to copy: 696 triangles, with `slices`, `drawn` and `drawn_flat`. The shape helpers are in [`shapes.py`](../stud-modeling/scripts/shapes.py).
@@ -103,7 +103,8 @@ python .claude/skills/creature-animation/scripts/make_creature.py Skipper --work
 - **Subagents:** give each one 2 or 3 creatures. They edit only their own creature files, never the shared scripts, git or the open Blender. The main session looks at every picture, publishes and commits.
 - **Secret and Forgotten creatures:** the rarest catches get more. The triangle limit is the same, so what makes them special is a kind of their own and a signature move that only they have, inside a loop of 3 to 6 beats. Set `beats` in the kind, and use `path()` for one-off moments, `spin()` for things that keep turning, and `slides` on a `hinge` for pieces that move in and out. Then `swim.png` shows the whole loop.
 - **Triangle limit:** 300 to 800 per creature, and up to 1,200 for complex ones. 1,200 is a hard limit, so a creature over it doesn't pass the checks. See "Plan for the limit first" in the stud-modeling skill.
-- **Older creature files:** the 87 made before this limit, Skipper included, have 4,784 to 18,976 triangles. Copy how they are written and how they move, not their number of blocks. They fail the checks until they are remade.
+- **Simple or complex:** a plain fish, shark, clam or turtle stays at or under 800. Only creatures with many limbs, heads, spikes or moving parts, and the Secret and Forgotten ones, go up to 1,200.
+- **What got creatures sent back:** checkerboard patterns, fins whose blocks touch only at their corners, colors in loose patches, whiskers and arms that look like legs, and the feature that makes the creature special being too small. Use solid fins, separate spots and clean bands.
 - **Size (placeholder):** about 6 to 8 studs long in the Coral Reef, 7 to 10 in the Kelp Forest, 9 to 13 in the Sunken City, 11 to 16 in the Midnight Zone, 14 to 20 in the Abyss, 18 to 26 in the Volcanic Trench, 24 to 34 in the Void and 30 to 45 below that.
 
 ## 7. Export for Roblox
