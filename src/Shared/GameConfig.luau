@@ -58,8 +58,9 @@ GameConfig.Fishing = {
 	FlightTime = 1.1,
 	MinSinkTime = 1.5,
 	MaxSinkTime = 5,
-	WaitForBiteTime = 0.7,
+	WaitForBiteTime = 1.2, -- the final luck shows until this is over
 	BiteTime = 1.3,
+	FightTime = 0.9, -- how long the black shape shakes on the hook, so players can guess what it is
 	ReelTime = 0.8,
 	LeapTime = 0.9,
 
@@ -78,12 +79,15 @@ GameConfig.Luck = {
 	-- In region 1, x6 is 2.3, x108 is 4.4 and x1,296 is 6.2.
 	BoostPerDoubling = 0.5,
 
-	-- The dice on the screen, in seconds
-	RollTime = 0.5, -- for each die
+	-- The dice on the screen, in seconds. They land one by one while the hook sinks,
+	-- and the last one lands when it stops.
+	MinTimePerDie = 0.6, -- a cast with many dice sinks slower if it has to
+	SkippedSinkTime = 0.4, -- how long the whole sink takes after a tap
 	FaceTime = 0.06, -- how long a rolling die shows one number
 	CountTime = 0.25, -- how long the luck number climbs after a die lands
-	ResultTime = 0.8, -- how long the final number stays, even after a skip
 	PopSize = 0.2, -- how much a die and the number grow when it lands
+	RollTilt = 10, -- degrees a rolling die tips to each side
+	RollTiltSpeed = 14,
 }
 
 -- Three rods to test with. Only Twig can be used in the real game until there is a rod shop.

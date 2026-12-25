@@ -67,8 +67,8 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 1. Walk onto the green area at the end of the dock. The timing minigame starts by itself.
 2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's own Depth.
 3. A cutscene shows the throw, then follows the hook down through the water to that depth.
-4. A black shape bites, so players can guess what it is. It always has the normal size of its kind.
-5. The rod's dice roll one by one while the [luck](#luck) number climbs. A tap skips to the result.
+4. While the hook sinks, the rod's dice roll and land one by one, and the [luck](#luck) number climbs. The last one lands when the hook stops. A tap skips to the end of this.
+5. After a short pause, a black shape bites, so players can guess what it is. It always has the normal size of its kind.
 6. The line is pulled up. The catch leaps out, grows to its real size and shows its mutation.
 7. The player picks "Fish again" or "Leave". After leaving, they have to step off the green area before it starts again.
 
@@ -80,7 +80,7 @@ Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and e
 
 ### Luck
 
-**Decided:** luck comes from the rod's dice, like in Snipe For Animals. It affects which fish you get as well as mutations, so a better rod means better fish. The dice roll after the bite. In later regions the same luck gives worse odds, so players have to upgrade their rod. Bait gives no luck.
+**Decided:** luck comes from the rod's dice, like in Snipe For Animals. It affects which fish you get as well as mutations, so a better rod means better fish. The dice roll underwater, before the bite, so nothing about the fish is known yet. In later regions the same luck gives worse odds, so players have to upgrade their rod. Bait gives no luck.
 
 **Proposed:** all the numbers here.
 

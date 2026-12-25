@@ -1,9 +1,8 @@
 --!strict
--- Shows the rod's dice landing one by one while the luck number climbs.
--- The server already rolled them, this only plays it.
+-- Shows the rod's dice while the hook sinks. They all roll, and land one by one while the
+-- luck number climbs. The server already rolled them, this only plays it.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -25,34 +24,22 @@ local DOTS = {
 
 local LuckRoll = {}
 
-local skipped = false
-
 local function showFace(die: any, number: number)
 	for dot = 1, 9 do
 		die.Face[`Dot{dot}`].Visible = table.find(DOTS[number], dot) ~= nil
 	end
 end
 
--- Calls onStep with 0 to 1 every frame. A skip jumps to the end.
-local function animate(duration: number, onStep: (number) -> ())
-	local elapsed = 0
-	while elapsed < duration and not skipped do
-		elapsed += RunService.PreRender:Wait()
-		onStep(math.min(elapsed / duration, 1))
-	end
-	onStep(1)
-end
+-- Shows the dice of a cast. frame is LuckRoll in FishingGui, and sinkTime is how long the
+-- hook would sink without dice. Returns how long it has to sink, and a function that
+-- shows how the dice look after that many seconds.
+function LuckRoll.start(frame: any, rodId: string, rolls: { number }, sinkTime: number): (number, (number) -> ())
+	local kinds = GameConfig.Rods[rodId].Dice
+	local duration = math.max(sinkTime, #kinds * settings.MinTimePerDie + settings.CountTime)
+	local timePerDie = (duration - settings.CountTime) / #kinds
 
-function LuckRoll.skip()
-	skipped = true
-end
-
--- frame is LuckRoll in FishingGui. Returns when the player has seen the result.
-function LuckRoll.play(frame: any, rodId: string, rolls: { number })
-	skipped = false
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	frame.Skip.Text = if touch then "TAP TO SKIP" else "CLICK TO SKIP"
-	frame.Amount.Text = `Luck {Luck.format(1)}`
 
 	for _, child in frame.Dice:GetChildren() do
 		if child:IsA("Frame") then
@@ -60,47 +47,50 @@ function LuckRoll.play(frame: any, rodId: string, rolls: { number })
 		end
 	end
 	local dice = {}
-	for index, kind in GameConfig.Rods[rodId].Dice do
+	for index, kind in kinds do
 		local die = frame.DieTemplate:Clone()
 		die.Name = `Die{index}`
 		die.LayoutOrder = index
 		die.Face.BackgroundColor3 = Palette.Dice[kind]
-		die.Multiplier.Visible = false
-		showFace(die, GameConfig.Luck.Dice[kind].Max)
+		die.Multiplier.Text = `x{rolls[index]}`
 		die.Visible = true
 		die.Parent = frame.Dice
 		table.insert(dice, die)
 	end
-	frame.Visible = true
 
-	local shown = 1
-	for index, die in dice do
-		local range = settings.Dice[GameConfig.Rods[rodId].Dice[index]]
-		local lastFace = 0
-		animate(settings.RollTime, function(alpha)
-			local face = math.floor(alpha * settings.RollTime / settings.FaceTime)
-			if face ~= lastFace then
-				lastFace = face
-				showFace(die, math.random(range.Min, range.Max))
+	local lastFace = -1
+	local function show(elapsed: number)
+		local face = math.floor(elapsed / settings.FaceTime)
+		local luck = 1
+		local pop = 1
+		for index, die in dice do
+			local sinceLanding = elapsed - index * timePerDie
+			local landed = sinceLanding >= 0
+			die.Multiplier.Visible = landed
+			if landed then
+				local alpha = math.min(sinceLanding / settings.CountTime, 1)
+				local size = 1 + settings.PopSize * math.sin(alpha * math.pi)
+				showFace(die, rolls[index])
+				die.Face.Rotation = 0
+				die.Pop.Scale = size
+				pop = math.max(pop, size)
+				luck *= 1 + (rolls[index] - 1) * alpha
+			else
+				if face ~= lastFace then
+					local range = settings.Dice[kinds[index]]
+					showFace(die, math.random(range.Min, range.Max))
+				end
+				die.Face.Rotation = math.sin(elapsed * settings.RollTiltSpeed + index) * settings.RollTilt
 			end
-			die.Face.Rotation = math.sin(alpha * math.pi * 4) * 14 * (1 - alpha)
-		end)
-		showFace(die, rolls[index])
-		die.Multiplier.Text = `x{rolls[index]}`
-		die.Multiplier.Visible = true
-
-		local from = shown
-		local to = from * rolls[index]
-		animate(settings.CountTime, function(alpha)
-			frame.Amount.Text = `Luck {Luck.format(from + (to - from) * alpha)}`
-			frame.Amount.Pop.Scale = 1 + settings.PopSize * math.sin(alpha * math.pi)
-			die.Pop.Scale = 1 + settings.PopSize * math.sin(alpha * math.pi)
-		end)
-		shown = to
+		end
+		lastFace = face
+		frame.Skip.Visible = elapsed < duration
+		frame.Amount.Text = `Luck {Luck.format(luck)}`
+		frame.Amount.Pop.Scale = pop
 	end
-
-	task.wait(settings.ResultTime) -- not skipped, so the final number is always readable
-	frame.Visible = false
+	show(0)
+	frame.Visible = true
+	return duration, show
 end
 
 return LuckRoll

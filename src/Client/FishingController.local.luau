@@ -1,5 +1,5 @@
 --!strict
--- Runs fishing for this player: green area, timing meter, cast, luck dice, catch card.
+-- Runs fishing for this player: green area, timing meter, cast with luck dice, catch card.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -33,12 +33,13 @@ local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("Fish
 local throwAction = inputContext:WaitForChild("Throw") :: InputAction
 local leaveAction = inputContext:WaitForChild("Leave") :: InputAction
 
-type State = "Idle" | "Aiming" | "Rolling" | "Casting" | "Caught"
+type State = "Idle" | "Aiming" | "Casting" | "Sinking" | "Caught"
 
 local state: State = "Idle"
 local mustStepOff = false -- stops the minigame restarting while the player still stands on the green area
 local cutscene: any = nil
 local sequence: thread? = nil
+local skipped = false -- true after a tap while the hook sinks
 local power = 0
 local aimStarted = 0
 
@@ -126,16 +127,23 @@ local function throwLine()
 
 		showDepth(0)
 		hud.Visible = true
-		cutscene:sink(result.Depth, showDepth)
+		local sinkTime, showDice =
+			LuckRoll.start(luckRoll, result.Rod, result.Dice, CastCutscene.sinkTime(result.Depth))
+		skipped = false
+		state = "Sinking"
+		cutscene:sink(result.Depth, sinkTime, function()
+			return skipped
+		end, function(depth, elapsed)
+			showDepth(depth)
+			showDice(elapsed)
+		end)
+		state = "Casting"
+		luckRoll.Visible = false
+
 		cutscene:bite(shape, function()
 			hud.Region.Text = "Something bit!"
 		end)
 		hud.Visible = false
-
-		state = "Rolling"
-		LuckRoll.play(luckRoll, result.Rod, result.Dice)
-		state = "Casting"
-		cutscene:pullUp()
 
 		local growth = FishTraits.modelScale(result.Size)
 		cutscene:reveal(FishModel.make(result.FishId, result.Mutation, growth), growth)
@@ -152,8 +160,8 @@ throwAction.Pressed:Connect(function()
 	-- The short delay ignores a tap that was already on its way.
 	if state == "Aiming" and os.clock() - aimStarted > 0.3 then
 		throwLine()
-	elseif state == "Rolling" then
-		LuckRoll.skip()
+	elseif state == "Sinking" then
+		skipped = true
 	elseif state == "Caught" then
 		startAiming()
 	end

@@ -310,8 +310,20 @@ function CastCutscene.throw(self: any)
 	end)
 end
 
--- Sink from the surface to the depth. onDepth gets the current depth in meters.
-function CastCutscene.sink(self: any, depth: number, onDepth: (number) -> ())
+-- How long the hook takes to sink to a depth, unless something else needs more time.
+function CastCutscene.sinkTime(depth: number): number
+	return timing.MinSinkTime + (timing.MaxSinkTime - timing.MinSinkTime) * depth / timing.MaxDepth
+end
+
+-- Sink from the surface to the depth. onStep gets the current depth in meters and the
+-- seconds that have passed. Once isSkipped returns true, the rest goes by much faster.
+function CastCutscene.sink(
+	self: any,
+	depth: number,
+	duration: number,
+	isSkipped: () -> boolean,
+	onStep: (number, number) -> ()
+)
 	local top = self:_shaftPosition(0)
 	self.lineTop = top + UP * 10
 	self.hookPosition = top - UP * 6
@@ -329,19 +341,25 @@ function CastCutscene.sink(self: any, depth: number, onDepth: (number) -> ())
 		self.hookPosition = Vector3.new(position.X, math.min(position.Y, top.Y - 6), position.Z)
 		self.cameraGoal = CFrame.lookAt(self.hookPosition + Vector3.new(0, 4, 24), self.hookPosition - UP * 2)
 		self:_setWaterLighting(currentDepth)
-		onDepth(currentDepth)
 	end
 
+	self.cameraSpeed = 30 -- stay close, so the hook isn't hidden behind the dice
 	follow(0)
+	onStep(0, 0)
 	self:_cutCamera(self.cameraGoal)
 	task.spawn(animate, 0.4, function(alpha)
 		self.onFlash(1 - alpha)
 	end)
 
-	local fraction = depth / timing.MaxDepth
-	animate(timing.MinSinkTime + (timing.MaxSinkTime - timing.MinSinkTime) * fraction, function(alpha)
-		follow(depth * ease(alpha, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut))
-	end)
+	local elapsed = 0
+	while elapsed < duration do
+		local speed = if isSkipped() then duration / GameConfig.Luck.SkippedSinkTime else 1
+		elapsed = math.min(elapsed + RunService.PreRender:Wait() * speed, duration)
+		local currentDepth = depth * ease(elapsed / duration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		follow(currentDepth)
+		onStep(currentDepth, elapsed)
+	end
+	self.cameraSpeed = 6
 
 	local rest = self.hookPosition
 	animate(timing.WaitForBiteTime, function(alpha)
@@ -350,8 +368,8 @@ function CastCutscene.sink(self: any, depth: number, onDepth: (number) -> ())
 	self.hookPosition = rest
 end
 
--- shadow is a new model of the fish. It turns dark, swims in and takes the hook.
--- Then it keeps pulling on the line until pullUp.
+-- shadow is a new model of the fish. It turns dark, swims in and takes the hook,
+-- fights for a moment, and is pulled up.
 function CastCutscene.bite(self: any, shadow: Model, onBite: () -> ())
 	for _, part in shadow:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -376,26 +394,13 @@ function CastCutscene.bite(self: any, shadow: Model, onBite: () -> ())
 	onBite()
 	local caughtAt: Vector3 = self.hookPosition
 	local grip = shadow:GetPivot()
-	self.shadow, self.caughtAt, self.grip = shadow, caughtAt, grip
-	animate(0.45, function(alpha)
-		local shake = Vector3.new(math.sin(alpha * 50), math.cos(alpha * 43), 0) * 0.7
+	animate(timing.FightTime, function(alpha)
+		local time = alpha * timing.FightTime
+		local shake = Vector3.new(math.sin(time * 55), math.cos(time * 48), 0) * 0.7 * (1 - alpha * 0.7)
 		self.hookPosition = caughtAt + shake
 		shadow:PivotTo(grip + shake)
 	end)
 
-	local time = 0
-	self.pulling = RunService.PreRender:Connect(function(dt)
-		time += dt
-		local pull = Vector3.new(math.sin(time * 5) * 0.5, math.sin(time * 3.3) * 0.7, 0)
-		self.hookPosition = caughtAt + pull
-		shadow:PivotTo(grip * CFrame.Angles(math.sin(time * 4) * 0.08, math.sin(time * 6) * 0.12, 0) + pull)
-	end)
-	table.insert(self.connections, self.pulling)
-end
-
-function CastCutscene.pullUp(self: any)
-	self.pulling:Disconnect()
-	local shadow: Model, caughtAt: Vector3, grip: CFrame = self.shadow, self.caughtAt, self.grip
 	animate(timing.ReelTime, function(alpha)
 		local rise = UP * 45 * ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		self.hookPosition = caughtAt + rise
