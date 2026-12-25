@@ -1,6 +1,6 @@
 --!strict
--- Shows the fish and the owner of every pond, and lets this player place the fish
--- they hold anywhere in their own pond and pick it up again.
+-- Shows the fish and the owner of every pond, and lets this player click or tap
+-- anywhere in their own pond to place the fish they hold.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,18 +13,19 @@ local CoinText = require(Shared:WaitForChild("CoinText"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local PondMath = require(Shared:WaitForChild("PondMath"))
+local MyPond = require(script.Parent:WaitForChild("MyPond"))
 local PondFish = require(script.Parent:WaitForChild("PondFish"))
 
 local player = Players.LocalPlayer
 local ponds = ReplicatedStorage:WaitForChild("Ponds")
+local fishModels = ReplicatedStorage:WaitForChild("FishModels")
 local placeRemote = ReplicatedStorage:WaitForChild("PlaceFish") :: RemoteFunction
-local pickUpRemote = ReplicatedStorage:WaitForChild("PickUpFish") :: RemoteFunction
 local inventory = player:WaitForChild("Inventory")
 
 local gui = player:WaitForChild("PlayerGui"):WaitForChild("CollectionGui") :: any
 local fishLabel = gui:WaitForChild("FishLabel") :: BillboardGui
 local ownerSign = gui:WaitForChild("OwnerSign") :: BillboardGui
-local placeButton = gui:WaitForChild("PlaceButton")
+local placeHint = gui:WaitForChild("PlaceHint")
 
 local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("PondContext") :: InputContext
 local placeAction = inputContext:WaitForChild("Place") :: InputAction
@@ -33,28 +34,7 @@ local world = Instance.new("Folder")
 world.Name = "PondFish"
 world.Parent = Workspace
 
-type Shown = { Fish: PondFish.PondFish, Anchor: BasePart, Prompt: ProximityPrompt }
-local shown: { [Instance]: Shown } = {}
-
-local function myPond(): Instance?
-	for _, pond in ponds:GetChildren() do
-		if pond:GetAttribute("OwnerId") == player.UserId then
-			return pond
-		end
-	end
-	return nil
-end
-
-local function isFull(pond: Instance): boolean
-	return #pond:GetChildren() >= pond:GetAttribute("FishLimit") :: number
-end
-
--- The name of the fish in the player's hand, or nil when it isn't a fish.
-local function heldFishName(): string?
-	local item = inventory:FindFirstChild(inventory:GetAttribute("Held") :: string)
-	local fishId = item and item:GetAttribute("FishId") :: string?
-	return if fishId then GameConfig.Fish[fishId].Name else nil
-end
+local shown: { [Instance]: PondFish.PondFish } = {}
 
 local function newAnchor(name: string, position: Vector3): BasePart
 	local anchor = Instance.new("Part")
@@ -70,51 +50,20 @@ local function newAnchor(name: string, position: Vector3): BasePart
 	return anchor
 end
 
--- Placing and picking up share a key, so only one of them works at a time:
--- with a fish in hand you place, unless the pond is full.
-local function refreshPrompts()
-	local pond = myPond()
-	local canPickUp = pond ~= nil
-		and not player:GetAttribute("IsFishing")
-		and (heldFishName() == nil or isFull(pond))
-	for fish, entry in shown do
-		entry.Prompt.Enabled = canPickUp and fish.Parent == pond
-	end
-end
-
 local function showFish(pond: Instance, fish: Instance)
 	local fishId = fish:GetAttribute("FishId") :: string
 	local home = pond:GetAttribute("Frame") :: CFrame
 		* CFrame.new(fish:GetAttribute("X") :: number, 0, fish:GetAttribute("Z") :: number)
 	-- Its id makes every fish move at a different moment.
 	local seed = tonumber(string.sub(fish.Name, 1, 4), 16) or 0
-
-	local anchor = newAnchor("PromptAnchor", home.Position + Vector3.new(0, 2, 0))
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Pick up"
-	prompt.ObjectText = GameConfig.Fish[fishId].Name
-	prompt.MaxActivationDistance = GameConfig.Pond.PickUpDistance
-	prompt.RequiresLineOfSight = false
-	prompt.Enabled = false
-	prompt.Parent = anchor
-	prompt.Triggered:Connect(function()
-		pcall(function()
-			pickUpRemote:InvokeServer(fish.Name)
-		end)
-	end)
-
-	shown[fish] = { Fish = PondFish.new(fishId, home, seed, fishLabel, world), Anchor = anchor, Prompt = prompt }
-	refreshPrompts()
+	shown[fish] = PondFish.new(fishId, home, seed, fishLabel, world)
 end
 
 local function hideFish(fish: Instance)
-	local entry = shown[fish]
-	if entry then
+	if shown[fish] then
+		shown[fish]:destroy()
 		shown[fish] = nil
-		entry.Fish:destroy()
-		entry.Anchor:Destroy()
 	end
-	refreshPrompts()
 end
 
 local function watchPond(pond: Instance)
@@ -136,7 +85,6 @@ local function watchPond(pond: Instance)
 		if owner then
 			sign.Avatar.Image = `rbxthumb://type=AvatarHeadShot&id={owner.UserId}&w=150&h=150`
 		end
-		refreshPrompts()
 	end
 	local function refreshEarning()
 		CoinText.setRow(sign.Money, `{CoinText.format(pond:GetAttribute("Earning") :: number)}/s`)
@@ -144,7 +92,6 @@ local function watchPond(pond: Instance)
 
 	pond:GetAttributeChangedSignal("OwnerId"):Connect(refreshOwner)
 	pond:GetAttributeChangedSignal("Earning"):Connect(refreshEarning)
-	pond:GetAttributeChangedSignal("FishLimit"):Connect(refreshPrompts)
 	-- The owner's Player can arrive after their pond does.
 	Players.PlayerAdded:Connect(refreshOwner)
 	refreshOwner()
@@ -159,84 +106,153 @@ local function watchPond(pond: Instance)
 	end
 end
 
--- The place button -----------------------------------------------------------
+-- Placing -------------------------------------------------------------------
 
-local placing = false
+-- The circle that shows where the fish will go. It's a cylinder on its side.
+local marker = newAnchor("PlaceMarker", Vector3.zero) :: Part
+marker.Shape = Enum.PartType.Cylinder
+marker.Color = Palette.Player.Orange
+marker.Material = Enum.Material.SmoothPlastic
+marker.CastShadow = false
+local markerLabel = fishLabel:Clone() :: any
+markerLabel.StudsOffsetWorldSpace = Vector3.new(4, 0, 0) -- X points up on the marker
+markerLabel.Adornee = marker
+markerLabel.Enabled = false
+markerLabel.Parent = marker
+local markerFish: string? = nil
 
-local buttonBottom = placeButton.Position.Y.Offset -- from the bottom of a full-size screen
-
-local function resizePlaceButton()
-	local settings = GameConfig.Pond
-	local scale = math.clamp(gui.AbsoluteSize.Y / settings.ButtonFullSizeScreenHeight, settings.ButtonMinScale, 1)
-	placeButton.Scale.Scale = scale
-	placeButton.Position = UDim2.new(0.5, 0, 1, buttonBottom * scale)
+-- The kind of fish in the player's hand, or nil when it isn't a fish.
+local function heldFishId(): string?
+	local item = inventory:FindFirstChild(inventory:GetAttribute("Held") :: string)
+	return if item then item:GetAttribute("FishId") :: string else nil
 end
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizePlaceButton)
-resizePlaceButton()
 
--- Shows the button while this player stands in their pond with a fish in hand.
-local function refreshPlaceButton()
-	local pond = myPond()
+-- The player's pond, when they are close to it with a fish in hand.
+local function pondToPlaceIn(): Instance?
+	local pond = MyPond.get()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local fishName = heldFishName()
-	local show = pond ~= nil
-		and root ~= nil
-		and fishName ~= nil
-		and not player:GetAttribute("IsFishing")
-		and not player:GetAttribute("BackpackOpen")
-		and PondMath.isInPond(
-			pond:GetAttribute("Frame") :: CFrame,
-			pond:GetAttribute("Size") :: Vector3,
-			(root :: BasePart).Position,
-			0
-		)
-	placeButton.Visible = show
-	inputContext.Enabled = show
-	if not show or not pond then
-		return
+	if not pond or not root or not heldFishId() or player:GetAttribute("IsFishing") then
+		return nil
 	end
-
-	local full = isFull(pond)
-	local hasKeyboard = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
-	placeButton.Title.Text = if full
-		then "Pond is full"
-		elseif hasKeyboard then `[E] Place {fishName}`
-		else `Place {fishName}`
-	placeButton.Count.Text = `{#pond:GetChildren()}/{pond:GetAttribute("FishLimit")} fish`
-	local textColor = if full then Palette.Pearl else Palette.Ink
-	placeButton.BackgroundColor3 = if full then Palette.Muted else Palette.Lure
-	placeButton.Title.TextColor3 = textColor
-	placeButton.Count.TextColor3 = textColor
+	local isClose = PondMath.isInPond(
+		pond:GetAttribute("Frame") :: CFrame,
+		pond:GetAttribute("Size") :: Vector3,
+		(root :: BasePart).Position,
+		GameConfig.Pond.PlaceReach
+	)
+	return if isClose then pond else nil
 end
 
-placeAction.Pressed:Connect(function()
-	local pond = myPond()
-	if placing or not pond or isFull(pond) or UserInputService:GetFocusedTextBox() then
+-- The spot in the pond under a position on the screen, or nil when that isn't in the pond.
+local function spotAt(pond: Instance, position: Vector2): (number?, number?)
+	local frame = pond:GetAttribute("Frame") :: CFrame
+	local size = pond:GetAttribute("Size") :: Vector3
+	local ray = (Workspace.CurrentCamera :: Camera):ViewportPointToRay(position.X, position.Y)
+	local distance = (frame.Position.Y - ray.Origin.Y) / ray.Direction.Y
+	if distance ~= distance or distance <= 0 or distance == math.huge then
+		return nil, nil -- looking up or level
+	end
+	local offset = frame:PointToObjectSpace(ray.Origin + ray.Direction * distance)
+	if math.abs(offset.X) > size.X / 2 or math.abs(offset.Z) > size.Z / 2 then
+		return nil, nil
+	end
+	return PondMath.clampSpot(size, offset.X, offset.Z)
+end
+
+-- Where a mouse or gamepad points. A finger only points while it taps.
+local function pointer(): Vector2?
+	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+		return nil
+	elseif UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+		return (Workspace.CurrentCamera :: Camera).ViewportSize / 2
+	end
+	return UserInputService:GetMouseLocation()
+end
+
+local function hintText(pond: Instance): string
+	if MyPond.isFull(pond) then
+		return `Your pond is full ({MyPond.countText(pond)})`
+	elseif UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+		return "Tap your pond to place"
+	elseif UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+		return "Press X to place"
+	end
+	return "Click your pond to place"
+end
+
+local function refreshPlacing()
+	local pond = pondToPlaceIn()
+	local isFull = pond ~= nil and MyPond.isFull(pond)
+	inputContext.Enabled = pond ~= nil
+	placeHint.Visible = pond ~= nil and not player:GetAttribute("BackpackOpen")
+	if pond then
+		placeHint.Text = hintText(pond)
+	end
+
+	local position = pointer()
+	local x, z = nil, nil
+	if pond and position and not isFull then
+		x, z = spotAt(pond, position)
+	end
+	marker.Transparency = if x then GameConfig.Pond.MarkerTransparency else 1
+	markerLabel.Enabled = x ~= nil
+	if not pond or not x or not z then
 		return
 	end
-	placing = true
-	pcall(function()
-		placeRemote:InvokeServer()
-	end)
-	placing = false
-end)
+	local fishId = heldFishId() :: string
+	if fishId ~= markerFish then
+		markerFish = fishId
+		local size = (fishModels:WaitForChild(fishId) :: Model):GetExtentsSize() * GameConfig.Fish[fishId].Pond.Scale
+		local width = math.max(size.X, size.Z)
+		marker.Size = Vector3.new(0.2, width, width)
+		PondFish.setLabel(markerLabel, fishId)
+	end
+	marker.CFrame = pond:GetAttribute("Frame") :: CFrame * CFrame.new(x, 0.1, z) * CFrame.Angles(0, 0, math.pi / 2)
+end
 
--- The button that players see is a copy made for each player, so connect it here.
-local buttonBinding = Instance.new("InputBinding")
-buttonBinding.Name = "ButtonBinding"
-buttonBinding.UIButton = placeButton
-buttonBinding.Parent = placeAction
+local isPlacing = false
+
+local function placeAt(position: Vector2)
+	local pond = pondToPlaceIn()
+	if isPlacing or not pond or MyPond.isFull(pond) then
+		return
+	end
+	local x, z = spotAt(pond, position)
+	if x and z then
+		isPlacing = true
+		pcall(function()
+			placeRemote:InvokeServer(x, z)
+		end)
+		isPlacing = false
+	end
+end
+
+UserInputService.InputBegan:Connect(function(input, isProcessed)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 and not isProcessed then
+		placeAt(UserInputService:GetMouseLocation())
+	end
+end)
+-- Only quick taps, so moving the camera doesn't place anything.
+UserInputService.TouchTapInWorld:Connect(function(position, isProcessed)
+	if not isProcessed then
+		placeAt(position)
+	end
+end)
+placeAction.Pressed:Connect(function()
+	local position = pointer()
+	if position then
+		placeAt(position)
+	end
+end)
 
 for _, pond in ponds:GetChildren() do
 	watchPond(pond)
 end
-inventory:GetAttributeChangedSignal("Held"):Connect(refreshPrompts)
-player:GetAttributeChangedSignal("IsFishing"):Connect(refreshPrompts)
 
 RunService.PreRender:Connect(function()
-	refreshPlaceButton()
-	for _, entry in shown do
-		entry.Fish:step()
+	refreshPlacing()
+	for _, fish in shown do
+		fish:step()
 	end
 end)

@@ -33,8 +33,6 @@ type Pond = {
 	Size: Vector3,
 }
 
-local fishModels = ReplicatedStorage:WaitForChild("FishModels")
-
 local ponds: { Pond } = {}
 local lastAction: { [Player]: number } = {}
 
@@ -154,19 +152,27 @@ local function standingAt(player: Player): CFrame?
 	return root.CFrame
 end
 
--- From the player to the middle of a fish they place, so big ones don't land on them.
-local function placeDistance(fishId: string): number
-	local model = fishModels:FindFirstChild(fishId) :: Model
-	local size = model:GetExtentsSize() * GameConfig.Fish[fishId].Pond.Scale
-	return GameConfig.Pond.PlaceGap + math.max(size.X, size.Z) / 2
+local function moveToPond(player: Player, pond: Pond, fish: Folder, x: number?, z: number?)
+	Inventory.take(player, fish)
+	PlayerData.setInPond(player, fish.Name, true)
+	addFish(pond, fish, x, z)
 end
 
--- Places the fish in the player's hand in front of them. The client sends nothing,
--- the server knows what they hold and where they stand.
+local function moveToInventory(player: Player, pond: Pond, fish: Folder)
+	PlayerData.setInPond(player, fish.Name, false)
+	fish.Parent = nil
+	fish:SetAttribute("X", nil)
+	fish:SetAttribute("Z", nil)
+	updateEarning(pond)
+	Inventory.add(player, fish)
+end
+
+-- Places the fish in the player's hand where they clicked. x and z are in the pond's Frame.
 local placeRemote = Instance.new("RemoteFunction")
 placeRemote.Name = "PlaceFish"
-placeRemote.OnServerInvoke = function(player: Player): boolean
-	if tooFast(player) then
+placeRemote.OnServerInvoke = function(player: Player, x: unknown, z: unknown): boolean
+	-- x ~= x is only true for NaN.
+	if typeof(x) ~= "number" or typeof(z) ~= "number" or x ~= x or z ~= z or tooFast(player) then
 		return false
 	end
 	local pond = pondOf(player)
@@ -174,22 +180,22 @@ placeRemote.OnServerInvoke = function(player: Player): boolean
 	if not pond or not standing or not PlayerData.get(player) then
 		return false
 	end
-	if not PondMath.isInPond(pond.Frame, pond.Size, standing.Position, GameConfig.Pond.LagTolerance) then
+	local reach = GameConfig.Pond.PlaceReach + GameConfig.Pond.LagTolerance
+	if not PondMath.isInPond(pond.Frame, pond.Size, standing.Position, reach) then
 		return false
 	end
 	if #pond.State:GetChildren() >= pond.State:GetAttribute("FishLimit") :: number then
 		return false
 	end
-	local fish = Inventory.takeHeldFish(player)
+	local fish = Inventory.heldFish(player)
 	if not fish then
 		return false
 	end
-	PlayerData.setInPond(player, fish.Name, true)
-	local distance = placeDistance(fish:GetAttribute("FishId") :: string)
-	addFish(pond, fish, PondMath.placeSpot(pond.Frame, pond.Size, standing, distance))
+	moveToPond(player, pond, fish, PondMath.clampSpot(pond.Size, x, z))
 	return true
 end
 
+-- Works from anywhere, because it's done from a menu.
 local pickUpRemote = Instance.new("RemoteFunction")
 pickUpRemote.Name = "PickUpFish"
 pickUpRemote.OnServerInvoke = function(player: Player, fishName: unknown): boolean
@@ -197,21 +203,55 @@ pickUpRemote.OnServerInvoke = function(player: Player, fishName: unknown): boole
 		return false
 	end
 	local pond = pondOf(player)
-	local standing = standingAt(player)
 	local fish = pond and pond.State:FindFirstChild(fishName) :: Folder?
-	if not pond or not standing or not fish or not PlayerData.get(player) then
+	if not pond or not fish or not PlayerData.get(player) then
 		return false
 	end
-	local spot = pond.Frame * Vector3.new(fish:GetAttribute("X") :: number, 0, fish:GetAttribute("Z") :: number)
-	if (standing.Position - spot).Magnitude > GameConfig.Pond.PickUpDistance + GameConfig.Pond.LagTolerance then
+	moveToInventory(player, pond, fish)
+	return true
+end
+
+-- Fills the pond with the player's highest-earning fish. The rest go to the inventory.
+local equipBestRemote = Instance.new("RemoteFunction")
+equipBestRemote.Name = "EquipBest"
+equipBestRemote.OnServerInvoke = function(player: Player): boolean
+	if tooFast(player) then
 		return false
 	end
-	PlayerData.setInPond(player, fish.Name, false)
-	fish.Parent = nil
-	fish:SetAttribute("X", nil)
-	fish:SetAttribute("Z", nil)
-	updateEarning(pond)
-	Inventory.add(player, fish)
+	local pond = pondOf(player)
+	if not pond or not PlayerData.get(player) then
+		return false
+	end
+
+	local all = pond.State:GetChildren()
+	for _, fish in Inventory.folderOf(player):GetChildren() do
+		table.insert(all, fish)
+	end
+	table.sort(all, function(a, b)
+		local incomeA = PondMath.incomeOf(a:GetAttribute("FishId") :: string)
+		local incomeB = PondMath.incomeOf(b:GetAttribute("FishId") :: string)
+		if incomeA ~= incomeB then
+			return incomeA > incomeB
+		end
+		-- Between equals, the ones already in the pond stay there.
+		local inPondA, inPondB = a.Parent == pond.State, b.Parent == pond.State
+		if inPondA ~= inPondB then
+			return inPondA
+		end
+		return a.Name < b.Name
+	end)
+
+	local limit = pond.State:GetAttribute("FishLimit") :: number
+	for index, fish in all do
+		if index > limit and fish.Parent == pond.State then
+			moveToInventory(player, pond, fish :: Folder)
+		end
+	end
+	for index = 1, math.min(limit, #all) do
+		if all[index].Parent ~= pond.State then
+			moveToPond(player, pond, all[index] :: Folder)
+		end
+	end
 	return true
 end
 
@@ -241,6 +281,7 @@ end)
 pondsFolder.Parent = ReplicatedStorage
 placeRemote.Parent = ReplicatedStorage
 pickUpRemote.Parent = ReplicatedStorage
+equipBestRemote.Parent = ReplicatedStorage
 
 -- Payday, every second.
 while true do

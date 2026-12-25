@@ -276,9 +276,13 @@ Players see the pen called a "pond".
 - Empty hotbar slots only show while the backpack is open. The other slots keep their own numbers and close the gap.
 - Players drag fish between hotbar slots and in and out of the backpack. Dropping one on another swaps them.
 - Clicking an item or pressing its number holds it. The hotbar hides while fishing.
-- Players place the fish they're holding anywhere in their own pond. It lands just in front of them, and there are no fixed spots. They can pick a placed fish up again.
+- To place the fish they're holding, players click or tap a spot in their own pond, from inside it or close by. An orange circle follows the mouse to show where it will go. There are no fixed spots.
+- **My Creatures** is a panel on the right side of the screen. A tab on its edge slides it in and out. It lists the fish in the pond, best earner first, and works from anywhere on the map.
+  - Pick up moves a fish to the inventory. That is the only way to take one out of the pond.
+  - Equip best fills the pond with the highest-earning fish from the pond and inventory together. The rest go to the inventory.
+  - Sell doesn't do anything yet.
 - A pond holds 6 fish for now. The sizes and prices are `Pond.Space` in `src/Shared/GameConfig.luau`, from [Pen space](#pen-space).
-- Every fish has its own ID, a size and a mutation, which it keeps when it's placed or picked up. Size and mutation don't do anything yet.
+- Every fish has its own ID, a size and a mutation, which it keeps wherever it moves. Size and mutation don't do anything yet.
 - Every model in `Workspace.Map.Ponds` is a pond. There are two for now. To add one, copy a pond there, move it, and change its `OwnerColor` attribute and its post caps. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
 - A fish's size, height in the water and movement are its `Pond` entry in `src/Shared/GameConfig.luau`.

@@ -136,16 +136,15 @@ function Inventory.heldFish(player: Player): Folder?
 	return folder:FindFirstChild(folder:GetAttribute("Held") :: string) :: Folder?
 end
 
--- Takes the fish out of the player's hand and inventory.
-function Inventory.takeHeldFish(player: Player): Folder?
-	local fish = Inventory.heldFish(player)
-	if fish then
-		Inventory.folderOf(player):SetAttribute("Held", "")
-		fish.Parent = nil
-		fish:SetAttribute("Slot", nil)
-		fish:SetAttribute("Order", nil)
+-- Takes a fish out of the player's inventory, and out of their hand if they hold it.
+function Inventory.take(player: Player, fish: Folder)
+	local folder = Inventory.folderOf(player)
+	if folder:GetAttribute("Held") == fish.Name then
+		folder:SetAttribute("Held", "")
 	end
-	return fish
+	fish.Parent = nil
+	fish:SetAttribute("Slot", nil)
+	fish:SetAttribute("Order", nil)
 end
 
 Players.PlayerAdded:Connect(Inventory.folderOf)

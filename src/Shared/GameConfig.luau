@@ -73,14 +73,10 @@ GameConfig.Pond = {
 		{ Fish = 14, Price = 600e6 },
 	},
 
-	PlaceGap = 3, -- studs between the player and the fish they place
+	PlaceReach = 15, -- studs outside the pond where its owner can still place fish
 	EdgeMargin = 6, -- studs a fish keeps from the fence
-	PickUpDistance = 9, -- studs
 	OwnerSignHeight = 17, -- studs from the water to the middle of the owner display
-
-	-- The place button gets smaller on small screens, but stays easy to tap.
-	ButtonFullSizeScreenHeight = 800, -- pixels
-	ButtonMinScale = 0.75,
+	MarkerTransparency = 0.25, -- of the circle that shows where a fish will go
 
 	-- Server checks
 	MinSecondsBetweenActions = 0.2,
@@ -132,6 +128,18 @@ GameConfig.Stats = {
 	FullSizeScreenHeight = 800, -- pixels, smaller screens get smaller text
 	MinScale = 0.6,
 	TouchBottom = 0.5, -- how far down the screen it ends on touch screens, above the thumbstick
+}
+
+-- The My Creatures panel.
+GameConfig.Creatures = {
+	FullSizeScreenHeight = 800, -- pixels, smaller screens get a smaller panel
+	MinScale = 0.6,
+	MinTouchScale = 0.88, -- so the buttons are at least 44 pixels tall
+	MaxHeight = 640, -- pixels at full size
+	ScreenMargin = 12, -- pixels
+	NarrowScreenWidth = 1100, -- pixels, narrower screens don't fit this and the backpack
+	SlideTime = 0.25, -- seconds
+	HiddenGap = 6, -- pixels past the edge of the screen when closed, to hide the outline
 }
 
 -- Top to bottom. Each region uses the layer with the same number in

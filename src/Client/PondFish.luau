@@ -18,10 +18,18 @@ local fishModels = ReplicatedStorage:WaitForChild("FishModels")
 local PondFish = {}
 PondFish.__index = PondFish
 
+-- Fills in a copy of the FishLabel template.
+function PondFish.setLabel(label: any, fishId: string)
+	local fish = GameConfig.Fish[fishId]
+	label.Title.Text = fish.Name
+	label.Subtitle.Text = fish.Rarity
+	label.Subtitle.TextColor3 = GameConfig.RarityColors[fish.Rarity]
+	CoinText.setRow(label.Money, `{CoinText.format(PondMath.incomeOf(fishId))}/s`)
+end
+
 -- home is the spot at the water surface, facing the entrance.
 function PondFish.new(fishId: string, home: CFrame, seed: number, labelTemplate: BillboardGui, parent: Instance)
-	local fish = GameConfig.Fish[fishId]
-	local look = fish.Pond
+	local look = GameConfig.Fish[fishId].Pond
 
 	local model = (fishModels:WaitForChild(fishId) :: Model):Clone()
 	model:ScaleTo(model:GetScale() * look.Scale)
@@ -51,10 +59,7 @@ function PondFish.new(fishId: string, home: CFrame, seed: number, labelTemplate:
 	ripple.Parent = parent
 
 	local label = labelTemplate:Clone() :: any
-	label.Title.Text = fish.Name
-	label.Subtitle.Text = fish.Rarity
-	label.Subtitle.TextColor3 = GameConfig.RarityColors[fish.Rarity]
-	CoinText.setRow(label.Money, `{CoinText.format(PondMath.incomeOf(fishId))}/s`)
+	PondFish.setLabel(label, fishId)
 	-- The ripple is a cylinder on its side, so its X axis points up.
 	label.StudsOffsetWorldSpace = Vector3.new(size.Y * (1 - look.Sink) + 2.5, 0, 0)
 	label.Adornee = ripple
