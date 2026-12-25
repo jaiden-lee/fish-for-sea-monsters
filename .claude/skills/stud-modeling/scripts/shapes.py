@@ -134,7 +134,8 @@ def sticker(m, part, cells, c, at, out, pattern, colors, size=.12):
     """A flat drawing laid on the body on both sides, for cheeks, marks and runes. at and out work as in eyes."""
     rows = [r.replace(" ", "") for r in pattern]; n = Vector(out).normalized(); at = Vector(at); up = Z_UP - n * n.z; up = up.normalized() if up.length > .1 else Vector((0, 1, 0)); side = up.cross(n)
     w, h = len(rows[0]) * size, len(rows) * size
-    hits = [d.dot(n) for b in cells for q in range(8) for d in [Vector((b[0] + (q & 1), b[1] + (q >> 1 & 1), b[2] + (q >> 2))) * c - at] if abs(d.dot(side)) < w * .45 and abs(d.dot(up)) < h * .45]
+    near = lambda x, y: [d.dot(n) for b in cells for q in range(8) for d in [Vector((b[0] + (q & 1), b[1] + (q >> 1 & 1), b[2] + (q >> 2))) * c - at] if abs(d.dot(side)) < x and abs(d.dot(up)) < y]
+    hits = near(w * .45, h * .45) or near(max(w * .45, c), max(h * .45, c))      # a drawing smaller than a block can miss every corner
     f = Matrix((side, up, n)).transposed().to_4x4(); f.translation = at + n * ((max(hits) if hits else 0) - .03) - side * w / 2 - up * h / 2
     plate = {(i, len(rows) - 1 - r, 0): colors[ch] for r, row in enumerate(rows) for i, ch in enumerate(row) if ch in colors}
     for s in (Matrix.Identity(4), MIRROR): m.grid(part, plate, (size, size, .09), s @ f)
