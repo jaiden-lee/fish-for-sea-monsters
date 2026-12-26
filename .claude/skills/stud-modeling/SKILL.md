@@ -85,3 +85,17 @@ In Studio's 3D importer, keep the defaults: Scale Unit `Studs`, World Forward `F
 The creature-animation skill needs the part names listed there, so use them while modeling.
 
 Ask before importing into the shared Studio place.
+
+## 7. Fishing Rods
+All 15 rods come from [`rods/rods.py`](rods/rods.py), one short block of code per rod. The sheets are in `docs/concept_art/rods/`.
+
+```powershell
+python .claude/skills/stud-modeling/rods/make_rods.py --out <folder> --pictures <temp folder>
+```
+
+- It writes `AllRods.fbx` with every rod, `RodLine.fbx` with the string, and `rods.json`. `problems` must be empty. Try one rod with `--only Surge`.
+- A rod is a `Body` that stays still, a `Reel` that turns with the crank, and extra pieces such as `Halo1`. Each has its own pivot. A color that starts with `*` glows and becomes its own Neon mesh.
+- **All rods share one string and bobber.** The string bends with a chain of 7 bones, and `RodLineSway` is its looping animation. Upload that animation once and replace it when it changes.
+- The string hangs straight down when the rod leans 40 degrees forward, as in the hand. If that angle changes in `BackpackService`, change `LEAN` too.
+- After importing both files into Workspace, run [`rods/studio_rods.luau`](rods/studio_rods.luau). It sorts the pieces into `ReplicatedStorage.ToolModels.Rods`.
+- In the game, `src/Shared/RodModel.luau` makes a rod and `src/Client/RodMotion.local.luau` turns the reel and moves the glow.
