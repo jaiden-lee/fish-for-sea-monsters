@@ -27,6 +27,8 @@ export type PondLook = {
 
 export type Rod = {
 	Name: string,
+	Rarity: string, -- only for looks, the color of its card in the rod shop
+	Price: number, -- doubloons
 	Dice: { string }, -- keys in Luck.Dice, in the order they roll
 }
 
@@ -135,12 +137,12 @@ GameConfig.LuckScene = {
 	ReducedMotion = 0.25, -- shake, zoom and flashes are this much weaker with Roblox's Reduce Motion setting
 }
 
--- Three rods to test with. Only Twig can be used in the real game until there is a rod shop.
+-- What the rod shop sells, cheapest first. The region each one is best for comes from its dice.
 -- Saves use the key, so don't rename it.
 GameConfig.Rods = {
-	Twig = { Name = "Twig", Dice = { "Silver" } },
-	Reef = { Name = "Reef", Dice = { "Gold", "Silver", "Silver" } },
-	Leviathan = { Name = "Leviathan", Dice = { "Gold", "Gold", "Gold", "Gold" } },
+	Twig = { Name = "Twig", Rarity = "Common", Price = 0, Dice = { "Silver" } },
+	Reef = { Name = "Reef", Rarity = "Rare", Price = 50e3, Dice = { "Gold", "Silver", "Silver" } },
+	Leviathan = { Name = "Leviathan", Rarity = "Mythic", Price = 5e6, Dice = { "Gold", "Gold", "Gold", "Gold" } },
 } :: { [string]: Rod }
 
 -- The normal chance of each rarity, before the boost. Rolled from top to bottom,
@@ -157,7 +159,7 @@ GameConfig.CatchChance = {
 
 -- Standing at the training spot raises Depth by itself.
 GameConfig.Training = {
-	DepthPerGain = 1, -- meters, with the starter anchor
+	DepthPerGain = 1, -- meters for every anchor level. The starter anchor is level 1
 	GainEvery = 1, -- seconds
 
 	-- The x2 button that pops up while training.
@@ -200,15 +202,6 @@ GameConfig.Backpack = {
 }
 
 GameConfig.Pond = {
-	-- How many fish fit, and what each size costs. Everyone starts with the first one.
-	Space = {
-		{ Fish = 6, Price = 0 },
-		{ Fish = 8, Price = 2e3 },
-		{ Fish = 10, Price = 100e3 },
-		{ Fish = 12, Price = 8e6 },
-		{ Fish = 14, Price = 600e6 },
-	},
-
 	PlaceReach = 15, -- studs outside the pond where its owner can still place fish
 	EdgeMargin = 6, -- studs a fish keeps from the fence
 	OwnerSignHeight = 17, -- studs from the water to the middle of the owner display
@@ -229,6 +222,17 @@ GameConfig.Pond = {
 	BobHeight = 0.25,
 	DropTime = 0.5, -- how long a placed fish takes to fall in
 	DropHeight = 12,
+}
+
+-- The signs in front of each pond. Every purchase gives one more, and the next one
+-- costs PriceGrowth times as much. Without a Max it never ends.
+GameConfig.Upgrades = {
+	FishLimit = { FirstPrice = 500, PriceGrowth = 2.5, Max = 20 }, -- fish slots in the pond
+	Training = { FirstPrice = 250, PriceGrowth = 2 } :: { FirstPrice: number, PriceGrowth: number, Max: number? }, -- anchor levels
+
+	-- Server checks
+	Reach = 40, -- studs from the sign
+	MinSecondsBetweenActions = 0.2,
 }
 
 -- Every fish gets a size from Min to Max. A size 3 fish earns 3 times as much.
@@ -269,6 +273,8 @@ GameConfig.Rainbow = {
 GameConfig.NewPlayer = {
 	Doubloons = 0,
 	MaxDepth = 25, -- meters, raised by training
+	PondFishLimit = 6,
+	AnchorLevel = 1,
 	Rod = "Twig",
 	Bait = "Worm",
 }
@@ -292,6 +298,17 @@ GameConfig.Stats = {
 	FullSizeScreenHeight = 800, -- pixels, smaller screens get smaller text
 	MinScale = 0.6,
 	TouchBottom = 0.5, -- how far down the screen it ends on touch screens, above the thumbstick
+}
+
+-- The sell shop and the rod shop. Each is a model in Workspace.Map.Shops.
+GameConfig.Shops = {
+	SellSeconds = 60, -- a fish sells for this many seconds of its income
+	ScreenMargin = 12, -- pixels
+	MaxScale = 1.2, -- how much big screens may enlarge the panels
+
+	-- Server checks
+	MinSecondsBetweenActions = 0.1,
+	ZoneTolerance = 6, -- studs a player may be outside the shop, to allow for lag
 }
 
 -- The My Creatures panel.

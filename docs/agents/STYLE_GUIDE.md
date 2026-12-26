@@ -101,11 +101,12 @@ Decided:
 - **Panels:** `Ink` at 0.15 transparency with `Pearl` text.
 - **Buttons:** `Lure` for the main action, `Pearl` for the others, both with `Ink` text.
 - **Hotbar and backpack:** the exception to the panel rule. They use see-through black panels and white text, to match Allison's reference screenshots. The held item has a white outline, and the slot a fish would drop into has a `Lure` outline.
-- **My Creatures:** also matches Allison's reference screenshots. Its header is `Butter`. Its buttons have `Pearl` text with an `Ink` outline: Pick up is player Blue, Sell and the tab are player Red, Equip best is player Green. Cards are `Card` with a `Pearl` outline, and pictures sit on the rarity color.
+- **My Creatures:** also matches Allison's reference screenshots. Its header is `Butter`. Its buttons have `Pearl` text with an `Ink` outline: Pick up is player Blue, the tab is player Red, Equip best is player Green. Cards are `Card` with a `Pearl` outline, and pictures sit on the rarity color.
 
 Proposed:
 
 - **Creature Index:** an `Ink` panel with a player Blue header and a player Red X. Cards take the rarity color, region tiles take the region's water color, and progress bars are player Green on `Ink`. The button that opens it is player Blue too.
+- **Shops:** follow the layout of Allison's reference screenshots, on an `Ink` panel with a player Red X. The sell shop's header is player Red and the rod shop's player Green, and each building has the same color. Sell is player Red and Sell all player Green. Rod cards take the rarity color, with a `Pearl` outline on the equipped one. Equipped is player Blue and Equip is `Pearl`. The "Best for" label takes the region's water color.
 - One kind of `Lure` button per screen.
 - Buy buttons are `Butter` with `Ink` text. Disabled buttons are `Muted` with `Pearl` text.
 - Rounded corners: 20 px on panels and buttons. Buttons have a darker bottom edge so they look pressable: copy the `PressEdge` gradient from an existing button.

@@ -1,6 +1,7 @@
 --!strict
--- Only in Studio, until there is a rod shop: type "/rod Reef" in the chat to switch rods.
--- The names are the keys of Rods in GameConfig.
+-- Chat commands for testing, only in Studio:
+--   /rod Reef     fishes with any rod without buying it. The names are the keys of Rods in GameConfig
+--   /money 50000  sets doubloons
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,20 +15,36 @@ end
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared").GameConfig)
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 
-local command = Instance.new("TextChatCommand")
-command.Name = "TestRod"
-command.PrimaryAlias = "/rod"
-command.Triggered:Connect(function(source: TextSource, text: string)
-	local player = Players:GetPlayerByUserId(source.UserId)
-	local data = player and PlayerData.get(player)
-	local wanted = string.lower(string.match(text, "^/rod%s+(%a+)") or "")
+local function addCommand(name: string, alias: string, run: (Player, string) -> ())
+	local command = Instance.new("TextChatCommand")
+	command.Name = name
+	command.PrimaryAlias = alias
+	command.Triggered:Connect(function(source: TextSource, text: string)
+		local player = Players:GetPlayerByUserId(source.UserId)
+		if player and PlayerData.get(player) then
+			run(player, string.match(text, "^%S+%s+(%S+)") or "")
+		end
+	end)
+	command.Parent = TextChatService
+end
+
+addCommand("TestRod", "/rod", function(player, wanted)
 	for id in GameConfig.Rods do
-		if data and string.lower(id) == wanted then
-			data.EquippedRod = id
-			print(`{source.Name} now fishes with {id}`)
+		if string.lower(id) == string.lower(wanted) then
+			PlayerData.equipRod(player, id)
+			print(`{player.Name} now fishes with {id}`)
 			return
 		end
 	end
 	warn(`No rod called "{wanted}"`)
 end)
-command.Parent = TextChatService
+
+addCommand("TestMoney", "/money", function(player, wanted)
+	local amount = tonumber(wanted)
+	local data = PlayerData.get(player)
+	if data and amount and amount >= 0 and amount < 1e15 then
+		PlayerData.addDoubloons(player, math.floor(amount) - data.Doubloons)
+	else
+		warn(`"{wanted}" is not an amount of doubloons`)
+	end
+end)

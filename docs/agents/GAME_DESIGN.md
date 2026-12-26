@@ -46,7 +46,7 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 - **Training is idle.** The player stands at the training spot and Depth goes up by itself. See [Training](#training).
 - **Better anchors** make training faster. Rods don't.
 - **There is no bait shop.** The bait is always the best (rarest) fish the player has collected. See [Bait](#bait).
-- The rod shop is the only shop building.
+- There are two shop buildings: the rod shop, and the sell shop, which Allison added on December 25, 2026. See [Shops](#shops-prototype).
 
 ## Core loop
 
@@ -118,7 +118,7 @@ How often a catch is Legendary or Mythic, from a simulation of 120,000 catches e
 
 **How it works now (prototype):**
 
-- There are three rods to test, listed under [Rods](#rods). Everyone has Twig. In Studio, type `/rod Reef`, `/rod Leviathan` or `/rod Twig` in the chat to switch. It doesn't work in the real game.
+- There are three rods to test, listed under [Rods](#rods). Everyone has Twig. The others are sold in the [rod shop](#shops-prototype). In Studio, type `/rod Reef` in the chat to use any rod without buying it, or `/money 50000` to set your doubloons. Neither works in the real game.
 - The server rolls the dice and the catch. The rules are in `src/Shared/Luck.luau`, and the numbers are `Luck`, `Rods`, `CatchChance` and `LuckNeeded` in `Regions`, all in `src/Shared/GameConfig.luau`.
 - Most rarities have no fish yet, so nearly every catch is a Common for now.
 
@@ -134,12 +134,12 @@ How often a catch is Legendary or Mythic, from a simulation of 120,000 catches e
 
 ## Training
 
-The first version is built (see [How it works now](#how-it-works-now-prototype)). Buying anchors isn't. This is Allison's design, from December 25, 2026.
+The first version is built (see [How it works now](#how-it-works-now-prototype)). This is Allison's design, from December 25, 2026.
 
 **Decided:**
 
 - Training is idle, so players can leave it running. An animation plays, and Depth goes up by a set amount (+1, +2, +3 and so on) every few moments.
-- Players buy better anchors. A better anchor gives more Depth each time.
+- Players buy better anchors on the training billboard in front of their pond. There is no anchor shop. A better anchor gives more Depth each time. See [Anchors](#anchors).
 - An x2 button pops up often. Tapping it doubles the Depth gained for 5 seconds, and the animation plays twice as fast. This rewards players who are paying attention. Other sizes, such as x1.5 and x3, can come later.
 - Training starts when a player steps on the platform, with no prompt. The camera is fixed on the anchor until they press Leave.
 
@@ -153,7 +153,6 @@ Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), 
 
 - Depth goes up once per second.
 - The x2 button shows after a gap of 3 to 7 seconds and waits 4 seconds for a tap.
-- Anchors are sold at a small stand next to the training spot, not in the rod shop.
 - Players have to stay at the training spot, so they can't train and fish at the same time.
 - Roblox disconnects players after about 20 minutes with no input, so idle training stops there.
 
@@ -322,20 +321,22 @@ Each region deeper:
 
 Rules behind the table:
 
-- Sell price = 10 seconds of that fish's income.
+- Sell price = 60 seconds of that fish's income, like in Allison's reference screenshot.
 - Real chance = catch chance x boost, which comes from [luck](#luck). Roll Mythic first, then Legendary, and so on. If nothing hits, it's Common.
 
 Example: Reef Shark is Epic in region 2, so it earns $75 per second.
 
 ### Anchors
 
-Proposed. Later anchors and all prices are still to decide.
+**Decided:** they're sold on the training billboard, and each one costs a lot more than the last.
 
-| Anchor | Depth per second | Price |
-| --- | --- | --- |
-| Starter | +1 | Free |
-| Second | +2 | To decide |
-| Third | +4 | To decide |
+**Proposed:** every anchor gives +1 more Depth per second. The first costs $250, and each one after that costs 2 times as much. There is no last anchor. They all look the same for now.
+
+| Depth per second | +1 | +2 | +3 | +4 | +5 | +6 | +11 | +21 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Price | Free | $250 | $500 | $1K | $2K | $4K | $130K | $130M |
+
+The numbers are `Upgrades.Training` in `src/Shared/GameConfig.luau`.
 
 ### Rods
 
@@ -347,22 +348,26 @@ Better rods have more and better dice, which give more [luck](#luck). The three 
 | Bamboo | $100 | |
 | Dock | $2K | |
 | Iron | $40K | |
-| Reef | $500K | 1 gold, 2 silver |
+| Reef | $50K | 1 gold, 2 silver |
 | Shipwreck | $6M | |
 | Storm | $60M | |
 | Glow | $800M | |
 | Bone | $8B | |
-| Leviathan | $60B | 4 gold |
+| Leviathan | $5M | 4 gold |
+
+The prices of Reef and Leviathan are guesses, low enough to reach with today's income. The rods without dice still have prices from when income went up 10 times per region, so set those again when they are built.
 
 ### Pen space
 
-| Fish slots | Price |
-| --- | --- |
-| 6 | Free |
-| 8 | $2K |
-| 10 | $100K |
-| 12 | $8M |
-| 14 | $600M |
+**Decided:** everyone starts with 6 fish slots. Each purchase on the fish limit billboard gives 1 more, up to 20, and costs a lot more than the last.
+
+**Proposed:** the first costs $500, and each one after that costs 2.5 times as much. All 14 together cost about $125M.
+
+| Fish slots | 7 | 8 | 9 | 10 | 12 | 14 | 16 | 18 | 20 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Price | $500 | $1.3K | $3.1K | $7.8K | $49K | $310K | $1.9M | $12M | $75M |
+
+The numbers are `Upgrades.FishLimit` in `src/Shared/GameConfig.luau`.
 
 ### Expected pace
 
@@ -450,8 +455,8 @@ Players see the pen called a "pond".
 - **My Creatures** is a panel on the right side of the screen. A tab on its edge slides it in and out. It lists the fish in the pond, best earner first, and works from anywhere on the map.
   - Pick up moves a fish to the inventory. That is the only way to take one out of the pond.
   - Equip best fills the pond with the highest-earning fish from the pond and inventory together. The rest go to the inventory.
-  - Sell doesn't do anything yet.
-- A pond holds 6 fish for now. The sizes and prices are `Pond.Space` in `src/Shared/GameConfig.luau`, from [Pen space](#pen-space).
+  - It has no Sell button. Fish are only sold at the [sell shop](#shops-prototype).
+- A pond holds 6 fish at first, and up to 20 with [upgrades](#pen-space).
 - Every fish has its own ID, a size and a mutation, which it keeps wherever it moves. See [Sizes and mutations](#sizes-and-mutations-prototype).
 - Every model in `Workspace.Map.Ponds` is a pond. There are two for now. To add one, copy a pond there, move it, and change its `OwnerColor` attribute, its post caps, and the pad and post caps of its training spot. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
@@ -484,6 +489,22 @@ Allison asked for both on December 25, 2026. How they work here is **proposed**,
 - The black shape in the cutscene always has the normal size. The real size and the mutation stay a surprise until the catch comes out of the water.
 - Fish caught before this are size 1 with no mutation.
 
+### Shops (prototype)
+
+Allison asked for both on December 25, 2026, with screenshots of the sell and gun shops from Snipe For Animals.
+
+**Decided:** both are physical shops. Stepping in opens the panel, and leaving closes it. Players can't sell what they have equipped. The rod shop shows which region each rod is best for.
+
+**Proposed details:**
+
+- After closing a panel with the X, it opens again once the player steps out and back in.
+- **Sell shop:** lists the fish in the hotbar and backpack, most valuable first. Players sell one, or everything with Sell all. "Equipped" covers both fish in the pond, which aren't in the list, and the fish in the player's hand, which shows "In hand".
+- **Rod shop:** one card per rod with its dice, cheapest first. A new rod is equipped right away.
+- **Best for:** the deepest region where the rod's average [luck](#luck) is at least what the region needs. It's worked out from the dice, so it follows any change to them.
+- A rod's rarity is only for looks. All rods share one model for now.
+- The server checks that the player is in the shop. The code is `ShopService` and `ShopController`, and the numbers are `Shops` and `Rods` in `src/Shared/GameConfig.luau`.
+- The shops are simple blocks in `Workspace.Map.Shops`. To move one, move its whole model. The invisible `Zone` part is where the panel opens.
+
 ### Income and signs (prototype)
 
 This is Allison's design. The numbers are placeholders.
@@ -491,7 +512,7 @@ This is Allison's design. The numbers are placeholders.
 - The money is called doubloons and shows as gold coins.
 - Every fish in a pond earns doubloons each second, from the [Fish income and chances](#fish-income-and-chances) table. Its size and mutation multiply that. Its name, rarity, size and doubloons per second float above it.
 - Above each pond: the owner's name, their avatar picture and what the whole pond earns.
-- Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. They don't do anything yet.
+- Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. Only the pond's owner can buy, by clicking or tapping the button within 40 studs. It's grey when they don't have enough doubloons.
 - The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits higher, above the thumbstick. It hides while fishing, but not while training.
 - The money is the `Doubloons` attribute on the Player, which only the server changes.
 
@@ -518,7 +539,8 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 | Every fish a player owns | Its own ID, type, size, mutation, and whether it's in the pond or the bag |
 | Fish caught | How many of each type, size name and mutation. The [index](#creature-index-prototype) uses it |
 | Pond fish limit | |
-| Rods owned and equipped | Everyone has Twig for now |
+| Anchor level | Everyone starts at 1 |
+| Rods owned and equipped | Everyone starts with Twig |
 | Baits owned and equipped | Left over from the old bait shop. Everyone has Worm. The new [bait](#bait) is only for looks and can come from "Fish caught" instead |
 | Tutorial finished | Always no for now |
 | Last time played | For offline rewards |
@@ -558,9 +580,10 @@ Region 1 only, with grey-box art. The images to use for layout and content, not 
 - [ ] Very basic map to prototype on: a part you can fish in and an example pen, with no functionality. It doesn't have to look good.
 - [x] Cast, wait, catch (prototype, see [Casting](#casting-prototype))
 - [x] Idle training with the x2 button (prototype, see [Training](#training))
-- [ ] Three anchors to buy
+- [x] Anchors to buy (prototype, see [Anchors](#anchors))
 - [ ] Six fish
-- [ ] Rod shop
+- [x] Rod shop (prototype, see [Shops](#shops-prototype))
+- [x] Sell shop (prototype, see [Shops](#shops-prototype))
 - [ ] Best catch as bait
 - [ ] Pen with six slots and income
 - [x] Saving (prototype, see [Saving](#saving-prototype))

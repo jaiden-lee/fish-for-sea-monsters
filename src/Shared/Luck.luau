@@ -40,6 +40,22 @@ function Luck.boost(luck: number, regionIndex: number): number
 	return 1 + math.log(effective, 2) * GameConfig.Luck.BoostPerDoubling
 end
 
+-- The deepest region where the rod's average luck is enough for the normal chances.
+function Luck.bestRegion(rodId: string): number
+	local average = 1
+	for _, kind in GameConfig.Rods[rodId].Dice do
+		local die = GameConfig.Luck.Dice[kind]
+		average *= (die.Min + die.Max) / 2
+	end
+	local best = 1
+	for index, region in GameConfig.Regions do
+		if average >= region.LuckNeeded then
+			best = index
+		end
+	end
+	return best
+end
+
 -- 1296 -> "x1,296"
 function Luck.format(luck: number): string
 	local digits = tostring(math.floor(luck + 0.5))

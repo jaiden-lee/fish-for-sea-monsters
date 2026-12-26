@@ -74,8 +74,13 @@ local function gainLoop(player: Player, session: {})
 			stop(player)
 			return
 		end
+		local data = PlayerData.get(player)
+		if not data then
+			return
+		end
 		local isBoosted = Workspace:GetServerTimeNow() < boostEnds(player)
-		PlayerData.addDepth(player, settings.DepthPerGain * (if isBoosted then boost.Multiplier else 1))
+		local gain = settings.DepthPerGain * data.AnchorLevel
+		PlayerData.addDepth(player, gain * (if isBoosted then boost.Multiplier else 1))
 	end
 end
 

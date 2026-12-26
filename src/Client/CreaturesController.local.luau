@@ -66,7 +66,6 @@ local function makeCard(creature: Instance): any
 	card.PickUp.Activated:Connect(function()
 		ask(pickUpRemote, creature.Name)
 	end)
-	-- Sell doesn't do anything yet.
 	card.Visible = true
 	card.Parent = list
 	return card
@@ -136,6 +135,7 @@ local function setOpen(open: boolean)
 	end)
 	if open and isNarrow() then
 		player:SetAttribute("BackpackOpen", false)
+		player:SetAttribute("OpenShop", "")
 	end
 end
 
@@ -158,6 +158,11 @@ panel.EquipBest.Activated:Connect(function()
 end)
 player:GetAttributeChangedSignal("BackpackOpen"):Connect(function()
 	if player:GetAttribute("BackpackOpen") and isNarrow() then
+		setOpen(false)
+	end
+end)
+player:GetAttributeChangedSignal("OpenShop"):Connect(function()
+	if player:GetAttribute("OpenShop") ~= "" and isNarrow() then
 		setOpen(false)
 	end
 end)
