@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local LuckRoll = require(script.Parent:WaitForChild("LuckRoll"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
 local settings = GameConfig.LuckScene
 local UP = Vector3.yAxis
@@ -134,6 +135,7 @@ function LuckScene.play(
 	cinema.White.BackgroundTransparency = 1
 	cinema.BiteText.Visible = false
 	cinema.Enabled = true
+	Sfx.play("SceneStart")
 	cutscene.fieldOfViewGoal = settings.FieldOfView
 	cutscene.cameraSpeed = 3
 
@@ -192,6 +194,7 @@ function LuckScene.play(
 
 	-- Stare: it stops on the side it was on, turns to the hook, and its eyes light up.
 	circling = false
+	Sfx.play("Stare")
 	for _, eye in eyes do
 		eye.Material = Enum.Material.Neon
 		eye.Color = Palette.Glow
@@ -219,6 +222,7 @@ function LuckScene.play(
 		local out = TweenService:GetValue(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		shadow:PivotTo(CFrame.lookAt(placeFrom(settings.StareDistance + settings.WindUpDistance * out), hook))
 	end)
+	Sfx.play("Lunge")
 	animate(settings.LungeTime, function(alpha)
 		local start = settings.StareDistance + settings.WindUpDistance
 		shadow:PivotTo(CFrame.lookAt(placeFrom(lerp(start, 0.5, alpha * alpha)), hook))
@@ -226,6 +230,8 @@ function LuckScene.play(
 
 	-- Bite. The flash hides the cut to the side view.
 	local bite = settings.Bite
+	Sfx.play("Bite")
+	Sfx.play("BiteBoom")
 	cutscene.hookPosition = rest
 	white = bite.White * effect
 	pulse = effect

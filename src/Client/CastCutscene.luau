@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local FishingMath = require(Shared.FishingMath)
 local Palette = require(Shared.Palette)
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local ROD_LENGTH = 7
@@ -369,6 +370,7 @@ function CastCutscene.throw(self: any)
 	animate(timing.WindUpTime, function(alpha)
 		self.rodAngle = 35 - 90 * ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 	end)
+	Sfx.play("Throw")
 	animate(timing.ThrowTime, function(alpha)
 		self.rodAngle = -55 + 120 * alpha
 	end)
@@ -380,6 +382,7 @@ function CastCutscene.throw(self: any)
 
 	self.hanging = false
 	self.cameraSpeed = 6
+	Sfx.play("LineOut")
 	animate(timing.FlightTime, function(alpha)
 		local position = from:Lerp(to, alpha) + UP * 4 * alpha * (1 - alpha) * 12
 		self.hookPosition = position
@@ -387,6 +390,7 @@ function CastCutscene.throw(self: any)
 	end)
 
 	self:_splash(to, 1)
+	Sfx.play("Splash")
 	animate(0.4, function(alpha)
 		self.hookPosition = to - UP * 3 * alpha
 		self.cameraGoal = CFrame.lookAt(to - look * 7 + UP * 4, to)
@@ -400,6 +404,8 @@ function CastCutscene.sink(self: any, depth: number, onDepth: (number) -> ())
 	self.lineTop = top + UP * 10
 	self.hookPosition = top - UP * 6
 	self.bubblesOn = true
+	Sfx.loop("Underwater", self.folder) -- until the cutscene is destroyed
+	local bubbling = Sfx.loop("Bubbles", self.folder)
 	for _ = 1, 24 do
 		local bubble = makeBall("Bubble", 0.3 + math.random() * 0.7, Palette.World.Foam, self.folder)
 		bubble.Transparency = 0.35
@@ -429,6 +435,7 @@ function CastCutscene.sink(self: any, depth: number, onDepth: (number) -> ())
 		follow(currentDepth)
 		onDepth(currentDepth)
 	end)
+	bubbling:Destroy()
 end
 
 -- The dark fish is on the hook. It fights for a moment, side on so players can guess
@@ -446,6 +453,7 @@ function CastCutscene.fight(self: any, shadow: Model)
 
 	local caughtAt: Vector3 = self.hookPosition
 	local grip = shadow:GetPivot()
+	Sfx.play("Reel")
 	animate(timing.FightTime, function(alpha)
 		local time = alpha * timing.FightTime
 		local shake = Vector3.new(math.sin(time * 55), math.cos(time * 48), 0) * 0.7 * (1 - alpha * 0.7)

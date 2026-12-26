@@ -555,7 +555,9 @@ Allison asked for music and sound effects like the ones in Snipe For Animals, on
 - **To swap a sound,** change its `Id` in `src/Shared/Sounds.luau`, which lists every sound, its volume and when it plays. To play one, use `src/Client/Sfx.luau`.
 - They were picked by name, description and measured loudness. Nobody has listened to them all yet.
 - **Music:** three sunny island songs in a row, over and over. It gets quieter while fishing.
+- **Throwing:** a whoosh, the reel spinning, a splash, then bubbles and an underwater hum until the player is back at the surface.
 - **Dice:** they rattle until the last one lands. Each one sounds higher than the last, and hits harder with more [luck](#luck).
+- **Bite and reveal:** deep pulses while the fish stares, then a lunge, a bite with a boom, and the reel. A short happy tune plays for every catch, and a bigger one for Epic and rarer.
 - **Training:** the anchor's chain and pulley, a soft sound for every gain, and one when the x2 button shows. Players only hear their own.
 - **Menus:** buttons, panels, buying, selling, and a small splash when a fish goes into the pond.
 - **Decided:** no walking or jumping sounds. Roblox's own are turned off for everyone, landing too.

@@ -11,11 +11,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local FishingMath = require(Shared:WaitForChild("FishingMath"))
 local Palette = require(Shared:WaitForChild("Palette"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
 local FishModel = require(Shared:WaitForChild("FishModel"))
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
 local CoinText = require(Shared:WaitForChild("CoinText"))
 local CastCutscene = require(script.Parent:WaitForChild("CastCutscene"))
 local LuckScene = require(script.Parent:WaitForChild("LuckScene"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local player = Players.LocalPlayer
@@ -96,6 +98,7 @@ local function startAiming()
 	GuiService.TouchControlsEnabled = false
 	aimStarted = os.clock()
 	state = "Aiming"
+	Sfx.play("Aim")
 	player:SetAttribute("InScene", true)
 end
 
@@ -120,9 +123,11 @@ local function showCatch(catch: any, rarity: string, nameColor: Color3, glow: Co
 	end
 	reveal.Continue.Visible = false
 	reveal.Visible = true
+	Sfx.play(if Sounds.RareCatches[rarity] then "CatchRare" else "Catch")
 	UiStyle.burst(reveal.TapArea, "Sparkle", glow, settings.Sparkles)
-	for _, line in lines do
+	for index, line in lines do
 		line.Visible = true
+		Sfx.play("LinePop", 1, 1 + 0.12 * index) -- each line sounds higher
 		UiStyle.pop(line, 0.3)
 		task.wait(settings.LineDelay)
 	end
@@ -133,6 +138,7 @@ end
 local function throwLine()
 	state = "Casting"
 	local thrownPower = power
+	Sfx.play("Lock")
 
 	sequence = task.spawn(function()
 		-- Ask the server right away, so the answer is ready before the bite.
@@ -189,6 +195,7 @@ end
 -- Back to the surface with the catch in hand. The flash hides the cut.
 local function leaveWithCatch()
 	state = "Leaving"
+	Sfx.play("Click")
 	sequence = task.spawn(function()
 		fadeFlash(0, 1, GameConfig.Fishing.FlashTime)
 		player:SetAttribute("NewCatch", caughtId) -- BackpackController puts it in their hand
