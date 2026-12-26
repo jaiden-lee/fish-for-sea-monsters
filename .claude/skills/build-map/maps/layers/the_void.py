@@ -4,7 +4,7 @@ layer = Layer("TheVoid", [
     ("Mono", "#171026", "plain"), ("MonoLight", "#2C2144", "plain"), ("Gold", "#FFC94A", "plain"), ("Black", "#07040E", "plain"), ("Bone", "#F1E2CF", "studs"), ("BoneDark", "#C7B0A6", "studs"),
     ("Leaf", "#8FEBF2", "studs"), ("LeafDark", "#56BBDD", "studs"), ("LeafPink", "#E9A2F0", "studs"), ("Planet", "#B07BE0", "studs"), ("PlanetPink", "#E08CC8", "studs"), ("PlanetPale", "#F0CDE6", "studs"), ("Star", "#FFF3D6", "plain"), ("StarBlue", "#B9ECFF", "plain"),
     ("NebulaBlue", "#3A2360", "plain"), ("NebulaViolet", "#512C80", "plain"), ("NebulaPink", "#66349A", "plain"), ("NebulaCore", "#8046B8", "plain")], OUT)
-H, R = layer.H, layer.radius; layer.front = 12; IVORY, GOLD, BLUE = "#FFF3D6", "#FFC94A", "#B9ECFF"
+H, R = layer.H, layer.radius; IVORY, GOLD, BLUE = "#FFF3D6", "#FFC94A", "#B9ECFF"
 
 # ---- rock: a solid collar at the top and the bottom that breaks off into nothing
 rock = Rock(layer, cell=4); x, y, z = rock.x, rock.y, rock.z; cx, cz = np.floor(x / 8) * 8 + 4, np.floor(z / 8) * 8 + 4; r, rc = np.hypot(x, z), np.hypot(cx, cz)
@@ -15,7 +15,8 @@ rock.fill((y < -H + 28 + np.floor(2.4 * column(6)) * 4) & (rc > np.maximum(R(y),
 rock.paint(y > upper.min(), "Ember"); rock.paint((y > -130) & (column(8) > .62), "EmberLight"); rock.paint((y > -130) & (y < upper + 16), "Rock"); rock.paint((y < -240) & (y < lower - 12) & (y < -H + 34), "Deep")
 
 # islands: (x, z, top, how wide, how deep). A negative depth is an island that stands on its head
-ISLANDS = ((-62, -34, -84, 25, 44), (74, -46, -112, 26, 40), (-84, -64, -196, 34, 62), (60, -30, -262, 24, 42), (-30, -92, -262, 18, -34), (-60, -16, -292, 15, 24), (104, -44, -166, 11, 20), (22, -100, -86, 13, 24), (96, -84, -214, 18, 34))
+ISLANDS = ((-62, -34, -84, 25, 44), (74, -46, -112, 26, 40), (-84, -64, -196, 34, 62), (60, -30, -262, 24, 42), (-30, -92, -262, 18, -34), (-60, -16, -292, 15, 24), (104, -44, -166, 11, 20), (22, -100, -86, 13, 24), (96, -84, -214, 18, 34),
+           (56, 62, -138, 25, 44), (-66, 58, -176, 27, 48), (12, 94, -96, 17, 28), (-22, 88, -240, 24, 34), (78, 44, -262, 18, 26), (-96, 30, -108, 14, 22), (40, 100, -216, 15, -28))      # the last seven are behind the camera
 isle = np.zeros_like(r, bool)
 for n, (a, b, top, w, deep) in enumerate(ISLANDS):
     d = np.hypot(cx - a, (cz - b) / .85) / w + .35 * (column(20 + n) - .5); out = abs(deep) * np.clip(1 - d ** 1.6, 0, 1) * (.65 + .7 * column(30 + n)); up = np.where(d < .55, np.floor(1.7 * column(40 + n)) * 4, 0)
@@ -66,13 +67,16 @@ for name, q, tilt in (("MonolithTall", (-44, -190, -112), 4), ("MonolithBroken",
     layer.place(name, q, 0, "Monoliths", tag="LayerFloat", rot=turn(-math.degrees(math.atan2(q[0], 140)) * .6, 0, tilt))
 layer.place("Planet", (-78, -134, -84), 0, "Planet", tag="LayerFloat", rot=turn(0, 0, 16)); layer.place("PlanetRing", (-78, -134, -84), 0, "Planet", tag="LayerSpin", rot=turn(0, 14, 16))
 for i in range(12): t = i / 11; layer.place("Step", (-54 + 92 * t, -190 + 26 * t + 7 * math.sin(t * 6), -72 - 30 * t), 14 * math.sin(i * 1.7), "Steps", tag="LayerFloat")           # stairs from the big island to nowhere
+for i in range(8): t = i / 7; layer.place("Step", (-38 + 68 * t, -172 + 34 * t + 3 * math.sin(t * 6), 76 + 8 * math.sin(t * 3)), 14 * math.sin(i * 1.7), "Steps", tag="LayerFloat")      # and between two islands behind the camera
+for name, q, tilt in (("MonolithSmall", (32, -212, 112), -6), ("MonolithTall", (-34, -174, 122), 5), ("MonolithSmall", (-120, -150, 22), 8), ("MonolithBroken", (-122, -226, -22), -5), ("MonolithTall", (122, -214, 40), 5), ("MonolithSmall", (112, -178, -26), -8)): layer.place(name, q, 0, "Monoliths", tag="LayerFloat", rot=turn(math.degrees(math.atan2(-q[0], -q[2])), 0, tilt))
+for i, q in enumerate(((-96, -176, 14), (98, -236, 8), (-104, -112, -8), (100, -152, 20))): layer.place("Shard", q, 0, "Islands", tag="LayerFloat", rot=turn(70 * i, 20, 15 * i - 20))
 for i, (a, b, c) in enumerate(((-34, -112, -40), (44, -140, -60), (-40, -238, -42), (38, -226, -52), (-88, -250, -50), (84, -160, -40), (30, -60, -70), (-46, -60, -74), (-24, -300, -78), (84, -290, -56))): layer.place("Shard", (a, b, c), 0, "Islands", tag="LayerFloat", rot=turn(50 * i, 30 * noise("sh", i), 40 * noise("sh", i, 1) - 20))
-ground = (r < 118) & (y < -40) & (z < 4) & (np.abs(x) > 14); used = []
+ground = (r < 118) & (y < -40) & ((np.abs(x) > 14) | (z > 0)); used = []
 for i, q in enumerate(rock.spots(15, 17, ground & ~head & (y > -300), 3) + rock.spots(6, 24, ground & (y < -300), 5)): layer.place(("TreeBlue", "TreePink")[i % 2], q, 360 * noise("t", i), "Things", tag="LayerSway"); used.append(q)
 for i, q in enumerate(rock.spots(34, 9, ground & ~head, 8)):
     if all((q - u).length > 6 for u in used): layer.place("Sprout", q, 360 * noise("s", i), "Things", tag="LayerSway")
 for i, q in enumerate(rock.spots(4, 9, head, 4, below=True)): layer.place(("TreePink", "Sprout")[i % 2], q, 0, "Things", tag="LayerHang", rot=turn(70 * i, 0, 180))
-for i, q in enumerate(rock.spots(9, 24, (y > -90) & ~isle & (z < -30) & (np.abs(x) > 14), 6, below=True)): layer.place(("TreeBlue", "TreePink")[i % 2], q, 0, "Things", tag="LayerHang", rot=turn(70 * i, 0, 180))      # trees that grow down from the collar
+for i, q in enumerate(rock.spots(9, 24, (y > -90) & ~isle & (np.abs(z) > 30) & ((np.abs(x) > 14) | (z > 0)), 6, below=True)): layer.place(("TreeBlue", "TreePink")[i % 2], q, 0, "Things", tag="LayerHang", rot=turn(70 * i, 0, 180))      # trees that grow down from the collar
 
 # ---- stars all around, and a band of nebula made of flat squares
 for i, (a, b) in enumerate(((-110, -60), (-50, -40), (30, -60), (110, -80), (-120, -150), (-20, -210), (-100, -240), (-60, -310), (20, -290), (90, -280), (130, -190), (-30, -120))): layer.place("StarField", (a, b, -132 + (i % 3) * 2), 0, "Stars", rot=turn(0, 0, 90 * (i % 4)))
@@ -87,6 +91,12 @@ for n, seed in (("NebulaA", 3), ("NebulaB", 8)):                                
             k = 1 - math.hypot(a / 8.5, b / 4.6) + .9 * (float(value_noise(a, b, 0, 2.6, seed)) - .5)
             if k > .16: p.block(("NebulaBlue", "NebulaViolet", "NebulaPink", "NebulaCore")[min(3, int((k - .16) * 4.6))], (a * 6, b * 6, 0), (6, 6, .4), solid=False)
 for i in range(11): t = i / 10; layer.place("NebulaB" if i % 2 else "NebulaA", (-150 + 300 * t, -276 + 190 * t + 40 * (noise("n", i) - .5), -137 - i), 0, "Stars", rot=turn(0, 0, 180 * (i % 3 == 1)))
+
+sky = ("Star", "StarField", "NebulaA", "NebulaB")                  # the same sky on all four sides, a bit lower each time
+own = [id(n) for n in layer.placed + layer.natives if n["name"] in sky]; layer.echo(180, lambda n: id(n) in own or n["name"][:4] == "Mono" and -101 < n["pos"].z < -30 or n["name"] == "Shard" and n["pos"].y < -130 and n["pos"].z < -30)
+for by in (90, -90): layer.echo(by, lambda n: id(n) in own[::2] and abs(n["pos"].x) < 126, drop=16 if by > 0 else -12)
+
+layer.shell(154, -154, 154)                # the edge of space
 
 # ---- faces that nobody sees: the backs of flat things
 layer.finish()

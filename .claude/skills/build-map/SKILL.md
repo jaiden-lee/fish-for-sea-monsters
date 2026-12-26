@@ -118,17 +118,17 @@ python .claude/skills/build-map/scripts/make_layer.py coral_reef --out <temp fol
 
 It takes about 15 seconds. `--only top,middle` makes just those pictures. `scripts/contact_sheet.py FOLDER CoralReef` puts them all on one `CoralReef_sheet.jpg`. All layers share one folder (asked for by Kai), so every file starts with the name of its layer. Kai wants every layer saved only once, so use a temp folder here and delete it when done. The finished files are the ones in `Layers/Ready`, see below.
 
-- **The view:** the line hangs down the middle and the camera hangs in front of it (+Z), always looking toward -Z. Nothing may be inside `layer.clear` of the line or between it and the camera. The kit checks this.
+- **The view:** the line hangs down the middle and the camera hangs in front of it (+Z), looking toward -Z while fishing. The landmark goes there, at the back. The camera also circles the fish, so **every layer is finished all the way around** (asked for by Kai). Nothing may be inside `layer.clear` of the line or between it and the camera. The kit checks this.
 - **Scale:** model in units of about the same size for every layer. Studio makes a layer `scale` times bigger, so deep layers have bigger rocks, studs and things.
 - **Rock:** use `Rock`, cubes on a grid that you fill and carve with noise. It leaves out faces that the camera can't see. Keep `layer.radius(y)` as the rough shape of the walls, so the opening at the top and bottom fits the neighbor layers.
 - **Things:** make each once with `layer.piece` and place it many times with `rock.spots`. Use `solid=False` on every block.
 - **Three distances:** a few big things near the camera at the sides, the main scene behind the line, and a huge simple shape far back. Quiet, plain water around the hook, so the bobber, the dice and a black fish shape stay easy to read.
-- **One landmark per layer** that players remember, seen from most depths.
+- **One landmark per layer** that players remember, seen from most depths. Never a second one at the front (+Z). Give the front its own ledges and plants, and copy only floating things with `layer.echo`.
 - **Never use `Lure` (`#FF7466`)** or something close to it as an accent. It only means the bobber.
 - **Glow** is `layer.native(..., material="Neon")`, small and only from the Midnight Zone down. Lamps are fine higher up.
-- **Limits per layer:** aim for under 35,000 triangles, 50 different meshes and 25 see-through parts. The kit stops you at 45,000, 70 and 45, and at 220 plain parts.
-- **Save triangles:** `rock.prune()` drops loose cubes. After `rock.build("Wall")`, copy the loop from `coral_reef.py` that leaves out side walls no screen can see. Remove it if the camera ever turns. Rock steps in multiples of 8 units are the cheapest.
-- **Openings:** keep solid rock at the back and sides in the top and bottom 10%, so nobody sees past the join.
+- **Limits per layer:** aim for under 60,000 triangles, and fewer at the front than at the back. A camera looks at one half at a time, so the kit also stops you at 45,000 in one half. All limits are `LIMITS` in `layer_kit.py`.
+- **Save triangles:** `rock.prune()` drops loose cubes. Rock steps in multiples of 8 units are the cheapest.
+- **Openings:** keep solid rock all around in the top and bottom 10%, so nobody sees past the join.
 - **Save the biggest surprise for the end.** Only the giant in Unknown opens an eye.
 
 After changing any layer, test how they fit together. Build all eight into the same temp folder first:
@@ -137,7 +137,7 @@ After changing any layer, test how they fit together. Build all eight into the s
 python .claude/skills/build-map/scripts/stack_layers.py <temp folder>
 ```
 
-It takes about 25 seconds and stacks all of them at their real size. `holes` must be 0 at every join. Look at `stack.png` and the `join_` pictures too, not only at the numbers. Then copy the new sheets to `docs/concept_art/map/fishing-layers/`.
+It takes about 25 seconds and stacks all of them at their real size. `holes` must be 0 at every join, which is checked from 8 sides. `open` says how much of a layer's wall is missing: it must be 0 too. The Void and Unknown have gaps in their rock, so `layer.shell` puts a closed dark box around them. Look at `stack.png` and the `join_` pictures too, not only at the numbers. Then copy the new sheets to `docs/concept_art/map/fishing-layers/`.
 
 ### Put the layers in Studio
 
@@ -149,7 +149,7 @@ python .claude/skills/build-map/scripts/export_ready.py --out C:\Users\kaiwe\Doc
 
 - `Ready/AllLayers.fbx` is the whole stack, at its real size and in its place under Beacon Falls. `Ready/1_CoralReef.fbx` and so on are single layers, which also land in their place.
 - **To import:** File > Import, pick the file, tick **Anchored** and **Insert Using Scene Position**, leave **Merge Meshes** off, then Import. Without Anchored, Roblox deletes everything below -500 studs as soon as somebody presses Play. Anchored parts stay, tested down to -4,600.
-- Still parts are joined into a few big meshes, which draws faster. Fish schools, jellyfish and the 14 biggest plants of each layer are separate, so they can move later.
+- Still parts are joined into a few big meshes, back and front apart, so the half behind the camera isn't drawn. Fish schools, jellyfish and the 14 biggest plants of each layer are separate, so they can move later.
 - An FBX can't hold Neon glow or see-through parts. Glow is a bright flat color and the light rays are left out, until [`scripts/studio_finish_layers.luau`](scripts/studio_finish_layers.luau) adds them. Always run it after an import: the eight single files landed at the wrong heights and unanchored, and it puts them right. `python scripts/finish_layers.py <ready.json> > <temp file>` fills in its numbers. Each layer is `Atomic`, so it always loads as a whole.
 - `StreamingEnabled` is on in this place, so the game must ask for a layer (`Player:RequestStreamAroundAsync`) before the camera goes there.
 

@@ -45,18 +45,19 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 
 ## Fishing layers
 
-**In Studio since December 25, 2026**, as `Workspace.Map.FishingLayers`, right under the hole of Beacon Falls. The top is at Y -250 and the bottom at -4,606. The game doesn't cast into them yet.
+**Rebuilt as full circles on December 25, 2026.** The old halves were removed from Studio, and the new ones still have to be imported. They go in as `Workspace.Map.FishingLayers`, right under the hole of Beacon Falls. The top is at Y -250 and the bottom at -4,606. The game doesn't cast into them yet.
 
 - Each layer is one model, such as `3_SunkenCity`, with the attributes `Top`, `Height` and `Scale`. Everything is anchored and can't be touched.
 - `src/Client/LayerMotion.local.luau` moves plants, fish schools, jellyfish, glow and light rays, and the giant blinks. Its numbers are `LayerMotion` in `GameConfig`. A layer rests unless the camera is in it.
-- Tested in a playtest: every layer moves, at 60 FPS on Kai's laptop. Not tested on a phone.
+- The old halves were tested in a playtest: every layer moved, at 60 FPS on Kai's laptop. The full circles have almost twice the triangles, so test them again, also on a phone.
+- The Void and Unknown have a closed dark box around them, so no sky shows through their gaps.
 - **Loading:** Roblox doesn't load the deep layers by itself, because they're far from the player. `Player:RequestStreamAroundAsync` loads a whole layer in under 0.1 seconds in Studio, but it's unloaded again soon after. A cast has to keep its layer loaded, for example with `Player:AddReplicationFocus`.
 - Gold and orange glow is 20% darker than in Blender, or it turns plain yellow.
 
 To do:
 
+- [ ] Import the full circles, run the finish script and playtest them.
 - [ ] Cast into them. See "To decide" under [Fishing layers](GAME_DESIGN.md#fishing-layers).
-- [ ] The catch reveal circles the fish with the camera, but the layers have no front wall. Swing it only from side to side, or add front walls.
 - [ ] Give each layer its own light, darker with depth. Now they all get the bright midday light until a cast sets the water color.
 - [ ] Check that the dice are easy to read in front of the stone giant's mouth, near the bottom of Sunken City.
 

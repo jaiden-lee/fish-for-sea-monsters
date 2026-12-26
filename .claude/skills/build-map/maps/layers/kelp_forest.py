@@ -10,9 +10,10 @@ H, R = layer.H, layer.radius
 rock = Rock(layer, cell=4); X, Y, Z = rock.x, rock.y, rock.z; r = np.hypot(X, Z); way = np.degrees(np.arctan2(X, -Z)); calm = np.clip(np.minimum(-Y, Y + H) / 26, .15, 1); wall = R(Y) + 20 * calm * (rock.noise(34, 0, (1, 2.6, 1)) - .5)       # way: 0 is the back, -90 the left
 rock.fill(r > wall, "Rock")
 def ledge(at, span, y, out, rise=12, thick=26, seed=1):
-    t = np.clip(1 - np.abs(way - at) / span, 0, 1); far = out * np.minimum(1, t * 2.2) ** .7 + 9 * (rock.noise(26, seed) - .5) * (t > 0); d = np.clip((wall - r) / np.maximum(far, .1), 0, 9)
+    t = np.clip(1 - np.abs((way - at + 180) % 360 - 180) / span, 0, 1); far = out * np.minimum(1, t * 2.2) ** .7 + 9 * (rock.noise(26, seed) - .5) * (t > 0); d = np.clip((wall - r) / np.maximum(far, .1), 0, 9)
     rock.fill((d < 1) & (t > 0) & (r > layer.clear + 5) & (Y < y + rise * (1 - d * 1.15)) & (Y > y - 5 - thick * (1 - d) ** 1.4 * (.6 + .8 * rock.noise(20, seed + 50))), "Rock")
-for i, l in enumerate(((-72, 46, -42, 34), (62, 40, -68, 46), (-66, 42, -100, 50), (78, 44, -126, 52), (-82, 50, -156, 52), (56, 40, -172, 40), (-30, 34, -184, 34), (18, 40, -190, 30))): ledge(*l, seed=i + 1)
+for i, l in enumerate(((-72, 46, -42, 34), (62, 40, -68, 46), (-66, 42, -100, 50), (78, 44, -126, 52), (-82, 50, -156, 52), (56, 40, -172, 40), (-30, 34, -184, 34), (18, 40, -190, 30),
+                       (150, 44, -56, 40), (-160, 46, -86, 44), (168, 44, -132, 46), (-140, 36, -176, 38), (140, 40, -186, 36))): ledge(*l, seed=i + 1)
 rock.paint(rock.noise(36, 5) > .6, "RockLight"); rock.paint(rock.noise(38, 6) < .36, "RockDark")
 
 # ---- landmark: two giant trunks that grow together in a pointed arch, with a smaller one behind it
@@ -25,13 +26,10 @@ rock.fill((np.abs(X) < 9 + (Y + 50) ** 2 / 90) & (Y > -54) & (Y < -18) & (np.abs
 crown = sum(np.maximum(0, 1 - ((X - x) / w) ** 2 - ((Y - y) / 11) ** 2 - ((Z + 82) / 20) ** 2) for x, y, w in ((-40, -26, 24), (0, -13, 34), (42, -22, 26), (-20, -18, 26), (22, -34, 20), (-16, -38, 16)))
 side = np.clip(1 - np.abs(Y + 14 + 12 * rock.noise(40, 12)) / (16 * rock.noise(20, 13) + 2), 0, 1) * (np.abs(way) > 38) * np.clip((r - wall + 34 * rock.noise(24, 14)) / 8, 0, 1)      # leaf clouds along the top of the walls
 crown = np.maximum(crown, side); rock.fill((crown > .1 + .3 * rock.noise(9, 3)) & (r > layer.clear + 6), "LeafDark"); rock.paint((rock.v == layer.index["LeafDark"] + 1) & (rock.noise(10, 15) > .52), "Leaf")
-rock.prune(); unseen = (Z > layer.camera + 5 - np.abs(X) / 1.75) & (r > layer.clear + 5);     # even a very wide screen can't look there, so nothing grows there
+rock.prune(); 
 stone = np.isin(rock.v, [layer.index[n] + 1 for n in ("Rock", "RockLight", "RockDark")]); leafy = np.isin(rock.v, [layer.index[n] + 1 for n in ("LeafDark", "Leaf")])
 rock.under("RockDark", 2, stone); rock.top("MossDark", 2, stone); rock.top("Moss", 1, stone); rock.top("MossLight", 1, stone & (rock.noise(26, 8) > .56)); rock.top("Leaf", 1, leafy); rock.top("LeafLight", 1, leafy & (rock.noise(12, 4) > .5))
 rock.build("Wall")
-for n in [n for n in layer.pieces if n.startswith("Wall")]:                       # leaves out rock at the sides that even a very wide screen can't see, but not near the openings
-    p = layer.pieces[n]; p["faces"] = [f for f in p["faces"] if (lambda c: c.z < layer.camera + 8 - abs(c.x) / 1.75 or not -H * .9 < c.y < -H * .1)(sum(f[0], Vector()) / 4)]
-    if not p["faces"]: del layer.pieces[n]; layer.placed = [q for q in layer.placed if q["piece"] != n]
 def ground(x, z, top=0):
     """Height of the first rock under top, at x, z."""
     i, k = int(x // rock.c) + rock.nx, int(z // rock.c) + rock.nz0; ys = [j for j in range(rock.ny) if rock.v[i, j, k] and (j + 1) * rock.c - H <= top and (j + 1 == rock.ny or not rock.v[i, j + 1, k])]
@@ -72,9 +70,11 @@ def stand(piece, x, z, top=0, **k):
     if y is not None: layer.place(piece, (x, y - 1, z), 360 * noise(piece, x, z), "Kelp", tag="LayerSway", **k)
 for a in (("KelpGiant", -62, -34, -140), ("KelpGiant", 66, -44, -110), ("KelpTall", -74, -52, -90), ("KelpTall", 58, -66, -140), ("KelpTall", 78, -30, -100), ("KelpTall", -72, -14, -90), ("KelpGiant", 64, -24, -110),
           ("KelpMid", -80, -42, -60), ("KelpMid", 74, -58, -40), ("KelpMid", -52, -46, -140), ("KelpMid", 86, -46, -50), ("KelpTall", -88, -26, -20), ("KelpMid", 68, -52, -168), ("KelpYoung", 54, -50, -168), ("KelpYoung", -58, -54, -160), ("KelpMid", -66, -66, -80)): stand(*a)
-near = ~unseen & (r < wall + 6) & (np.abs(X) > 18) & np.isin(rock.v, [layer.index[n] + 1 for n in ("Moss", "MossLight")]); small = ["Tuft", "Fingers", "KelpYoung", "Tuft", "Plate", "Anemone", "Tuft", "Boulder", "Fingers"]
+for i, a in enumerate((104, 128, 146, 163, 180, -164, -148, -130, -108)):                                # tall kelp behind the camera, on ledges at different heights
+    q = turn(-a) @ Vector((0, 0, -76 - 8 * noise("far", i))); stand(("KelpTall", "KelpMid", "KelpGiant")[i % 3], q.x, q.z, (-50, -80, -126)[i % 3])
+near = (r < wall + 6) & ((np.abs(X) > 18) | (Z > 0)) & np.isin(rock.v, [layer.index[n] + 1 for n in ("Moss", "MossLight")]); small = ["Tuft", "Fingers", "KelpYoung", "Tuft", "Plate", "Anemone", "Tuft", "Boulder", "Fingers"]
 for i, q in enumerate(rock.spots(36, 11, near, 4)): n = small[i % 9]; layer.place(n, q - Vector((0, .5, 0)), 360 * noise("yaw", i), "Plants", tag=None if n in ("Boulder", "Fingers") else "LayerSway")
-for i, q in enumerate(rock.spots(22, 12, (r < wall + 2) & (Y < -8) & (Y > -H + 48) & ~unseen & (np.abs(X) > 14), 7, below=True)): layer.place("VineLong" if i % 3 == 0 else "VineShort", q + Vector((0, 1, 0)), 40 * noise("v", i) - 20, "Vines", tag="LayerHang")
+for i, q in enumerate(rock.spots(22, 12, (r < wall + 2) & (Y < -8) & (Y > -H + 48) & ((np.abs(X) > 14) | (Z > 0)), 7, below=True)): layer.place("VineLong" if i % 3 == 0 else "VineShort", q + Vector((0, 1, 0)), 40 * noise("v", i) - 20, "Vines", tag="LayerHang")
 
 # ---- light and life
 for i, (x, z, w, lean) in enumerate(((-64, -50, 11, 8), (-34, -64, 8, 5), (30, -64, 9, -5), (56, -52, 12, -8))):          # two lengths on top of each other, so a ray fades out
@@ -82,3 +82,4 @@ for i, (x, z, w, lean) in enumerate(((-64, -50, 11, 8), (-34, -64, 8, 5), (30, -
 for s, (x, y, z, n) in enumerate(((-50, -30, -36, 8), (52, -52, -34, 8), (-40, -128, -46, 8), (46, -112, -40, 8))):
     for i in range(n): layer.place("BlueFish" if s in (1, 2) else "GoldFish", (x + 15 * (noise(s, i) - .5), y + 8 * (noise(s, i, 1) - .5), z + 10 * (noise(s, i, 2) - .5)), 90 if s % 2 else -90, "Life", tag="LayerFish", School=s + 1)
 for i, (x, y, z) in enumerate(((-46, -58, -28), (50, -88, -26), (-30, -90, -56), (34, -34, -58), (-48, -142, -24), (40, -150, -48), (-56, -12, -40))): layer.place("FloatBulb", (x, y, z), 70 * i, "Life", tag="LayerFloat")
+layer.echo(180, lambda n: n["tag"] == "LayerRay" or n["attributes"].get("School") in (1, 3) or n["piece" if "piece" in n else "name"] == "FloatBulb")

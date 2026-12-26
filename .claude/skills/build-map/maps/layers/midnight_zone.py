@@ -14,11 +14,13 @@ def path(p, points, wide, colors, thick=None):
 # ---- rock: terraces that step down toward the line, left and right in turn, in front of a dark wall
 rock = Rock(layer, cell=4); r = np.hypot(rock.x, rock.z); ang = np.degrees(np.arctan2(rock.x, -rock.z))              # 0 is the back, -90 the left, 90 the right
 calm = np.clip(np.minimum(-rock.y, H + rock.y) / H / .1 - .35, .15, 1)                                # rock stays close to its plain shape near the openings, so the layers fit
-rock.fill(r > R(rock.y) + 6 * calm + 30 * calm * (rock.noise(32, 0, (1, 2.4, 1)) - .5), "Rock")
+soft = np.clip((rock.z - layer.camera) / 24, 0, 1); lumps = rock.noise(32, 0, (1, 2.4, 1)) * (1 - soft) + rock.noise(56, 0, (1, 2.4, 1)) * soft      # calmer walls at the front, for fewer triangles
+rock.fill(r > R(rock.y) + 6 * calm + 30 * calm * (lumps - .5), "Rock")
 def ledge(y0, a0, spread, out, seed, thick=7):
-    d = (ang - a0) / spread; inside = np.abs(d) < 1; edge = np.maximum(R(y0) - out * np.sqrt(np.clip(1 - d * d, 0, 1)) + 14 * (value_noise(rock.x, rock.x * 0, rock.z, 17, seed) - .5), layer.clear + 5); deep = r - edge
+    d = ((ang - a0 + 180) % 360 - 180) / spread; inside = np.abs(d) < 1; edge = np.maximum(R(y0) - out * np.sqrt(np.clip(1 - d * d, 0, 1)) + 14 * (value_noise(rock.x, rock.x * 0, rock.z, 17, seed) - .5), layer.clear + 5); deep = r - edge
     rock.fill(inside & (deep > 0) & (rock.y < y0 + 4 * np.clip(deep // 11, 0, 3)) & (rock.y > y0 - thick - deep * .42 - 9 * (value_noise(rock.x, rock.x * 0, rock.z, 9, seed + 50) - .5)), "Rock")
-for i, (y0, a0, spread, out) in enumerate(((-30, 88, 46, 44), (-58, -92, 44, 60), (-96, 82, 50, 62), (-128, -80, 40, 62), (-150, 30, 34, 26), (-166, 98, 40, 66), (-194, -96, 52, 66), (-214, 58, 48, 44), (-228, -28, 60, 30), (-232, 110, 50, 60))): ledge(y0, a0, spread, out, i + 1)
+for i, (y0, a0, spread, out) in enumerate(((-30, 88, 46, 44), (-58, -92, 44, 60), (-96, 82, 50, 62), (-128, -80, 40, 62), (-150, 30, 34, 26), (-166, 98, 40, 66), (-194, -96, 52, 66), (-214, 58, 48, 44), (-228, -28, 60, 30), (-232, 110, 50, 60),
+                                              (-48, 172, 44, 50), (-92, -158, 42, 56), (-136, 160, 44, 58), (-178, -164, 46, 58), (-222, 176, 50, 50))): ledge(y0, a0, spread, out, i + 1)
 def tidy(rock):
     """Rounds off single cubes and takes away loose ones."""
     for _ in range(2):
@@ -34,16 +36,10 @@ def wide(where, need=11):
     for a in (0, 2): n = sum(np.take(n, np.arange(2, n.shape[a] - 2) + d, a) for d in range(-2, 3))
     return where & (n >= need)
 floor = wide(rock.open_above())
-rock.paint(rock.noise(18, 5) > .62, "RockLight"); rock.paint(rock.noise(22, 6) < .36, "RockDark"); wall = r > R(rock.y) - 8; rock.paint(wall & (rock.noise(26, 7) < .62), "Far")
+front = rock.z > layer.camera + 4; tone = lambda size, seed: np.where(front, rock.noise(size * 2, seed), rock.noise(size, seed))      # bigger patches at the front, for fewer triangles
+rock.paint(tone(18, 5) > .62, "RockLight"); rock.paint(tone(22, 6) < .36, "RockDark"); wall = r > R(rock.y) - 8; rock.paint(wall & (tone(26, 7) < .62), "Far")
 rock.under("RockDark", 2); rock.paint(floor, "Top"); rock.paint(floor & (rock.noise(15, 8) > .58), "Moss"); rock.paint(floor & (rock.noise(15, 8) > .7), "MossDark")
-def build_seen(rock, name):
-    """Like rock.build, without the walls beside the camera that not even a wide phone shows. The rims around both openings stay whole."""
-    old, start = set(layer.pieces), len(layer.placed); rock.build(name); quads = [q for n in list(layer.pieces) if n not in old for q in layer.pieces.pop(n)["faces"]]; del layer.placed[start:]
-    def seen(q): m = sum(q[0], Vector()) / 4; return m.z < layer.camera - abs(m.x) / 2.4 or not -H * .93 < m.y < -H * .07
-    parts = [[q for q in quads if seen(q)]]
-    while len(parts[0]) * 2 > MAX_TRIANGLES: parts = [h for part in parts for mids in [np.array([sum(q[0], Vector()) / 4 for q in part])] for order in [np.argsort(mids[:, int(np.argmax(np.ptp(mids, axis=0)))], kind="stable")] for h in ([part[i] for i in order[:len(part) // 2]], [part[i] for i in order[len(part) // 2:]])]
-    for n, part in enumerate(parts): layer.piece(f"{name}{n + 1:02}").data["faces"].extend(part); layer.place(f"{name}{n + 1:02}", group="Rock")
-build_seen(rock, "Wall")
+rock.build("Wall")
 
 # ---- the colossal jellyfish at the back. Its tentacles trail through most of the layer
 bell = Rock(layer, cell=2); x, y, z = bell.x - J.x, bell.y - J.y, bell.z - J.z; q = np.hypot(x, z); turnaround = np.degrees(np.arctan2(x, z)); flare = np.clip(1 - y / 7, 0, 1) * 3
@@ -93,18 +89,21 @@ for x, z, w, h in ((0, 0, 7, 9), (0, 0, 5, 15), (0, 0, 2.6, 21), (4.6, 1.5, 4, 8
 def grow(name, at, yaw, tag=None):
     layer.place(name, at, yaw, "Garden", tag=tag)
     for size, off, color in lights[name]: glow(size, Vector(at) + turn(yaw) @ Vector(off), color, turn(yaw))
-near = (r < R(rock.y) - 3) & (rock.z < layer.camera - np.abs(rock.x) / 1.7)                          # only where the camera can see it
+near = (r < R(rock.y) - 3)
 def room(tall, side):
     """Cubes with this many cubes of open water above them, and beside that, so nothing grows into a wall."""
     s = rock.v > 0
     for a in (0, 2): s = np.logical_or.reduce([np.roll(s, d, a) for d in range(-side, side + 1)])
     return ~np.logical_or.reduce([np.roll(s, -d, 1) for d in range(4, tall + 1)])
-near &= np.abs(rock.x) > 9; taken = []
+near &= (np.abs(rock.x) > 9) | (rock.z > 0); taken = []
+for below, name, a, far, y in ((False, "MushroomPink", 178, 66, -222), (False, "MushroomCyan", -168, 66, -174), (True, "ThreadsPink", -152, 62, -112), (True, "ThreadsCyan", -134, 74, -116), (True, "Hanging", -158, 82, -118)):      # chosen spots, where the front would be bare
+    aim = turn(-a) @ Vector((0, y, -far)); s = min(rock.spots(4000, 0, near & (rock.z > 30) & (np.abs(rock.y - y) < 18) & (True if below else room(7, 1)), 1, below), key=lambda q: (q - aim).length); taken.append(s); grow(name, s, 50 * len(taken), "LayerHang" if "Threads" in name else None)
 def free(spots, gap): out = [s for s in spots if all((s - t).length > gap for t in taken)]; taken.extend(out); return out
-for i, s in enumerate(free(rock.spots(11, 34, near & room(7, 2) & (np.abs(rock.x) > 26), 4), 0)): grow(("MushroomPink", "MushroomCyan", "MushroomPink")[i % 3], s, 90 * i)
+for i, s in enumerate(free(rock.spots(11, 34, near & room(7, 2) & ((np.abs(rock.x) > 26) | (rock.z > 26)), 4), 0)): grow(("MushroomPink", "MushroomCyan", "MushroomPink")[i % 3], s, 90 * i)
 for i, s in enumerate(free(rock.spots(22, 17, near & room(4, 1), 12), 14)): grow(("BulbsPink", "Polyps", "BulbsMint", "MushroomSmall")[i % 4], s, 360 * noise("b", i), None)
-for i, s in enumerate(free(rock.spots(22, 11, near, 15), 9)): layer.place("Fern", s, 360 * noise("f", i), "Garden", tag="LayerSway")
-hang = free(rock.spots(16, 20, near & (np.abs(rock.x) > 20), 6, below=True), 16)
+for i, s in enumerate(free(rock.spots(22, 11, near, 15), 9)):
+    if s.z < layer.camera or i % 3 == 0: layer.place("Fern", s, 360 * noise("f", i), "Garden", tag="LayerSway")
+hang = free(rock.spots(16, 20, near & ((np.abs(rock.x) > 20) | (rock.z > 20)), 6, below=True), 16)
 for i, s in enumerate(hang): grow(("ThreadsCyan", "Hanging", "ThreadsPink", "Hanging")[i % 4], s, 40 * noise("h", i) - 20, "LayerHang" if i % 2 == 0 else None)
 
 def on_wall(angle, y):
@@ -113,19 +112,21 @@ def on_wall(angle, y):
     while t < R(y) + 20 and not rock.v[int(d.x * t // 4) + rock.nx, j, int(d.z * t // 4) + rock.nz0]: t += 1
     return d * t + Vector((0, y, 0)), turn(-angle)
 for n, c in enumerate(("Cyan", "Mint", "PinkLight")): layer.piece(f"Glowworm{n + 1}").block(c, (0, 0, 0), (1.5, 1.5, 2), solid=False).block("Cream", (0, 0, .5), (.7, .7, 1.6), solid=False)
-for i in range(80):                                                                                   # glowworms: little groups of dots on the dark wall, like stars
-    n = i // 5; at, rot = on_wall(-20 + 95 * noise("wa", n) + 13 * (noise("wx", i) - .5), -16 - (H - 50) * (n + noise("wy", n)) / 16 + 18 * (noise("wz", i) - .5)); layer.place(f"Glowworm{n % 3 + 1}", at, rot=rot, group="Garden")
+for i in range(125):                                                                                  # glowworms: little groups of dots on the dark wall, like stars
+    n = i // 5; at, rot = on_wall((-20 + 95 * noise("wa", n) if n < 16 else 100 + 170 * noise("wa", n)) + 13 * (noise("wx", i) - .5), -16 - (H - 50) * ((n if n < 16 else (n - 16) * 16 / 9) + noise("wy", n)) / 16 + 18 * (noise("wz", i) - .5)); layer.place(f"Glowworm{n % 3 + 1}", at, rot=rot, group="Garden")
 
 # ---- small jellyfish near and far. All parts with the same Together number must move as one
 def jelly(name, light, dark, w):
     p = layer.piece(name); p.block(light, (0, w * .06, 0), (w, w * .13, w * .74), solid=False).block(light, (0, w * .06, 0), (w * .74, w * .13, w), solid=False).block(light, (0, w * .43, 0), (w * .54, w * .12, w * .54), solid=False).block(dark, (0, -w * .06, 0), (w * .5, w * .14, w * .5), solid=False)
     for i in range(6): a = i * 60 + 30; o = turn(a) @ Vector((w * .34, 0, 0)); path(p, [o, o * 1.12 + Vector((w * .06 * math.sin(i), -w * .45, 0)), o * .95 + Vector((-w * .08, -w * .9, w * .05)), o * 1.1 + Vector((w * .05, -w * (1.2 + .5 * noise(name, i)), 0))], (w * .1, w * .06), [light, dark])
 jelly("JellyPink", "Pink", "PinkDark", 13); jelly("JellyCyan", "Cyan", "CyanDark", 10); jelly("JellyMint", "Mint", "MintDark", 7)
-for i, (kind, w, x, y, z) in enumerate((("Pink", 13, 48, -62, -34), ("Cyan", 10, 34, -112, -44), ("Mint", 7, -44, -36, -22), ("Pink", 13, -48, -160, -26), ("Cyan", 10, 40, -182, -30), ("Mint", 7, 36, -146, -20), ("Cyan", 10, 26, -34, -62), ("Mint", 7, 58, -88, -58),
-                                          ("Pink", 13, 34, -204, -52), ("Mint", 7, -40, -112, -18), ("Cyan", 10, -42, -222, -36), ("Pink", 13, 28, -128, -76), ("Mint", 7, 8, -168, -58), ("Mint", 7, 44, -228, -26))):
+for i, (kind, w, x, y, z) in enumerate((("Pink", 13, 48, -62, -34), ("Cyan", 10, 34, -112, -44), ("Mint", 7, -44, -36, -22), ("Pink", 13, -48, -160, -26), ("Cyan", 10, 40, -182, -30), ("Mint", 7, 36, -146, -20), ("Cyan", 10, 26, -34, -62), ("Mint", 7, 50, -76, -62),
+                                          ("Pink", 13, 34, -204, -52), ("Mint", 7, -40, -112, -18), ("Cyan", 10, -42, -222, -36), ("Pink", 13, 28, -128, -76), ("Mint", 7, 8, -168, -58), ("Mint", 7, 44, -228, -26),
+                                          ("Pink", 13, 40, -80, 56), ("Pink", 13, -44, -226, 46), ("Cyan", 10, -40, -130, 48))):
     q = Vector((x, y, z)); t = turn(30 * i, 0, 8 * noise("t", i) - 4); more = dict(group="Jellies", tag="LayerFloat", Together=i + 1); layer.place("Jelly" + kind, q, rot=t, **more)
     glow((w * .4, w * .2, w * .4), q + t @ Vector((0, w * .24, 0)), "Cream", t, "LayerFloat", Together=i + 1)
     layer.native("JellyBell", (w * .82, w * .25, w * .82), q + t @ Vector((0, w * .25, 0)), GLOW[kind], t, transparency=.4, shadow=False, **more)
 p = layer.piece("Lanternfish"); p.block("CyanDark", (0, 0, 0), (1.1, 2, 3.4), solid=False).block("VioletDark", (0, .2, 2.2), (.6, 2.2, 1.4), solid=False).block("Mint", (0, -.7, -.2), (1.2, .5, 2.4), solid=False).block("Cream", (0, .4, -1.1), (1.24, .7, .7), solid=False)
 for s, (x, y, z, n) in enumerate(((50, -26, -40, 6), (52, -156, -44, 7), (-46, -196, -50, 7))):
     for i in range(n): layer.place("Lanternfish", (x + 16 * (noise(s, i) - .5), y + 8 * (noise(s, i, 1) - .5), z + 12 * (noise(s, i, 2) - .5)), 90 if s % 2 else -90, "Life", tag="LayerFish", School=s + 1)
+layer.echo(180, lambda n: n["attributes"].get("Together") in (1, 3, 5, 7, 10) or n["attributes"].get("School") in (1, 2))
