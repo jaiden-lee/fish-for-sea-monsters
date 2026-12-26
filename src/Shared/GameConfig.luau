@@ -536,7 +536,6 @@ GameConfig.MapMotion = {
 		ShowDistance = 440, -- studs from the middle of the hole to the camera. The old test map is farther away
 		CheckTime = 0.25,
 	},
-	Beam = { TurnTime = 14 },
 	Camera = { Radius = 0.4, EaseOut = 6 }, -- keeps the camera out of rocks. A higher EaseOut moves it back faster
 	School = { Radius = 27, Height = -1.2, LapTime = 34, FleeAt = 24, FleeBy = 11, Wiggle = 14, WiggleTime = 0.7 },
 	Shadow = { First = 2, Every = 50, CrossTime = 11, Reach = 44, FadeAt = 0.15, Swing = 2.6, SwingTime = 2.4, SwingLength = 38 }, -- it swims in an S-curve, and the tail swings most

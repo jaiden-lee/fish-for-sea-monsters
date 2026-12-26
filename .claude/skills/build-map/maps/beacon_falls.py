@@ -137,7 +137,6 @@ p.block("BeamDark", (0, 3.3, 7.1), (4, 5.6, .5)).block("Butter", (1.2, 3.2, 7.4)
 for y in (13, 18): p.block("Navy", (0, y, 6.05 if y == 13 else 5.55), (2, 2.4, .4))
 LIGHT = (9, 30, -104); kit.place("Lighthouse", LIGHT, 0, "Lighthouse")
 kit.native("Lens", (5, 5, 5), (9, 55, -104), WATER["gold"], material="Neon", group="Lighthouse", shadow=False, tag="MapLens")
-for s in (-1, 1): kit.native("Beam", (70, 2.4, 2.4), (9 + s * 38, 55, -104), WATER["gold"], material="Neon", transparency=.86, group="Lighthouse", shadow=False, tag="MapBeam", Side=s)
 p = kit.piece("Fence")                     # 8 studs along X
 for x in (-3.5, 3.5): p.block("BeamDark", (x, 1.7, 0), (.9, 3.4, .9))
 for y in (1.4, 2.7): p.block("Beam", (0, y, 0), (7.4, .5, .5))

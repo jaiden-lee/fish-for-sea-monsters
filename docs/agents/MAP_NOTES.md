@@ -17,6 +17,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 - The light is bright midday, see the values in [`STYLE_GUIDE.md`](STYLE_GUIDE.md). Checked at the lowest graphics level in Studio, not on a real phone.
 - `Workspace.Map.BlockClouds` has 25 clouds from 72 copies of one white block (`PenFloat`), in a ring around the island. They were made in Studio, not by the build script.
 - **The sea runs to the horizon.** `src/Client/FarSea.local.luau` makes 35 still parts around the moving water, only while the camera is within 440 studs of the hole, so it never floods the old test map. You only see it in a playtest. Its numbers are `MapMotion.FarSea`. On the lowest graphics level, the far water is plain blue without studs. Once the old map is gone, `ShowDistance` can go.
+- The lighthouse has a glowing lamp but no turning light beam. Kai didn't like it, so it was removed.
 - Movement skips what's behind the camera. Plants, floats and foam move every frame near the camera, and every second frame farther away.
 
 ## Check first

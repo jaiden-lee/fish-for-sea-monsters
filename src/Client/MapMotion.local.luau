@@ -133,12 +133,6 @@ local moves: { [string]: (Moving, number) -> CFrame } = {
 		return origin * CFrame.fromMatrix((back + front) / 2 + row.side, Vector3.xAxis, flow:Cross(Vector3.xAxis), flow) * row.turn
 	end,
 
-	MapBeam = function(item, time)
-		local side = item.part:GetAttribute("Side") :: number
-		local middle = item.home * CFrame.new(-side * 38 * scale, 0, 0) -- the lens
-		return middle * CFrame.Angles(0, time / config.Beam.TurnTime * 2 * math.pi, 0) * middle:ToObjectSpace(item.home)
-	end,
-
 	-- A tiny fish keeps its place in the school, and flees from the dark shape.
 	MapFish = function(item, time)
 		local school = config.School

@@ -157,6 +157,6 @@ All 87 creatures in `Workspace.Creatures` were made this way. Their `MeshId` and
 - **Things that keep turning (`spin`) can jump at 180°.** Roblox's own playback did this to the ring of The First Tide, although every key was right: up to 13° back and forth for 5 frames, once per loop. The FBX and the preview don't show it.
   - To check, compare the bone's `Transform` with the keys every frame in a playtest. Charybdis, LastCast, Locksmith, PaperTiger, Starjaw and TheFerryman also turn that far, and they play fine.
   - To fix it, delete that bone's `Pose` in every keyframe where it's within 6° of 180°, then replace the animation. Roblox glides over the gap. Only do this to a bone with no bones below it that turns at a steady speed. It made PaperTiger's fins worse.
-  - TheFirstTide was fixed this way on December 25, 2026, only in the uploaded animation. Its FBX can't hold the fix, so **do it again after uploading that one from the file**.
+  - TheFirstTide was fixed this way on December 25, 2026, only in the uploaded animation. Its FBX can't hold the fix, so **do it again after uploading that one from the file**. A re-import already brought the jump back once.
 
 Ask before importing into the shared Studio place or publishing an animation.

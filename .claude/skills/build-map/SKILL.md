@@ -67,7 +67,6 @@ It takes about 20 seconds. `--fast` skips the pictures, and `--only spawn,aerial
 | `MapWaterRow` | Follows `Path`, then starts over. Needs `Row`, `Rows` and `X` |
 | `MapFlowers` | Plants that lean in the wind, held at the bottom |
 | `MapWater` | A sheet of water. Its `Flow` bones sway and rise |
-| `MapBeam` | Turns around the lens |
 | `MapFish`, `MapShadow` | Swims in the hole |
 
 **Water** is stud style and calm, never realistic:
