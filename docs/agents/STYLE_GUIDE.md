@@ -196,6 +196,7 @@ Decided: 300 to 800 for normal creatures, 1,200 at most for complex ones, about 
 - Positions and sizes come from `docs/concept_art/map/layout-a.jpg`.
 - **Keep triangles low on the map too (decided).** Use the limits for normal creatures for each map model, such as a palm, rock or fence: 300 to 800, and never over 1,200. Use plain Parts where they do the job, and copies of one model instead of many different ones.
 - **Water is stud style too (decided by Kai).** Square studs in patches of different blues, with a few white and grey ones. It moves calmly: it sways and rises a little, and never looks realistic.
+- The sea has no visible edge (asked for by Kai). It runs to the horizon and fades into the haze.
 - The water in the hole is darker and clearer than the sea, with less white, so a bobber and a dark shape are easy to see.
 - Waterfalls and rivers are rows of stud slabs that slide along a path and start over out of sight.
 - Warm island, cool water. The hole is the darkest thing on the map (`BoneTrench`), so it's the first thing you notice.

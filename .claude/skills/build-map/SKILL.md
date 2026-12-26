@@ -97,6 +97,9 @@ The shared place is live and uploads are permanent, so only do this when the use
 - `SCALE` in `studio_assemble.luau` makes the whole map bigger. Paths and movement follow by themselves. The hole gets deeper too, so check that its floor is still above the `Baseplate`, or it shows as a pale circle in the hole.
 - **Keep lag low.** Measure in a playtest with `SceneAnalysisService:GetTriangleCompositionAsync()`, from the spawn, a dock and above. Beacon Falls needs about 50,000 triangles and 80 draw calls. Shadows are off in the whole game for now, so don't turn them on for a map.
 - Things that move cost script time. Tag only what players notice, and leave out small extras like vines. `MapMotion` already skips what's behind the camera.
+- **Test the lowest graphics level in a playtest:** set `settings().Rendering.QualityLevel` to `Level01`, wait a few seconds, take pictures, and set it back to `Automatic`. Parts whose nearest edge is more than about 500 studs away aren't drawn there. Big scenery that must always show needs one mesh that goes around the island, like the rings in `src/Client/FarSea.local.luau`.
+- An endless sea is `FarSea.local.luau`. It uses the `SeaWater` and `SeaFloor` meshes and the picture of the map, so a new map needs the same names.
+- A `Texture` on top of a part starts at the corner with the highest X and Z, and is turned by 180°. Turn the part by 180° to line it up with a mesh. A `BlockMesh` stretches it.
 - Dark flat things under water need Neon, and floors under water need Fabric. Smooth plastic reflects the sky and looks silver.
 - Turn on **Show Decomposition Geometry**, or make the `Hitboxes` folders see-through red for a moment.
 - Write what could be better in `docs/agents/MAP_NOTES.md`.

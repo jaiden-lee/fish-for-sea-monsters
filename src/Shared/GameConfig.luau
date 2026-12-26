@@ -377,6 +377,19 @@ GameConfig.MapMotion = {
 	Foam = { Rise = 0.35, Time = 0.9 },
 	River = { Speed = 6 }, -- the slabs of both rivers and waterfalls
 	Water = { Rise = 0.4, RiseTime = 5, Bend = 1.5, BendTime = 9, WaveLength = 70 }, -- flowing, but calm on purpose
+	FarSea = { -- the still water that runs to the horizon. All but the last two are for a map of scale 1
+		InnerRadius = 289, -- it starts between these two, under the edge of SeaWater, which has a radius of 320
+		OuterRadius = 314,
+		Reach = 1428, -- how far the studs go. More than 1462 is too big for one part
+		Depth = 0.43, -- below the surface, so the waves of SeaWater never dip under it
+		Rings = { Count = 3, InnerRadius = 214, Drop = 0.2 }, -- plain water behind and below the studs, all the way to the horizon. Each ring is 3.2 times as wide as the last and a little lower
+		RingDepth = 5.2, -- below the surface, right under SeaFloor
+		Tile = 72, -- the size of the stud picture, the same as STUDS_PER_TILE in water_kit.py
+		Transparency = 0.1, -- of the stud picture
+		FarFoam = 0.06, -- how much white is in the plain water
+		ShowDistance = 440, -- studs from the middle of the hole to the camera. The old test map is farther away
+		CheckTime = 0.25,
+	},
 	Beam = { TurnTime = 14 },
 	Camera = { Radius = 0.4, EaseOut = 6 }, -- keeps the camera out of rocks. A higher EaseOut moves it back faster
 	School = { Radius = 27, Height = -1.2, LapTime = 34, FleeAt = 24, FleeBy = 11, Wiggle = 14, WiggleTime = 0.7 },

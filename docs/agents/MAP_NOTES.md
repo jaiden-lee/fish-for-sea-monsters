@@ -15,6 +15,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 - The map is light to draw: about 52,000 triangles and 76 draw calls from above, all in view. Shadows used to cost more than twice that, and they are off in the whole game for now (`GlobalShadows` in Lighting).
 - The light is bright midday, see the values in [`STYLE_GUIDE.md`](STYLE_GUIDE.md). Checked at the lowest graphics level in Studio, not on a real phone.
 - `Workspace.Map.BlockClouds` has 25 clouds from 72 copies of one white block (`PenFloat`), in a ring around the island. They were made in Studio, not by the build script.
+- **The sea runs to the horizon.** `src/Client/FarSea.local.luau` makes 35 still parts around the moving water, only while the camera is within 440 studs of the hole, so it never floods the old test map. You only see it in a playtest. Its numbers are `MapMotion.FarSea`. On the lowest graphics level, the far water is plain blue without studs. Once the old map is gone, `ShowDistance` can go.
 - Movement skips what's behind the camera. Plants, floats and foam move every frame near the camera, and every second frame farther away.
 
 ## Check first
@@ -27,7 +28,8 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 
 - [ ] Waterfall: soft mist where it lands, with a `ParticleEmitter`, and sound.
 - [ ] Shore: a thin line of foam blocks where the sea meets the rocks.
-- [ ] Sea: the edge of the round sea shows from high up. Fog or a bigger sheet would hide it.
+- [ ] Clouds: on the lowest graphics level, most of them disappear, because Roblox doesn't draw parts more than about 500 studs away there.
+- [ ] Edge of the sea: the floor players wade on ends 448 studs from the middle of the hole, and past it they fall. Now that the sea looks endless, more of them will walk there. An invisible wall would stop them.
 - [ ] A crab under a dock, and birds. The block clouds could drift slowly.
 - [ ] Players stand on an invisible floor in the hole, even where it looks deep. Swimming would fit better.
 
