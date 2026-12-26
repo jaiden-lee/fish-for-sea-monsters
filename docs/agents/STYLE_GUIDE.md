@@ -137,6 +137,7 @@ Also proposed:
 - Coins fly to the money when fish are sold. A red amount floats up when money is spent.
 - "NEW!" shows on the Index button after a first catch, until the index is opened.
 - The throw meter has one flat band for each region, in its water color, with `SunnyShallows` at the bottom.
+- **Launch:** speed lines are `Foam`, sparks are small `Foam`, `Pearl` and `Butter` cubes, and the hook's tail goes from `Pearl` to `Lure`. The hook is bigger than normal until it stops, so it's easy to follow.
 - **Dice scene:** black bars and dark edges are `Ink`, the flash is white, and "Something bit!" is `Gold`. The fish is all `Ink`, and its eyes light up in `Glow` right before it bites, in every region.
 - **Catch reveal:** the bars stay `Ink`. The name is white or its mutation color, the rarity has its text color, money is `Gold`, and the size is white. The light rays are the mutation or rarity color, mixed half with white. Keep the middle of the screen free for the fish.
 - **Flashes:** only single ones, never more than two in a second, because fast flashing can cause seizures. With Reduce Motion on, shakes and flashes are weaker, and menus don't tilt, spin or throw coins.

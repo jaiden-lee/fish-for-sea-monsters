@@ -66,12 +66,16 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 
 1. Walk onto the green area at the end of the dock. The timing minigame starts by itself.
 2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's own Depth.
-3. A cutscene shows the throw, then follows the hook down through the water to that depth.
+3. The player leans back, swings the rod far, and the hook shoots off to the middle of the hole with the camera racing after it. It crashes into the water, shoots down to that depth and stops with a jolt. See the launch below.
 4. The hook stops and the scene turns cinematic: black bars, darker water and a slow zoom. The rod's dice roll in front, while a black shape of the fish circles behind the hook.
 5. The dice land one by one and the [luck](#luck) number climbs. Every landing shakes the scene, stronger with more luck, and the fish comes closer. A tap lands all dice at once.
 6. The fish stares at the hook, lunges and bites, and the screen flashes. It always has the normal size of its kind, so players can guess what it is but not how big.
-7. The fish fights for a moment, the screen flashes, and the catch is revealed right there in the water. It grows to its real size and shows its mutation. See the reveal below.
+7. The fish fights for a moment, the whole screen turns white, and the catch is revealed right there in the water. It grows to its real size and shows its mutation. See the reveal below.
 8. One click anywhere continues. The player is back on the dock, out of fishing, with the catch in their hand. They have to step off the green area before it starts again.
+
+**The launch:** Allison asked for much more impact on December 26, 2026, like the shot in Snipe For Animals: a very fast camera, particles around the hook and a far swing. The details are proposed. From the tap to the bottom takes about 3 to 4.5 seconds. The code is `src/Client/CastLaunch.luau`, and its numbers are `CastLaunch` in `src/Shared/GameConfig.luau`.
+
+**The white flash (Allison's pick):** after the luck scene, right before the catch shows, still underwater. It stays fully white for 0.2 seconds and covers the whole screen, also next to a notch. It's `FlashGui` in `StarterGui`.
 
 **The reveal:** this is Allison's design, from a screenshot of Snipe For Animals. It's still part of the cutscene, with black bars and light rays behind the fish. The fish stays still, and the camera circles it. The name and rarity are above it, its earnings and size below it, and "Click to continue" is in the bottom bar. Doing it underwater, at the depth of the catch, is proposed, so the region is the backdrop. The numbers are `CatchReveal` in `src/Shared/GameConfig.luau`, and the texts are `Reveal` in `CinemaGui`.
 
@@ -555,7 +559,7 @@ Allison asked for music and sound effects like the ones in Snipe For Animals, on
 - **To swap a sound,** change its `Id` in `src/Shared/Sounds.luau`, which lists every sound, its volume and when it plays. To play one, use `src/Client/Sfx.luau`.
 - They were picked by name, description and measured loudness. Nobody has listened to them all yet.
 - **Music (Allison's pick):** "Classic Easter" by AXS Music, over and over. It gets quieter while fishing.
-- **Throwing:** a whoosh, the reel spinning, a splash, then bubbles and an underwater hum until the player is back at the surface.
+- **Throwing:** a whoosh, a boom as the hook shoots off with the reel spinning, a splash with a boom, then another whoosh and bubbles on the way down, and a boom when it stops. An underwater hum plays until the player is back at the surface.
 - **Dice:** they rattle until the last one lands. Each one sounds higher than the last, and hits harder with more [luck](#luck).
 - **Bite and reveal:** deep pulses while the fish stares, then a lunge, a bite with a boom, and the reel. A short happy tune plays for every catch, and a bigger one for Epic and rarer.
 - **Training:** the anchor's chain and pulley, a soft sound for every gain, and one when the x2 button shows. Players only hear their own.

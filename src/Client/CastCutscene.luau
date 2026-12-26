@@ -1,5 +1,6 @@
 --!strict
 -- Plays the cast on this player's own screen: rod, hook, camera and water.
+-- CastLaunch plays the throw with it, and LuckScene the dice.
 -- Nothing here is seen by other players, so casts never get in each other's way.
 
 local GuiService = game:GetService("GuiService")
@@ -91,7 +92,8 @@ function CastCutscene.new(character: Model, zone: BasePart, hole: Model, onFlash
 		root = root,
 		shaft = shaft,
 		folder = folder,
-		waterY = water.Position.Y + 0.2,
+		landing = water.Position + UP * 0.2, -- where the hook hits the water
+		stand = nil :: CFrame?, -- where the character stood before the swing
 		wasAnchored = root.Anchored,
 		rodAngle = 35,
 		hanging = true, -- the hook hangs from the rod until it's thrown
@@ -285,23 +287,6 @@ function CastCutscene._cutCamera(self: any, goal: CFrame)
 	self.cameraAt = goal
 end
 
-function CastCutscene._splash(self: any, position: Vector3, size: number)
-	for i = 1, 12 do
-		local drop = makeBall("Drop", size * (0.5 + math.random() * 0.6), Palette.World.Foam, self.folder)
-		local turn = i / 12 * math.pi * 2
-		local velocity = Vector3.new(math.cos(turn), 0, math.sin(turn)) * (6 + math.random() * 6) * size
-			+ UP * (14 + math.random() * 12)
-		task.spawn(function()
-			animate(0.8, function(alpha)
-				local t = alpha * 0.8
-				drop.Position = position + velocity * t - UP * 25 * t * t
-				drop.Transparency = alpha
-			end)
-			drop:Destroy()
-		end)
-	end
-end
-
 function CastCutscene._layer(self: any, regionIndex: number): BasePart
 	return self.shaft:WaitForChild(`Layer{regionIndex}`):WaitForChild("Bounds")
 end
@@ -365,77 +350,16 @@ function CastCutscene._restoreLighting(self: any)
 	end
 end
 
--- Swing the rod and follow the hook until it hits the water.
-function CastCutscene.throw(self: any)
-	animate(timing.WindUpTime, function(alpha)
-		self.rodAngle = 35 - 90 * ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
-	end)
-	Sfx.play("Throw")
-	animate(timing.ThrowTime, function(alpha)
-		self.rodAngle = -55 + 120 * alpha
-	end)
-
-	local look = self.root.CFrame.LookVector
-	local from: Vector3 = self.hookPosition
-	local ground = self.root.Position + look * timing.CastDistance
-	local to = Vector3.new(ground.X, self.waterY, ground.Z)
-
-	self.hanging = false
-	self.cameraSpeed = 6
-	Sfx.play("LineOut")
-	animate(timing.FlightTime, function(alpha)
-		local position = from:Lerp(to, alpha) + UP * 4 * alpha * (1 - alpha) * 12
-		self.hookPosition = position
-		self.cameraGoal = CFrame.lookAt(position - look * 11 + UP * 5, position + look * 4)
-	end)
-
-	self:_splash(to, 1)
-	Sfx.play("Splash")
-	animate(0.4, function(alpha)
-		self.hookPosition = to - UP * 3 * alpha
-		self.cameraGoal = CFrame.lookAt(to - look * 7 + UP * 4, to)
-		self.onFlash(alpha)
-	end)
-end
-
--- Sink from the surface to the depth. onDepth gets the current depth in meters.
-function CastCutscene.sink(self: any, depth: number, onDepth: (number) -> ())
-	local top = self:_shaftPosition(0)
-	self.lineTop = top + UP * 10
-	self.hookPosition = top - UP * 6
+-- Bubbles that rise past the hook from now on.
+function CastCutscene.addBubbles(self: any, around: Vector3)
+	self.hookPosition = around
 	self.bubblesOn = true
-	Sfx.loop("Underwater", self.folder) -- until the cutscene is destroyed
-	local bubbling = Sfx.loop("Bubbles", self.folder)
 	for _ = 1, 24 do
 		local bubble = makeBall("Bubble", 0.3 + math.random() * 0.7, Palette.World.Foam, self.folder)
 		bubble.Transparency = 0.35
-		bubble.Position = self.hookPosition
-			+ Vector3.new(math.random(-18, 18), math.random(-22, 22), math.random(-22, 10))
+		bubble.Position = around + Vector3.new(math.random(-18, 18), math.random(-22, 22), math.random(-22, 10))
 		table.insert(self.bubbles, bubble)
 	end
-
-	local function follow(currentDepth: number)
-		local position = self:_shaftPosition(currentDepth)
-		self.hookPosition = Vector3.new(position.X, math.min(position.Y, top.Y - 6), position.Z)
-		self.cameraGoal = CFrame.lookAt(self.hookPosition + Vector3.new(0, 4, 24), self.hookPosition - UP * 2)
-		self:_setWaterLighting(currentDepth)
-	end
-
-	self.cameraSpeed = 6
-	follow(0)
-	onDepth(0)
-	self:_cutCamera(self.cameraGoal)
-	task.spawn(animate, 0.4, function(alpha)
-		self.onFlash(1 - alpha)
-	end)
-
-	local duration = timing.MinSinkTime + (timing.MaxSinkTime - timing.MinSinkTime) * depth / timing.MaxDepth
-	animate(duration, function(alpha)
-		local currentDepth = depth * ease(alpha, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-		follow(currentDepth)
-		onDepth(currentDepth)
-	end)
-	bubbling:Destroy()
 end
 
 -- The dark fish is on the hook. It fights for a moment, side on so players can guess
@@ -461,10 +385,12 @@ function CastCutscene.fight(self: any, shadow: Model)
 		shadow:PivotTo(grip + shake)
 	end)
 
+	-- Fully white for a moment, so nobody misses it.
 	animate(timing.FlashTime, function(alpha)
 		self.onFlash(alpha)
 	end)
 	shadow:Destroy()
+	task.wait(timing.FlashHoldTime)
 end
 
 -- Everything in the shaft that the circling camera could end up behind.
@@ -560,7 +486,7 @@ function CastCutscene.reveal(self: any, fish: Model, growth: number, rayColor: C
 	self:burst(center, 26)
 	self:wave(center, biggest * 1.6)
 	task.spawn(animate, reveal.ClearTime, function(alpha)
-		self.onFlash(1 - alpha)
+		self.onFlash(1 - ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
 	end)
 	if growth > 1 then
 		task.spawn(animate, reveal.GrowTime, function(alpha)
@@ -587,6 +513,9 @@ function CastCutscene.destroy(self: any)
 		part.LocalTransparencyModifier = 0
 	end
 	self.folder:Destroy()
+	if self.stand then
+		self.root.CFrame = self.stand
+	end
 	self.root.Anchored = self.wasAnchored
 	Workspace.CurrentCamera.FieldOfView = self.normalFieldOfView
 	Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom

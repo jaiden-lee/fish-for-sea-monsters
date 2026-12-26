@@ -55,15 +55,51 @@ GameConfig.Fishing = {
 	ZoneTolerance = 6, -- studs a player may be outside the green area, to allow for lag
 
 	-- Cutscene timing, in seconds
-	WindUpTime = 0.45,
-	ThrowTime = 0.18,
-	FlightTime = 1.1,
-	MinSinkTime = 1.5,
-	MaxSinkTime = 5,
 	FightTime = 0.9, -- how long the black shape shakes on the hook, so players can guess what it is
-	FlashTime = 0.15, -- how fast the screen turns white before and after the reveal
+	FlashTime = 0.08, -- how fast the screen turns white before and after the reveal
+	FlashHoldTime = 0.2, -- how long it stays fully white before the reveal
+}
 
-	CastDistance = 30, -- studs from the player to where the hook lands
+-- The throw and the plunge. Zooms are in degrees, and weaker with Reduce Motion, like the shakes.
+GameConfig.CastLaunch = {
+	WindUpTime = 0.6,
+	SwingBack = 85, -- degrees the rod goes behind the player
+	SwingForward = 80,
+	LeanBack = 16, -- degrees the player leans
+	LeanForward = 24,
+	WindUpZoom = 16,
+	SwingTime = 0.09,
+
+	ReleaseShake = 1.3,
+	ReleaseSparks = 30,
+	FlightTime = 0.6,
+	FlightZoom = 28,
+	FlightShake = 0.3,
+	ArcHeight = 20, -- studs
+	ChaseSpeed = 9, -- how fast the camera catches up with the hook
+	HookSize = 1.5, -- the bobber, so it's easy to follow
+	TrailTime = 0.3,
+
+	SplashShake = 2,
+	SplashSparks = 44,
+	DiveTime = 0.28, -- until the screen is white
+	ClearTime = 0.35,
+
+	MinPlungeTime = 0.6,
+	MaxPlungeTime = 2, -- at the deepest depth
+	FullPlungeDepth = 45, -- meters. Shallower casts look less steep
+	PlungeZoom = 32,
+	BrakeShake = 1.4,
+	BrakeBubbles = 34,
+	BrakeTime = 0.45,
+
+	Lines = 40, -- speed lines around the hook
+	LineInner = 4, -- studs from the hook
+	LineOuter = 18,
+	LineReach = 45, -- studs in front of the hook and behind it
+	LineWidth = 0.14,
+	LineLength = 13,
+	FullSpeed = 110, -- studs per second for the longest lines
 }
 
 -- Luck is all dice of the rod times each other. It shows as one big number.
@@ -138,7 +174,7 @@ GameConfig.LuckScene = {
 
 -- The end of a cast: the catch hangs still in the water it came from, and the camera circles it.
 GameConfig.CatchReveal = {
-	ClearTime = 0.45, -- seconds the flash takes to fade
+	ClearTime = 0.6, -- seconds the flash takes to fade
 	GrowTime = 0.6, -- a big fish starts at its normal size and grows to its real one
 	StartAngle = 35, -- degrees from its nose
 	TurnSpeed = 22, -- degrees per second

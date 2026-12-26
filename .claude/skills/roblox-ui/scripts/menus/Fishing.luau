@@ -64,7 +64,10 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local hud = Kit.group(fishing, "DepthHud", 320, 40, 640, 160, { Visible = false })
 	Kit.text(hud, "Depth", 0, 0, 640, 100, "0 m", { Max = 100, Stroke = 0.09 })
 	Kit.text(hud, "Region", 0, 102, 640, 50, "", { Color = Ui.TextShade, Stroke = 0.1 })
-	layer(fishing, "Frame", "Flash", { BackgroundColor3 = Ui.Text, Visible = false, ZIndex = 9 })
+	-- The white flash covers everything, also next to a notch.
+	local flash = Kit.gui("FlashGui", 6, "None")
+	flash.ClipToDeviceSafeArea = false
+	layer(flash, "Frame", "Flash", { BackgroundColor3 = Ui.Text, Visible = false })
 
 	-- The luck dice ------------------------------------------------------------
 	local luck = layer(fishing, "Frame", "LuckRoll", { Visible = false })
@@ -166,5 +169,5 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	end
 	spots.Parent = training
 
-	return { fishing, cinema, training }
+	return { fishing, flash, cinema, training }
 end
