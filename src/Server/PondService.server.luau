@@ -7,7 +7,7 @@
 -- Each pond has a Folder in ReplicatedStorage.Ponds, and clients draw from that:
 --   OwnerId    0 when free
 --   Earning    doubloons per second, all its fish together
---   FishLimit  how many fish fit
+--   FishLimit  how many fish fit. UpgradeService raises it
 --   Frame, Size, OwnerColor  where it is and how it looks
 -- The fish in the pond are in there too. Inventory says what a fish is. In a pond
 -- it also has X and Z attributes, for where it is right now (see PondMath).
@@ -20,7 +20,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local CoinText = require(Shared.CoinText)
 local GameConfig = require(Shared.GameConfig)
 local FishTraits = require(Shared.FishTraits)
 local PondMath = require(Shared.PondMath)
@@ -28,7 +27,6 @@ local Inventory = require(script.Parent:WaitForChild("Inventory"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 
 type Pond = {
-	Model: Instance,
 	State: Folder,
 	Frame: CFrame,
 	Size: Vector3,
@@ -36,22 +34,6 @@ type Pond = {
 
 local ponds: { Pond } = {}
 local lastAction: { [Player]: number } = {}
-
--- Shows the next size and its price on the sign in front of the pond.
-local function setFishLimit(model: Instance, state: Folder, limit: number)
-	state:SetAttribute("FishLimit", limit)
-	local gui = (model :: any).FishLimitSign.Board.Gui
-	for _, space in GameConfig.Pond.Space do
-		if space.Fish > limit then
-			gui.Amount.Text = `{limit} > {space.Fish}`
-			CoinText.setRow(gui.Button.Money, CoinText.format(space.Price))
-			gui.Button.Visible = true
-			return
-		end
-	end
-	gui.Amount.Text = `{limit} (max)`
-	gui.Button.Visible = false
-end
 
 local function addPond(model: Instance): Folder
 	local floor = model:WaitForChild("Floor") :: BasePart
@@ -64,9 +46,9 @@ local function addPond(model: Instance): Folder
 	state:SetAttribute("Frame", frame)
 	state:SetAttribute("Size", floor.Size)
 	state:SetAttribute("OwnerColor", model:GetAttribute("OwnerColor"))
-	setFishLimit(model, state, GameConfig.Pond.Space[1].Fish)
+	state:SetAttribute("FishLimit", GameConfig.NewPlayer.PondFishLimit)
 
-	table.insert(ponds, { Model = model, State = state, Frame = frame, Size = floor.Size })
+	table.insert(ponds, { State = state, Frame = frame, Size = floor.Size })
 	return state
 end
 
@@ -110,7 +92,7 @@ end
 -- Gives a free pond to a player, with their saved fish in it.
 local function claim(pond: Pond, player: Player, data: PlayerData.Data)
 	pond.State:SetAttribute("OwnerId", player.UserId)
-	setFishLimit(pond.Model, pond.State, data.PondFishLimit)
+	pond.State:SetAttribute("FishLimit", data.PondFishLimit)
 	for _, id in PlayerData.fishIds(data, true) do
 		addFish(pond, Inventory.makeFish(id, data.Fish[id]))
 	end
@@ -274,7 +256,7 @@ Players.PlayerRemoving:Connect(function(player)
 		pond.State:ClearAllChildren()
 		updateEarning(pond)
 		pond.State:SetAttribute("OwnerId", 0)
-		setFishLimit(pond.Model, pond.State, GameConfig.Pond.Space[1].Fish)
+		pond.State:SetAttribute("FishLimit", GameConfig.NewPlayer.PondFishLimit)
 	end
 	task.defer(giveFreePonds) -- after the player is gone from the list
 end)

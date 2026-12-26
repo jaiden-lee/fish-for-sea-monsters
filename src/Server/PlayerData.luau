@@ -44,6 +44,7 @@ export type Data = {
 	Fish: { [string]: Fish }, -- every fish they own, by its own id
 	Caught: { [string]: { [string]: { [string]: number } } }, -- how many of each FishId, size name, Mutation
 	PondFishLimit: number,
+	AnchorLevel: number, -- 1 is the starter anchor
 	OwnedRods: { [string]: boolean },
 	EquippedRod: string,
 	OwnedBaits: { [string]: boolean }, -- bought ones. A bait can be bought once its fish is in Caught
@@ -58,7 +59,8 @@ local TEMPLATE: Data = {
 	MaxDepth = start.MaxDepth,
 	Fish = {},
 	Caught = {},
-	PondFishLimit = GameConfig.Pond.Space[1].Fish,
+	PondFishLimit = start.PondFishLimit,
+	AnchorLevel = start.AnchorLevel,
 	OwnedRods = { [start.Rod] = true },
 	EquippedRod = start.Rod,
 	OwnedBaits = { [start.Bait] = true },
@@ -100,6 +102,17 @@ function PlayerData.addDepth(player: Player, meters: number)
 		data.MaxDepth += meters
 		player:SetAttribute("MaxDepth", data.MaxDepth)
 	end
+end
+
+-- Pays for one more fish slot or a better anchor. Returns false when they can't afford it.
+function PlayerData.buyUpgrade(player: Player, field: "PondFishLimit" | "AnchorLevel", price: number): boolean
+	local data = PlayerData.get(player)
+	if not data or data.Doubloons < price then
+		return false
+	end
+	PlayerData.addDoubloons(player, -price)
+	data[field] += 1
+	return true
 end
 
 local function showDiscovered(player: Player, fishId: string)
