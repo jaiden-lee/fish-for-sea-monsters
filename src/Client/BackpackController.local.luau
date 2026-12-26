@@ -401,7 +401,9 @@ end
 player:GetAttributeChangedSignal("BackpackOpen"):Connect(refreshVisible)
 player:GetAttributeChangedSignal("InScene"):Connect(function()
 	-- The cutscene has its own rod, so put the held one away while it plays.
-	holdRemote:FireServer(if isInScene() then "" else ROD)
+	-- After a catch, the new fish comes out instead, even when it had to go in the backpack.
+	holdRemote:FireServer(if isInScene() then "" else player:GetAttribute("NewCatch") or ROD)
+	player:SetAttribute("NewCatch", nil)
 	refreshVisible()
 end)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)

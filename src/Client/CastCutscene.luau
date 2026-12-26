@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local FishingMath = require(Shared.FishingMath)
 local Palette = require(Shared.Palette)
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local ROD_LENGTH = 7
 local LINE_LENGTH = 3
@@ -20,6 +21,7 @@ local CAMERA_STEP = "FishingCamera"
 local UP = Vector3.yAxis
 
 local timing = GameConfig.Fishing
+local reveal = GameConfig.CatchReveal
 local SHAKE_FADE = 6 -- higher settles faster
 local ZOOM_FADE = 7
 
@@ -37,6 +39,13 @@ local function animate(duration: number, onStep: (number) -> ())
 		elapsed += RunService.PreRender:Wait()
 		onStep(math.min(elapsed / duration, 1))
 	end
+end
+
+-- From a point to the closest spot on a block.
+local function distanceTo(part: BasePart, point: Vector3): number
+	local half = part.Size / 2
+	local offset = part.CFrame:PointToObjectSpace(point)
+	return (offset - offset:Max(-half):Min(half)).Magnitude
 end
 
 local function makePart(name: string, size: Vector3, color: Color3, parent: Instance): Part
@@ -100,6 +109,7 @@ function CastCutscene.new(character: Model, zone: BasePart, hole: Model, onFlash
 		savedLighting = nil :: { [Instance]: { [string]: any } }?,
 		connections = {} :: { RBXScriptConnection },
 		bubbles = {} :: { Part },
+		scenery = {} :: { BasePart }, -- can be in the way of the reveal, so some of it is hidden
 		rod = makePart("Rod", Vector3.new(0.25, 0.25, ROD_LENGTH), Palette.World.WoodDark, folder),
 		tip = makePart("RodTip", Vector3.one * 0.2, Color3.new(1, 1, 1), folder),
 		bobber = makeBall("Bobber", 0.8, Palette.Lure, folder),
@@ -131,6 +141,7 @@ function CastCutscene.new(character: Model, zone: BasePart, hole: Model, onFlash
 	line.Color = ColorSequence.new(Palette.Pearl)
 	line.Transparency = NumberSequence.new(0.1)
 	line.Parent = self.bobber
+	self.line = line
 
 	-- Face the hole and hold still.
 	local target = Vector3.new(water.Position.X, root.Position.Y, water.Position.Z)
@@ -421,8 +432,8 @@ function CastCutscene.sink(self: any, depth: number, onDepth: (number) -> ())
 end
 
 -- The dark fish is on the hook. It fights for a moment, side on so players can guess
--- what it is, and is pulled up.
-function CastCutscene.reel(self: any, shadow: Model)
+-- what it is, and the screen turns white.
+function CastCutscene.fight(self: any, shadow: Model)
 	-- Fish models face -Z, so the mouth is half the model's length in front.
 	local reach = shadow:GetExtentsSize().Z / 2
 	local hook: Vector3 = self.hookPosition - UP
@@ -442,73 +453,115 @@ function CastCutscene.reel(self: any, shadow: Model)
 		shadow:PivotTo(grip + shake)
 	end)
 
-	animate(timing.ReelTime, function(alpha)
-		local rise = UP * 45 * ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		self.hookPosition = caughtAt + rise
-		shadow:PivotTo(CFrame.lookAt(grip.Position + rise, grip.Position + rise + forward + UP * alpha))
-		self.onFlash(math.max(0, alpha * 2 - 1))
+	animate(timing.FlashTime, function(alpha)
+		self.onFlash(alpha)
 	end)
 	shadow:Destroy()
 end
 
--- Back at the surface, the fish (a new model) leaps out and hangs above the player.
--- It starts at its normal size and grows by growth, which is 1 for a fish that isn't big.
-function CastCutscene.reveal(self: any, fish: Model, growth: number)
-	self.fieldOfView = self.normalFieldOfView
-	self.fieldOfViewGoal = self.normalFieldOfView
-	self.bubblesOn = false
-	for _, bubble in self.bubbles do
-		bubble:Destroy()
+-- Everything in the shaft that the circling camera could end up behind.
+function CastCutscene._sceneryNear(self: any, center: Vector3, radius: number): { BasePart }
+	local near = {}
+	for _, part in self.shaft:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 and distanceTo(part, center) < radius then
+			table.insert(near, part)
+		end
 	end
-	table.clear(self.bubbles)
-	self:_restoreLighting()
-	self.lineTop = nil
-	self.rodAngle = 5
-	self.bait.Transparency = 1
-	self.bobber.Transparency = 1
+	return near
+end
 
-	local root: BasePart = self.root
-	local look = root.CFrame.LookVector
+-- Fades out the scenery between the camera and the fish, only on this player's screen.
+function CastCutscene._clearView(self: any, scenery: { BasePart }, center: Vector3, camera: Vector3, width: number, dt: number)
+	for _, part in scenery do
+		local goal = 0
+		for _, along in { 0.45, 0.7, 1 } do
+			-- The view gets narrower towards the camera.
+			if distanceTo(part, center:Lerp(camera, along)) < 2 + width * (1 - along) then
+				goal = 1
+				break
+			end
+		end
+		local now = part.LocalTransparencyModifier
+		part.LocalTransparencyModifier = now + (goal - now) * (1 - math.exp(-10 * dt))
+	end
+end
+
+-- Where the dark shape was, the real fish (a new model) hangs still and the camera circles it.
+-- It starts at its normal size and grows by growth, which is 1 for a fish that isn't big.
+-- rayColor is for the light behind it. The screen is still white from the fight.
+function CastCutscene.reveal(self: any, fish: Model, growth: number, rayColor: Color3)
+	self.bobber.Transparency = 1
+	self.bait.Transparency = 1
+	self.line.Enabled = false
+
 	local size = fish:GetExtentsSize()
 	local biggest = math.max(size.X, size.Y, size.Z)
 	local fullScale = fish:GetScale()
+	local distance = math.min(reveal.Distance.Base + reveal.Distance.PerStud * biggest, reveal.Distance.Max)
+
+	-- Keep all of it, and the camera, between the surface and the floor.
+	local top, bottom = self:_shaftPosition(0), self:_shaftPosition(timing.MaxDepth)
+	local room = size.Y / 2 + 5
+	local hook: Vector3 = self.hookPosition
+	local center = Vector3.new(hook.X, math.clamp(hook.Y, bottom.Y + room, top.Y - room), hook.Z)
+	self.hookPosition = center -- the bubbles follow it
+	self.scenery = self:_sceneryNear(center, distance + 3)
+
+	fish:PivotTo(CFrame.new(center))
 	fish.Parent = self.folder
 
-	local hold = root.Position + look * 1.5 + UP * (5.5 + size.Y / 2)
-	local from = root.Position + look * 16
-	from = Vector3.new(from.X, self.waterY - size.Y, from.Z)
+	local raysPart = makePart("Rays", Vector3.one * 0.1, Color3.new(), self.folder)
+	raysPart.Transparency = 1
+	local rays = Instance.new("BillboardGui")
+	rays.Size = UDim2.fromScale(distance * reveal.RaysSize, distance * reveal.RaysSize) -- studs
+	rays.LightInfluence = 0
+	rays.Parent = raysPart
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.Size = UDim2.fromScale(1, 1)
+	image.Image = UiStyle.Images.Rays
+	image.ImageColor3 = rayColor
+	image.ImageTransparency = 0.35
+	image.Parent = rays
 
-	-- Look back at the player from over the water.
-	local middle = root.Position + UP * (4.5 + size.Y / 2)
-	local distance = 13 + biggest * 0.9
-	self:_cutCamera(CFrame.lookAt(
-		root.Position + look * distance + root.CFrame.RightVector * 3 + UP * 4,
-		middle
-	))
+	-- Fits the fish between the lines of text.
+	local across = math.max(size.Y * reveal.ViewPerHeight, math.max(size.X, size.Z) * reveal.ViewPerLength)
+	local view = math.deg(2 * math.atan(across / distance))
+	self.fieldOfViewGoal = math.clamp(view, reveal.FieldOfView.Min, reveal.FieldOfView.Max)
+	self.fieldOfView = self.fieldOfViewGoal
 
-	local function place(position: Vector3, spin: number)
-		fish:PivotTo(CFrame.new(position) * root.CFrame.Rotation * CFrame.Angles(0, spin, 0))
-		self.hookPosition = position + UP * (size.Y / 2 + 0.2)
+	local time = 0
+	local function circle(dt: number)
+		time += dt
+		local arrived = ease(math.min(time / reveal.ArriveTime, 1), Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+		local away = distance * (reveal.StartDistance + (1 - reveal.StartDistance) * arrived)
+		away = math.min(away, 38) -- the walls are at 45
+		-- Fish models face -Z, so angle 0 looks at its face.
+		local angle = math.rad(reveal.StartAngle + reveal.TurnSpeed * time)
+		local direction = Vector3.new(math.sin(angle), reveal.CameraHeight, -math.cos(angle))
+		local camera = center + direction * away
+		self:_cutCamera(CFrame.lookAt(camera, center))
+		self:_clearView(self.scenery, center, camera, biggest / 2, dt)
+		raysPart.Position = center - direction.Unit * (biggest / 2 + 1)
+		image.Rotation = time * reveal.RaysSpeed
 	end
+	circle(1) -- long enough to hide what's in the way at once
+	time = 0
+	self.onStep = circle
 
-	place(from, 0)
-	self:_splash(Vector3.new(from.X, self.waterY, from.Z), 1.4)
-	task.spawn(animate, 0.3, function(alpha)
+	self:burst(center, 26)
+	self:wave(center, biggest * 1.6)
+	task.spawn(animate, reveal.ClearTime, function(alpha)
 		self.onFlash(1 - alpha)
 	end)
-	animate(timing.LeapTime, function(alpha)
-		local position = from:Lerp(hold, ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.Out))
-			+ UP * 4 * alpha * (1 - alpha) * 5
-		fish:ScaleTo(fullScale / growth ^ (1 - alpha))
-		place(position, alpha * math.pi * 2 + math.rad(60) * alpha)
-	end)
-
-	-- Keep turning slowly until the player closes the card.
-	local spin = math.rad(60)
-	table.insert(self.connections, RunService.PreRender:Connect(function(dt)
-		spin += dt * 0.7
-		place(hold, spin)
-	end))
+	if growth > 1 then
+		task.spawn(animate, reveal.GrowTime, function(alpha)
+			if not self.destroyed then
+				fish:ScaleTo(fullScale / growth ^ (1 - ease(alpha, Enum.EasingStyle.Back, Enum.EasingDirection.Out)))
+				fish:PivotTo(CFrame.new(center))
+			end
+		end)
+	end
 end
 
 function CastCutscene.destroy(self: any)
@@ -522,6 +575,9 @@ function CastCutscene.destroy(self: any)
 		connection:Disconnect()
 	end
 	self:_restoreLighting()
+	for _, part in self.scenery do
+		part.LocalTransparencyModifier = 0
+	end
 	self.folder:Destroy()
 	self.root.Anchored = self.wasAnchored
 	Workspace.CurrentCamera.FieldOfView = self.normalFieldOfView

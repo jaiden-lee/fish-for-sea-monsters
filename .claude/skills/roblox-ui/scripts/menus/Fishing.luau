@@ -66,16 +66,6 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	Kit.text(hud, "Region", 0, 102, 640, 50, "", { Color = Ui.TextShade, Stroke = 0.1 })
 	layer(fishing, "Frame", "Flash", { BackgroundColor3 = Ui.Text, Visible = false, ZIndex = 9 })
 
-	local catch = layer(fishing, "Frame", "CatchCard", { Visible = false })
-	text(catch, "Title", 34, 600, 46, "You caught a", { Stroke = 0.1 })
-	Kit.pop(text(catch, "FishName", 82, 1000, 96, "Minnow", { Max = 100, Stroke = 0.09 }))
-	local details = Kit.box(catch, "Details", 410, 186, 460, 46, Ui.Rarity.Common, { Round = 16, Outline = 4, Props = { ZIndex = 5 } })
-	Kit.shape(details)
-	Kit.text(details, "Label", 14, 8, 432, 30, "Common", { Stroke = 0.1 })
-	text(catch, "Added", 242, 600, 32, "Added to your backpack", { Color = Ui.TextShade, Stroke = 0.1 })
-	button(catch, "Leave", 392, 592, 220, 80, "Red", "LEAVE", { Pad = 4 })
-	button(catch, "FishAgain", 640, 588, 280, 88, "Green", "FISH AGAIN", { Pulse = true, Sweep = true })
-
 	-- The luck dice ------------------------------------------------------------
 	local luck = layer(fishing, "Frame", "LuckRoll", { Visible = false })
 	layer(luck, "TextButton", "TapArea")
@@ -129,11 +119,26 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	Kit.shape(spark)
 	Kit.border(spark, "Stroke", 3, Ui.Outline, "Outer")
 
-	-- Only the text of the cutscene is new. Its bars and dark edges stay the same.
+	-- Only the texts of the cutscene are new. Its bars and dark edges stay the same.
 	local cinema = (StarterGui :: any).CinemaGui:Clone()
 	Kit.setDesign(cinema, 1280, 720)
 	cinema.BiteText:Destroy()
 	Kit.pop(text(cinema, "BiteText", 494, 1000, 116, "SOMETHING BIT!", { Max = 100, Color = Ui.Fills.Gold.Color, Stroke = 0.09, Props = { Visible = false } }))
+
+	-- The catch. Its middle stays empty for the fish, and Continue is in the bottom bar.
+	local old = cinema:FindFirstChild("Reveal")
+	if old then
+		old:Destroy()
+	end
+	local reveal = layer(cinema, "Frame", "Reveal", { Visible = false, ZIndex = 6 })
+	layer(reveal, "TextButton", "TapArea")
+	Kit.pop(text(reveal, "FishName", 96, 1100, 100, "GOLD MINNOW", { Max = 100, Stroke = 0.09 }))
+	Kit.pop(text(reveal, "Rarity", 196, 600, 52, "Legendary", { Stroke = 0.1 }))
+	local money = Kit.money(reveal, "Money", 390, 502, 500, 64)
+	Kit.shape(money)
+	Kit.pop(money)
+	Kit.pop(text(reveal, "FishSize", 568, 700, 56, "HUGE (4.7)", { Stroke = 0.1 }))
+	Kit.pop(text(reveal, "Continue", 660, 600, 40, "CLICK TO CONTINUE", { Color = Ui.TextShade, Stroke = 0 })):AddTag("UiPulse")
 
 	-- Training -----------------------------------------------------------------
 	local training = Kit.gui("TrainingGui", 5, "DeviceSafeInsets")

@@ -81,6 +81,12 @@ function FishTraits.fullName(fishId: string, mutation: string): string
 	return if GameConfig.Mutations[mutation] then `{mutation} {name}` else name
 end
 
+-- "Normal", or "Huge (4.7)" for a fish that isn't normal sized.
+function FishTraits.sizeLabel(size: number): string
+	local name = FishTraits.sizeName(size)
+	return if name == GameConfig.FishSize.Names[1].Name then name else `{name} ({size})`
+end
+
 -- "Common", or "Common, Huge (4.7)" for a fish that isn't normal sized.
 function FishTraits.details(fishId: string, size: number): string
 	local rarity = GameConfig.Fish[fishId].Rarity

@@ -1,5 +1,5 @@
 --!strict
--- Runs fishing for this player: green area, timing meter, cast with luck dice, catch card.
+-- Runs fishing for this player: green area, timing meter, cast with luck dice, reveal of the catch.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -13,6 +13,7 @@ local FishingMath = require(Shared:WaitForChild("FishingMath"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local FishModel = require(Shared:WaitForChild("FishModel"))
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
+local CoinText = require(Shared:WaitForChild("CoinText"))
 local CastCutscene = require(script.Parent:WaitForChild("CastCutscene"))
 local LuckScene = require(script.Parent:WaitForChild("LuckScene"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
@@ -28,27 +29,35 @@ local meter = minigame:WaitForChild("Meter")
 local luckRoll = gui:WaitForChild("LuckRoll")
 local cinema = player.PlayerGui:WaitForChild("CinemaGui") :: any
 local hud = gui:WaitForChild("DepthHud")
-local card = gui:WaitForChild("CatchCard")
+local reveal = cinema:WaitForChild("Reveal")
 local flash = gui:WaitForChild("Flash")
-local nameColor: Color3 = card:WaitForChild("FishName").TextColor3
 
 local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("FishingContext") :: InputContext
 local throwAction = inputContext:WaitForChild("Throw") :: InputAction
 local leaveAction = inputContext:WaitForChild("Leave") :: InputAction
 
-type State = "Idle" | "Aiming" | "Casting" | "Rolling" | "Caught"
+type State = "Idle" | "Aiming" | "Casting" | "Rolling" | "Caught" | "Leaving"
 
 local state: State = "Idle"
 local mustStepOff = false -- stops the minigame restarting while the player still stands on the green area
 local cutscene: any = nil
 local sequence: thread? = nil
 local skipped = false -- true after a tap while the dice roll
+local caughtId: string? = nil
 local power = 0
 local aimStarted = 0
 
 local function setFlash(alpha: number)
 	flash.BackgroundTransparency = 1 - alpha
 	flash.Visible = alpha > 0
+end
+
+local function fadeFlash(from: number, to: number, duration: number)
+	local elapsed = 0
+	while elapsed < duration do
+		elapsed += RunService.PreRender:Wait()
+		setFlash(from + (to - from) * math.min(elapsed / duration, 1))
+	end
 end
 
 local function stopFishing()
@@ -63,7 +72,7 @@ local function stopFishing()
 	minigame.Visible = false
 	LuckScene.hide(cinema, luckRoll)
 	hud.Visible = false
-	card.Visible = false
+	reveal.Visible = false
 	setFlash(0)
 	inputContext.Enabled = false
 	GuiService.TouchControlsEnabled = true
@@ -81,7 +90,6 @@ local function startAiming()
 		cutscene:destroy()
 	end
 	cutscene = CastCutscene.new(character, zone, hole, setFlash)
-	card.Visible = false
 	hud.Visible = false
 	minigame.Visible = true
 	inputContext.Enabled = true
@@ -94,6 +102,32 @@ end
 local function showDepth(depth: number)
 	hud.Depth.Text = `{math.floor(depth + 0.5)} m`
 	hud.Region.Text = GameConfig.Regions[FishingMath.regionAt(depth)].Name
+end
+
+-- Fills in the text around the catch, line by line. Returns when a click may close it.
+local function showCatch(catch: any, rarity: string, nameColor: Color3, glow: Color3)
+	local settings = GameConfig.CatchReveal
+	reveal.FishName.Text = string.upper(FishTraits.fullName(catch.FishId, catch.Mutation))
+	reveal.FishName.TextColor3 = nameColor
+	reveal.Rarity.Text = rarity
+	reveal.Rarity.TextColor3 = GameConfig.RarityColors[rarity]
+	CoinText.setRow(reveal.Money, `+{CoinText.format(FishTraits.income(catch.FishId, catch.Size, catch.Mutation))}/s`)
+	reveal.FishSize.Text = string.upper(FishTraits.sizeLabel(catch.Size))
+
+	local lines = { reveal.FishName, reveal.Rarity, reveal.Money, reveal.FishSize }
+	for _, line in lines do
+		line.Visible = false
+	end
+	reveal.Continue.Visible = false
+	reveal.Visible = true
+	UiStyle.burst(reveal.TapArea, "Sparkle", glow, settings.Sparkles)
+	for _, line in lines do
+		line.Visible = true
+		UiStyle.pop(line, 0.3)
+		task.wait(settings.LineDelay)
+	end
+	task.wait(settings.ContinueDelay)
+	reveal.Continue.Visible = true
 end
 
 local function throwLine()
@@ -139,19 +173,27 @@ local function throwLine()
 			return skipped
 		end)
 		state = "Casting"
-		cutscene:reel(shape)
+		cutscene:fight(shape)
 		LuckScene.finish(cutscene, cinema, luckRoll)
 
 		local growth = FishTraits.modelScale(result.Size)
-		cutscene:reveal(FishModel.make(result.FishId, result.Mutation, growth), growth)
-		card.FishName.Text = FishTraits.fullName(result.FishId, result.Mutation)
-		card.FishName.TextColor3 = FishTraits.mutationColor(result.Mutation) or nameColor
-		card.Details.Label.Text = `{FishTraits.details(result.FishId, result.Size)}, caught at {math.floor(result.Depth + 0.5)} m`
-		UiStyle.fill(card.Details, Palette.Ui.Rarity[fish.Rarity])
-		card.Visible = true
-		UiStyle.pop(card.FishName, 0.3)
-		UiStyle.burst(card.FishName, "Sparkle", GameConfig.RarityColors[fish.Rarity], 16)
+		local mutationColor = FishTraits.mutationColor(result.Mutation)
+		local glow = mutationColor or GameConfig.RarityColors[fish.Rarity]
+		cutscene:reveal(FishModel.make(result.FishId, result.Mutation, growth), growth, glow:Lerp(Palette.Ui.Text, 0.5))
+		showCatch(result, fish.Rarity, mutationColor or Palette.Ui.Text, glow)
+		caughtId = result.Id
 		state = "Caught"
+	end)
+end
+
+-- Back to the surface with the catch in hand. The flash hides the cut.
+local function leaveWithCatch()
+	state = "Leaving"
+	sequence = task.spawn(function()
+		fadeFlash(0, 1, GameConfig.Fishing.FlashTime)
+		player:SetAttribute("NewCatch", caughtId) -- BackpackController puts it in their hand
+		stopFishing()
+		fadeFlash(1, 0, GameConfig.CatchReveal.ClearTime)
 	end)
 end
 
@@ -162,24 +204,15 @@ throwAction.Pressed:Connect(function()
 	elseif state == "Rolling" then
 		skipped = true
 	elseif state == "Caught" then
-		startAiming()
+		leaveWithCatch()
 	end
 end)
 
 leaveAction.Pressed:Connect(function()
-	if state == "Aiming" or state == "Caught" then
+	if state == "Aiming" then
 		stopFishing()
-	end
-end)
-
-card.FishAgain.Activated:Connect(function()
-	if state == "Caught" then
-		startAiming()
-	end
-end)
-card.Leave.Activated:Connect(function()
-	if state == "Caught" then
-		stopFishing()
+	elseif state == "Caught" then
+		leaveWithCatch()
 	end
 end)
 
@@ -192,6 +225,7 @@ local function bindButton(action: InputAction, button: GuiButton)
 end
 bindButton(throwAction, minigame.TapArea)
 bindButton(throwAction, luckRoll.TapArea)
+bindButton(throwAction, reveal.TapArea)
 bindButton(leaveAction, minigame.Leave)
 
 player.CharacterRemoving:Connect(stopFishing)

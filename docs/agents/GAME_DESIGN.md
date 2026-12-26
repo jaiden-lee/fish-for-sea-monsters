@@ -70,8 +70,10 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 4. The hook stops and the scene turns cinematic: black bars, darker water and a slow zoom. The rod's dice roll in front, while a black shape of the fish circles behind the hook.
 5. The dice land one by one and the [luck](#luck) number climbs. Every landing shakes the scene, stronger with more luck, and the fish comes closer. A tap lands all dice at once.
 6. The fish stares at the hook, lunges and bites, and the screen flashes. It always has the normal size of its kind, so players can guess what it is but not how big.
-7. The line is pulled up. The catch leaps out, grows to its real size and shows its mutation.
-8. The player picks "Fish again" or "Leave". After leaving, they have to step off the green area before it starts again.
+7. The fish fights for a moment, the screen flashes, and the catch is revealed right there in the water. It grows to its real size and shows its mutation. See the reveal below.
+8. One click anywhere continues. The player is back on the dock, out of fishing, with the catch in their hand. They have to step off the green area before it starts again.
+
+**The reveal:** this is Allison's design, from a screenshot of Snipe For Animals. It's still part of the cutscene, with black bars and light rays behind the fish. The fish stays still, and the camera circles it. The name and rarity are above it, its earnings and size below it, and "Click to continue" is in the bottom bar. Doing it underwater, at the depth of the catch, is proposed, so the region is the backdrop. The numbers are `CatchReveal` in `src/Shared/GameConfig.luau`, and the texts are `Reveal` in `CinemaGui`.
 
 **The dice scene:** `src/Client/LuckScene.luau` plays the water, fish and camera, and `src/Client/LuckRoll.luau` plays the dice. Their numbers are `LuckScene` and `Luck` in `src/Shared/GameConfig.luau`. The bars and the flash are `CinemaGui` in `StarterGui`. With Roblox's Reduce Motion setting, shakes and flashes are much weaker.
 
@@ -463,7 +465,7 @@ Players see the pen called a "pond".
 
 - Players carry their fish in a hotbar with 10 slots and a backpack. This is Allison's design, and it replaces Roblox's own backpack.
 - The fishing rod is always in slot 1 and can't be moved. For now it's only for looks: casting still starts from the green area.
-- A catch goes into the first free hotbar slot, or into the backpack when the hotbar is full.
+- A catch goes into the first free hotbar slot, or into the backpack when the hotbar is full. Either way, the player holds it after the reveal. The backpack has no limit.
 - The ` key and the backpack button in the top bar open and close the backpack.
 - Empty hotbar slots only show while the backpack is open. The other slots keep their own numbers and close the gap.
 - Players drag fish between hotbar slots and in and out of the backpack. Dropping one on another swaps them.
@@ -491,7 +493,7 @@ Allison asked for both on December 25, 2026. How they work here is **proposed**,
 | Share of catches, normally | 86% | 7% | 3% | 3% | 1% |
 
 - A size 3 fish earns 3 times as much. The model grows less than the number: size 10 is about 1.8 times as big, so it still fits in a pond.
-- The number and name only show for Big and up.
+- The number only shows for Big and up. So does the name, except in the reveal of a catch, which also says "Normal".
 
 **Mutations** are an extra on any fish of any size. Most fish have none. [Luck](#luck) raises these chances, and makes big sizes more likely.
 
@@ -503,7 +505,7 @@ Allison asked for both on December 25, 2026. How they work here is **proposed**,
 
 - A script recolors the normal model (`src/Shared/FishModel.luau`), so no fish needs its own gold or frozen model. Eyes, mouths and teeth keep their colors.
 - **For textured models from Blender:** put the texture in a `SurfaceAppearance`, not in the mesh's `TextureID`. Then the mutation tints it and the studs and eyes stay. With `TextureID`, the whole mesh turns one flat color. This hasn't been tried on one of our own textured creatures yet.
-- The black shape in the cutscene always has the normal size. The real size and the mutation stay a surprise until the catch comes out of the water.
+- The black shape in the cutscene always has the normal size. The real size and the mutation stay a surprise until the reveal.
 - Fish caught before this are size 1 with no mutation.
 
 ### Shops (prototype)
