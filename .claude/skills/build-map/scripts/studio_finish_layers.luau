@@ -28,11 +28,12 @@ for _, part in IMPORT:GetDescendants() do
 	if not layer then table.insert(report.problems, "strange name: " .. part.Name) continue end
 	part.CFrame += shift
 	part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = true, false, false, false, false
-	part.Material = Enum.Material.SmoothPlastic
+	part.Material = Enum.Material.Fabric -- matte, so no light leaves a white spot
 	pcall(function() part.RenderFidelity = Enum.RenderFidelity.Precise end) -- joined meshes are big, so a simpler version far away would look broken
 	pcall(function() part.CollisionFidelity = Enum.CollisionFidelity.Box end)
 	local glow = kind:match("^Glow_(%x+)$")
 	if glow then
+		-- Neon does nothing on a mesh with a texture
 		part.TextureID, part.Color, part.Material = "", Color3.fromHex(glow), Enum.Material.Neon
 		report.glow += 1
 	end

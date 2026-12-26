@@ -45,7 +45,7 @@ for _, group in layout:GetChildren() do
 			if look then look:Clone().Parent = mesh end
 			mesh.Name, mesh.Size, mesh.CFrame = part.Name, part.Size, part.CFrame * turn
 			mesh.Anchored, mesh.CanCollide, mesh.CanTouch, mesh.CanQuery, mesh.CastShadow = true, false, false, false, true
-			mesh.Material, mesh.Color = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1)
+			mesh.Material, mesh.Color = Enum.Material.Fabric, Color3.new(1, 1, 1) -- matte, so the sun leaves no white spot
 			pcall(function() mesh.CollisionFidelity = Enum.CollisionFidelity.Box end) -- the Hitboxes folder collides, not the mesh
 			for _, tag in part:GetTags() do mesh:AddTag(tag) end
 			for key, value in part:GetAttributes() do mesh:SetAttribute(key, value) end

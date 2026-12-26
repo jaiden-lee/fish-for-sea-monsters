@@ -13,6 +13,8 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 - The files are on Kai's computer, in `Documents/GameModels/FishiModels/BeaconFalls`. `make_map.py` makes them again anywhere.
 - Tested in Studio: hitboxes match what you see, except the ramps and the rope wraps on posts, which stick out a little on purpose. The path, both stairs and all six pens can be walked without getting stuck or jumping. The movement script takes about 0.8 ms per frame on Kai's laptop, at 60 FPS.
 - The map is light to draw: about 52,000 triangles and 76 draw calls from above, all in view. Shadows used to cost more than twice that, and they are off in the whole game for now (`GlobalShadows` in Lighting).
+- The light is bright midday, see the values in [`STYLE_GUIDE.md`](STYLE_GUIDE.md). Checked at the lowest graphics level in Studio, not on a real phone.
+- `Workspace.Map.BlockClouds` has 25 clouds from 72 copies of one white block (`PenFloat`), in a ring around the island. They were made in Studio, not by the build script.
 - Movement skips what's behind the camera. Plants, floats and foam move every frame near the camera, and every second frame farther away.
 
 ## Check first
@@ -23,12 +25,10 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 
 ## Could be better
 
-- [ ] Glare: from some angles the sun makes sand and wood bright white. Less `EnvironmentSpecularScale` or `Bloom` in Lighting would help, but that changes the whole game, so decide together.
 - [ ] Waterfall: soft mist where it lands, with a `ParticleEmitter`, and sound.
 - [ ] Shore: a thin line of foam blocks where the sea meets the rocks.
 - [ ] Sea: the edge of the round sea shows from high up. Fog or a bigger sheet would hide it.
-- [ ] Sky and light: the art direction wants bright midday, and the game has late afternoon. Decide which. In Blender, midday keeps the water bright blue, and a warm afternoon light turns it duller and more teal. Compare `aerial.png` and `aerial_afternoon.png`.
-- [ ] Clouds, a crab under a dock, and birds.
+- [ ] A crab under a dock, and birds. The block clouds could drift slowly.
 - [ ] Players stand on an invisible floor in the hole, even where it looks deep. Swimming would fit better.
 
 ## Before it replaces the old map
@@ -45,6 +45,7 @@ The eight layers under the hole are built in Blender and not in Studio yet. The 
 
 - [ ] Give The Void a dark plum background. Its middle has no back wall, so the outside of the other layers would show.
 - [ ] Load only the layer the hook is in and the next one, and measure the lag, also on a phone.
+- [ ] Give each layer its own light, darker with depth. Today the cast scene only uses the water color.
 - [ ] Check the glow. Blender doesn't show it like Studio does.
 - [ ] Light rays end in a hard edge. Fade them out.
 - [ ] Check that the dice are easy to read in front of the stone giant's mouth, near the bottom of Sunken City.
