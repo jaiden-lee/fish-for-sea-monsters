@@ -7,7 +7,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 ## Status
 
 - **In Studio since December 25, 2026**, as `Workspace.Map.BeaconFalls`. The middle of the hole is at (700, 22, 0), next to the old test map, which is unchanged and still the one the game uses.
-- It's scaled to 1.12, because Kai wanted it a bit bigger. `MapMotion` reads the scale from the model, so `BeaconFalls:ScaleTo()` is all it takes to change it.
+- It's scaled to 1.25, because Kai asked for it bigger twice. `MapMotion` reads the scale from the model, so `BeaconFalls:ScaleTo()` is all it takes to change it.
 - `src/Client/MapMotion.local.luau` moves it, and `src/Client/MapCamera.local.luau` keeps the camera out of rocks. Their numbers are `MapMotion` in `GameConfig`.
 - Invisible parts named `Ramp` lie over both stairs and the step in each pen, so walking there is smooth.
 - The files are on Kai's computer, in `Documents/GameModels/FishiModels/BeaconFalls`. `make_map.py` makes them again anywhere.

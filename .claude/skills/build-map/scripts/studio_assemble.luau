@@ -13,7 +13,7 @@ local SHEETS = { -- from "water" in report.json: the middle of each sheet, and t
 	{ name = "PenWater", size = Vector3.new(57, 0.3, 57), clear = 0.25, at = {} },
 }
 for i = 0, 5 do table.insert(SHEETS[5].at, Vector3.new(135 * math.cos(math.rad(60 * i)), 6.3, 135 * math.sin(math.rad(60 * i)))) end
-local SCALE = 1.12 -- how much bigger than the file. MapMotion reads it from the model
+local SCALE = 1.25 -- how much bigger than the file. MapMotion reads it from the model
 local ORIGIN = CFrame.new(700, 22, 0) -- where 0, 0, 0 of the map goes. No turning: the hitboxes are checked unturned
 
 local AssetService = game:GetService("AssetService")
