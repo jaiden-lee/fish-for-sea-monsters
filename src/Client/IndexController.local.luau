@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local settings = GameConfig.Index
@@ -130,6 +131,7 @@ local function build()
 			card.Visible = true
 			card.Parent = frame.Cards
 			card.Activated:Connect(function()
+				Sfx.play("Click")
 				selectedId = fishId
 				refresh()
 				UiStyle.pop(selected.Square.Picture, 0.7)

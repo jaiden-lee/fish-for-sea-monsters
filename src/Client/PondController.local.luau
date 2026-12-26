@@ -17,6 +17,7 @@ local Palette = require(Shared:WaitForChild("Palette"))
 local PondMath = require(Shared:WaitForChild("PondMath"))
 local MyPond = require(script.Parent:WaitForChild("MyPond"))
 local PondFish = require(script.Parent:WaitForChild("PondFish"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
 local player = Players.LocalPlayer
 local ponds = ReplicatedStorage:WaitForChild("Ponds")
@@ -224,7 +225,9 @@ local function placeAt(position: Vector2)
 	if x and z then
 		isPlacing = true
 		pcall(function()
-			placeRemote:InvokeServer(x, z)
+			if placeRemote:InvokeServer(x, z) then
+				Sfx.play("Place")
+			end
 		end)
 		isPlacing = false
 	end

@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinText = require(Shared:WaitForChild("CoinText"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local player = Players.LocalPlayer
@@ -52,6 +53,7 @@ local function showSpent()
 	if spent <= 0 then
 		return
 	end
+	Sfx.play("Spend")
 	UiStyle.pop(root.Money.Icon, 1.3)
 	local label = root.SpentTemplate:Clone()
 	label.Name = "Spent"

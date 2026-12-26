@@ -545,6 +545,19 @@ Allison asked for an index like the one in Snipe For Animals, on December 25, 20
 - New fish and regions in `GameConfig` show up by themselves.
 - Not built: the rewards and the Mystery and Special tabs from Snipe For Animals.
 
+### Sound (prototype)
+
+Allison asked for music and sound effects like the ones in Snipe For Animals, on December 25, 2026. Which sounds we use is **proposed**.
+
+- **Don't copy audio from other games.** Ours comes from Roblox's Creator Store: music from APM, and effects from Pro Sound Effects and Roblox.
+- **To swap a sound,** change its `Id` in `src/Shared/Sounds.luau`, which lists every sound, its volume and when it plays. To play one, use `src/Client/Sfx.luau`.
+- They were picked by name, description and measured loudness. Nobody has listened to them all yet.
+- **Music:** three sunny island songs in a row, over and over. It gets quieter while fishing.
+- **Dice:** they rattle until the last one lands. Each one sounds higher than the last, and hits harder with more [luck](#luck).
+- **Training:** the anchor's chain and pulley, a soft sound for every gain, and one when the x2 button shows. Players only hear their own.
+- **Menus:** buttons, panels, buying, selling, and a small splash when a fish goes into the pond.
+- **Decided:** no walking or jumping sounds. Roblox's own are turned off for everyone, landing too.
+
 ### Saving (prototype)
 
 What to save, ProfileStore and the 8 hours are Allison's decisions. The code is `src/Server/PlayerData.luau`, which also explains how to save something new.

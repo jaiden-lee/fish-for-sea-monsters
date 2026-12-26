@@ -15,6 +15,7 @@ local FishingMath = require(Shared:WaitForChild("FishingMath"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local MyPond = require(script.Parent:WaitForChild("MyPond"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local settings = GameConfig.Training
@@ -84,6 +85,7 @@ local function showBoostButton()
 	local isOffered = isTraining and player:GetAttribute("BoostOffered") == true
 	if isOffered and not boostButton.Visible then
 		boostButton.Position = boostSpots[math.random(#boostSpots)].Position
+		Sfx.play("BoostShow")
 	end
 	boostButton.Visible = isOffered
 end
@@ -163,6 +165,7 @@ end
 
 local function takeBoost()
 	if boostButton.Visible then
+		Sfx.play("BoostTake")
 		UiStyle.burst(boostButton, "Sparkle", Palette.Ui.Fills.Gold.Color, 12)
 		boostButton.Visible = false
 		boostRemote:FireServer()
@@ -186,6 +189,7 @@ player:GetAttributeChangedSignal("BoostOffered"):Connect(showBoostButton)
 player:GetAttributeChangedSignal("MaxDepth"):Connect(function()
 	local depth = depthNow()
 	if isTraining and depth > shownDepth then
+		Sfx.play("Gain")
 		floatGain(depth - shownDepth)
 		showDepth()
 	end

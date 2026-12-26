@@ -71,6 +71,7 @@ Before building anything a player can see, open the matching image. Paths are fr
 | How to build a menu | `.claude/skills/roblox-ui/SKILL.md` |
 | What to improve on the map in Studio | `docs/agents/MAP_NOTES.md` |
 | Shared colors | `src/Shared/Palette.luau` |
+| Every sound and its volume | `src/Shared/Sounds.luau` |
 | Animation, mesh and texture ID of every new creature. Play the one in `AnimationId` | `docs/agents/creature-animations.csv` |
 | All other documentation | `docs/agents/` |
 | Concept art | `docs/concept_art/` (Git LFS) |

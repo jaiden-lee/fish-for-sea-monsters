@@ -12,6 +12,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
 local FishCard = require(script.Parent:WaitForChild("FishCard"))
 local MyPond = require(script.Parent:WaitForChild("MyPond"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local settings = GameConfig.Creatures
@@ -110,6 +111,7 @@ local function setOpen(open: boolean)
 		return
 	end
 	isOpen = open
+	Sfx.play(if open then "Open" else "Close")
 	panel.Tab.Face.Arrow.Text = if open then ">" else "<"
 	slide(settings.SlideTime)
 	-- Roblox's player list is in the same corner.

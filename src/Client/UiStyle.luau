@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Palette = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Palette"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
 type Fill = Palette.Fill
 
@@ -96,6 +97,7 @@ end
 
 -- "You can't do that": a short shake. button is one with a Face.
 function UiStyle.refuse(button: any)
+	Sfx.play("Refuse")
 	if UiStyle.isCalm() then
 		return
 	end
@@ -142,6 +144,7 @@ end
 
 -- Coins that fly from a button to the money at the bottom left.
 function UiStyle.flyCoins(from: GuiObject, count: number)
+	Sfx.play("Coins")
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local stats = playerGui:FindFirstChild("StatsGui") :: any
 	local layer = playerGui:FindFirstChild("EffectsGui") :: any
@@ -251,6 +254,7 @@ function UiStyle.setOpen(gui: ScreenGui, open: boolean)
 	end
 	openGuis[gui] = if open then true else nil
 	gui.Enabled = open
+	Sfx.play(if open then "Open" else "Close")
 	if open then
 		UiStyle.fit(gui)
 		UiStyle.pop((gui :: any).Panel, OPEN_FROM)

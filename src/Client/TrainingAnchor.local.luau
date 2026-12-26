@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
 local settings = GameConfig.Training
 local ROUND_TIME = settings.DropTime + settings.DeepTime + settings.PullTime + settings.TopTime
@@ -85,6 +86,16 @@ local function anchorAt(clock: number): (number, number)
 	local tugs = settings.Travel / settings.PullLength * 2
 	local pulled = settings.Travel * (alpha - math.sin(alpha * tugs * math.pi * 2) / (tugs * math.pi * 2) * 0.8)
 	return settings.Travel - pulled, pulled
+end
+
+-- The sound that belongs to this part of the round, or "".
+local function partAt(clock: number): string
+	local t = clock % ROUND_TIME
+	if t < settings.DropTime then
+		return "AnchorDrop"
+	end
+	t -= settings.DropTime + settings.DeepTime
+	return if t >= 0 and t < settings.PullTime then "AnchorPull" else ""
 end
 
 -- Arms ----------------------------------------------------------------------
@@ -171,6 +182,7 @@ local function runSpot(pond: Instance)
 	local arms: { Arm } = {}
 	local clock = 0 -- seconds of animation played since they started
 	local isResting = false
+	local lastPart = "" -- of the round, to play each sound once
 
 	RunService.PreRender:Connect(function(dt)
 		local owner, character = trainingOwner(pond)
@@ -178,6 +190,7 @@ local function runSpot(pond: Instance)
 			releaseRope(arms)
 			puller = character
 			clock = 0
+			lastPart = ""
 			if character then
 				arms = holdRope(character, grip)
 			end
@@ -200,6 +213,15 @@ local function runSpot(pond: Instance)
 
 		local isBoosted = Workspace:GetServerTimeNow() < (owner:GetAttribute("BoostEnds") :: number? or 0)
 		clock += dt * (if isBoosted then settings.Boost.Multiplier else 1)
+		if owner == Players.LocalPlayer then
+			local part = partAt(clock)
+			if part ~= lastPart then
+				lastPart = part
+				if part ~= "" then
+					Sfx.play(part)
+				end
+			end
+		end
 		local down, pulled = anchorAt(clock)
 		local pivot = topPivot - UP * down
 		anchor:PivotTo(pivot)

@@ -14,6 +14,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Luck = require(Shared:WaitForChild("Luck"))
 local Palette = require(Shared:WaitForChild("Palette"))
 
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local settings = GameConfig.Luck
@@ -100,6 +101,11 @@ function LuckRoll.play(
 	frame.Skip.Visible = true
 	frame.Position = UDim2.fromScale(0.5, 0.5)
 	frame.Visible = true
+	local rolling = Sfx.loop("DiceRoll", frame)
+	-- Also stops when a cast is cut short, which hides the frame.
+	frame:GetPropertyChangedSignal("Visible"):Once(function()
+		rolling:Destroy()
+	end)
 
 	local elapsed = 0
 	local landed = 0
@@ -174,6 +180,13 @@ function LuckRoll.play(
 		if landed > before then
 			countFrom = shownLuck
 			lastLanding = elapsed
+			-- Every die sounds higher than the last, and hits harder with more luck.
+			Sfx.play("DieLand", 1, 1 + 0.4 * (landed - 1) / math.max(count - 1, 1))
+			Sfx.play("DieBoom", strength)
+			if landed == count then
+				rolling:Destroy()
+				Sfx.play("LuckDone", strength)
+			end
 			onLand(strength, landed / count)
 		end
 		local done = landed == count
