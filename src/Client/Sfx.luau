@@ -1,0 +1,118 @@
+--!strict
+-- Plays the sounds in src/Shared/Sounds.luau, on this player's own device only.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local Sounds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sounds"))
+
+type Sound = Sounds.Sound
+
+local MOST_AT_ONCE = 5 -- of the same sound
+
+local Sfx = {}
+
+local folder = Instance.new("Folder")
+folder.Name = "GameAudio"
+folder.Parent = SoundService
+
+local output = Instance.new("AudioDeviceOutput")
+output.Parent = folder
+
+local function connect(from: Instance, to: Instance)
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = from
+	wire.TargetInstance = to
+	wire.Parent = from
+end
+
+local function newFader(name: string): AudioFader
+	local fader = Instance.new("AudioFader")
+	fader.Name = name
+	fader.Parent = folder
+	connect(fader, output)
+	return fader
+end
+
+local effects = newFader("Effects")
+local music = newFader("Music")
+music.Volume = Sounds.Music.Volume
+
+local function newPlayer(name: string, sound: Sound, fader: AudioFader, parent: Instance): AudioPlayer
+	local player = Instance.new("AudioPlayer")
+	player.Name = name
+	player.Asset = `rbxassetid://{sound.Id}`
+	player.Volume = sound.Volume
+	player.PlaybackSpeed = sound.Speed or 1
+	player.PlaybackRegion = NumberRange.new(sound.From or 0, sound.To or 600)
+	connect(player, fader)
+	player.Parent = parent
+	return player
+end
+
+-- One player of every effect is ready from the start, so the first time isn't late.
+local players: { [string]: { AudioPlayer } } = {}
+for name, sound in Sounds.Effects do
+	players[name] = { newPlayer(name, sound, effects, folder) }
+end
+
+-- Plays an effect once. volume and speed multiply the numbers in Sounds.
+function Sfx.play(name: string, volume: number?, speed: number?)
+	local sound = Sounds.Effects[name]
+	local list = players[name]
+	local player: AudioPlayer? = nil
+	for _, each in list do
+		if not each.IsPlaying then
+			player = each
+			break
+		end
+	end
+	if not player then
+		if #list < MOST_AT_ONCE then
+			player = newPlayer(name, sound, effects, folder)
+			table.insert(list, player :: AudioPlayer)
+		else
+			-- Start the oldest one again.
+			player = table.remove(list, 1) :: AudioPlayer
+			table.insert(list, player :: AudioPlayer)
+		end
+	end
+	local chosen = player :: AudioPlayer
+	local vary = 1 + (sound.Vary or 0) * (math.random() * 2 - 1)
+	chosen.Volume = sound.Volume * (volume or 1)
+	chosen.PlaybackSpeed = (sound.Speed or 1) * (speed or 1) * vary
+	chosen.TimePosition = sound.From or 0
+	chosen:Play()
+end
+
+-- Repeats an effect until the returned player, or its parent, is destroyed.
+function Sfx.loop(name: string, parent: Instance): AudioPlayer
+	local player = newPlayer(name, Sounds.Effects[name], effects, parent)
+	player.Looping = true
+	player:Play()
+	return player
+end
+
+-- Plays one song, and returns when it's over. Returns false if it can't load.
+function Sfx.playSong(song: Sound): boolean
+	local player = newPlayer("Song", song, music, folder)
+	local deadline = os.clock() + 20
+	while not player.IsReady and os.clock() < deadline do
+		task.wait(0.2)
+	end
+	local canPlay = player.IsReady
+	if canPlay then
+		player:Play()
+		player.Ended:Wait()
+	end
+	player:Destroy()
+	return canPlay
+end
+
+-- share is a part of the normal music volume.
+function Sfx.fadeMusic(share: number)
+	TweenService:Create(music, TweenInfo.new(Sounds.Music.FadeTime), { Volume = Sounds.Music.Volume * share }):Play()
+end
+
+return Sfx

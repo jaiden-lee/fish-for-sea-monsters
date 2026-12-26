@@ -11,6 +11,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local HOVER_SCALE = 1.06
@@ -33,10 +34,17 @@ local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 local function watchButton(button: any)
 	local face = button:WaitForChild("Face")
 	local scale = face:WaitForChild("Pop")
+	local wasPressed = false
 	button:GetPropertyChangedSignal("GuiState"):Connect(function()
 		local state = button.GuiState
 		local isPressed = state == Enum.GuiState.Press
 		local isHovered = state == Enum.GuiState.Hover
+		if isPressed then
+			Sfx.play("Click")
+		elseif isHovered and not wasPressed then
+			Sfx.play("Hover")
+		end
+		wasPressed = isPressed
 		local calm = UiStyle.isCalm()
 		local time = if isPressed then PRESS_TIME else MOVE_TIME
 		local style = if isPressed or calm then Enum.EasingStyle.Quad else Enum.EasingStyle.Back
