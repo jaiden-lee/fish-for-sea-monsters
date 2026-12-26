@@ -95,6 +95,7 @@ The shared place is live and uploads are permanent, so only do this when the use
 - Water is as see-through as the `Transparency` of its sheet. Start with `clear` in `studio_assemble.luau`. Any number above 0 also shows the see-through spots of the picture. A `SurfaceAppearance` isn't needed.
 - Put an invisible `Ramp` (`shape="Wedge"`) over stairs. Exact steps feel bumpy to walk on.
 - Roblox's camera ignores invisible hitboxes, so `MapCamera.local.luau` stops it at the `Island` and `Lighthouse` groups. Add new cliffs and buildings there.
+- After Beacon Falls was built, moved or scaled, run [`scripts/studio_connect_map.luau`](scripts/studio_connect_map.luau). It puts the ponds, training spots, cast areas, shops and spawn of the game in the right place.
 - `SHRINK` in `studio_assemble.luau` makes single things smaller, together with their hitboxes. Players look small next to shops when the whole map is scaled up, so check those first.
 - `SCALE` in `studio_assemble.luau` makes the whole map bigger. Paths and movement follow by themselves. The hole gets deeper too, so check that its floor is still above the `Baseplate`, or it shows as a pale circle in the hole.
 - **Keep lag low.** Measure in a playtest with `SceneAnalysisService:GetTriangleCompositionAsync()`, from the spawn, a dock and above. Beacon Falls needs about 50,000 triangles and 80 draw calls. Shadows are off in the whole game for now, so don't turn them on for a map.

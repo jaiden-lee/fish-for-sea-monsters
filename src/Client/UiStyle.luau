@@ -22,7 +22,7 @@ UiStyle.Images = {
 	Stud = "rbxassetid://97827022018809",
 	Shine = "rbxassetid://96861295732288",
 	Rays = "rbxassetid://105448873365866",
-	Icons = "rbxassetid://108918335300181",
+	Icons = "rbxassetid://85723889354966",
 }
 
 -- In the order of the icon sheet: 4 in a row, 256 pixels each.
@@ -30,7 +30,7 @@ local ICONS = {
 	"Coin", "Coins", "Anchor", "Book",
 	"Fish", "Clover", "Close", "Hand",
 	"DieGold", "DieSilver", "Sparkle", "Bubble",
-	"Glow", "Crown", "Bobber",
+	"Glow", "Pond", "Bobber", "Shop",
 }
 local ICON_SIZE = 256
 

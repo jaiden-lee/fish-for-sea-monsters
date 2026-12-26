@@ -195,10 +195,24 @@ def glow():
     return '<defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="256" height="256" fill="url(#g)"/>'
 
 
-def crown():
-    shape = "M36 196L24 80L82 124L128 48L174 124L232 80L220 196Q220 208 206 208H50Q36 208 36 196Z"
-    a, _ = outlined(f'<path d="{shape}"/>', 14)
-    return a + f'<path d="{shape}" fill="url(#gold)"/><path d="M38 172H218" stroke="{ORANGE}" stroke-width="10"/><rect x="114" y="140" width="28" height="28" fill="{RED}"/><rect x="62" y="148" width="20" height="20" fill="{BLUE}"/><rect x="174" y="148" width="20" height="20" fill="{BLUE}"/><path d="M44 112L80 140" stroke="{WHITE}" stroke-width="9" stroke-linecap="round"/>'
+def pond():
+    """A pen from above: a wooden ring with posts, and a fish in the water."""
+    ring = "M82 40H174L236 96V160L174 216H82L20 160V96Z"
+    a, _ = outlined(f'<path d="{ring}"/>', 12)
+    posts = "".join(f'<rect x="{x - 19}" y="{y - 21}" width="38" height="42" rx="5" fill="{ORANGE}" stroke="{INK}" stroke-width="9"/>'
+                    for x, y in ((82, 42), (174, 42), (234, 98), (234, 162), (22, 98), (22, 162), (82, 214), (174, 214)) if 20 < x < 236)
+    small = f'<g transform="translate(62 62) scale(.52)">{fish()}</g>'
+    return a + (f'<path d="{ring}" fill="{LEATHER}"/><path d="M92 64H164L212 106V152L164 192H92L44 152V106Z" fill="#2BB9E8" stroke="{INK}" stroke-width="9" stroke-linejoin="round"/>'
+                f'<path d="M66 116H88M156 172H184M150 84H172" stroke="{WHITE}" stroke-width="8" stroke-linecap="round"/>') + small + posts
+
+
+def shop():
+    """A market stall with a striped roof."""
+    a, _ = outlined('<path d="M40 40H216L240 112H16Z"/><rect x="34" y="100" width="188" height="122" rx="6"/>', 13)
+    roof = "".join(f'<path d="M{40 + 35.2 * i:.1f} 40H{40 + 35.2 * (i + 1):.1f}L{16 + 44.8 * (i + 1):.1f} 112H{16 + 44.8 * i:.1f}Z" fill="{RED if i % 2 == 0 else WHITE}"/>'
+                   f'<path d="M{16 + 44.8 * i:.1f} 110H{16 + 44.8 * (i + 1):.1f}V124Q{16 + 44.8 * (i + .5):.1f} 146 {16 + 44.8 * i:.1f} 124Z" fill="{RED if i % 2 == 0 else WHITE}" stroke="{INK}" stroke-width="7"/>' for i in range(5))
+    return a + (f'<rect x="34" y="100" width="188" height="122" rx="6" fill="{LEATHER_DARK}"/><rect x="58" y="120" width="140" height="50" fill="{INK}"/>'
+                f'<rect x="24" y="164" width="208" height="58" rx="6" fill="{LEATHER}" stroke="{INK}" stroke-width="10"/><path d="M36 178H220" stroke="{WHITE}" stroke-opacity=".5" stroke-width="7"/>') + roof + coin(128, 196, 34)
 
 
 def bobber():
@@ -214,7 +228,7 @@ ICONS = [
     ("Fish", fish()), ("Clover", clover()), ("Close", cross()), ("Hand", hand()),
     ("DieGold", die("dieGold", ORANGE, WHITE)), ("DieSilver", die("silver", "#9BABB5", "#FFFFFF")),
     ("Sparkle", sparkle()), ("Bubble", bubble()),
-    ("Glow", glow()), ("Crown", crown()), ("Bobber", bobber()),
+    ("Glow", glow()), ("Pond", pond()), ("Bobber", bobber()), ("Shop", shop()),
 ]
 
 

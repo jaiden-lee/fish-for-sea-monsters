@@ -1,6 +1,6 @@
 # Style guide
 
-Last updated: December 25, 2026
+Last updated: December 26, 2026
 
 How the game looks: colors, menus, sea creatures, 3D models and the map. Read this before making anything a player can see.
 
@@ -92,6 +92,11 @@ From Kai's art direction, then made more vibrant on December 25, 2026, because K
 | `Falls` | `#4FE6F5` | `Planks` | `#E48F43` |
 | `Foam` | `#F5FFFA` | `Beacon` | `#FFCE38` |
 | `Grass` | `#8EE03C` | `Lantern` | `#FFAA2B` |
+| `Beam` | `#C06E2E` | `BeamDark` | `#8E4A24` |
+| `Rope` | `#F5D084` | `Stone` | `#A2C0D4` |
+| `Iron` | `#4A5590` | `IronLight` | `#7480BD` |
+
+The last six are for things the game adds to the map: training spots, billboards and shop signs.
 
 ## Menus
 
@@ -118,8 +123,8 @@ Which shade each menu has, and everything below, is proposed. The code for these
 | `Well` | `#2A1409` | Sunk-in parts: empty bars, the search box, "Best for" |
 | `Wood` | `#A9652F` | X buttons, Equipped, and the rod's hotbar slot |
 | `Red` | `#C2302B` | Sell shop: header, Sell, Sell all. Also Leave, "NEW!" and the throw marker |
-| `Green` | `#2E8B45` | Rod shop header, every button that costs doubloons, Equip |
-| `Orange` | `#D06A1C` | My Creatures: tab, header, Pick up, Equip best. Also the fish limit sign |
+| `Green` | `#2E8B45` | Rod shop header, every button that costs doubloons, Equip. Also the Shop button |
+| `Orange` | `#D06A1C` | My Creatures: tab, header, Pick up, Equip best. Also the fish limit sign and the Plot button |
 | `Navy` | `#24508F` | Index: button, header, regions, progress bars |
 | `Blue` | `#2F63AB` | Training: sign, depth bar and x2 |
 | `Gold` | `#FFC928` | Money and rewards: Welcome Back |
@@ -144,7 +149,7 @@ Also proposed:
 - Luck text is white and turns `Gold` with more luck. From x200 the final number is a pastel rainbow. Dice are pixel art: silver dice are white and light grey, gold dice are `Gold`, and both have dark brown dots and outlines.
 - The circle that shows where a fish will go is player Orange, see-through.
 - Doubloons are a round gold coin with a dark brown edge. Copy a `Money` row that `Kit.money` made, and set it with `src/Shared/CoinText.luau`.
-- The two signs in front of a pond are `Wood`, with a colored header.
+- The two signs in front of a pond are `BeamDark` boards in a `Beam` frame, on copies of the map's pen posts, with a colored header.
 - Everything you tap is at least 44 px tall on a phone, and the main button is bigger.
 - The icons and textures are drawn by `make_ui_art.py` in the [`roblox-ui` skill](../../.claude/skills/roblox-ui/SKILL.md), in flat colors with a dark brown outline, and saved in `docs/concept_art/ui/`. No emoji, because they look different on every device.
 
@@ -242,9 +247,9 @@ Inside the shaft, start from the water color at that depth (`water`) and mix in 
 | Coral | `CoralPink`, player Purple, Yellow and Orange |
 | Shipwreck | `WoodDark`, trims + 30% black, sail `Pearl` |
 
-Above water: the green cast area is player Green, docks and fences are `Wood`. Pond posts and sign frames are `WoodDark`, sign boards are `Wood`, and post caps are the owner's player color.
+Above water: the green cast areas are player Green. Everything else on the map uses [its own colors](#beacon-falls-map-proposed), and post caps have the color of their station.
 
-Training spot: the platform is `Wood`, the frame `WoodDark`, and the pad you step on and the post caps the owner's player color. The hole is pure black with a `#9AA3B8` stone rim. The anchor is `#4A5590` with `#7480BD` details. The rope is `Pearl` and `Wood` stripes, so you can see it move.
+Training spot, in the style of the map (asked for by Allison): the pier is a copy of the map's dock and the frame a copy of its arch. The pad you step on and the post caps have the color of the station. The hole is pure black with a `Stone` rim. The anchor is `Iron` with `IronLight` details, and the pulley `Beacon`. The rope is `Rope` and `Beam` stripes, so you can see it move. Plain blocks get the same square studs as the map.
 
 ## Still to decide
 

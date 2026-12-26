@@ -1,12 +1,12 @@
 # Beacon Falls: what to improve in Studio
 
-Last updated: December 25, 2026
+Last updated: December 26, 2026
 
 The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md). Change shapes in [`beacon_falls.py`](../../.claude/skills/build-map/maps/beacon_falls.py), and movement in `MapMotion` in `src/Shared/GameConfig.luau`. If you change a shape by hand in Studio, write it here, or the next build will undo it.
 
 ## Status
 
-- **In Studio since December 25, 2026**, as `Workspace.Map.BeaconFalls`. The middle of the hole is at (700, 25, 0), next to the old test map, which is unchanged and still the one the game uses.
+- **In Studio since December 25, 2026**, as `Workspace.Map.BeaconFalls`. The middle of the hole is at (700, 25, 0), and the game uses it since December 26. The old ponds, shops and hole are in `Workspace.Map.OldTestMap`, and nothing uses them.
 - It's scaled to 1.35. Kai asked for it bigger three times, then found 1.4 a tiny bit too big. `MapMotion` reads the scale from the model, so `BeaconFalls:ScaleTo()` is all it takes to change it.
 - The stalls are 22% smaller than in `beacon_falls.py`, and the arch and crates 18%, because Kai found the shops too big. Their hitboxes shrank with them. The numbers are `SHRINK` in [`studio_assemble.luau`](../../.claude/skills/build-map/scripts/studio_assemble.luau), so a new build does the same.
 - `src/Client/MapMotion.local.luau` moves it, and `src/Client/MapCamera.local.luau` keeps the camera out of rocks. Their numbers are `MapMotion` in `GameConfig`.
@@ -22,7 +22,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 ## Check first
 
 - [ ] **See-through water.** It's the `Transparency` of each part in `WaterSheets`: the hole is 0.12, the sea 0.15 and the pens 0.25. Higher is clearer.
-- [ ] **Bobber.** Is it easy to see in the hole? Try it when casting works on this map.
+- [ ] **Bobber.** Is it easy to see in the hole? Casting works on this map now.
 - [ ] **Speed on a phone.** Not tested. The map moves about 230 parts and 140 bones, minus what's behind the camera. If it's too much, lower `SmoothDistance` and `SmallDistance` first.
 
 ## Could be better
@@ -34,13 +34,14 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 - [ ] A crab under a dock, and birds. The block clouds could drift slowly.
 - [ ] Players stand on an invisible floor in the hole, even where it looks deep. Swimming would fit better.
 
-## Before it replaces the old map
+## What the game added
 
-- [ ] Cast from the docks. Scripts look for `Map.FishingHole`.
-- [ ] Turn the six pens into ponds. Scripts look for `Map.Ponds`.
-- [ ] Find a place for the training spots.
-- [ ] Move the spawn between the stalls.
-- [ ] Decide what the blue stall is for. It could sell anchors.
+[`studio_connect_map.luau`](../../.claude/skills/build-map/scripts/studio_connect_map.luau) makes the ponds, training spots, billboards, green cast areas, shop signs and spawn. It reads where the pens, docks and stalls are, so **run it again after moving, scaling or building the map again**. Don't move those parts by hand, because the next run puts them back.
+
+- It needs these names in `BeaconFalls`: `Station1` to `Station6` with `PenFloor`, `CastDeck`, `PenPost` and `ToeStripe`, `Market` with `RodStall`, `BlueStall` and `Arch`, and `WaterSheets` with `PenWater` and `SeaFloor`.
+- Keep the grass free next to each pen, where the training spot is: on the left when you look at the pen, and on the right at stations 3 and 6. The numbers are at the top of the script.
+- At station 3 the training spot stands further from the pen, because of the rocks. Moving those rocks away would let it stand like the others.
+- [ ] Delete `OldTestMap` and the old green ground, once nobody wants them anymore.
 
 ## Fishing layers
 

@@ -1,6 +1,6 @@
 # Fish for Sea Monsters: game design
 
-Last updated: December 25, 2026
+Last updated: December 26, 2026
 
 This file is the source of truth for how the game works. If the code and this file disagree, ask the team which one is right, then fix the other.
 
@@ -64,7 +64,7 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 
 How a cast works. The flow is Allison's idea. How it's built, and all numbers, can be tuned.
 
-1. Walk onto the green area at the end of the dock. The timing minigame starts by itself.
+1. Walk onto the green area at the end of any of the six docks. Everyone can use every dock. The timing minigame starts by itself.
 2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's own Depth.
 3. The player leans back, swings the rod far, and the hook shoots off to the middle of the hole with the camera racing after it. It crashes into the water, shoots down to that depth and stops with a jolt. See the launch below.
 4. The hook stops and the scene turns cinematic: black bars, darker water and a slow zoom. The rod's dice roll in front, while a black shape of the fish circles behind the hook.
@@ -164,7 +164,7 @@ Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), 
 
 ### How it works now (prototype)
 
-- Every pond has its own `TrainingSpot` inside its model in `Workspace.Map.Ponds`. Only the pond's owner can train there, and players without a pond can't train yet.
+- Every pond has its own `TrainingSpot` inside its model in `Workspace.Map.Ponds`: a small pier next to the pond, made from copies of the map's own dock and arch. Only the pond's owner can train there, and players without a pond can't train yet.
 - Everyone sees the anchors of the others move. The camera, screen and x2 button are each player's own, and an x2 only speeds up that player's anchor.
 - The black hole is a flat black shape on the platform. The anchor passes through it into the ground. To make it feel deep, the rope keeps running for 54 studs, and the camera tilts down after the anchor.
 - To change the view, move the invisible `CameraSpot` part in the model. `StandSpot` is where the player stands, and `Grip` is where they hold the rope.
@@ -422,13 +422,20 @@ Region 6 comes fast, so plan the next regions early.
 
 ### Beacon Falls
 
-Kai's art direction for Layout A, from December 25, 2026: a sunny lagoon with two waterfalls and a lighthouse in the north. It stands next to the old test map in Studio, but **the game doesn't use it yet**. The cast, ponds and training still use the old one. What's left to do is in [`MAP_NOTES.md`](MAP_NOTES.md).
+Kai's art direction for Layout A, from December 25, 2026: a sunny lagoon with two waterfalls and a lighthouse in the north. **The game uses it since December 26, 2026** (asked for by Allison). The old test map is kept aside in `Workspace.Map.OldTestMap`. What's left to do is in [`MAP_NOTES.md`](MAP_NOTES.md).
+
+How the game uses it. Which stall is which shop, and where things stand, is proposed:
+
+- The six pens are the ponds. Each has its two billboards at its entrance and its training spot on a pier next to it.
+- The red stall is the rod shop and the blue one the sell shop.
+- Players spawn between the stalls and cast from the docks.
+- After a change to the map, run [`studio_connect_map.luau`](../../.claude/skills/build-map/scripts/studio_connect_map.luau) again. It puts all of this in the right place and never changes the map itself.
 
 **Look at:** [`spawn-view.png`](../concept_art/map/beacon-falls/spawn-view.png), [`aerial.png`](../concept_art/map/beacon-falls/aerial.png), [`blueprint.png`](../concept_art/map/beacon-falls/blueprint.png) for measurements, and [`depth-study.png`](../concept_art/map/beacon-falls/depth-study.png) for ideas for the [fishing layers](#fishing-layers).
 
 - Six stations, one every 60 degrees, starting in the east and going clockwise. Each has an 18 x 12 dock, a 60-stud pen, a number and a color: orange, pink, yellow, blue, purple, red.
 - A 14-stud sand path goes all the way around, over two bridges. Stairs lead up to the lighthouse.
-- Players spawn in the south, between two stalls, and look over the hole at the waterfalls. The red stall is the rod shop. The blue one has no use yet, because [there is no bait shop](#decided).
+- Players spawn in the south, between two stalls, and look over the hole at the waterfalls. The red stall is the rod shop and the blue one the sell shop.
 - A dark shape crosses the hole now and then, and a school of tiny fish flees from it. Only for looks.
 - Players wade in the water. Every dock has a ladder, steps lead out of the sea, and a step leads out of each pen.
 - In Studio it's 35% bigger than these sizes, because Kai wanted more room. The hole is 162 studs wide and the island 270. The stalls, arch and crates grew less, because Kai found the shops too big.
@@ -481,7 +488,7 @@ Players see the pen called a "pond".
   - It has no Sell button. Fish are only sold at the [sell shop](#shops-prototype).
 - A pond holds 6 fish at first, and up to 20 with [upgrades](#pen-space).
 - Every fish has its own ID, a size and a mutation, which it keeps wherever it moves. See [Sizes and mutations](#sizes-and-mutations-prototype).
-- Every model in `Workspace.Map.Ponds` is a pond. There are two for now. To add one, copy a pond there, move it, and change its `OwnerColor` attribute, its post caps, and the pad and post caps of its training spot. Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
+- Every model in `Workspace.Map.Ponds` is a pond. There are six, one at each pen of [Beacon Falls](#beacon-falls). Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
 - A fish's size, height in the water and movement are its `Pond` entry in `src/Shared/GameConfig.luau`.
 
@@ -526,7 +533,7 @@ Allison asked for both on December 25, 2026, with screenshots of the sell and gu
 - **Best for:** the deepest region where the rod's average [luck](#luck) is at least what the region needs. It's worked out from the dice, so it follows any change to them.
 - A rod's rarity is only for looks. All rods share one model for now.
 - The server checks that the player is in the shop. The code is `ShopService` and `ShopController`, and the numbers are `Shops` and `Rods` in `src/Shared/GameConfig.luau`.
-- The shops are simple blocks in `Workspace.Map.Shops`. To move one, move its whole model. The invisible `Zone` part is where the panel opens.
+- The shops are at the two stalls of the map, and their signs and pads are in `Workspace.Map.Shops`. The invisible `Zone` part is where the panel opens.
 
 ### Income and signs (prototype)
 
@@ -534,10 +541,18 @@ This is Allison's design. The numbers are placeholders.
 
 - The money is called doubloons and shows as gold coins.
 - Every fish in a pond earns doubloons each second, from the [Fish income and chances](#fish-income-and-chances) table. Its size and mutation multiply that. Its name, rarity, size and doubloons per second float above it.
-- Above each pond: the owner's name, their avatar picture and what the whole pond earns.
+- Above each pond, a bit to the right of its entrance: the owner's name, their avatar picture and what the whole pond earns.
 - Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. Only the pond's owner can buy, by clicking or tapping the button within 40 studs. It's grey when they don't have enough doubloons.
 - The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits higher, above the thumbstick. It hides while fishing, but not while training.
 - The money is the `Doubloons` attribute on the Player, which only the server changes.
+
+### Teleport buttons (prototype)
+
+Allison asked for these on December 26, 2026. The details are proposed.
+
+- Two buttons at the top center of the screen. **Plot** brings players to the entrance of their own pond, and **Shop** to the place between the two stalls.
+- They hide while fishing and training. Plot is grey for players without a pond.
+- The server moves the player, once per second at most. The code is `TravelService` and `TravelController`, and the numbers are `Travel` in `src/Shared/GameConfig.luau`.
 
 ### Creature Index (prototype)
 

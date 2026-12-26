@@ -38,7 +38,7 @@ local function newRope(length: number): { Part }
 	for index = 1, math.ceil(length / PIECE) + 2 do
 		local piece = Instance.new("Part")
 		piece.Name = "Rope"
-		piece.Color = if index % 2 == 0 then Palette.Pearl else Palette.World.Wood
+		piece.Color = if index % 2 == 0 then Palette.Map.Rope else Palette.Map.Beam
 		piece.Material = Enum.Material.SmoothPlastic
 		piece.Anchored = true
 		piece.CanCollide = false
