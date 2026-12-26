@@ -58,6 +58,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 To do:
 
 - [x] Cast into them. Tested with real casts in all eight, at about 60 FPS on Kai's laptop.
+- [x] Give each layer its own light. See [the style guide](STYLE_GUIDE.md#light-in-each-region-proposed).
 - [ ] Delete the old shaft, `Map.FishingHole.Shaft`, once nobody wants it anymore. Nothing uses it.
 - [ ] Check that the dice are easy to read in front of the stone giant's mouth, near the bottom of Sunken City.
 

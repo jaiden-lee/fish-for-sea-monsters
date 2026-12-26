@@ -32,6 +32,39 @@ function FishingMath.regionProgress(depth: number): (number, number)
 	return index, math.clamp((depth - top) / math.max(bottom - top, 1), 0, 1)
 end
 
+-- The light at a depth, faded into the light of the region above or below when it's close to the border.
+function FishingMath.lightAt(depth: number): GameConfig.RegionLight
+	local lights = GameConfig.RegionLights
+	local index, progress = FishingMath.regionProgress(depth)
+	local light = lights[index]
+	local fade = GameConfig.RegionLightFade
+	local other = if progress < fade then lights[index - 1] elseif progress > 1 - fade then lights[index + 1] else nil
+	if not other then
+		return light
+	end
+	local alpha = 0.5 * (1 - math.min(progress, 1 - progress) / fade) -- both regions are half and half at the border
+	local function mix(a: number, b: number): number
+		return a + (b - a) * alpha
+	end
+	return {
+		Colors = {
+			Shade = light.Colors.Shade:Lerp(other.Colors.Shade, alpha),
+			Fog = light.Colors.Fog:Lerp(other.Colors.Fog, alpha),
+			Tint = light.Colors.Tint:Lerp(other.Colors.Tint, alpha),
+			Sun = light.Colors.Sun:Lerp(other.Colors.Sun, alpha),
+			Lamp = light.Colors.Lamp:Lerp(other.Colors.Lamp, alpha),
+		},
+		Sun = mix(light.Sun, other.Sun),
+		FogStart = mix(light.FogStart, other.FogStart),
+		FogEnd = mix(light.FogEnd, other.FogEnd),
+		Saturation = mix(light.Saturation, other.Saturation),
+		Contrast = mix(light.Contrast, other.Contrast),
+		Bloom = mix(light.Bloom, other.Bloom),
+		Lamp = mix(light.Lamp, other.Lamp),
+		FishOutline = mix(light.FishOutline, other.FishOutline),
+	}
+end
+
 -- How much bigger everything around the hook is in a region.
 function FishingMath.layerScale(regionIndex: number): number
 	return GameConfig.Regions[regionIndex].Room / GameConfig.LayerView.NormalRoom

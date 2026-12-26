@@ -207,7 +207,7 @@ local function throwLine()
 
 		skipped = false
 		state = "Rolling"
-		LuckScene.play(cutscene, cinema, luckRoll, shape, result.Rod, result.Dice, function()
+		LuckScene.play(cutscene, cinema, luckRoll, shape, result.Depth, result.Rod, result.Dice, function()
 			return skipped
 		end)
 		state = "Casting"

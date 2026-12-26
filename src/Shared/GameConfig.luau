@@ -4,6 +4,18 @@
 
 local Palette = require(script.Parent.Palette)
 
+export type RegionLight = {
+	Colors: { Shade: Color3, Fog: Color3, Tint: Color3, Sun: Color3, Lamp: Color3 },
+	Sun: number, -- brightness of the sun
+	FogStart: number, -- studs from the camera
+	FogEnd: number,
+	Saturation: number,
+	Contrast: number,
+	Bloom: number, -- how much glowing things shine
+	Lamp: number, -- brightness of the light on the hook and the fish. 0 is off
+	FishOutline: number, -- transparency of the outline of the dark fish. 1 is none
+}
+
 export type Region = {
 	Name: string,
 	Layer: string, -- its model in Workspace.Map.FishingLayers
@@ -407,7 +419,21 @@ GameConfig.Regions = {
 	{ Name = "Unknown", Layer = "8_Unknown", StartDepth = 5000, Room = 84, Water = Palette.Water.Unknown, LuckNeeded = 2187 },
 } :: { Region }
 
-GameConfig.DeepestWater = Palette.Water.Bottom -- color at the bottom of the last region
+-- The light and mood of each region, in the same order as Regions. Only for looks.
+-- Keep the fog lighter than Palette.Ink, or nobody sees the dark fish that circles the hook.
+GameConfig.RegionLights = {
+	{ Colors = Palette.WaterLight.CoralReef, Sun = 2.4, FogStart = 60, FogEnd = 420, Saturation = 0.2, Contrast = 0.05, Bloom = 0.35, Lamp = 0, FishOutline = 1 },
+	{ Colors = Palette.WaterLight.KelpForest, Sun = 2, FogStart = 30, FogEnd = 300, Saturation = 0.12, Contrast = 0.08, Bloom = 0.45, Lamp = 0, FishOutline = 1 },
+	{ Colors = Palette.WaterLight.SunkenCity, Sun = 0.9, FogStart = 40, FogEnd = 330, Saturation = 0.08, Contrast = 0.1, Bloom = 0.7, Lamp = 1.6, FishOutline = 1 },
+	{ Colors = Palette.WaterLight.MidnightZone, Sun = 0.4, FogStart = 40, FogEnd = 420, Saturation = 0.12, Contrast = 0.05, Bloom = 1, Lamp = 1.4, FishOutline = 0.6 },
+	{ Colors = Palette.WaterLight.TheAbyss, Sun = 0.3, FogStart = 40, FogEnd = 420, Saturation = -0.05, Contrast = 0.06, Bloom = 1, Lamp = 1.4, FishOutline = 0.45 },
+	{ Colors = Palette.WaterLight.VolcanicTrench, Sun = 0.4, FogStart = 50, FogEnd = 480, Saturation = 0.05, Contrast = 0.04, Bloom = 1, Lamp = 1.4, FishOutline = 1 },
+	{ Colors = Palette.WaterLight.TheVoid, Sun = 0.4, FogStart = 80, FogEnd = 900, Saturation = 0, Contrast = 0.06, Bloom = 0.9, Lamp = 1.3, FishOutline = 0.25 },
+	{ Colors = Palette.WaterLight.Unknown, Sun = 0.3, FogStart = 60, FogEnd = 620, Saturation = 0, Contrast = 0.04, Bloom = 1.1, Lamp = 1.4, FishOutline = 0.6 },
+} :: { RegionLight }
+
+-- One region's light fades into the next over this share of its depth, on both sides of the border.
+GameConfig.RegionLightFade = 0.15
 
 -- How a cast fits in a layer. Deeper layers and their fish are bigger, so there the hook, camera
 -- distances and effects are multiplied by the region's Room / NormalRoom.

@@ -25,6 +25,19 @@ Palette.Water = {
 	Bottom = hex("#02161C"), -- the end of the last region
 }
 
+-- The light in each region. Shade is the color of the shade, Fog of what's far away, Tint covers the whole
+-- picture, Sun is added where the sun hits, and Lamp shines on the hook and the fish.
+Palette.WaterLight = {
+	CoralReef = { Shade = hex("#A6CFD6"), Fog = hex("#6FE6E0"), Tint = hex("#FFFBEF"), Sun = hex("#3A2A10"), Lamp = hex("#FFFFFF") },
+	KelpForest = { Shade = hex("#6FA58C"), Fog = hex("#2FA88F"), Tint = hex("#FBFFE8"), Sun = hex("#6A5A14"), Lamp = hex("#FFFFFF") },
+	SunkenCity = { Shade = hex("#6A9A9C"), Fog = hex("#17646C"), Tint = hex("#FFF1D8"), Sun = hex("#5A3C10"), Lamp = hex("#FFC46B") },
+	MidnightZone = { Shade = hex("#9A92DC"), Fog = hex("#2A3C96"), Tint = hex("#F6EFFF"), Sun = hex("#000000"), Lamp = hex("#FFB8F0") },
+	TheAbyss = { Shade = hex("#9A96AE"), Fog = hex("#35305E"), Tint = hex("#EEF0FF"), Sun = hex("#000000"), Lamp = hex("#A8F2FF") },
+	VolcanicTrench = { Shade = hex("#BC8E84"), Fog = hex("#5E2418"), Tint = hex("#FFEFE2"), Sun = hex("#000000"), Lamp = hex("#FFA65A") },
+	TheVoid = { Shade = hex("#A892CC"), Fog = hex("#2E1B50"), Tint = hex("#F6F0FF"), Sun = hex("#000000"), Lamp = hex("#CFE9FF") },
+	Unknown = { Shade = hex("#7FB8AA"), Fog = hex("#14483F"), Tint = hex("#EAFFF4"), Sun = hex("#000000"), Lamp = hex("#A6FFDA") },
+}
+
 Palette.Rarity = {
 	Common = hex("#D5DEE3"),
 	Uncommon = hex("#6CC45A"),

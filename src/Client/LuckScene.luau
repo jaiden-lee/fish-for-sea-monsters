@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local FishingMath = require(Shared.FishingMath)
 local Palette = require(Shared:WaitForChild("Palette"))
 local LuckRoll = require(script.Parent:WaitForChild("LuckRoll"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
@@ -48,6 +49,7 @@ function LuckScene.play(
 	cinema: any,
 	luckFrame: any,
 	shadow: Model,
+	depth: number,
 	rodId: string,
 	rolls: { number },
 	isSkipped: () -> boolean
@@ -63,11 +65,12 @@ function LuckScene.play(
 			part.Material = Enum.Material.SmoothPlastic
 		end
 	end
-	-- Its outline lights up right before it bites.
+	-- Its outline lights up right before it bites. In dark regions there's a faint one from the start.
+	local faint: number = FishingMath.lightAt(depth).FishOutline
 	local outline = Instance.new("Highlight")
 	outline.FillTransparency = 1
 	outline.OutlineColor = Palette.Glow
-	outline.OutlineTransparency = 1
+	outline.OutlineTransparency = faint
 	outline.DepthMode = Enum.HighlightDepthMode.Occluded
 	outline.Parent = shadow
 
@@ -221,7 +224,7 @@ function LuckScene.play(
 		shadow:PivotTo(from:Lerp(stare, moved))
 		cutscene.hookPosition = cutscene.hookPosition:Lerp(rest, 0.1)
 		cutscene:shake(0.12 * alpha, 0)
-		outline.OutlineTransparency = 1 - alpha
+		outline.OutlineTransparency = lerp(faint, 0, alpha)
 	end)
 
 	animate(settings.WindUpTime, function(alpha)

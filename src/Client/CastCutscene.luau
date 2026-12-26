@@ -64,13 +64,6 @@ local function makeBall(name: string, size: number, color: Color3, parent: Insta
 	return ball
 end
 
-local function waterColorAt(depth: number): Color3
-	local index, progress = FishingMath.regionProgress(depth)
-	local nextRegion = GameConfig.Regions[index + 1]
-	local below = if nextRegion then nextRegion.Water else GameConfig.DeepestWater
-	return GameConfig.Regions[index].Water:Lerp(below, progress)
-end
-
 -- onFlash(alpha) covers the screen: 0 is clear and 1 is fully covered.
 function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ())
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
@@ -109,6 +102,7 @@ function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ()
 		bubbles = {} :: { Part },
 		rod = makePart("Rod", Vector3.new(0.25, 0.25, ROD_LENGTH), Palette.World.WoodDark, folder),
 		tip = makePart("RodTip", Vector3.one * 0.2, Color3.new(1, 1, 1), folder),
+		lamp = makePart("Lamp", Vector3.one * 0.2, Color3.new(1, 1, 1), folder), -- its light follows the camera
 		bobber = makeBall("Bobber", 0.8, Palette.Lure, folder),
 		bait = makeBall("Bait", 0.6, Palette.World.CoralPink, folder),
 		destroyed = false,
@@ -122,6 +116,12 @@ function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ()
 	end
 
 	self.tip.Transparency = 1
+	self.lamp.Transparency = 1
+	local lampLight = Instance.new("PointLight")
+	lampLight.Range = 60
+	lampLight.Brightness = 0 -- until it's under water
+	lampLight.Parent = self.lamp
+	self.lampLight = lampLight
 	self.bobber.Material = Enum.Material.Neon -- keeps its color in dark water
 
 	local tipAttachment = Instance.new("Attachment")
@@ -230,6 +230,9 @@ function CastCutscene._step(self: any, dt: number)
 		* CFrame.new(math.noise(time, 0.5) * self.shaking * 2 * self.scale, math.noise(0.5, time) * self.shaking * 2 * self.scale, 0)
 		* CFrame.Angles(0, 0, math.noise(time, time) * self.shaking * 0.07)
 	camera.FieldOfView = self.fieldOfView - self.zoom
+
+	-- Between the hook and the camera, so it lights the side of the fish that you see.
+	self.lamp.Position = self.hookPosition:Lerp(self.cameraAt.Position, 0.45) + UP * 4 * self.scale
 end
 
 -- Shakes the camera and zooms in for a moment. zoom is in degrees.
@@ -315,45 +318,63 @@ function CastCutscene.depthPosition(self: any, depth: number): Vector3
 	return FishingMath.hookPosition(self.layerTops[index], self.layerHeight, index, progress)
 end
 
+-- Every region has its own light, RegionLights in GameConfig.
 function CastCutscene._setWaterLighting(self: any, depth: number)
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-	local blur = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
+	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
 
 	if not self.savedLighting then
 		local saved: { [Instance]: { [string]: any } } = {
-			[Lighting] = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient },
+			[Lighting] = {
+				Ambient = Lighting.Ambient,
+				OutdoorAmbient = Lighting.OutdoorAmbient,
+				Brightness = Lighting.Brightness,
+				ColorShift_Top = Lighting.ColorShift_Top,
+				EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale,
+				FogColor = Lighting.FogColor,
+				FogStart = Lighting.FogStart,
+				FogEnd = Lighting.FogEnd,
+			},
 		}
-		if atmosphere then
-			saved[atmosphere] = {
-				Density = atmosphere.Density,
-				Offset = atmosphere.Offset,
-				Color = atmosphere.Color,
-				Decay = atmosphere.Decay,
-				Haze = atmosphere.Haze,
-				Glare = atmosphere.Glare,
-			}
+		if grade then
+			saved[grade] = { Saturation = grade.Saturation, Contrast = grade.Contrast, TintColor = grade.TintColor }
 		end
+		if bloom then
+			saved[bloom] = { Intensity = bloom.Intensity }
+		end
+		local blur = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
 		if blur then
 			saved[blur] = { Enabled = blur.Enabled }
+			blur.Enabled = false
 		end
+		-- An Atmosphere mixes the day sky into everything far away and turns off the plain fog.
+		local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+		if atmosphere then
+			saved[atmosphere] = { Parent = Lighting }
+			atmosphere.Parent = nil
+		end
+		Lighting.EnvironmentDiffuseScale = 0 -- no light from the sky
 		self.savedLighting = saved
 	end
 
-	local color = waterColorAt(depth)
-	local light = color:Lerp(Color3.new(1, 1, 1), 0.55)
-	Lighting.Ambient = light
-	Lighting.OutdoorAmbient = light
-	if atmosphere then
-		atmosphere.Density = 0.36
-		atmosphere.Offset = 0
-		atmosphere.Color = color
-		atmosphere.Decay = color
-		atmosphere.Haze = 0
-		atmosphere.Glare = 0
+	local light = FishingMath.lightAt(depth)
+	Lighting.Ambient = light.Colors.Shade
+	Lighting.OutdoorAmbient = light.Colors.Shade
+	Lighting.Brightness = light.Sun
+	Lighting.ColorShift_Top = light.Colors.Sun
+	Lighting.FogColor = light.Colors.Fog
+	Lighting.FogStart = light.FogStart
+	Lighting.FogEnd = light.FogEnd
+	if grade then
+		grade.Saturation = light.Saturation
+		grade.Contrast = light.Contrast
+		grade.TintColor = light.Colors.Tint
 	end
-	if blur then
-		blur.Enabled = false
+	if bloom then
+		bloom.Intensity = light.Bloom
 	end
+	self.lampLight.Color = light.Colors.Lamp
+	self.lampLight.Brightness = light.Lamp
 end
 
 function CastCutscene._restoreLighting(self: any)

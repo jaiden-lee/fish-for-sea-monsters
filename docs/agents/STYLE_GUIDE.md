@@ -33,7 +33,7 @@ For the world and the cutscenes. Menus use [their own](#menus).
 
 ### Water
 
-The color at the top of each region. The game blends down to the next one.
+The color at the top of each region. For the throw meter and the training bar.
 
 | Region | Hex | Text on it |
 | --- | --- | --- |
@@ -47,6 +47,25 @@ The color at the top of each region. The game blends down to the next one.
 | 8. Unknown | `#160C33` | `Pearl` |
 
 All proposed. They come from the [fishing layers](GAME_DESIGN.md#fishing-layers), and replaced the old six regions on December 26, 2026. They are `Palette.Water`. `Bottom` (`#02161C`) is the very bottom of Unknown.
+
+### Light in each region (proposed)
+
+Kai asked on December 25, 2026 for lighting that fits the mood of each region.
+
+| Region | Mood | Shade | Fog | Lamp on the hook |
+| --- | --- | --- | --- | --- |
+| 1. Coral Reef | Sunny and cheerful | `#A6CFD6` | `#6FE6E0` | none |
+| 2. Kelp Forest | Soft green forest light | `#6FA58C` | `#2FA88F` | none |
+| 3. Sunken City | Teal dusk with golden lamps | `#6A9A9C` | `#17646C` | `#FFC46B` |
+| 4. Midnight Zone | Deep blue night, pink and mint glow | `#9A92DC` | `#2A3C96` | `#FFB8F0` |
+| 5. The Abyss | Cold and lonely violet-grey | `#9A96AE` | `#35305E` | `#A8F2FF` |
+| 6. Volcanic Trench | Dark red, lit by lava | `#BC8E84` | `#5E2418` | `#FFA65A` |
+| 7. The Void | Purple space around a bright eclipse | `#A892CC` | `#2E1B50` | `#CFE9FF` |
+| 8. Unknown | Eerie sea-green gloom | `#7FB8AA` | `#14483F` | `#A6FFDA` |
+
+- The colors are `Palette.WaterLight`, and the strengths are `RegionLights` in `src/Shared/GameConfig.luau`. The light fades from one region to the next as the hook falls.
+- Keep the fog lighter than `Ink`, or nobody sees the dark fish before it bites. In dark regions it also has a faint `Glow` outline (`FishOutline`).
+- Under water, the Atmosphere is taken away and plain fog is used. An Atmosphere mixes the day sky into the distance, and that made the deep regions milky grey-blue.
 
 ### Rarity (decided)
 
@@ -204,7 +223,7 @@ Decided: 300 to 800 for normal creatures, 1,200 at most for complex ones, about 
 - Warm island, cool water. The hole is the darkest thing on the map (`BoneTrench`), so it's the first thing you notice.
 - Keep `Lure` off the scenery, so it always points at something to do.
 - Leave open space around cast spots, ponds and shops. Put decoration at the edges.
-- **Lighting is a bright, clear midday with vibrant colors, and nothing looks shiny (decided by Kai).** It must look just as good on low graphics, so the look comes from color settings, not from reflections or shadows. Underwater, the lighting comes from the region's water color.
+- **Lighting is a bright, clear midday with vibrant colors, and nothing looks shiny (decided by Kai).** It must look just as good on low graphics, so the look comes from color settings, not from reflections or shadows. Underwater, every region has [its own light](#light-in-each-region-proposed).
 - **The sky is cartoony (decided by Kai):** a strong blue with white stud-block clouds. No realistic `Clouds` object.
 - **No shadows for now (decided by Kai, to keep lag low).** `GlobalShadows` in Lighting is off, and lights cast no shadows.
 - Current lighting, since December 25, 2026:
@@ -222,7 +241,7 @@ Decided: 300 to 800 for normal creatures, 1,200 at most for complex ones, about 
 - Map meshes are `Fabric`, because smooth plastic shows a white spot where the sun hits it. The weave doesn't show on our textured meshes. It does show on players and plain parts, so leave those alone.
 - **The horizon is soft (asked for by Kai):** the far sea fades into the color of the sky, and a weak camera focus (`DepthOfField`) softens things more than about 220 studs away. Kai found Density 0.27 too hazy, and FarIntensity 1 with InFocusRadius 140 too strong.
 - Keep Haze at 0. More of it puts a grey-blue band above the sea and dulls the sky. Color sets what the far sea fades to: the lighter it is, the less you see the horizon line, but above `#DEFFF8` it turns pinkish.
-- The underwater cutscene sets its own Atmosphere and turns the blur off. If you use another Atmosphere property, add it to `_setWaterLighting` in `src/Client/CastCutscene.luau`.
+- The underwater cutscene has [its own light](#light-in-each-region-proposed) and puts everything back afterwards. If it should change another Lighting or effect property, save it in `_setWaterLighting` in `src/Client/CastCutscene.luau` first.
 - To go back to the first midday: Atmosphere Density 0.26, Offset 0, Haze 1.4, Color `#BDE8FF`, Decay `#8FD0F5`, and `DepthOfField` off.
 - To go back to the old late afternoon: ClockTime 15.6, GeographicLatitude 0, Brightness 3, Ambient `#7A6E80`, OutdoorAmbient `#A89AA0`, ColorShift_Top `#4A2E1C`, both Environment scales 1. Atmosphere: Color and Decay `Sky`, Density 0.24, Offset 0.25, Haze 1.2, Glare 0.4. Bloom: 1, 24, 2. No `Grade`.
 
