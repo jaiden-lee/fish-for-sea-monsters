@@ -1,6 +1,6 @@
 """Stacks all finished layers like in the game, looks for holes where they meet and takes pictures. Run it after building the layers.
 
-    python stack_layers.py FOLDER [--fast]       FOLDER has one folder per layer, such as CoralReef. --fast skips the pictures.
+    python stack_layers.py FOLDER [--fast]       FOLDER has the .blend of every layer, such as CoralReef.blend. --fast skips the pictures.
 
 Makes stack.png (all of it from the side), join_1.png and so on (the view through each join) and stack.json. "holes" is the share of the view
 at a join where a player looks past both layers into nothing. It counts only the rows near the join.
@@ -20,7 +20,7 @@ elif __name__ == "__main__":
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
     sc = bpy.context.scene; lin = lambda h: tuple((int(h[i:i+2], 16) / 255) ** 2.2 for i in (1, 3, 5)); y = 0; tops, fogs, result = [], [], dict(layers=[], joins=[])
     for s in specs:
-        path = os.path.join(out, s["key"], s["key"] + ".blend"); tops.append(y); H = round(s["height"] / s["scale"] / 4) * 4 * s["scale"]
+        path = os.path.join(out, s["key"] + ".blend"); tops.append(y); H = round(s["height"] / s["scale"] / 4) * 4 * s["scale"]
         if os.path.exists(path):
             with bpy.data.libraries.load(path) as (src, dst): dst.collections = [c for c in src.collections if c.startswith("Preview")]
             for c in dst.collections: sc.collection.children.link(c)
