@@ -4,8 +4,8 @@
 -- replaces its own models: Map.Ponds, Map.Shops, Map.MapSpawn, and CastZones and Landing in Map.FishingHole.
 -- So change a position here, not by hand in Studio.
 --
--- Places are studs from the middle of the hole for a map of scale 1.35, and studs to the side of the
--- line from there to the pen. A positive side is clockwise, seen from above.
+-- Places are studs from the middle of the hole for a map of scale 1, and studs to the side of the
+-- line from there to the pen. A positive side is clockwise, seen from above. Signs, piers and shops keep their size at any scale.
 
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,22 +19,22 @@ local STUD = "rbxassetid://97827022018809" -- Stud in src/Client/UiStyle.luau
 
 -- Where there is room for the training spot of each pond. The camera stands on side Camera, away from palms.
 local TRAINING_PLACES = {
-	{ Side = -37, Camera = 1 },
-	{ Side = -37, Camera = 1 },
-	{ Side = 42, Camera = 1 }, -- further, because of the rocks
-	{ Side = -37, Camera = 1 },
-	{ Side = -37, Camera = 1 },
-	{ Side = 37, Camera = -1 },
+	{ Side = -34, Camera = 1 },
+	{ Side = -34, Camera = 1 },
+	{ Side = 34, Camera = -1 },
+	{ Side = -34, Camera = 1 },
+	{ Side = -34, Camera = 1 },
+	{ Side = 34, Camera = -1 },
 }
-local TRAINING = { Out = 137.7, Length = 24.3, Width = 16.2, Up = 11.1 } -- Up is from the sea to the middle of the deck
-local SIGN = { Out = 127, Side = 16.5 }
-local SIGN_BY_STAIRS = { Out = 129.5, Side = 15.9 } -- the fish limit sign of pond 6, so the lighthouse stairs stay free
-local ARRIVE_OUT = 122 -- where the teleport drops players, looking at their pond
-local DOCK_OUT = 70
-local POND_SIZE = 70 -- the water inside the pontoons
-local GRASS, PATH, DECK = 11.34, 10.8, 10.9 -- heights above the sea
+local TRAINING = { Out = 100, Length = 24.3, Width = 16.2, Up = 8.22 } -- Up is from the sea to the middle of the deck
+local SIGN = { Out = 94, Side = 14.5, Turn = 0 }
+local SIGN_BY_STAIRS = { Out = 98.5, Side = 13.6, Turn = -28 } -- the fish limit sign of pond 6 is turned, so the lighthouse stairs stay free
+local ARRIVE_OUT = 90 -- where the teleport drops players, looking at their pond
+local DOCK_OUT = 52
+local POND_SIZE = 80 -- the water inside the pontoons
+local GRASS, PATH, DECK = 8.4, 8, 8.07 -- heights above the sea
 
-local k = beacon:GetScale() / 1.35
+local k = beacon:GetScale()
 local center = beacon:GetPivot().Position
 local flat = Vector3.new(1, 0, 1)
 
@@ -144,7 +144,7 @@ local function makeTraining(pond, deckFrame, cameraSide, color, station)
 	-- The pier is one of the map's docks, turned around so its posts are at the sea side.
 	local dock = station.CastDeck
 	part(spot, "Deck", Vector3.new(TRAINING.Width, 1, TRAINING.Length), deckFrame).Transparency = 1
-	piece(dock, spot, "DeckLook", dock.Size, CFrame.new(deckFrame.Position + Vector3.yAxis * (0.5 - 6.5 * k)) * CFrame.Angles(0, math.pi, 0) * dock.CFrame.Rotation)
+	piece(dock, spot, "DeckLook", dock.Size * 1.35 / k, CFrame.new(deckFrame.Position + Vector3.yAxis * (0.5 - 6.5)) * CFrame.Angles(0, math.pi, 0) * dock.CFrame.Rotation)
 	-- The anchor drops down inside this, so nobody sees it in the sea.
 	local wellHeight = deckFrame.Position.Y - 0.9 - (beacon.WaterSheets.SeaFloor.Position.Y - 1)
 	studs(part(spot, "Well", Vector3.new(11.6, wellHeight, 11.6), deckFrame * CFrame.new(0, -0.9 - wellHeight / 2, -3), Colors.Cliff), 2.7)
@@ -229,14 +229,19 @@ for index, place in TRAINING_PLACES do
 	for name, side in { TrainingSign = trainingSide, FishLimitSign = -trainingSide } do
 		local spot = if index == 6 and name == "FishLimitSign" then SIGN_BY_STAIRS else SIGN
 		local ground = at(spot.Out, side * spot.Side, GRASS)
-		makeSign(pond, name, CFrame.lookAt(ground, ground - out), color, station.PenPost)
+		local frame = CFrame.lookAt(ground, ground - out) * CFrame.Angles(0, math.rad(spot.Turn), 0)
+		makeSign(pond, name, frame, color, station.PenPost)
+		if spot.Turn ~= 0 then -- one post stands in the sea
+			part(pond[name], "Foot", Vector3.new(2.2, 12, 2.2), frame * CFrame.new(6.4, -5.9, 0), Colors.BeamDark)
+			part(pond[name], "Foot", Vector3.new(2.2, 12, 2.2), frame * CFrame.new(-6.4, -5.9, 0), Colors.BeamDark)
+		end
 	end
 	local deck = at(TRAINING.Out, place.Side, TRAINING.Up)
 	makeTraining(pond, CFrame.lookAt(deck, deck + out), place.Camera, color, station)
 	table.insert(ponds, pond)
 
 	local dock = at(DOCK_OUT, 0, DECK + 0.1)
-	studs(part(zones, `Dock{index}`, Vector3.new(12, 0.2, 8), CFrame.lookAt(dock, dock - out), Palette.Player.Green), 2)
+	studs(part(zones, `Dock{index}`, Vector3.new(10, 0.2, 7), CFrame.lookAt(dock, dock - out), Palette.Player.Green), 2)
 end
 
 -- Shops. The red stall sells rods. Fish are sold at the blue one.
@@ -246,7 +251,7 @@ for name, stallName in { RodShop = "RodStall", SellShop = "BlueStall" } do
 	local front = -stall.CFrame.LookVector -- the meshes are turned around
 	local ground = stall.Position * flat + Vector3.yAxis * (center.Y + PATH * k)
 	local function before(distance, height)
-		local place = ground + front * distance * k + Vector3.yAxis * height
+		local place = ground + front * distance + Vector3.yAxis * height
 		return CFrame.lookAt(place, place + front)
 	end
 	local shop = newModel(name)
@@ -260,11 +265,11 @@ end
 -- Between the stalls, in front of the arch, so the camera isn't behind its posts. The shop teleport uses the same place.
 local arch = beacon.Market.Arch.Position
 local toHole = ((center - arch) * flat).Unit
-local start = arch * flat + toHole * 15 * k + Vector3.yAxis * (center.Y + PATH * k)
+local start = arch * flat + toHole * 15 + Vector3.yAxis * (center.Y + PATH * k)
 local spawnLocation = Workspace.SpawnLocation:Clone()
 spawnLocation:ClearAllChildren()
 spawnLocation.Name, spawnLocation.Enabled = "MapSpawn", true
-spawnLocation.Size, spawnLocation.Transparency = Vector3.new(8, 0.2, 8), 1
+spawnLocation.Size, spawnLocation.Transparency = Vector3.new(4, 0.2, 4), 1 -- small, so nobody spawns in a shop
 spawnLocation.CanCollide, spawnLocation.CanQuery = false, false
 spawnLocation.CFrame = CFrame.lookAt(start, start + toHole)
 

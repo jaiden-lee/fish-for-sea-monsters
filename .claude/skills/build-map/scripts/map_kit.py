@@ -207,7 +207,7 @@ class Kit:
 
     # ---- files for Studio
     def export(self):
-        """<name>_Kit.fbx has every piece once. <name>_Layout.rbxmx has the hitboxes, the plain parts and a marker where each piece goes."""
+        """<name>_Kit.fbx has every piece once. <name>_Layout.rbxm has the hitboxes, the plain parts and a marker where each piece goes."""
         for o in bpy.data.objects: o.select_set(False)
         for i, o in enumerate(self.kit_objects): o.hide_render = False; o.select_set(True)
         bpy.context.view_layer.objects.active = self.kit_objects[0]
@@ -216,7 +216,7 @@ class Kit:
         self._layout()
 
     def _layout(self):
-        import base64, struct
+        import base64, struct, rbxm
         ref = [0]; groups = defaultdict(list); vec = lambda n, v: f'<Vector3 name="{n}"><X>{v[0]:.4f}</X><Y>{v[1]:.4f}</Y><Z>{v[2]:.4f}</Z></Vector3>'
         def attributes(values):
             """Roblox's own attribute format: text (2), true/false (3) and numbers (6)."""
@@ -242,7 +242,7 @@ class Kit:
         body = ""
         for g in sorted({k.split("/")[0] for k in groups}):
             boxes = groups.get(g + "/Hitboxes"); body += folder("Model", g, "".join(groups.get(g, [])) + (folder("Folder", "Hitboxes", "".join(boxes)) if boxes else ""))
-        with open(os.path.join(self.out, self.name + "_Layout.rbxmx"), "w", encoding="utf-8") as f: f.write(f'<roblox version="4">{folder("Model", self.name, body)}</roblox>')
+        with open(os.path.join(self.out, self.name + "_Layout.rbxm"), "wb") as f: f.write(rbxm.convert(f'<roblox version="4">{folder("Model", self.name, body)}</roblox>'))
 
     def report(self):
         per = {n: i["triangles"] for n, i in self.info.items()}; problems = [f"{n}: {t} triangles, the limit is {MAX_TRIANGLES}" for n, t in per.items() if t > MAX_TRIANGLES]

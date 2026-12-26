@@ -9,7 +9,7 @@ One Python file describes the map as square blocks. The scripts make three thing
 
 - **Meshes** for how it looks, in one FBX.
 - **Hitboxes**, one invisible Part for every solid block.
-- **The layout**, one RBXMX with the hitboxes, the plain parts and a marker where each mesh goes.
+- **The layout**, one RBXM with the hitboxes, the plain parts and a marker where each mesh goes.
 
 [`maps/beacon_falls.py`](maps/beacon_falls.py) is the example to copy.
 
@@ -84,7 +84,7 @@ It takes about 20 seconds. `--fast` skips the pictures, and `--only spawn,aerial
 The shared place is live and uploads are permanent, so only do this when the user asked for it.
 
 1. The output folder must be approved: Roblox Studio > Start Page > Background agents > Permissions > Local file access. Only the user can do this. Never copy the files elsewhere to get around it.
-2. Upload `<Name>_Kit.fbx`, `<Name>_Water.fbx` and `<Name>_Layout.rbxmx` with `open_cloud_invoke`, as in the `rbx-import-asset` Roblox skill. The creator is the group. Insert all three into Workspace. Or the user does it by hand: File > Import 3D for the two FBX files, and right-click Workspace > Insert from File for the layout, which arrives as a model named `<Name>`. If Studio doesn't have that option, build the layout with `execute_luau` instead: send each piece's hitboxes once plus the list of places, read the land's hitboxes from the top faces of its meshes, and compare the totals with the layout file.
+2. Upload `<Name>_Kit.fbx`, `<Name>_Water.fbx` and `<Name>_Layout.rbxm` with `open_cloud_invoke`, as in the `rbx-import-asset` Roblox skill. The creator is the group. Insert all three into Workspace. Open Cloud doesn't take `.rbxmx`, so `rbxm.py` writes the binary format. Or the user does it by hand: File > Import 3D for the two FBX files, and right-click Workspace > Insert from File for the layout, which arrives as a model named `<Name>`. If Studio doesn't have that option, build the layout with `execute_luau` instead: send each piece's hitboxes once plus the list of places, read the land's hitboxes from the top faces of its meshes, and compare the totals with the layout file.
 3. Set the values at the top of [`scripts/studio_assemble.luau`](scripts/studio_assemble.luau) and run it with `execute_luau`. `problems` must be empty. It also fixes two things the importer does: it turns every mesh around by 180°, and it puts the bones of all water sheets together in one `RootPart`.
 4. Put a new map next to the old one. Replace the old one only after the other person agrees, because scripts look for `Map.Ponds` and `Map.FishingHole`.
 
@@ -96,6 +96,7 @@ The shared place is live and uploads are permanent, so only do this when the use
 - Roblox's camera ignores invisible hitboxes, so `MapCamera.local.luau` stops it at the `Island` and `Lighthouse` groups. Add new cliffs and buildings there.
 - After Beacon Falls was built, moved or scaled, run [`scripts/studio_connect_map.luau`](scripts/studio_connect_map.luau). It puts the ponds, training spots, cast areas, shops and spawn of the game in the right place.
 - `SHRINK` in `studio_assemble.luau` makes single things smaller, together with their hitboxes. Players look small next to shops when the whole map is scaled up, so check those first.
+- **Only want another size? Don't build it again.** Use `ScaleTo` on the model in Studio, then run `studio_connect_map.luau`. Build again only when some parts should change and others not, and put the same change in the map's file.
 - `SCALE` in `studio_assemble.luau` makes the whole map bigger. Paths and movement follow by themselves. The hole gets deeper too, so check that its floor is still above the `Baseplate`, or it shows as a pale circle in the hole.
 - **Keep lag low.** Measure in a playtest with `SceneAnalysisService:GetTriangleCompositionAsync()`, from the spawn, a dock and above. Beacon Falls needs about 50,000 triangles and 80 draw calls. Shadows are off in the whole game for now, so don't turn them on for a map.
 - Things that move cost script time. Tag only what players notice, and leave out small extras like vines. `MapMotion` already skips what's behind the camera.

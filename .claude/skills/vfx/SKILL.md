@@ -48,6 +48,7 @@ If the design doc doesn't have the moment, ask before adding it.
 - **Two or three colors:** one main color, `Pearl` or `Foam` for light, and one accent. All from `Palette.luau`.
 - **Glow is for rewards.** `Neon` and a high `Glow` everywhere makes nothing special.
 - **Rarer means another shape and timing,** not just more bits. See the `Catch…` effects: Common is one ring, Mythic breathes in first.
+- **Water and white rings are see-through.** They come up softly and fade out, and are never fully solid. Use `WAVE`, `FAINT`, `WET` and `FOAMY` in `Effects.luau`.
 - **Smooth and round, but still a cartoon.** Clean curves, simple shapes and flat colors. The map and creatures are square, and the effects are not. No realistic water or smoke.
 
 ## 3. The bank

@@ -75,7 +75,9 @@ def sector(x, z):
 ground.cut(kit, sector, side)
 for n in list(kit.pieces): kit.place(n, group="Island")
 
-# ---- docks and pens
+# ---- docks and pens. A pen has 12 sides of one pontoon each. PEN is from its middle to a pontoon, and PEN_AT is how far out its middle is.
+# Bigger pens touch the plaza and the headland unless they also move out.
+PEN, PEN_AT, PEN_SIDES = 42, 158, 12
 p = kit.piece("CastDeck")                  # 18 x 12, the tip points to the hole at -X
 p.block("Planks", (0, 7.55, 0), (18, 1, 12))
 for z in (-5, 5): p.block("Beam", (.4, 6.7, z), (17, .8, 1))
@@ -99,22 +101,22 @@ for x in (-.75, .75):
 
 for i, color in enumerate(PLAYERS):
     a = i * 60; yaw = -a; g = f"Station{i + 1}"; at = lambda r, s=0., y=0.: Vector((r * cos(rad(a)) - s * sin(rad(a)), y, r * sin(rad(a)) + s * cos(rad(a)))); rot = turn(yaw)
-    kit.place("CastDeck", at(55), yaw, g); kit.place("LinkDeck", at(102), yaw, g)
+    kit.place("CastDeck", at(55), yaw, g); kit.place("LinkDeck", at(102), yaw, g); kit.place("LinkDeck", at(PEN_AT - PEN - 4), yaw, g)
     kit.native("ToeStripe", (2, .2, 12), at(47, 0, 8.15), color, rot, collide=True, group=g, Station=i + 1)
     for s in (-5.3, 5.3): kit.native("PostCap", (1.6, .6, 1.6), at(46.8, s, 9.7), color, rot, collide=True, group=g)
     kit.place("Lantern", at(67, 8.5, TOP), yaw, g); kit.native("Light", (1.3, 1.8, 1.3), at(63.1, 8.5, TOP + 7.2), WATER["amber"], rot, material="Neon", group=g, shadow=False, tag="MapLantern")
     kit.native("NumberSign", (.3, 2.6, 2.6), at(66, 8.5, TOP + 3.6), color, rot, group=g, tag="MapNumber", Station=i + 1)
     for s in (-3.2, 3.2): kit.native("Ladder", (2, 10.4, .6), at(50 + 0, s * 2.03, 2.8), "#C06E2E", rot, collide=True, group=g, tag="MapLadder")
-    kit.native("PenStep", (2.5, 1.3, 8), at(110.2, 0, 6.05), "#E48F43", rot, collide=True, group=g)
-    kit.native("Ramp", (8, 2.6, 4.5), at(111.25, 0, 6.7), "#E48F43", turn(yaw - 90), shape="Wedge", transparency=1., collide=True, group=g, shadow=False)      # walk out of the pen
-    for k in range(4): kit.native("PenFloor", (56, 1, 23.2), at(135, 0, 4.9), WATER["shallow"], turn(yaw + 45 * k), collide=True, group=g, shadow=False)
-    for k in range(8):
-        w = a + 45 * k; c = at(135); d = Vector((cos(rad(w)), 0, sin(rad(w)))); t = Vector((-d.z, 0, d.x))
-        kit.place("Pontoon", c + d * 28 + Vector((0, -.08 * (k % 2), 0)), -w, g)
-        if k != 4:
-            for s in (-6, 6): kit.place("PenFloat", c + d * 30.8 + t * (s + 2 * noise("f", i, k, s) - 1) + Vector((0, 5.1, 0)), -w, g, tag="MapFloat")
-        e = Vector((cos(rad(w + 22.5)), 0, sin(rad(w + 22.5)))) * 30.3
-        kit.place("PenPost", c + e, -(w + 22.5), g); kit.native("PostCap", (3.6, 1.6, 3.6), c + e + Vector((0, 11.4, 0)), color, turn(-(w + 22.5)), collide=True, group=g)
+    kit.native("PenStep", (2.5, 1.3, 8), at(PEN_AT - PEN + 3.2, 0, 6.05), "#E48F43", rot, collide=True, group=g)
+    kit.native("Ramp", (8, 2.6, 4.5), at(PEN_AT - PEN + 4.25, 0, 6.7), "#E48F43", turn(yaw - 90), shape="Wedge", transparency=1., collide=True, group=g, shadow=False)      # walk out of the pen
+    for k in range(PEN_SIDES // 2): kit.native("PenFloor", (2 * PEN, 1, 23.2), at(PEN_AT, 0, 4.9), WATER["shallow"], turn(yaw + 360 / PEN_SIDES * k), collide=True, group=g, shadow=False)
+    for k in range(PEN_SIDES):
+        w = a + 360 / PEN_SIDES * k; c = at(PEN_AT); d = Vector((cos(rad(w)), 0, sin(rad(w)))); t = Vector((-d.z, 0, d.x))
+        kit.place("Pontoon", c + d * PEN + Vector((0, -.08 * (k % 2), 0)), -w, g)
+        if k != PEN_SIDES // 2:
+            for s in (-6, 6): kit.place("PenFloat", c + d * (PEN + 2.8) + t * (s + 2 * noise("f", i, k, s) - 1) + Vector((0, 5.1, 0)), -w, g, tag="MapFloat")
+        h = w + 180 / PEN_SIDES; e = Vector((cos(rad(h)), 0, sin(rad(h)))) * PEN / cos(rad(180 / PEN_SIDES))
+        kit.place("PenPost", c + e, -h, g); kit.native("PostCap", (3.6, 1.6, 3.6), c + e + Vector((0, 11.4, 0)), color, turn(-h), collide=True, group=g)
 
 # ---- bridges over the two rivers
 p = kit.piece("Bridge")                    # you walk along X
@@ -156,7 +158,7 @@ for x, c in ((-5, "Red"), (-3.4, "Blue"), (4.6, "Butter")): p.block(c, (x, 5.1, 
 p = stall("BlueStall", "Blue")
 for x, c in ((-5.2, "Pink"), (-3.4, "LeafDark"), (3.2, "Butter"), (5, "Blue")): p.block(c, (x, 5.2, -4.8), (1.3, 1.5, 1.3)).block("BeamDark", (x, 6.1, -4.8), (1, .4, 1))
 for x in (-4, 0, 4): p.block("Rope", (x, 7, 4.5), (2.2, .9, 1.4))
-kit.place("RodStall", (-19.5, PATH, 99.5), -112, "Market"); kit.place("BlueStall", (19.5, PATH, 99.5), 112, "Market")      # goods face the spawn
+kit.place("RodStall", (-22, PATH, 99.5), -112, "Market"); kit.place("BlueStall", (22, PATH, 99.5), 112, "Market")      # goods face the spawn
 p = kit.piece("Crate")
 p.block("Planks", (0, 1.5, 0), (3, 3, 3))
 for x in (-1.35, 1.35):
@@ -168,7 +170,7 @@ for x, z, yaw in ((-14, 110, 12), (-17.6, 110.4, -8), (14.2, 110.2, 30), (12.5, 
 kit.place("Crate", (-15.6, PATH + 3.1, 110.2), 40, "Market")
 kit.place("Arch", (0, PATH, 111), 0, "Market")
 
-# ---- plants and rocks, in small groups at bends and landmarks. The stretches between stay empty
+# ---- plants and rocks, in small groups at bends and landmarks. Beside each pen, 13 to 26 degrees from its middle, is the training spot: keep it free. The stretches between stay empty
 p = kit.piece("PalmTrunk")                 # leans toward +X
 LEAN = [0, .3, .7, 1.3, 2.1, 3.1, 4.2]
 for i, x in enumerate(LEAN): p.block("Trunk" if i % 2 else "TrunkDark", (x, 1.2 + i * 2.3, 0), (2.5 - i * .1, 2.4, 2.5 - i * .1), yaw=i * 9 % 20)
@@ -188,12 +190,12 @@ for i in range(5): a = i * 72; p.block("Leaf" if i % 2 else "LeafDark", turn(a) 
 for x, y, z, c in ((0, 2, 0, "Pink"), (1.7, 1.5, 1, "PinkDeep"), (-1.2, 1.3, 1.4, "Pink")):
     p.block("LeafDark", (x, y / 2, z), (.35, y, .35), solid=False).block(c, (x, y, z), (1.9, .4, .8), yaw=20, solid=False).block(c, (x, y + .02, z), (.8, .4, 1.9), yaw=20, solid=False).block("Butter", (x, y + .35, z), (.5, .5, .5), solid=False)
 
-for a, r, lean in ((18, 93, -30), (41, 94, 60), (138, 94, 100), (162, 93, 210), (200, 93, 160), (222, 94, 250), (318, 94, 30), (340, 93, 20)): x, _, z = polar(r, a); palm(x, TOP, z, lean)
+for a, r, lean in ((18, 93, -30), (31.5, 94, 60), (147.5, 91, 100), (152.5, 95, 210), (200, 93, 160), (211.5, 94, 250), (328, 94, 30), (332, 90, 20)): x, _, z = polar(r, a); palm(x, TOP, z, lean)
 palm(-29, TOP, 109.5, 160); palm(29, TOP, 109.5, 20)
 palm(-29, 22, -108, 200); palm(-9, 30, -113, 120); palm(24, 30, -98.5, 330)
-for a, r, yaw in ((22, 95, 0), (45, 66, 40), (134, 96, 90), (158, 66, 130), (196, 95, 200), (322, 95, 60), (344, 66, 300)): x, _, z = polar(r, a); kit.place("Rocks", (x, TOP - .2, z), yaw, "Plants")
-for a, r, yaw in ((15, 92.5, 0), (25, 91.5, 70), (47, 69, 20), (75, 66, 10), (105, 66, 200), (132, 92, 80), (155, 68, 0), (165, 91, 50), (203, 91, 120), (225, 90.5, 0), (315, 91, 30), (336, 91, 300)): x, _, z = polar(r, a); kit.place("Flowers", (x, TOP, z), yaw, "Plants", tag="MapFlowers")
-for x, z, yaw in ((-28.6, 108.6, 0), (28.6, 108.8, 90), (-30, 90, 40), (30, 90, 10)): kit.place("Flowers", (x, TOP, z), yaw, "Plants", tag="MapFlowers")
+for a, r, yaw in ((22, 95, 0), (45, 66, 40), (150, 98, 90), (158, 66, 130), (196, 95, 200), (330, 98, 60), (344, 66, 300)): x, _, z = polar(r, a); kit.place("Rocks", (x, TOP - .2, z), yaw, "Plants")
+for a, r, yaw in ((15, 92.5, 0), (25, 91.5, 70), (47, 69, 20), (75, 66, 10), (105, 66, 200), (149, 88, 80), (155, 68, 0), (152, 89, 50), (203, 91, 120), (212, 89, 0), (326, 89, 30), (333, 88, 300)): x, _, z = polar(r, a); kit.place("Flowers", (x, TOP, z), yaw, "Plants", tag="MapFlowers")
+for x, z, yaw in ((-28.6, 108.6, 0), (28.6, 108.8, 90)): kit.place("Flowers", (x, TOP, z), yaw, "Plants", tag="MapFlowers")
 
 # invisible ramps over the stairs, so walking up is smooth. A wedge is high at +Z, so these are turned around
 kit.native("Ramp", (6, 21.6, 30), (30, 19.2, -99), "#A2C0D4", turn(180), shape="Wedge", transparency=1., collide=True, group="Island", shadow=False)
@@ -201,7 +203,7 @@ kit.native("Ramp", (12, 10.5, 15), (0, 2.75, 120.5), "#A2C0D4", turn(180), shape
 
 # ---- water. Sheets with bones on top, so shadows can pass under them. See water_kit.py
 def disc(name, r, y, color, tall=1., **k): kit.native(name, (tall, 2 * r, 2 * r), (0, y - tall / 2, 0), color, turn(0, 0, 90), shape="Cylinder", group="Water", shadow=False, **k)
-disc("WadeFloor", 320, -2.5, WATER["deep"], collide=True, transparency=1.)                  # players wade on this. The floors you see are only for looks
+disc("WadeFloor", 432, -2.5, WATER["deep"], collide=True, transparency=1.)                  # players wade on this. The floors you see are only for looks
 OUTSIDE = lambda r: max((106 - r) / 8, (r - 285) / 30)
 water = WaterKit("BeaconFalls", OUT); picture = lambda n: os.path.join(OUT, f"BeaconFalls_{n}.png")
 stud_water(picture("StudWater"), [("#0F74CC", .2, .62), ("#1795E0", .27, .56), ("#26B8EE", .25, .5), ("#4EDBF6", .19, .5), ("#A6CBE6", .05, .7), ("#F1FBFD", .04, .85)])
@@ -212,8 +214,8 @@ water.floor("SeaFloor", [(97, -2.7), (114, -2.9), (135, -3.6), (200, -4.4), (320
 water.floor("HoleFloor", [(0, -17), (24, -16.5), (36, -12), (44, -7), (52, -4), (62, -2.7)], 32, picture("Depth"))
 water.sheet("HoleWater", [0, 8, 16, 24, 32, 40, 48, 55, 61.5], 32, [(0, 1), (17, 6), (33, 10), (47, 14)], lambda r: (r - 52) / 8, picture("StudWaterDeep"))
 water.sheet("SeaWater", [97, 108, 120, 135, 155, 180, 210, 245, 282, 320], 48, [(122, 12), (155, 12), (200, 12), (255, 12)], OUTSIDE, picture("StudWater"))
-water.sheet("PenWater", [0, 7, 14, 21, 28.5], 24, [(0, 1), (15, 6)], lambda r: (r - 20) / 8, picture("StudWater"))
-for i in range(6): water.place("PenWater", Vector(polar(135, i * 60, 6.3)))
+water.sheet("PenWater", [0, 8, 16, 24, 33, PEN + .5], 32, [(0, 1), (14, 6), (28, 10)], lambda r: (r - PEN + 8) / 8, picture("StudWater"))
+for i in range(6): water.place("PenWater", Vector(polar(PEN_AT, i * 60, 6.3)))
 
 # The rivers are stud slabs that follow a path and start over inside the rock, so they never end. A row is 9 wide and 2 long
 RIVER = [(-98.5, 23.3), (-86.4, 23.3), (-86.4, 7.1), (-55.6, 7.1), (-55.6, -2)]       # Z and Y of the middle of the slabs
@@ -243,6 +245,6 @@ for name, size, at in (("Body", (15, .2, 7), (0, 0)), ("Head", (6, .2, 8.4), (9,
 kit.native("Lure", (1.3, 1.3, 1.3), (17, -3.4, 0), WATER["gold"], material="Neon", group="Shadow", shadow=False, tag="MapShadow")
 for i in range(12): kit.native("SmallFish", (1.5, .3, .6), (-20 + 3 * (i % 4), -1.2, 28 + 2.4 * (i // 4) + noise("q", i)), "#9FF3EA" if i % 3 else "#FFE07A", group="School", shadow=False, tag="MapFish")
 
-VIEWS = [dict(file="spawn.png", eye=(0, 17, 118), at=(0, 11, 0), fov=80), dict(file="aerial.png", eye=(0, 150, 215), at=(0, 0, 5), fov=68), dict(file="plan.png", eye=(0, 400, .01), at=(0, 0, 0), ortho=345, size=(1100, 1100)),
+VIEWS = [dict(file="spawn.png", eye=(0, 17, 118), at=(0, 11, 0), fov=80), dict(file="aerial.png", eye=(0, 150, 215), at=(0, 0, 5), fov=68), dict(file="plan.png", eye=(0, 400, .01), at=(0, 0, 0), ortho=420, size=(1100, 1100)),
          dict(file="falls.png", eye=(0, 22, -28), at=(2, 20, -100), fov=80), dict(file="dock.png", eye=(-8, 17, 82), at=(-45, 6, 100)), dict(file="station.png", eye=(68, 26, 38), at=(80, 6, 0), fov=80), dict(file="market.png", eye=(0, 15, 80), at=(0, 12, 110), fov=85), dict(file="spawn_afternoon.png", eye=(0, 17, 118), at=(0, 11, 0), fov=80, light="afternoon"), dict(file="aerial_afternoon.png", eye=(0, 150, 215), at=(0, 0, 5), fov=68, light="afternoon"),
          dict(file="stairs.png", eye=(48, 34, -70), at=(18, 22, -104), fov=70)]

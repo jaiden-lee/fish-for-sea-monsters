@@ -328,7 +328,7 @@ What players see in each one. The landmarks are proposed, and only scenery:
 - They are full circles (asked for by Kai), so the camera can turn all the way around. The landmark is only on one side.
 - Each has 50,000 to 65,000 triangles, and a camera sees about half of them at once. They run at about 60 FPS on Kai's laptop. Phones aren't tested.
 - **Height follows the meters.** It's 20 x the square root of the meters a layer covers. With the same number of studs for every meter, the last layer would be 60 times as tall as the first.
-- **It fits the new map.** The opening at the top is 168 studs wide, and the hole of Beacon Falls is 162. Together the layers are 4,356 studs tall.
+- **It fits the new map.** The opening at the top is 168 studs wide, and the hole of Beacon Falls is 120. Together the layers are 4,356 studs tall.
 - The end of Unknown at 8,000 m is proposed. The sheets only say where it starts.
 - Sizes and water colors are in [`layers.json`](../../.claude/skills/build-map/maps/layers/layers.json). How to build one is in section 7 of the [build-map skill](../../.claude/skills/build-map/SKILL.md).
 
@@ -454,12 +454,12 @@ How the game uses it. Which stall is which shop, and where things stand, is prop
 
 **Look at:** [`spawn-view.png`](../concept_art/map/beacon-falls/spawn-view.png), [`aerial.png`](../concept_art/map/beacon-falls/aerial.png), [`blueprint.png`](../concept_art/map/beacon-falls/blueprint.png) for measurements, and [`depth-study.png`](../concept_art/map/beacon-falls/depth-study.png) for ideas for the [fishing layers](#fishing-layers).
 
-- Six stations, one every 60 degrees, starting in the east and going clockwise. Each has an 18 x 12 dock, a 60-stud pen, a number and a color: orange, pink, yellow, blue, purple, red.
+- Six stations, one every 60 degrees, starting in the east and going clockwise. Each has an 18 x 12 dock, a round 84-stud pen, a number and a color: orange, pink, yellow, blue, purple, red.
 - A 14-stud sand path goes all the way around, over two bridges. Stairs lead up to the lighthouse.
 - Players spawn in the south, between two stalls, and look over the hole at the waterfalls. The red stall is the rod shop and the blue one the sell shop.
 - A dark shape crosses the hole now and then, and a school of tiny fish flees from it. Only for looks.
 - Players wade in the water. Every dock has a ladder, steps lead out of the sea, and a step leads out of each pen.
-- In Studio it's 35% bigger than these sizes, because Kai wanted more room. The hole is 162 studs wide and the island 270. The stalls, arch and crates grew less, because Kai found the shops too big.
+- The hole is 120 studs wide and the island 200. Kai went back to this size on December 26, 2026, after trying it 35% bigger, but wanted to keep the pens at least as big as they were then. They are now 11% wider than that.
 - Palms and flowers lean in a wind that rolls over the island, and the water flows calmly.
 - It's built by the [build-map skill](../../.claude/skills/build-map/SKILL.md). To change it, edit [`beacon_falls.py`](../../.claude/skills/build-map/maps/beacon_falls.py).
 
@@ -471,8 +471,8 @@ Sizes are placeholders. Default walk speed is 16 studs per second.
 | --- | --- |
 | Hole | 120 studs wide |
 | Ring island | 200 studs wide, outer edge to outer edge |
-| Whole map | about 330 studs wide |
-| Pen | 60 x 60 studs |
+| Whole map | about 400 studs wide |
+| Pen | round, 84 studs wide |
 | Cast spot to pen | about 4 seconds of walking |
 
 - 6 players per server, each with a cast spot, a training spot and a pen in a line.

@@ -7,13 +7,13 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 ## Status
 
 - **In Studio since December 25, 2026**, as `Workspace.Map.BeaconFalls`. The middle of the hole is at (700, 25, 0), and the game uses it since December 26. The old ponds, shops and hole are in `Workspace.Map.OldTestMap`, and nothing uses them.
-- It's scaled to 1.35. Kai asked for it bigger three times, then found 1.4 a tiny bit too big. `MapMotion` reads the scale from the model, so `BeaconFalls:ScaleTo()` is all it takes to change it.
-- The stalls are 42% smaller than in `beacon_falls.py`, and the arch and crates 18%, because Kai found the shops too big, twice. A stall is now 10 studs tall. Their hitboxes shrank with them, and so did the sign, mat and `Zone` of both shops in `Map.Shops`. The numbers are `SHRINK` in [`studio_assemble.luau`](../../.claude/skills/build-map/scripts/studio_assemble.luau), so a new build does the same.
+- Its scale is 1 since December 26, 2026. It was 1.35 before. Kai wanted the smaller island back, with pens at least as big as at 1.35. So the pens in `beacon_falls.py` have 12 sides, are 84 studs wide and stand 158 studs from the middle. `MapMotion` and the far sea read the scale from the model, so `BeaconFalls:ScaleTo()` changes the size of everything at once, pens too. Run `studio_connect_map.luau` after it.
+- The stalls are 21% smaller than in `beacon_falls.py`, because Kai found the shops too big, twice. A stall is about 10 studs tall. Their hitboxes shrank with them. The numbers are `SHRINK` in [`studio_assemble.luau`](../../.claude/skills/build-map/scripts/studio_assemble.luau), so a new build does the same.
 - `src/Client/MapMotion.local.luau` moves it, and `src/Client/MapCamera.local.luau` keeps the camera out of rocks. Their numbers are `MapMotion` in `GameConfig`.
 - Invisible parts named `Ramp` lie over both stairs and the step in each pen, so walking there is smooth.
 - The files are on Kai's computer, in `Documents/GameModels/FishiModels/BeaconFalls`. `make_map.py` makes them again anywhere.
 - Tested in Studio: hitboxes match what you see, except the ramps and the rope wraps on posts, which stick out a little on purpose. The path, both stairs and all six pens can be walked without getting stuck or jumping. The movement script takes about 0.8 ms per frame on Kai's laptop, at 60 FPS.
-- The map is light to draw: about 52,000 triangles and 76 draw calls from above, all in view. Shadows used to cost more than twice that, and they are off in the whole game for now (`GlobalShadows` in Lighting).
+- The map is light to draw: about 44,000 triangles in all. Shadows used to cost more than twice that, and they are off in the whole game for now (`GlobalShadows` in Lighting).
 - The light is bright midday, see the values in [`STYLE_GUIDE.md`](STYLE_GUIDE.md). Checked at the lowest graphics level in Studio, not on a real phone.
 - `Workspace.Map.BlockClouds` has 25 clouds from 72 copies of one white block (`PenFloat`), in a ring around the island. They were made in Studio, not by the build script.
 - **The sea runs to the horizon.** `src/Client/FarSea.local.luau` makes 35 still parts around the moving water, only while the camera is within 440 studs of the hole, so it never floods the old test map. You only see it in a playtest. Its numbers are `MapMotion.FarSea`. On the lowest graphics level, the far water is plain blue without studs. Once the old map is gone, `ShowDistance` can go.
@@ -31,7 +31,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 - [ ] Waterfall: soft mist where it lands, with a `ParticleEmitter`, and sound.
 - [ ] Shore: a thin line of foam blocks where the sea meets the rocks.
 - [ ] Clouds: on the lowest graphics level, most of them disappear, because Roblox doesn't draw parts more than about 500 studs away there.
-- [ ] Edge of the sea: the floor players wade on ends 432 studs from the middle of the hole, and past it they fall. Now that the sea looks endless, more of them will walk there. An invisible wall would stop them.
+- [ ] Edge of the sea: the invisible floor players wade on ends 432 studs from the middle of the hole, and past it they fall. Now that the sea looks endless, more of them will walk there. An invisible wall would stop them.
 - [ ] A crab under a dock, and birds. The block clouds could drift slowly.
 - [ ] Players stand on an invisible floor in the hole, even where it looks deep. Swimming would fit better.
 
@@ -41,7 +41,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 
 - It needs these names in `BeaconFalls`: `Station1` to `Station6` with `PenFloor`, `CastDeck`, `PenPost` and `ToeStripe`, `Market` with `RodStall`, `BlueStall` and `Arch`, and `WaterSheets` with `PenWater` and `SeaFloor`.
 - Keep the grass free next to each pen, where the training spot is: on the left when you look at the pen, and on the right at stations 3 and 6. The numbers are at the top of the script.
-- At station 3 the training spot stands further from the pen, because of the rocks. Moving those rocks away would let it stand like the others.
+- Signs, piers and shops keep their size at any scale of the map. The fish limit sign of pond 6 is turned, so the lighthouse stairs stay free.
 - [ ] Delete `OldTestMap` and the old green ground, once nobody wants them anymore.
 
 ## Fishing layers

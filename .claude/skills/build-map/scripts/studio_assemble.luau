@@ -10,19 +10,15 @@ local SHEETS = { -- from "water" in report.json: the middle of each sheet, and t
 	{ name = "SeaFloor", size = Vector3.new(640, 2.3, 640), at = { Vector3.new(0, -3.85, 0) } },
 	{ name = "HoleWater", size = Vector3.new(123, 0.3, 123), clear = 0.12, at = { Vector3.zero } },
 	{ name = "SeaWater", size = Vector3.new(640, 0.3, 640), clear = 0.15, at = { Vector3.zero } },
-	{ name = "PenWater", size = Vector3.new(57, 0.3, 57), clear = 0.25, at = {} },
+	{ name = "PenWater", size = Vector3.new(85, 0.3, 85), clear = 0.25, at = {} },
 }
-for i = 0, 5 do table.insert(SHEETS[5].at, Vector3.new(135 * math.cos(math.rad(60 * i)), 6.3, 135 * math.sin(math.rad(60 * i)))) end
-local SCALE = 1.35 -- how much bigger than the file. MapMotion reads it from the model
+for i = 0, 5 do table.insert(SHEETS[5].at, Vector3.new(158 * math.cos(math.rad(60 * i)), 6.3, 158 * math.sin(math.rad(60 * i)))) end
+local ANCHOR = { name = "CastDeck", at = Vector3.new(0, 3.25, 0) } -- Studio moves the layout when it inserts it. The markers with this name should have this middle, and the script moves everything back
+local SCALE = 1 -- how much bigger than the file. MapMotion reads it from the model
 local ORIGIN = CFrame.new(700, 25, 0) -- where 0, 0, 0 of the map goes. High enough that the floor of the hole stays above the Baseplate. No turning: the hitboxes are checked unturned
 local SHRINK = { -- things that should be smaller than in the file, with their hitboxes. at: the spot on the ground they shrink towards. near: how far around it their parts are. Use {} for none
-	{ name = "RodStall", at = Vector3.new(-19.5, 8, 99.5), near = 20, by = 0.585 },
-	{ name = "BlueStall", at = Vector3.new(19.5, 8, 99.5), near = 20, by = 0.585 },
-	{ name = "Arch", at = Vector3.new(0, 8, 111), near = 20, by = 0.82 },
-	{ name = "Crate", at = Vector3.new(-12.8, 8, 87.4), near = 3.5, by = 0.82 },
-	{ name = "Crate", at = Vector3.new(12.5, 8, 87.6), near = 3.5, by = 0.82 },
-	{ name = "Crate", at = Vector3.new(14.2, 8, 110.2), near = 3.5, by = 0.82 },
-	{ name = "Crate", at = Vector3.new(-15.8, 8, 110.2), near = 6, by = 0.82 },
+	{ name = "RodStall", at = Vector3.new(-22, 8, 99.5), near = 20, by = 0.79 },
+	{ name = "BlueStall", at = Vector3.new(22, 8, 99.5), near = 20, by = 0.79 },
 }
 
 local AssetService = game:GetService("AssetService")
@@ -33,14 +29,23 @@ for _, m in KIT:GetDescendants() do
 	if m:IsA("MeshPart") then meshes[m.Name] = m end
 end
 
+local sum, count = Vector3.zero, 0
+for _, part in layout:GetDescendants() do
+	if part:IsA("BasePart") and part:GetAttribute("Piece") == ANCHOR.name then
+		sum, count = sum + part.Position, count + 1
+	end
+end
+local back = CFrame.new(ANCHOR.at - sum / count)
+
 local map = Instance.new("Model")
 map.Name = NAME
 map.Parent = workspace.Map
 for _, group in layout:GetChildren() do
+	if group:IsA("PackageLink") then continue end
 	group.Parent = nil
 	for n, part in group:GetDescendants() do
 		if not part:IsA("BasePart") then continue end
-		part.CFrame = ORIGIN * part.CFrame
+		part.CFrame = ORIGIN * back * part.CFrame
 		local piece = part:GetAttribute("Piece")
 		if piece then
 			local source = meshes[piece]
