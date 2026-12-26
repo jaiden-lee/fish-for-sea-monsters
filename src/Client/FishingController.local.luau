@@ -10,10 +10,12 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local FishingMath = require(Shared:WaitForChild("FishingMath"))
+local Palette = require(Shared:WaitForChild("Palette"))
 local FishModel = require(Shared:WaitForChild("FishModel"))
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
 local CastCutscene = require(script.Parent:WaitForChild("CastCutscene"))
 local LuckScene = require(script.Parent:WaitForChild("LuckScene"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local player = Players.LocalPlayer
 local castRemote = ReplicatedStorage:WaitForChild("CastLine") :: RemoteFunction
@@ -144,9 +146,11 @@ local function throwLine()
 		cutscene:reveal(FishModel.make(result.FishId, result.Mutation, growth), growth)
 		card.FishName.Text = FishTraits.fullName(result.FishId, result.Mutation)
 		card.FishName.TextColor3 = FishTraits.mutationColor(result.Mutation) or nameColor
-		card.Details.Text = `{FishTraits.details(result.FishId, result.Size)}, caught at {math.floor(result.Depth + 0.5)} m`
-		card.Details.TextColor3 = GameConfig.RarityColors[fish.Rarity]
+		card.Details.Label.Text = `{FishTraits.details(result.FishId, result.Size)}, caught at {math.floor(result.Depth + 0.5)} m`
+		UiStyle.fill(card.Details, Palette.Ui.Rarity[fish.Rarity])
 		card.Visible = true
+		UiStyle.pop(card.FishName, 0.3)
+		UiStyle.burst(card.FishName, "Sparkle", GameConfig.RarityColors[fish.Rarity], 16)
 		state = "Caught"
 	end)
 end

@@ -14,6 +14,8 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Luck = require(Shared:WaitForChild("Luck"))
 local Palette = require(Shared:WaitForChild("Palette"))
 
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
+
 local settings = GameConfig.Luck
 
 -- Which of the 9 dots show for each number, counted from the top left.
@@ -26,6 +28,7 @@ local DOTS = {
 	{ 1, 3, 4, 6, 7, 9 },
 }
 local LOWEST_STRENGTH = 0.2 -- even the worst roll does something
+local CLOVER_GAP = 0.06 -- from the luck text, a share of its box
 local OFF_SCREEN = 2.2 -- how far below its place a die starts, in dice
 
 type Spark = { gui: any, position: Vector2, velocity: Vector2, age: number }
@@ -79,7 +82,7 @@ function LuckRoll.play(
 		local die = frame.DieTemplate:Clone()
 		die.Name = `Die{index}`
 		die.LayoutOrder = index
-		die.Face.BackgroundColor3 = Palette.Dice[kind]
+		UiStyle.setIcon(die.Face, `Die{kind}`)
 		die.Multiplier.Text = `x{rolls[index]}`
 		die.Multiplier.Visible = false
 		die.Visible = true
@@ -217,6 +220,10 @@ function LuckRoll.play(
 		local alpha = math.clamp(since / settings.CountTime, 0, 1)
 		shownLuck = countFrom + (luck - countFrom) * alpha
 		amount.Text = `Luck {Luck.format(shownLuck)}`
+		-- A clover on each side of the text.
+		local reach = amount.TextBounds.X / amount.AbsoluteSize.X / 2 + CLOVER_GAP
+		amount.CloverLeft.Position = UDim2.fromScale(0.5 - reach, 0.5)
+		amount.CloverRight.Position = UDim2.fromScale(0.5 + reach, 0.5)
 		local grown = 1 + 0.25 * strength
 		amount.Pop.Scale = grown + settings.PopSize * (1 - alpha) ^ 2 * (if landed > 0 then 1 else 0)
 		amount.TextColor3 = Palette.Glow:Lerp(Palette.Butter, strength)

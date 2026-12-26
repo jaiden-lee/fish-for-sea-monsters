@@ -8,8 +8,8 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Palette = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Palette"))
 local MyPond = require(script.Parent:WaitForChild("MyPond"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local TAG = "UpgradeButton"
 
@@ -24,12 +24,14 @@ local function isMine(button: Instance): boolean
 	return model ~= nil and button:IsDescendantOf(model)
 end
 
-local function refresh(button: any)
+local function isTooExpensive(button: Instance): boolean
 	local price = button:GetAttribute("Price") :: number?
 	local money = player:GetAttribute("Doubloons") :: number? or 0
-	local isTooExpensive = isMine(button) and price ~= nil and money < price
-	button.BackgroundColor3 = if isTooExpensive then Palette.Muted else Palette.Butter
-	button.Money.Amount.TextColor3 = if isTooExpensive then Palette.Pearl else Palette.Ink
+	return isMine(button) and price ~= nil and money < price
+end
+
+local function refresh(button: any)
+	UiStyle.paint(button, if isTooExpensive(button) then "Gray" else "Gold")
 end
 
 local function refreshAll()
@@ -45,12 +47,16 @@ local function watch(button: Instance)
 		return
 	end
 	-- Its children can stream in a moment later.
-	button:WaitForChild("Money"):WaitForChild("Amount")
+	button:WaitForChild("Shadow")
+	button:WaitForChild("Face"):WaitForChild("Money"):WaitForChild("Amount"):WaitForChild("Stroke")
 	button:GetAttributeChangedSignal("Price"):Connect(function()
 		refresh(button)
 	end)
 	button.Activated:Connect(function()
 		if isBuying or not isMine(button) then
+			return
+		elseif isTooExpensive(button) then
+			UiStyle.refuse(button)
 			return
 		end
 		isBuying = true

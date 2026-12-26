@@ -15,6 +15,7 @@ local FishingMath = require(Shared:WaitForChild("FishingMath"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local MyPond = require(script.Parent:WaitForChild("MyPond"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local settings = GameConfig.Training
 local CAMERA_STEP = "TrainingCamera"
@@ -25,7 +26,7 @@ local boostRemote = ReplicatedStorage:WaitForChild("TakeBoost") :: RemoteEvent
 
 local gui = player:WaitForChild("PlayerGui"):WaitForChild("TrainingGui") :: any
 local bar = gui:WaitForChild("Bar")
-local boostButton = gui:WaitForChild("Boost") :: GuiButton
+local boostButton = gui:WaitForChild("Boost")
 local boostSpots = gui:WaitForChild("BoostSpots"):GetChildren()
 
 local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("TrainingContext") :: InputContext
@@ -53,29 +54,30 @@ local function showDepth()
 		gui.Title.Text = `NEXT: <font color="#{color:ToHex()}">{string.upper(nextRegion.Name)}</font>`
 		bar.Amount.Text = `{CoinText.format(depth)} / {CoinText.format(nextRegion.StartDepth)} m`
 		local top = GameConfig.Regions[index].StartDepth
-		bar.Fill.Size = UDim2.fromScale((depth - top) / (nextRegion.StartDepth - top), 1)
-		bar.Fill.BackgroundColor3 = nextRegion.Water
+		bar.Level.Size = UDim2.fromScale((depth - top) / (nextRegion.StartDepth - top), 1)
+		UiStyle.fill(bar.Level, UiStyle.fillFrom(nextRegion.Water))
 	else
 		gui.Title.Text = "ALL REGIONS REACHED"
 		bar.Amount.Text = `{CoinText.format(depth)} m`
-		bar.Fill.Size = UDim2.fromScale(1, 1)
-		bar.Fill.BackgroundColor3 = GameConfig.Regions[index].Water
+		bar.Level.Size = UDim2.fromScale(1, 1)
+		UiStyle.fill(bar.Level, UiStyle.fillFrom(GameConfig.Regions[index].Water))
 	end
 end
 
 local function floatGain(meters: number)
-	local label = gui.GainTemplate:Clone()
-	label.Name = "Gain"
-	label.Text = `⚓ +{CoinText.format(meters)}`
-	label.Visible = true
-	label.Parent = gui
+	local gain = gui.GainTemplate:Clone()
+	gain.Name = "Gain"
+	gain.Label.Text = `+{CoinText.format(meters)}`
+	gain.Visible = true
+	gain.Parent = gui
 	local info = TweenInfo.new(settings.GainFloatTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	local rise = TweenInfo.new(settings.GainFloatTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(label, rise, { Position = label.Position - UDim2.fromScale(0, 0.12) }):Play()
-	TweenService:Create(label.Stroke, info, { Transparency = 1 }):Play()
-	local fade = TweenService:Create(label, info, { TextTransparency = 1 })
+	TweenService:Create(gain, rise, { Position = gain.Position - UDim2.fromScale(0, 0.12) }):Play()
+	TweenService:Create(gain.Icon, info, { ImageTransparency = 1 }):Play()
+	TweenService:Create(gain.Label.Stroke, info, { Transparency = 1 }):Play()
+	local fade = TweenService:Create(gain.Label, info, { TextTransparency = 1 })
 	fade.Completed:Once(function()
-		label:Destroy()
+		gain:Destroy()
 	end)
 	fade:Play()
 end
@@ -163,6 +165,7 @@ end
 
 local function takeBoost()
 	if boostButton.Visible then
+		UiStyle.burst(boostButton, "Sparkle", Palette.Ui.Fills.Gold.Top, 12)
 		boostButton.Visible = false
 		boostRemote:FireServer()
 	end
@@ -220,4 +223,4 @@ RunService.PreRender:Connect(function()
 	end
 end)
 
-boostButton.Multiplier.Text = `x{settings.Boost.Multiplier}`
+boostButton.Face.Multiplier.Text = `x{settings.Boost.Multiplier}`

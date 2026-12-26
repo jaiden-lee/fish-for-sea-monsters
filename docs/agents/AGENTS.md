@@ -67,6 +67,7 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Design decisions | `docs/agents/GAME_DESIGN.md` |
 | Style rules | `docs/agents/STYLE_GUIDE.md` |
 | How to build a map | `.claude/skills/build-map/SKILL.md` |
+| How to build a menu | `.claude/skills/roblox-ui/SKILL.md` |
 | What to improve on the map in Studio | `docs/agents/MAP_NOTES.md` |
 | Shared colors | `src/Shared/Palette.luau` |
 | Animation, mesh and texture ID of every new creature. Play the one in `AnimationId` | `docs/agents/creature-animations.csv` |

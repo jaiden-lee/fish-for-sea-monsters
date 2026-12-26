@@ -68,7 +68,7 @@ local function refreshSigns(pond: Instance)
 		gui.Button:SetAttribute("Price", price)
 		if price then
 			gui.Amount.Text = `{upgrade.Describe(level)} > {upgrade.Describe(level + 1)}`
-			CoinText.setRow(gui.Button.Money, CoinText.format(price))
+			CoinText.setRow(gui.Button.Face.Money, CoinText.format(price))
 		else
 			gui.Amount.Text = `{upgrade.Describe(level)} (max)`
 		end

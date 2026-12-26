@@ -10,8 +10,16 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local settings = GameConfig.Index
+-- A region's section, in design pixels.
+local SECTION_WIDTH = 660
+local CARDS_PER_ROW = 4
+local CARD_SIZE = Vector2.new(118, 128)
+local CARD_GAP = 12
+local BAR_HEIGHT = 28
+
 local player = Players.LocalPlayer
 -- PlayerData on the server sets an attribute here for every kind of fish they ever caught.
 local discovered = player:WaitForChild("Discovered")
@@ -31,22 +39,21 @@ local sections: { Section } = {}
 local cards: { [string]: any } = {}
 local selectedId: string? = nil
 
--- square is a card or the big picture's frame, and its color shows the rarity.
-local function showFish(square: any, picture: any, nameLabel: any, rarityLabel: any, fishId: string)
+-- square is a card's face or the big picture's frame, and its color shows the rarity.
+local function showFish(square: any, nameLabel: any, rarityLabel: any, fishId: string)
 	local fish = GameConfig.Fish[fishId]
 	local isFound = discovered:GetAttribute(fishId) == true
-	local rarityColor = GameConfig.RarityColors[fish.Rarity]
-	ItemPicture.set(picture, fishId)
-	picture.ImageColor3 = if isFound then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
+	ItemPicture.set(square.Picture, fishId)
+	square.Picture.ImageColor3 = if isFound then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
 	nameLabel.Text = if isFound then fish.Name else "???"
-	square.BackgroundColor3 = if settings.ShowRarity then rarityColor else Palette.Muted
+	UiStyle.fill(square, if settings.ShowRarity then Palette.Ui.Rarity[fish.Rarity] else Palette.Ui.Fills.Gray)
 	rarityLabel.Text = fish.Rarity
 	rarityLabel.Visible = settings.ShowRarity
 end
 
 local function setBar(bar: any, count: number, total: number, text: string)
-	bar.Fill.Size = UDim2.fromScale(count / math.max(total, 1), 1)
-	bar.Fill.Visible = count > 0
+	bar.Level.Size = UDim2.fromScale(count / math.max(total, 1), 1)
+	bar.Level.Visible = count > 0
 	bar.Amount.Text = text
 end
 
@@ -56,21 +63,40 @@ local function refresh()
 		local found, total = 0, #section.FishIds
 		for _, fishId in section.FishIds do
 			local card = cards[fishId]
-			showFish(card, card.Picture, card.CreatureName, card.Rarity, fishId)
-			card.Border.Color = if fishId == selectedId then Palette.Pearl else Palette.Ink
+			showFish(card.Face, card.Face.CreatureName, card.Face.Rarity, fishId)
+			card.Face.SelectedOutline.Enabled = fishId == selectedId
 			if discovered:GetAttribute(fishId) then
 				found += 1
 			end
 		end
-		setBar(section.Frame.Content.Progress, found, total, `{found}/{total}`)
+		setBar(section.Frame.Progress, found, total, `{found}/{total}`)
 		section.Frame.Tile.Percent.Text = `{math.floor(found / total * 100)}%`
 		allFound += found
 		allTotal += total
 	end
 	setBar(panel.Total, allFound, allTotal, `Found: {allFound}/{allTotal}`)
 	if selectedId then
-		showFish(selected.Square, selected.Square.Picture, selected.CreatureName, selected.Rarity, selectedId)
+		showFish(selected.Square, selected.CreatureName, selected.Rarity, selectedId)
+		local fish = GameConfig.Fish[selectedId]
+		selected.Rarity.TextColor3 = GameConfig.RarityColors[fish.Rarity]
+		local region = GameConfig.Regions[fish.Region]
+		UiStyle.fill(selected.Region, UiStyle.fillFrom(region.Water))
+		selected.Region.Label.Text = region.Name
 	end
+end
+
+-- Makes a region as tall as its rows of cards and the bar below them need.
+local function setRows(frame: any, rows: number)
+	local cardsWidth = frame.Cards.Size.X.Scale * SECTION_WIDTH
+	local cardsHeight = rows * (CARD_SIZE.Y + CARD_GAP) - CARD_GAP
+	local height = cardsHeight + CARD_GAP + BAR_HEIGHT
+	frame.Shape.AspectRatio = SECTION_WIDTH / height
+	frame.Cards.Size = UDim2.fromScale(frame.Cards.Size.X.Scale, cardsHeight / height)
+	frame.Cards.Position = UDim2.fromScale(frame.Cards.Position.X.Scale, cardsHeight / height / 2)
+	frame.Cards.Grid.CellSize = UDim2.fromScale(CARD_SIZE.X / cardsWidth, CARD_SIZE.Y / cardsHeight)
+	frame.Cards.Grid.CellPadding = UDim2.fromScale(CARD_GAP / cardsWidth, CARD_GAP / cardsHeight)
+	frame.Progress.Size = UDim2.fromScale(frame.Progress.Size.X.Scale, BAR_HEIGHT / height)
+	frame.Progress.Position = UDim2.fromScale(frame.Progress.Position.X.Scale, 1 - BAR_HEIGHT / height / 2)
 end
 
 -- Built the first time it opens, because every picture is a small 3D view.
@@ -95,7 +121,8 @@ local function build()
 		local frame = regionTemplate:Clone()
 		frame.Name = `Region{index}`
 		frame.LayoutOrder = index
-		frame.Tile.BackgroundColor3 = region.Water
+		UiStyle.fill(frame.Tile, UiStyle.fillFrom(region.Water))
+		setRows(frame, math.ceil(#fishIds / CARDS_PER_ROW))
 		frame.Tile.RegionName.Text = region.Name
 		frame.Visible = true
 		for order, fishId in fishIds do
@@ -103,10 +130,11 @@ local function build()
 			card.Name = fishId
 			card.LayoutOrder = order
 			card.Visible = true
-			card.Parent = frame.Content.Cards
+			card.Parent = frame.Cards
 			card.Activated:Connect(function()
 				selectedId = fishId
 				refresh()
+				UiStyle.pop(selected.Square.Picture, 0.7)
 			end)
 			cards[fishId] = card
 			selectedId = selectedId or fishId
@@ -122,23 +150,17 @@ local function setOpen(open: boolean)
 			build()
 		end
 		refresh()
+		openButton.NewBadge.Visible = false
 		player:SetAttribute("BackpackOpen", false)
 		player:SetAttribute("OpenShop", "")
 	end
-	gui.Enabled = open
-end
-
-local function resize()
-	local screen = gui.AbsoluteSize
-	local room = screen - Vector2.one * settings.ScreenMargin * 2
-	panel.Scale.Scale = math.min(room.X / panel.Size.X.Offset, room.Y / panel.Size.Y.Offset, 1)
+	UiStyle.setOpen(gui, open)
 end
 
 openButton.Activated:Connect(function()
-	setOpen(not gui.Enabled)
+	setOpen(not UiStyle.isOpen(gui))
 end)
--- TouchArea covers the X and is bigger, so it's easy to tap on a phone.
-panel.Header.Close.TouchArea.Activated:Connect(function()
+panel.Header.Close.Activated:Connect(function()
 	setOpen(false)
 end)
 player:GetAttributeChangedSignal("BackpackOpen"):Connect(function()
@@ -159,11 +181,15 @@ player:GetAttributeChangedSignal("InScene"):Connect(function()
 	end
 end)
 discovered.AttributeChanged:Connect(function()
-	if gui.Enabled then
+	if UiStyle.isOpen(gui) then
 		refresh()
+	elseif player:GetAttribute("InScene") then
+		-- A new catch, and not the save loading. The button only shows again after the catch.
+		openButton.NewBadge.Visible = true
 	end
 end)
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	UiStyle.fit(gui)
+end)
 
 openButton.Visible = player:GetAttribute("InScene") ~= true
-resize()
