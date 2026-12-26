@@ -360,6 +360,8 @@ The numbers are `Upgrades.Training` in `src/Shared/GameConfig.luau`.
 
 ### Rods
 
+**Look at**, for shapes and colors: [1 to 3](../concept_art/rods/Rods-01-03.png), [4 to 6](../concept_art/rods/Rods-04-06.png), [7 to 9](../concept_art/rods/Rods-07-09.png), [10 to 12](../concept_art/rods/Rods-10-12.png) and [13 to 15](../concept_art/rods/Rods-13-15.png). They are Kai's 15 rods.
+
 Better rods have more and better dice, which give more [luck](#luck). The three with dice are built for testing. The dice of the others are still to decide.
 
 | Rod | Price | Dice |

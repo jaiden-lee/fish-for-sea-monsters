@@ -40,6 +40,7 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Fishing layers under the hole | `docs/concept_art/map/fishing-layers/all-layers.jpg`, `stack.png`, or one layer, such as `4-midnight-zone.jpg` |
 | Training spot | `docs/concept_art/training/black-hole-1-down.png` and `docs/concept_art/training/black-hole-2-up.png` |
 | Rod shop building (the same building in red) | `docs/concept_art/map/bait-shop-building.jpg` |
+| Fishing rods, three per sheet in shop order | `docs/concept_art/rods/Rods-01-03.png` to `Rods-13-15.png` |
 | Main fishing screen | `docs/concept_art/screens/fishing.jpg` |
 | Monster pens | `docs/concept_art/pens/monster-pen.jpg` |
 | One region under the hole | Its fishing layer above. `docs/concept_art/regions/` shows the old six regions, which are out of the game |
