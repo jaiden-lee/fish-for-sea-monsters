@@ -101,3 +101,34 @@ The shared place is live and uploads are permanent, so only do this when the use
 - Turn on **Show Decomposition Geometry**, or make the `Hitboxes` folders see-through red for a moment.
 - Write what could be better in `docs/agents/MAP_NOTES.md`.
 - Playtest: walk the whole path, every dock, every stair and out of the water. Look at it on a phone-sized screen.
+
+## 7. Underwater fishing layers
+
+The eight layers under the fishing hole are not part of the island. Players only see them through the fishing camera, so they have no hitboxes. Sizes, depths and water colors are in [`maps/layers/layers.json`](maps/layers/layers.json), and [`maps/layers/coral_reef.py`](maps/layers/coral_reef.py) is the example to copy.
+
+```powershell
+python .claude/skills/build-map/scripts/make_layer.py coral_reef --out C:\Users\kaiwe\Documents\GameModels\FishiModels\Layers\CoralReef
+```
+
+It takes about 15 seconds. `--only top,middle` makes just those pictures. `scripts/contact_sheet.py FOLDER` puts them all on one `sheet.jpg`.
+
+- **The view:** the line hangs down the middle and the camera hangs in front of it (+Z), always looking toward -Z. Nothing may be inside `layer.clear` of the line or between it and the camera. The kit checks this.
+- **Scale:** model in units of about the same size for every layer. Studio makes a layer `scale` times bigger, so deep layers have bigger rocks, studs and things.
+- **Rock:** use `Rock`, cubes on a grid that you fill and carve with noise. It leaves out faces that the camera can't see. Keep `layer.radius(y)` as the rough shape of the walls, so the opening at the top and bottom fits the neighbor layers.
+- **Things:** make each once with `layer.piece` and place it many times with `rock.spots`. Use `solid=False` on every block.
+- **Three distances:** a few big things near the camera at the sides, the main scene behind the line, and a huge simple shape far back. Quiet, plain water around the hook, so the bobber, the dice and a black fish shape stay easy to read.
+- **One landmark per layer** that players remember, seen from most depths.
+- **Never use `Lure` (`#FF7466`)** or something close to it as an accent. It only means the bobber.
+- **Glow** is `layer.native(..., material="Neon")`, small and only from the Midnight Zone down. Lamps are fine higher up.
+- **Limits per layer:** 45,000 triangles, 70 different meshes, 220 plain parts and 45 see-through ones.
+
+Tags say what should move later. The script for them isn't written yet.
+
+| Tag | Moves |
+| --- | --- |
+| `LayerSway`, `LayerHang` | Bends softly, held at the bottom or the top |
+| `LayerFloat` | Drifts up and down |
+| `LayerSpin` | Turns slowly around Y |
+| `LayerPulse` | Glow that fades in and out |
+| `LayerRay` | Light from above that drifts. May cross the middle |
+| `LayerFish` | Tiny fish, faces -Z. Fish with the same `School` swim together |
