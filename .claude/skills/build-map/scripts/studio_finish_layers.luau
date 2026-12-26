@@ -1,6 +1,6 @@
 -- Run it in Edit with execute_luau after importing Ready/AllLayers.fbx, or the eight single files. finish_layers.py fills in LAYERS.
 -- It puts every layer in its exact place, anchors it, and adds what an FBX can't hold: glow, tags for movement and light rays.
--- It checks the names, places and sizes of all meshes against ready.json with sums, and only removes the imported models when nothing is wrong.
+-- It checks the names, places and sizes of all meshes against ready.json with sums, and only removes the imported models and the old layers when nothing is wrong.
 local LAYERS = {} -- [layer] = { top, height, anchor = { x, y, z }, count = meshes, check = 6 sums, rays = { ... } }
 
 local report = { meshes = 0, glow = 0, rays = 0, problems = {} }
@@ -113,18 +113,9 @@ for name, data in LAYERS do
 		part.Parent = layer
 		report.rays += 1
 	end
-	local backdrop = ({ ["7_TheVoid"] = "#1E0C2E", ["8_Unknown"] = "#052430" })[name]
-	if backdrop then
-		-- These two have gaps in the back wall, so this hides the sky and the outside of the other layers
-		local box, size = layer:GetBoundingBox()
-		local back = Instance.new("Part")
-		back.Name, back.Size = "Backdrop", Vector3.new(2000, data.height, 4)
-		back.Position = Vector3.new(700, data.top - data.height / 2, box.Z - size.Z / 2 - 6)
-		back.Color, back.Material = Color3.fromHex(backdrop), Enum.Material.Neon -- Neon, so no light changes it
-		back.Anchored, back.CanCollide, back.CanTouch, back.CanQuery, back.CastShadow = true, false, false, false, false
-		back.Parent = layer
-	end
 end
+local old = workspace.Map:FindFirstChild("FishingLayers")
+if old then old:Destroy() end
 map.Parent = workspace.Map
 for _, model in imports do model:Destroy() end
 game:GetService("ChangeHistoryService"):SetWaypoint("Finish fishing layers")

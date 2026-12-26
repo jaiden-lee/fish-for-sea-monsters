@@ -11,30 +11,30 @@ rock = Rock(layer, cell=4); X, Y, Z = rock.x, rock.y, rock.z; r = np.hypot(X, Z)
 is_ = lambda *names: np.isin(rock.v, [layer.index[n] + 1 for n in names])
 rock.fill(r > wall, "Rock")
 def ledge(at, span, y, out, rise=8, thick=30, seed=1):
-    t = np.clip(1 - np.abs(way - at) / span, 0, 1); far = out * np.minimum(1, t * 2.6) ** .7 + 8 * (rock.noise(22, seed) - .5) * (t > 0); d = np.clip((wall - r) / np.maximum(far, .1), 0, 9)
+    t = np.clip(1 - np.abs((way - at + 180) % 360 - 180) / span, 0, 1); far = out * np.minimum(1, t * 2.6) ** .7 + 8 * (rock.noise(22, seed) - .5) * (t > 0); d = np.clip((wall - r) / np.maximum(far, .1), 0, 9)
     rock.fill((d < 1) & (t > 0) & (r > layer.clear + 5) & (Y < y + rise * (1 - d * 1.2)) & (Y > y - 7 - thick * (1 - d) ** 1.3 * (.6 + .8 * rock.noise(13, seed + 50))), "Rock")
-for i, l in enumerate(((70, 40, -60, 44), (-70, 42, -92, 48), (74, 42, -136, 52), (-66, 44, -192, 58), (64, 42, -212, 46))): ledge(*l, seed=i + 1)
+for i, l in enumerate(((70, 40, -60, 44), (-70, 42, -92, 48), (74, 42, -136, 52), (-66, 44, -192, 58), (64, 42, -212, 46), (165, 46, -76, 42), (-150, 40, -120, 46), (160, 44, -168, 48), (-165, 46, -214, 46))): ledge(*l, seed=i + 1)
 hall = np.abs(X) < 56; rock.carve(hall & (Y > -152) & (Y < -56) & (r < 124) & (Z < -40)); rock.fill(hall & (Z < -60 - 10 * np.clip((-Y - 164) / 20, 0, 1)) & (Y < -152) & (np.abs(X) + 14 * rock.noise(16, 7) < 60), "Rock")
 rock.carve((np.abs(X) < 33) & (Z > -76) & (Y < -176) & (Y > -236) & (Z < -40))
 rock.fill((np.abs(X) < 50) & (Z < -88) & (Y > -152) & (Y < -92), "WarmDark"); rock.paint((np.abs(X) < 50) & (Z > -92) & (Z < -84) & (Y > -152) & (Y < -92) & (np.floor(X / 8) % 2 == 0), "Warm")
 
 # houses and towers cut into the cliffs, with light in some windows
-def tower(x, z, w, d, y0, y1, seed, a="Far", b="FarDark"):
+def tower(x, z, w, d, y0, y1, seed, a="Far", b="FarDark", s=1, side=False):      # s: 1 has its windows toward +Z, -1 toward -Z. side: toward +X or -X instead
     box = (np.abs(X - x) < w / 2) & (np.abs(Z - z) < d / 2) & (Y > y0) & (Y < y1); rock.fill(box, a); rock.fill((np.abs(X - x) < w / 2 + 4) & (np.abs(Z - z) < d / 2 + 4) & (Y > y1) & (Y < y1 + 4), b); rock.paint(box & (Y < y0 + 8), b)
-    i, j = np.floor((X - x + w / 2) / 4).astype(int), np.floor((Y - y0) / 4).astype(int); lit = box & (Z > z + d / 2 - 4) & (i % 2 == 1) & (j % 5 >= 2) & (j % 5 < 4); rock.paint(lit, "RockDark"); rock.paint(lit & (value_noise(i * 9., j // 5 * 9., X * 0 + seed * 9., 4, seed) > .42), "Lit")
+    A, a0, F, f0 = (Z, z - d / 2, X * s, x * s + w / 2) if side else (X, x - w / 2, Z * s, z * s + d / 2); i, j = np.floor((A - a0) / 4).astype(int), np.floor((Y - y0) / 4).astype(int); lit = box & (F > f0 - 4) & (i % 2 == 1) & (j % 5 >= 2) & (j % 5 < 4); rock.paint(lit, "RockDark"); rock.paint(lit & (value_noise(i * 9., j // 5 * 9., X * 0 + seed * 9., 4, seed) > .42), "Lit")
 bridge = (np.abs(X) < 96) & (np.abs(Z + 88) < 4) & (Y < -32) & (Y > -84); span = (X + 12) % 24 - 12; rock.fill(bridge & ((Y > -44) | (np.abs(span) > 8)) & ~((np.abs(span) < 4) & (Y < -40)), "Far"); rock.fill(bridge & (Y > -36), "FarDark")     # an aqueduct between the towers
 for i, t in enumerate(((-80, -72, 20, 24, -150, -48), (-60, -88, 20, 16, -160, -28), (82, -68, 20, 24, -120, -36), (62, -88, 20, 16, -152, -72), (-92, -48, 20, 20, -92, -56), (92, -46, 20, 20, -176, -92), (74, -78, 28, 16, -212, -152), (-84, -60, 20, 20, -200, -128))): tower(*t, i)
+for i, t in enumerate(((-34, 92, 20, 20, -120, -36), (40, 90, 24, 20, -160, -84), (-72, 74, 20, 20, -210, -128), (78, 70, 20, 20, -72, -28), (4, 96, 20, 16, -212, -140))): tower(*t, i + 20, s=-1)      # more of the city behind the camera
+tower(-102, 8, 20, 20, -200, -116, 30, s=1, side=True); tower(102, 14, 20, 20, -220, -152, 31, s=-1, side=True)                          # and one on each side
 
-rock.prune(); unseen = (Z > layer.camera + 5 - np.abs(X) / 1.75) & (r > layer.clear + 5);     # even a very wide screen can't look there, so nothing grows there
+rock.prune()
 rock.paint(is_("Rock") & (rock.noise(26, 5) > .6), "RockLight"); rock.paint(is_("Rock") & (rock.noise(30, 6) < .38), "RockDark"); rock.paint((np.abs(X) < 96) & (Z < -92) & (Y > -84) & (Y < -28) & is_("Rock", "RockLight"), "RockDark"); stone = is_("Rock", "RockLight", "RockDark")
 warm = np.zeros_like(X)
-for x, y, z, s in ((-66, -186, -44, 44), (62, -204, -40, 40), (66, -128, -44, 34), (-66, -84, -44, 32), (64, -52, -46, 28), (0, -158, -66, 46)): warm = np.maximum(warm, 1 - np.sqrt((X - x) ** 2 + (Y - y) ** 2 + (Z - z) ** 2) / s)
+for x, y, z, s in ((-66, -186, -44, 44), (62, -204, -40, 40), (66, -128, -44, 34), (-66, -84, -44, 32), (64, -52, -46, 28), (0, -158, -66, 46), (28, -80, 78, 30), (-34, -124, 78, 32), (24, -170, 78, 34), (-24, -214, 78, 40)): warm = np.maximum(warm, 1 - np.sqrt((X - x) ** 2 + (Y - y) ** 2 + (Z - z) ** 2) / s)
 warm = warm + .5 * (rock.noise(16, 9) - .5); rock.paint(stone & (warm > .12), "WarmDark"); rock.paint(stone & (warm > .3), "Warm")                         # rock near the lamps looks lit by them
-stone = is_("Rock", "RockLight", "RockDark", "Warm", "WarmDark") & ~((np.abs(X) < 52) & (Z < -80) & (Y > -156)); shelf = stone & (Y > -H + 30); rock.top("SandDark", 2, shelf); rock.top("Sand", 1, shelf); rock.top("RockLight", 1, stone & ~shelf); rock.top("Stone", 1, shelf & (rock.noise(14, 8) > .66)); rock.top("Algae", 1, stone & (rock.noise(17, 11) > .74))
+stone = is_("Rock", "RockLight", "RockDark", "Warm", "WarmDark") & ~((np.abs(X) < 52) & (Z < -80) & (Y > -156)); shelf = stone & (Y > -H + 30); bare = rock.v.copy(); rock.top("SandDark", 2, shelf); rock.top("Sand", 1, shelf); rock.top("RockLight", 1, stone & ~shelf); rock.top("Stone", 1, shelf & (rock.noise(14, 8) > .66)); rock.top("Algae", 1, stone & (rock.noise(17, 11) > .74))
+flat = rock.open_above(); beside = sum(np.roll(flat, (s, t), (0, 2)).astype(int) for s in (-1, 0, 1) for t in (-1, 0, 1) if s or t); lone = flat & (beside < 2); lone[:, :-1] |= lone[:, 1:]; rock.v[lone & stone] = bare[lone & stone]      # no sand on single cubes that stick out of a cliff
 rock.build("Wall")
-for n in [n for n in layer.pieces if n.startswith("Wall")]:                       # leaves out rock at the sides that even a very wide screen can't see, but not near the openings
-    p = layer.pieces[n]; p["faces"] = [f for f in p["faces"] if (lambda c: c.z < layer.camera + 8 - abs(c.x) / 1.75 or not -H * .9 < c.y < -H * .1)(sum(f[0], Vector()) / 4)]
-    if not p["faces"]: del layer.pieces[n]; layer.placed = [q for q in layer.placed if q["piece"] != n]
 def ground(x, z, top=0):
     """Height of the first rock under top, at x, z."""
     i, k = int(x // rock.c) + rock.nx, int(z // rock.c) + rock.nz0; ys = [j for j in range(rock.ny) if rock.v[i, j, k] and (j + 1) * rock.c - H <= top and (j + 1 == rock.ny or not rock.v[i, j + 1, k])]
@@ -141,13 +141,20 @@ for a in (("Dome", 66, -52, -40, 10), ("Column", 52, -46, -40), ("ColumnBroken",
           ("Guardian", 68, -48, -110, -28), ("ColumnBroken", 50, -52, -110), ("Column", 86, -34, -110), ("FallenColumn", 62, -26, -110, 24), ("Chest", -46, -30, -170, 20), ("GoldPile", -58, -24, -170, 40), ("Barrels", -92, -26, -170), ("Crates", -44, -48, -170, 10),
           ("GoldPile", 58, -44, -190, 10), ("GoldPile", 70, -34, -190, 80), ("Chest", 56, -28, -190, -24), ("Arch", 76, -56, -190, -24), ("Barrels", 84, -32, -190), ("Column", 48, -58, -190), ("Crates", 50, -38, -190, 30)): stand(*a)
 for a in ((50, -34, -40, 180), (-48, -54, -70), (-76, -26, -70), (52, -40, -110, 160), (-42, -40, -170, 30), (-84, -20, -170), (48, -30, -190, 40), (74, -26, -190, 180), (-50, -64, -145), (50, -64, -145, 180)): lamp(*a)
-for i, q in enumerate(q for q in rock.spots(90, 8, ~unseen & (r < wall + 4) & is_("Sand", "Stone", "Algae", "SandDark"), 4) if abs(q.x) > 14 and all((q - u).length > 9 for u in used)):
+for i, (n, a, top) in enumerate((('Column', 146, -60), ('ColumnBroken', 172, -60), ('FallenColumn', -146, -104), ('Column', -166, -104), ('Arch', 150, -150), ('GoldPile', 172, -150), ('Crates', 132, -150), ('Guardian', -160, -196), ('Chest', -178, -196), ('Barrels', -138, -196))):      # behind the camera
+    q = turn(-a) @ Vector((0, 0, -74)); stand(n, q.x, q.z, top, -a)
+for a, top in ((158, -60), (-156, -104), (162, -150), (-168, -196), (-128, -196)): q = turn(-a) @ Vector((0, 0, -66)); lamp(q.x, q.z, top, 180 - a)
+count = [0, 0]
+for i, q in enumerate(q for q in rock.spots(90, 8, (r < wall + 4) & is_("Sand", "Stone", "Algae", "SandDark"), 4) if (abs(q.x) > 14 or q.z > 0) and all((q - u).length > 9 for u in used)):
     n = ("Weed", "Coral", "Urn", "Weed", "ColumnBroken", "Coral", "Weed", "Urn", "FallenColumn")[i % 9]
-    if i < 34: layer.place(n, q - Vector((0, .5, 0)), 360 * noise("yaw", i), "Ruins", tag="LayerSway" if n == "Weed" else None)
-for i, q in enumerate(rock.spots(9, 24, ~unseen & (Y > -H + 48) & (r < wall - 6) & (Z < -10) & (np.abs(X) > 40), 5, below=True)): layer.place("HangLamp", q + Vector((0, .5, 0)), 0, "Ruins"); glow(q.x, q.y - 14.8, q.z)
+    count[q.z > layer.camera] += 1
+    if count[q.z > layer.camera] <= (34, 22)[q.z > layer.camera]: layer.place(n, q - Vector((0, .5, 0)), 360 * noise("yaw", i), "Ruins", tag="LayerSway" if n == "Weed" else None)
+for i, q in enumerate(rock.spots(10, 13, (Y < -H + 34) & (Z > 24) & (r < wall), 7)[:10]): layer.place(("Weed", "Coral", "Urn", "Weed", "Coral")[i % 5], q - Vector((0, .5, 0)), 80 * i, "Ruins", tag="LayerSway" if i % 5 in (0, 3) else None)      # on the slope around the way down
+for i, q in enumerate(rock.spots(9, 24, (Y > -H + 48) & (r < wall - 6) & ((Z > 20) | (Z < -10) & (np.abs(X) > 40)), 5, below=True)): layer.place("HangLamp", q + Vector((0, .5, 0)), 0, "Ruins"); glow(q.x, q.y - 14.8, q.z)
 
 # ---- light and life
 for i, (x, z, w, lean) in enumerate(((-68, -50, 11, 8), (-48, -58, 7, 5), (54, -54, 10, -8))):          # two lengths on top of each other, so a ray fades out
     for long in (70, 115): layer.native("Ray", (w * (1.3 - long / 350), long, 1), Vector((x, 0, z + long / 100)) + turn(0, 0, lean) @ Vector((0, -long / 2, 0)), "#BFEFFF", turn(0, 0, lean), material="Neon", transparency=.96, group="Light", tag="LayerRay", shadow=False)
 for s, (x, y, z, n) in enumerate(((-46, -56, -40, 9), (44, -96, -38, 9), (-44, -132, -42, 10), (40, -176, -42, 8))):
     for i in range(n): layer.place("TealFish" if s % 2 else "AmberFish", (x + 15 * (noise(s, i) - .5), y + 8 * (noise(s, i, 1) - .5), z + 10 * (noise(s, i, 2) - .5)), 90 if s % 2 else -90, "Life", tag="LayerFish", School=s + 1)
+layer.echo(180, lambda n: n["tag"] == "LayerRay" or n["attributes"].get("School") in (1, 3))

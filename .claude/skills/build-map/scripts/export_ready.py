@@ -59,8 +59,10 @@ elif __name__ == "__main__":
             elif t[2] is not None: groups[("Glow_" + glow if glow else "Part", tag, "with" + str(t[2]).replace("-", "_").replace(".0", ""))].append(t)
             elif len(t[0]) <= 12: groups[("Glow_" + glow if glow else "Bits", tag, int(small * 4))].append(t)     # embers and pebbles move in a few groups
             else: single += 1; groups[("Glow_" + glow if glow else "Part", tag, "one" + str(single))].append(t)
-        still = groups.pop(("Scene", "Still", None)); still.sort(key=lambda t: -mid(t).y); total = sum(2 * len(t[0]) for t in still); parts = max(1, round(total / BAND)); done = 0
-        for t in still: groups[("Scene", "Still", min(parts - 1, int(done * parts / total)))].append(t); done += 2 * len(t[0])      # top to bottom, so what's above and below the camera isn't drawn
+        every = groups.pop(("Scene", "Still", None)); every.sort(key=lambda t: -mid(t).y)
+        for side in ("back", "front"):                                                                   # and top to bottom, so what's behind, above and below the camera isn't drawn
+            still = [t for t in every if (mid(t).z > 0) == (side == "front")]; total = sum(2 * len(t[0]) for t in still); parts = max(1, round(total / BAND)); done = 0
+            for t in still: groups[("Scene", "Still", (side, min(parts - 1, int(done * parts / total))))].append(t); done += 2 * len(t[0])
         mat = bpy.data.materials.new(key); mat.use_nodes = True; nt = mat.node_tree; b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = layer._texture(); nt.links.new(tex.outputs["Color"], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .85
         base = Vector((TOP[0], top, TOP[2])); objects, boxes, count = [], {}, defaultdict(int); triangles = 0; T = g["TO_BLENDER"]
         for (kind, tag, which), ts in groups.items():

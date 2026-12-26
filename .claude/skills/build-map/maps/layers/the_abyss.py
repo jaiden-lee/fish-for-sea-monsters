@@ -17,9 +17,10 @@ rock = Rock(layer, cell=4); r = np.hypot(rock.x, rock.z); qx, qz = (np.floor(a /
 calm = np.clip(np.minimum(-rock.y, H + rock.y) / H / .1 - .35, 0, 1)                                 # near the openings the rock keeps its plain round shape, so the layers fit
 rock.fill(np.where(calm > 0, rq, r) > R(np.where(calm > 0, np.floor((rock.y + 60 * column(1)) / 28) * 28, rock.y)) + calm * (6 + 26 * (column(2) - .5) + 18 * (rock.noise(40, 3, (1, 2.5, 1)) - .5)), "Rock")
 def ledge(y0, a0, spread, out, seed, thick=8):
-    d = (np.degrees(np.arctan2(qx, -qz)) - a0) / spread; edge = np.maximum(R(y0) - out * np.sqrt(np.clip(1 - d * d, 0, 1)), layer.clear + 5); deep = rq - edge
+    d = ((np.degrees(np.arctan2(qx, -qz)) - a0 + 180) % 360 - 180) / spread; edge = np.maximum(R(y0) - out * np.sqrt(np.clip(1 - d * d, 0, 1)), layer.clear + 5); deep = rq - edge
     rock.fill((np.abs(d) < 1) & (deep > 0) & (r > layer.clear + 5) & (rock.y < y0 + 4 * np.floor(np.clip(deep / 14, 0, 3) + 1.6 * column(seed) - .5)) & (rock.y > y0 - thick - deep * .5 - 24 * column(seed + 30)), "Rock")
-for i, (y0, a0, spread, out) in enumerate(((-34, -82, 40, 50), (-76, -98, 42, 58), (-112, 98, 44, 56), (-158, 84, 36, 52), (-184, -62, 50, 60), (-212, 104, 44, 60), (-232, -104, 40, 60), (-256, 14, 70, 46), (-264, -92, 46, 54), (-266, 104, 40, 50))): ledge(y0, a0, spread, out, i + 4)
+for i, (y0, a0, spread, out) in enumerate(((-34, -82, 40, 50), (-76, -98, 42, 58), (-112, 98, 44, 56), (-158, 84, 36, 52), (-184, -62, 50, 60), (-212, 104, 44, 60), (-232, -104, 40, 60), (-256, 14, 70, 46), (-264, -92, 46, 54), (-266, 104, 40, 50),
+                                              (-58, 170, 44, 48), (-104, -160, 42, 54), (-150, 162, 44, 56), (-198, -168, 46, 56), (-250, 172, 50, 50))): ledge(y0, a0, spread, out, i + 4)
 n = np.pad((rock.v > 0).astype(int), 1, mode="edge")                                                  # round off single cubes
 for a in range(3): n = sum(np.take(n, np.arange(1, n.shape[a] - 1) + d, a) for d in (-1, 0, 1))
 rock.fill((n > 16) & (rock.v == 0) & (r > layer.clear + 5), "Rock"); rock.carve(n < 10); rock.prune()
@@ -30,14 +31,7 @@ def wide(where, need=12):
     return where & (n >= need)
 floor = wide(rock.open_above())
 rock.paint(column(20) > .66, "RockLight"); rock.paint(column(21) < .34, "RockDark"); rock.paint((r > R(rock.y) - 6) & (column(22) < .7), "Far"); rock.paint(floor, "SiltDark"); rock.paint(floor & (column(23) > .4), "Silt")
-def build_seen(rock, name):
-    """Like rock.build, without the walls beside the camera that not even a wide phone shows. The rims around both openings stay whole."""
-    old, start = set(layer.pieces), len(layer.placed); rock.build(name); quads = [q for n in list(layer.pieces) if n not in old for q in layer.pieces.pop(n)["faces"]]; del layer.placed[start:]
-    def seen(q): m = sum(q[0], Vector()) / 4; return m.z < layer.camera - abs(m.x) / 2.4 or not -H * .93 < m.y < -H * .07
-    parts = [[q for q in quads if seen(q)]]
-    while len(parts[0]) * 2 > MAX_TRIANGLES: parts = [h for part in parts for mids in [np.array([sum(q[0], Vector()) / 4 for q in part])] for order in [np.argsort(mids[:, int(np.argmax(np.ptp(mids, axis=0)))], kind="stable")] for h in ([part[i] for i in order[:len(part) // 2]], [part[i] for i in order[len(part) // 2:]])]
-    for n, part in enumerate(parts): layer.piece(f"{name}{n + 1:02}").data["faces"].extend(part); layer.place(f"{name}{n + 1:02}", group="Rock")
-build_seen(rock, "Wall")
+rock.build("Wall")
 
 # ---- the sea monster: a spine that curls down around the back, from its tail at the top right to its skull at the left
 p = layer.piece("Vertebra"); p.block("Bone", (0, 0, 0), (7, 7, 5.4), solid=False).block("BoneLight", (0, 7, -1), (2, 9, 3.6), pitch=-14, solid=False).block("BoneDark", (0, -.4, 0), (14, 2.4, 3), solid=False)
@@ -94,15 +88,20 @@ def room(tall, side, up=1):
     s = rock.v > 0
     for a in (0, 2): s = np.logical_or.reduce([np.roll(s, d, a) for d in range(-side, side + 1)])
     return ~np.logical_or.reduce([np.roll(s, -d * up, 1) for d in range(4, tall + 1)])
-near = (r < R(rock.y) - 3) & (rock.z < layer.camera - np.abs(rock.x) / 1.7) & (np.abs(rock.x) > 9); side = np.abs(rock.x) > 30; taken = [around(4, 90, F).lerp(around(39, 82, F), t) for t in (0, .33, .66, 1)] + [P + face @ Vector((0, -14, z)) for z in (0, 14, 28)]
+near = (r < R(rock.y) - 3) & ((np.abs(rock.x) > 9) | (rock.z > 0)); side = (np.abs(rock.x) > 30) | (rock.z > 30); taken = [around(4, 90, F).lerp(around(39, 82, F), t) for t in (0, .33, .66, 1)] + [P + face @ Vector((0, -14, z)) for z in (0, 14, 28)]
 def free(spots, gap): out = [s for s in spots if all((s - t).length > gap for t in taken)]; taken.extend(out); return out
 for i, s in enumerate(free(rock.spots(12, 40, near & side & floor & room(7, 1), 5), 20)): crystal(("CrystalHuge", "CrystalBig")[i % 2], s, 360 * noise("c", i))
-for i, s in enumerate(free(rock.spots(14, 34, near & side & (r > layer.clear + 11) & room(6, 1, -1), 8, below=True), 20)): crystal(("CrystalHang", "IceCrystal")[i % 2], s, 360 * noise("d", i), True)
+grown = [n for n in layer.placed if n["group"] == "Crystals"]                                         # nothing hangs down into a crystal that stands below it
+for i, s in enumerate(free(rock.spots(14, 34, near & side & (r > layer.clear + 11) & room(6, 1, -1), 8, below=True), 20)):
+    if not any(math.hypot(s.x - n["pos"].x, s.z - n["pos"].z) < 24 and 0 < s.y - n["pos"].y < lights[n["piece"]][1] + 18 for n in grown): crystal(("CrystalHang", "IceCrystal")[i % 2], s, 360 * noise("d", i), True)
 for i, s in enumerate(free(rock.spots(30, 18, near & floor & room(4, 1), 11), 13)): n = ("CrystalSmall", "BoneChunk", "IceCrystal", "BoneChunk")[i % 4]; layer.place(n, s, 360 * noise("e", i), "WhaleFall") if n == "BoneChunk" else crystal(n, s, 360 * noise("e", i))
 p = layer.piece("BoneWorms")                                                                          # soft pink plumes that only live on old bones
 for i in range(6): a = i * 60; q = turn(a) @ Vector((1.4 + 2 * noise("w", i), 0, 0)); h = 3 + 3 * noise("w", i, 1); p.block("BoneDark", q + Vector((0, h / 2, 0)), (.9, h, .9), solid=False).block("Worm", q + Vector((0, h + .8, 0)), (2, 1.8, 2), yaw=a, solid=False)
 low = rock.spots(4000, 0, floor & (np.abs(rock.y - F) < 14), 1)
 for i, a in enumerate((-14, -2, 10, 25, 38, 52)): layer.place("BoneWorms", min(low, key=lambda q: (q - around(a, 62 + 8 * (i % 2), F)).length), 50 * i, "WhaleFall", tag="LayerSway")
+for i, (a, y) in enumerate(((158, -250), (172, -250), (-170, -250), (-158, -198), (-176, -198), (168, -150))):   # and on loose bones at the front
+    s = min(rock.spots(4000, 0, floor & (rock.z > 30) & (np.abs(rock.y - y) < 14), 1), key=lambda q: (q - around(a, 66 + 8 * (i % 2), y)).length)
+    if all((s - t).length > 11 for t in taken): layer.place("BoneWorms", s, 50 * i, "WhaleFall", tag="LayerSway"); layer.place("BoneChunk", s, 70 * i, "WhaleFall"); taken.append(s)
 
 # ---- an anchor from a ship that never came back, on a chain from far above. All parts with the same Together number must move as one
 C = Vector((50, 0, -24)); foot = -206; p = layer.piece("ChainLink")
@@ -119,5 +118,5 @@ q("Angler", (0, 0, 0), (8, 9, 10)); q("AnglerDark", (0, 1, 7), (5, 6, 6)); q("An
 for s in (-1, 1):
     q("AnglerDark", (s * 5, -1, 2), (3.4, 1.2, 4), yaw=s * 30); q("BoneLight", (s * 3.2, 2.2, -4.8), (1.8, 1.8, 1)); q("Ink", (s * 3.2, 2.2, -5.4), (.8, .9, .3))
     for x, y in ((.9, -.8), (2.6, -.8), (1.7, -2.6)): q("BoneLight", (s * x, y, -5.6), (1, 2, 1))
-for i, (x, y, z, yaw) in enumerate(((-26, -48, -62, 242), (-46, -98, -24, 242), (24, -186, -66, 110), (-15, -230, -62, 245))):
+for i, (x, y, z, yaw) in enumerate(((-26, -48, -62, 242), (-46, -98, -24, 242), (24, -186, -66, 110), (-15, -230, -62, 245), (26, -76, 46, 70), (-32, -146, 43, 300), (26, -216, 50, 70))):
     at, rot = Vector((x, y, z)), turn(yaw); more = dict(tag="LayerFloat", Together=i + 1); layer.place("AnglerFish", at, rot=rot, group="Anglers", **more); q = at + rot @ Vector((0, 8.4, -10.4)); glow((2, 2, 2), q, "Ice", rot, **more); glow((3.8, 3.8, 3.8), q, "Ice", rot, see=.75, **more)

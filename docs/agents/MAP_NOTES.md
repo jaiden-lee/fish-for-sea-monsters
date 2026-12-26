@@ -55,7 +55,6 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 To do:
 
 - [ ] Cast into them. See "To decide" under [Fishing layers](GAME_DESIGN.md#fishing-layers).
-- [ ] The catch reveal circles the fish with the camera, but the layers have no front wall. Swing it only from side to side, or add front walls.
 - [ ] Give each layer its own light, darker with depth. Now they all get the bright midday light until a cast sets the water color.
 - [ ] Check that the dice are easy to read in front of the stone giant's mouth, near the bottom of Sunken City.
 

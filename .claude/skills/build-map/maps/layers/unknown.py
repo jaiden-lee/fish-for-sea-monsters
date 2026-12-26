@@ -7,18 +7,26 @@ H, R = layer.H, layer.radius; GLOW = "#9CFFD6"
 
 # ---- rock: an old stone shaft that crumbles into a cave
 rock = Rock(layer, cell=4, reach=148); x, y, z = rock.x, rock.y, rock.z; X = np.abs(x); r = np.hypot(x, z); left = x < 0; phi = np.arctan2(X, -z)      # phi: 0 at the back, 1.57 at the sides
-built = (rock.noise(44, 3) - .5) * .8 + (y + 200) / 260 > .2; edge = R(y); quiet = z > -14; built &= ~quiet      # quiet: the walls next to the camera. Nobody sees them, so they stay simple
+built = (rock.noise(44, 3) - .5) * .8 + (y + 200) / 260 > .2; edge = R(y)
 big = lambda a, low: np.floor((a - low) / 8) * 8 + low + 4; bx, by, bz = big(x, -148), big(y, -H), big(z, -148)                       # blocks twice as big, so most of the wall is large flat faces
-rock.fill(np.hypot(bx, bz) > R(by) + np.where(built | quiet, 0, 18 * (value_noise(bx, by, bz, 36) - .5)), "Rock"); rock.paint(~quiet & (rock.noise(40, 5) > .68), "RockLight"); rock.paint(~quiet & (rock.noise(44, 6) < .32), "RockDark")
+rock.fill(np.hypot(bx, bz) > R(by) + np.where(built, 0, 18 * (value_noise(bx, by, bz, 36) - .5)), "Rock"); rock.paint((rock.noise(40, 5) > .68), "RockLight"); rock.paint((rock.noise(44, 6) < .32), "RockDark")
 rock.paint(built, "CutDark"); rock.fill(built & (np.floor(-y / 4) % 18 == 5) & (r > edge - 5), "Cut"); rock.fill(built & (np.floor(phi / .11) % 4 == 3) & (r > edge - 5) & (phi > .5), "Cut")      # bands and pillars
-floor = np.maximum(-H + 3, -H + 5 + .16 * np.maximum(r - 30, 0) + 9 * (rock.noise(20, 7) - .4)); rock.fill((y < floor) & (r > layer.clear + 5) & ((X > 24) | (z < 0)), "Rock")
-STEP = -120                                                                   # height of the gate's doorstep. Stairs go down from it on both sides
+floor = np.maximum(-H + 3, -H + 5 + .16 * np.maximum(r - 30, 0) + 9 * (rock.noise(20, 7) - .4)); rock.fill((y < floor) & (r > layer.clear + 5) & ((X > 24) | (z < 0) | (z > 36)), "Rock")
+STEP = -120                                                                   # height of the gate's doorstep. Stairs go down from it on both sides, all the way around to the bottom
 rock.fill((y < STEP) & (y > STEP - 12 - 12 * rock.noise(12, 8)) & (r > edge - 30) & (X < 46), "Cut")
 stair = np.floor((STEP - np.maximum(phi - .42, 0) * 92) / 4) * 4; gone = ~left & (phi > .72) & (phi < .98)
-rock.fill((y < stair) & (y > stair - 14 - 10 * rock.noise(14, 9)) & (r > edge - 20) & (phi > .36) & (phi < 1.75) & ~gone, "Cut")
+rock.fill((y < stair) & (y > stair - 14 - 10 * rock.noise(14, 9)) & (r > edge - 20) & (phi > .36) & (phi < 2.95) & ~gone, "Cut")
 for y0, who, reach, seed in ((-26, left, 38, 1), (-92, ~left, 37, 2), (-168, left, 40, 3), (-232, ~left, 39, 4), (-300, left, 43, 5)):      # close to the camera, at the sides
-    rock.fill((y < y0) & (y > y0 - 8 - 14 * rock.noise(12, seed + 20)) & who & (X > reach + 10 * rock.noise(9, seed + 30)) & (z > -24) & (z < -4), "Rock")
-ledge = (X < 52) & (z < -60) & (y > STEP - 6) | (r > edge - 21) & (phi > .3) & (y <= STEP) & (z < -6) & (y > stair - 5) & (y < stair)
+    rock.fill((y < y0) & (y > y0 - 8 - 14 * rock.noise(12, seed + 20) - .7 * np.maximum(X - reach - 14, 0)) & who & (X > reach + 10 * rock.noise(9, seed + 30) + 8 * ((z > -9) | (z < -20))) & (z > -24) & (z < -4), "Rock")
+for y0, who, mid, seed in ((-64, left, 40, 6), (-176, ~left, 38, 7), (-206, left, 34, 8)):      # and at the front, thicker toward the wall
+    rock.fill((y < y0) & (y > y0 - 6 - 8 * rock.noise(12, seed + 20) - .8 * np.maximum(r - edge + 30, 0)) & who & (r > edge - 30 + 9 * rock.noise(9, seed + 30) + .02 * (z - mid) ** 2), "Rock")
+SILL = -228                                                                    # a ruined gallery in the front wall, between the stairs: three windows to black water. One has collapsed
+rock.fill((z > 40) & (X < 66) & (y < SILL) & (y > SILL - 10 - 14 * rock.noise(12, 40)) & (r > edge - 16), "Cut")
+rock.fill((z > 40) & (X < 62) & (y >= SILL) & (y < SILL + 68 - 12 * (x > 30) * rock.noise(9, 41)) & (r > edge - 8), "CutDark")
+for mx, tall in ((-40, 44), (0, 52), (40, 40)):
+    d = np.abs(x * 95 / np.maximum(z, 60) - mx); arch = lambda half, high: (d < half) & (y >= SILL) & (y < SILL + high - 4 * np.floor(np.maximum(d - half + 8, 0) / 4)); rock.fill((z > 40) & arch(16, tall + 8) & (r > edge - 12) & (r < edge + 5), "Cut"); rock.carve((z > 40) & arch(11, tall))
+rock.fill((z > 40) & (np.hypot(x - 40, (y - SILL) * 1.1) < 15 + 6 * rock.noise(9, 42)) & (r > edge - 8) & (r < edge + 16), "Rock")
+ledge = (z > 40) & (X < 66) & (y < SILL) & (y > SILL - 5) & (r > edge - 17) & (r < edge + 5) | (X < 52) & (z < -60) & (y > STEP - 6) | (r > edge - 21) & (phi > .3) & (y <= STEP) & (phi < 2.95) & (y > stair - 5) & (y < stair)
 rock.top("RockLight"); rock.top("Moss", 1, rock.noise(24, 11) > .66); rock.top("CutLight", 1, ledge & (y > -300)); rock.under("RockDark", 2)
 
 # ---- two holes in the back wall, to black water with ruins far away
@@ -125,21 +133,27 @@ def chain(points, group="Chains", **kw):
         walk -= L
 chain(((-46, 8, -52), (-46, -98, -52))); chain(((68, 6, -64), (70, -60, -62)))
 chain(((84, -110, -50), (76, -140, -50), (62, -164, -50))); chain(((-47, -200, -15), (-47, -262, -15)))
+chain(((-30, 8, 66), (-38, -70, 62), (-34, -150, 64))); chain(((44, -40, 58), (40, -130, 62)))      # behind the camera
 layer.place("Cuff", (61, -168, -51.5), group="Giant", rot=turn(0, 90) @ turn(0, 0, 0)); layer.place("BigRing", (70, -94, -60), group="Chains", rot=turn(-22, 0, 12))
 
 # ---- scattered over the ledges
+for a, h, out in ((-20, SILL, 11), (20, SILL, 11), (-14, STEP, 20), (14, STEP, 20)): q = Vector((a, h - .5, math.sqrt(float(R(h)) ** 2 - a * a) - out)); layer.place("Lantern", q, 0, "Ruins"); layer.native("Flame", (3, 4, 3), q + Vector((0, 12.8, 0)), GLOW, material="Neon", group="Ruins", tag="LayerPulse", shadow=False)
 for side in (-1, 1):                                                            # lamps along the stairs, still burning
-    for i in range(8):
+    for i in list(range(8)) + [9, 11, 13]:
         a = .5 + i * .15; top = math.floor((STEP - max(a - .42, 0) * 92) / 4) * 4; q = Vector((side * math.sin(a), 0, -math.cos(a))) * (float(R(top)) - 13) + Vector((0, top - .5, 0))
         if side > 0 and .66 < a < 1.04: continue
         layer.place("Lantern", q, 360 * noise("l", i), "Ruins"); layer.native("Flame", (3, 4, 3), q + Vector((0, 12.8, 0)), GLOW, material="Neon", group="Ruins", tag="LayerPulse", shadow=False)
-for a, b, c, w in ((-74, -190, -185, 8), (88, -206, -205, -14), (-150, -190, -230, 20), (160, -200, -240, -10)): 
+for a, b, c, w in ((-74, -190, -185, 8), (88, -206, -205, -14), (-150, -190, -230, 20), (160, -200, -240, -10), (-84, -300, 200, 24), (16, -300, 215, 0), (100, -310, 205, -24)): 
     for (dx, dy), size, color in (((-21, 75), (13, 150, 12), "#2C5058"), ((21, 61), (13, 122, 12), "#2C5058"), ((-21, 152), (18, 5, 15), "#3F6A6E"), ((21, 124), (18, 5, 15), "#3F6A6E"), ((-14, 160), (40, 12, 12), "#2C5058")): layer.native("FarGate", size, Vector((a, b + dy, c)) + turn(w) @ Vector((dx, 0, 0)), color, turn(w), group="Far", shadow=False)
 low = rock.y < -334
-for i, q in enumerate(rock.spots(8, 26, low & (np.abs(rock.x) > 60) & (rock.z < 0), 5)): layer.place(("Column", "Fallen")[i % 2], q - Vector((0, 1.5, 0)), 360 * noise("c", i), "Ruins")
-for i, q in enumerate(rock.spots(22, 11, (rock.z < -6) & (rock.y < -50) & ~((np.abs(rock.x) < 70) & (rock.y < -200) & (rock.z < -28)) & ~((np.abs(rock.x) < 30) & (rock.y > -200)), 8)): layer.place("SeaLily" if i % 2 else "Tubes", q, 360 * noise("s", i), "Life", tag="LayerSway" if i % 2 else None)
+for i, q in enumerate(rock.spots(8, 26, low & ((np.abs(rock.x) > 60) | (rock.z > 30) & (np.hypot(rock.x, rock.z) > 64)) & ((rock.z < 0) | (rock.z > 30)), 5)): layer.place(("Column", "Fallen")[i % 2], q - Vector((0, 1.5, 0)), 360 * noise("c", i), "Ruins")
+lamps = [p["pos"] for p in layer.placed if p["name"].startswith("Lantern")]
+for i, q in enumerate(rock.spots(22, 11, (np.abs(rock.z) > 6) & (np.hypot(rock.x, rock.z) > 40) & (rock.y < -50) & ~((np.abs(rock.x) < 70) & (rock.y < -200) & (rock.z < -28)) & ~((np.abs(rock.x) < 30) & (rock.y > -200) & (rock.z < 0)), 8)):
+    if all((q - o).length > 10 for o in lamps): layer.place("SeaLily" if i % 2 else "Tubes", q, 360 * noise("s", i), "Life", tag="LayerSway" if i % 2 else None)
 for s, (a, b, c, n) in enumerate(((-34, -70, -56, 9), (50, -236, -40, 9), (-52, -212, -36, 8))):
     for i in range(n): layer.place("GhostFish", (a + 18 * (noise(s, i) - .5), b + 9 * (noise(s, i, 1) - .5), c + 12 * (noise(s, i, 2) - .5)), 90 if s % 2 else -90, "Life", tag="LayerFish", School=s + 1)
 layer.native("Beyond", (22, 44, 1), (0, -98, -140), GLOW, material="Neon", group="Gate", tag="LayerPulse", shadow=False)
 for i in range(7): w = .9 + .35 * i; layer.native("Breath", (w, w, w), (-14 - 4 * noise("b", i) - i * 2.2, -290 + i * 9, -36 - i), "#C8FFE6", turn(i * 25), transparency=.45, group="Life", tag="LayerFloat", shadow=False)
+layer.echo(180, lambda n: n["attributes"].get("School") in (1, 2))
+far = [n["pos"] for n in layer.natives if n["name"] == "FarGate"]; layer.shell(max(max(abs(q.x) for q in far), 150) + 26, min(q.z for q in far) - 16, max(max(q.z for q in far) + 16, 150), "#02161C")      # behind the far ruins
 VIEWS = [dict(file="eye.png", y=-H * .72), dict(file="deep.png", y=-H * .95), dict(file="gate.png", y=-H * .28)]

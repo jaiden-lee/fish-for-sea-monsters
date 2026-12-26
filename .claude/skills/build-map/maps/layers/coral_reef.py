@@ -12,14 +12,12 @@ for y0, thick, out, who, seed in ((-34, 8, 30, left, 1), (-62, 10, 44, ~left, 2)
     edge = R(rock.y) - out * (.35 + .65 * side) + 12 * (rock.noise(18, seed) - .5); rock.fill((rock.y < y0) & (rock.y > y0 - thick - 10 * rock.noise(14, seed + 9)) & (r > np.maximum(edge, layer.clear + 6)) & who, "Rock")
 arch = np.hypot(rock.x / 1.25, rock.y + 104); rock.fill((arch > 40) & (arch < 56) & (rock.y > -110) & (np.abs(rock.z + 74) < 9), "Rock")
 arch = np.hypot((rock.x + 52) / .8, rock.y + 40); rock.fill((arch > 13) & (arch < 22) & (np.abs(rock.z + 70) < 9), "Rock")            # a small one, off to the side
+arch = np.hypot((rock.x - 34) / .9, rock.y + 66); rock.fill((arch > 15) & (arch < 25) & (np.abs(rock.z - 72) < 9), "Rock")            # and one behind the camera
 rock.prune()
 rock.paint(rock.noise(20, 5) > .62, "RockLight"); rock.paint(rock.noise(24, 6) < .33, "RockDark")
 rock.under("RockDark", 2); rock.top("SandDark", 2); rock.top("Sand"); rock.top("Moss", 1, rock.noise(16, 8) > .68)
 band = np.abs((rock.y + 6 * rock.noise(40, 12)) % 34 - 17) < 3; rock.paint(band & (r > R(rock.y) - 6), "RockLight")            # layers of stone
 rock.build("Wall")
-for n in [n for n in layer.pieces if n.startswith("Wall")]:                       # leaves out rock at the sides that even a very wide screen can't see, but not near the openings
-    p = layer.pieces[n]; p["faces"] = [f for f in p["faces"] if (lambda c: c.z < layer.camera + 8 - abs(c.x) / 1.75 or not -H * .9 < c.y < -H * .1)(sum(f[0], Vector()) / 4)]
-    if not p["faces"]: del layer.pieces[n]; layer.placed = [q for q in layer.placed if q["piece"] != n]
 
 # ---- things that grow. Each is made once and placed many times
 def branches(name, light, dark, seed, tall=16):
@@ -59,7 +57,7 @@ for x, y, w in ((0, 0, 9), (5, 4.5, 6), (-5, 3.5, 7), (1, -4.5, 5)): p.block("Or
 
 big = ["CoralPink", "TableCoral", "CoralPurple", "CoralOrange", "TubeSponge", "SeaFan"]; small = ["BrainCoral", "SeaGrass", "Starfish", "Anemone", "SeaGrass", "Shell"]
 near = r < R(rock.y) + 6; used = []
-for i, q in enumerate(rock.spots(4, 60, near & (np.abs(rock.x) > 52) & (rock.z > -46) & (rock.z < 6), 21)): layer.place("GiantCoral", q, 90 * i, "Corals"); used.append(q)
+for i, q in enumerate(rock.spots(4, 60, near & (np.abs(rock.x) > 52) & (rock.z > -46) & (rock.z < 6), 21) + rock.spots(3, 50, near & (r > 62) & (rock.z > 34), 22)): layer.place("GiantCoral", q, 90 * i, "Corals"); used.append(q)
 def free(points, gap): return [q for q in points if all((q - u).length > gap for u in used)]
 for i, q in enumerate(free(rock.spots(62, 11, near & (np.abs(rock.x) > 15) & (r > layer.clear + 9), 4), 15)): layer.place(big[i % len(big)], q, 360 * noise("yaw", i) if i % 6 != 5 else 20 * noise("yaw", i) - 10, "Corals", tag="LayerSway" if i % 6 == 5 else None)
 for i, q in enumerate(rock.spots(100, 6, near, 9)): n = small[i % len(small)]; layer.place(n, q, 360 * noise("syaw", i), "Corals", tag="LayerSway" if n in ("SeaGrass", "Anemone") else None)
@@ -67,8 +65,13 @@ face = np.zeros_like(near); face[:, :, :-1] = (rock.v[:, :, :-1] > 0) & (rock.v[
 for a in cells:
     q = Vector((rock.x[tuple(a)], rock.y[tuple(a)], rock.z[tuple(a)] + 2))
     if len(walls) < 12 and all((q - w).length > 20 for w in walls): walls.append(q); layer.place("WallCoral", q, 0, "Corals")
+face[:] = False; face[:, :, 1:] = (rock.v[:, :, 1:] > 0) & (rock.v[:, :, :-1] == 0); cells = np.argwhere(face & (rock.z > 60) & (np.abs(rock.x) < 70) & (rock.y > -110)); np.random.default_rng(6).shuffle(cells); walls = []
+for a in cells:
+    q = Vector((rock.x[tuple(a)], rock.y[tuple(a)], rock.z[tuple(a)] - 2))
+    if len(walls) < 9 and all((q - w).length > 24 for w in walls): walls.append(q); layer.place("WallCoral", q, 180, "Corals")
 
 # ---- light and life
 for i, (x, z, w, lean) in enumerate(((-58, -48, 12, 9), (-26, -72, 8, 6), (20, -78, 14, -4), (52, -58, 9, -8), (72, -30, 7, -11))): layer.native("Ray", (w, 120, 1), (x, -52, z), "#FFFFFF", turn(0, 0, lean), material="Neon", transparency=.93, group="Light", tag="LayerRay", shadow=False)
 for s, (x, y, z, n) in enumerate(((-62, -22, -20, 9), (58, -44, -34, 11), (-52, -74, -44, 10), (50, -96, -26, 8))):                # schools
     for i in range(n): layer.place("TinyFish", (x + 14 * (noise(s, i) - .5), y + 7 * (noise(s, i, 1) - .5), z + 10 * (noise(s, i, 2) - .5)), 90 if s % 2 else -90, "Life", tag="LayerFish", School=s + 1)
+layer.echo(180, lambda n: n["tag"] == "LayerRay" or n["attributes"].get("School") in (1, 2, 3))
