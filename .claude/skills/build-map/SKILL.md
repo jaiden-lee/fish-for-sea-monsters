@@ -95,6 +95,8 @@ The shared place is live and uploads are permanent, so only do this when the use
 - Put an invisible `Ramp` (`shape="Wedge"`) over stairs. Exact steps feel bumpy to walk on.
 - Roblox's camera ignores invisible hitboxes, so `MapCamera.local.luau` stops it at the `Island` and `Lighthouse` groups. Add new cliffs and buildings there.
 - `SCALE` in `studio_assemble.luau` makes the whole map bigger. Paths and movement follow by themselves. The hole gets deeper too, so check that its floor is still above the `Baseplate`, or it shows as a pale circle in the hole.
+- **Keep lag low.** Measure in a playtest with `SceneAnalysisService:GetTriangleCompositionAsync()`, from the spawn, a dock and above. Beacon Falls needs about 50,000 triangles and 80 draw calls. Shadows are off in the whole game for now, so don't turn them on for a map.
+- Things that move cost script time. Tag only what players notice, and leave out small extras like vines. `MapMotion` already skips what's behind the camera.
 - Dark flat things under water need Neon, and floors under water need Fabric. Smooth plastic reflects the sky and looks silver.
 - Turn on **Show Decomposition Geometry**, or make the `Hitboxes` folders see-through red for a moment.
 - Write what could be better in `docs/agents/MAP_NOTES.md`.
