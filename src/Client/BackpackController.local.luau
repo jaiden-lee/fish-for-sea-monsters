@@ -16,11 +16,16 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Palette = require(Shared:WaitForChild("Palette"))
 local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local ROD = ItemPicture.ROD
 local SLOTS = GameConfig.Backpack.HotbarSlots
 local settings = GameConfig.Backpack
+local SLOT_SEE_THROUGH = 0.35
+local GHOST_SIZE = 1.5 -- of a dragged fish, compared to a slot
+local GHOST_TILT = -8 -- degrees
 
 local player = Players.LocalPlayer
 local inventory = player:WaitForChild("Inventory")
@@ -33,7 +38,7 @@ local root = gui:WaitForChild("Root")
 local hotbar = root:WaitForChild("Hotbar")
 local panel = root:WaitForChild("Panel")
 local list = panel:WaitForChild("List")
-local search = panel:WaitForChild("Search")
+local search = panel:WaitForChild("SearchBox"):WaitForChild("Search")
 local slotTemplate = gui:WaitForChild("SlotTemplate")
 local cardTemplate = gui:WaitForChild("CardTemplate")
 local topbarGui = playerGui:WaitForChild("TopbarGui") :: any
@@ -98,10 +103,11 @@ local function makeCard(item: Instance): any
 	local fishId, size, mutation = FishTraits.of(item)
 	local fish = GameConfig.Fish[fishId]
 	card.Name = item.Name
-	card.FishName.Text = FishTraits.fullName(fishId, mutation)
-	card.FishName.TextColor3 = GameConfig.RarityColors[fish.Rarity]
-	card.Info.Text = FishTraits.details(fishId, size)
-	ItemPicture.set(card.Picture, fishId, mutation)
+	UiStyle.fill(card.Face, Palette.Ui.Rarity[fish.Rarity])
+	card.Face.FishName.Text = FishTraits.fullName(fishId, mutation)
+	card.Face.FishName.TextColor3 = FishTraits.mutationColor(mutation) or Palette.Ui.Text
+	card.Face.Info.Text = FishTraits.details(fishId, size)
+	ItemPicture.set(card.Face.Picture, fishId, mutation)
 	card.InputBegan:Connect(function(input)
 		startPress(input, item.Name, card)
 	end)
@@ -117,11 +123,18 @@ local function refresh()
 		local item = if index > 1 then itemInSlot(index) else nil
 		if item then
 			local fishId, _, mutation = FishTraits.of(item)
-			ItemPicture.set(slot.Picture, fishId, mutation)
+			ItemPicture.set(slot.Face.Picture, fishId, mutation)
+			UiStyle.fill(slot.Face, Palette.Ui.Rarity[GameConfig.Fish[fishId].Rarity])
 		else
-			ItemPicture.set(slot.Picture, if index == 1 then ROD else nil)
+			ItemPicture.set(slot.Face.Picture, if index == 1 then ROD else nil)
+			UiStyle.fill(slot.Face, if index == 1 then Palette.Ui.Fills.Blue else Palette.Ui.Fills.Panel)
 		end
-		slot.HeldOutline.Enabled = itemId ~= nil and held == itemId
+		slot.Face.BackgroundTransparency = if itemId then 0.05 else SLOT_SEE_THROUGH
+		local isHeld = itemId ~= nil and held == itemId
+		if isHeld and not slot.Face.HeldOutline.Enabled then
+			UiStyle.pop(slot.Face, 1.2)
+		end
+		slot.Face.HeldOutline.Enabled = isHeld
 		-- Empty slots only show while the backpack is open, to drop fish into.
 		slot.Visible = itemId ~= nil or isOpen()
 	end
@@ -142,8 +155,8 @@ local function refresh()
 				local card = cards[item] or makeCard(item)
 				cards[item] = card
 				card.LayoutOrder = item:GetAttribute("Order") :: number
-				card.Visible = string.find(string.lower(card.FishName.Text), query, 1, true) ~= nil
-				card.HeldOutline.Enabled = held == item.Name
+				card.Visible = string.find(string.lower(card.Face.FishName.Text), query, 1, true) ~= nil
+				card.Face.HeldOutline.Enabled = held == item.Name
 			end
 		end
 	end
@@ -190,7 +203,7 @@ end
 
 local function showTarget(target: number?)
 	for index, slot in slots do
-		slot.DropOutline.Enabled = target == index and index > 1
+		slot.Face.DropOutline.Enabled = target == index and index > 1
 	end
 end
 
@@ -207,9 +220,9 @@ end
 
 local function moveGhost(position: Vector2)
 	if press and press.Ghost then
-		-- The ghost is outside Root, so its position is in pixels from the gui's corner.
-		local offset = position - gui.AbsolutePosition
-		press.Ghost.Position = UDim2.fromOffset(offset.X, offset.Y)
+		-- The ghost is outside Root, so its position is a share of the whole screen.
+		local offset = (position - gui.AbsolutePosition) / gui.AbsoluteSize
+		press.Ghost.Position = UDim2.fromScale(offset.X, offset.Y)
 		showTarget(targetAt(position))
 	end
 end
@@ -223,9 +236,10 @@ local function startDrag(position: Vector2)
 		return
 	end
 	list.ScrollingEnabled = false
-	local ghost = slotTemplate.Picture:Clone()
-	ghost.AnchorPoint = Vector2.new(0.5, 0.5)
-	ghost.Size = UDim2.fromOffset(slots[1].AbsoluteSize.X * 1.2, slots[1].AbsoluteSize.Y * 1.2)
+	local ghost = slotTemplate.Face.Picture:Clone()
+	local ghostSize = slots[1].AbsoluteSize * GHOST_SIZE / gui.AbsoluteSize
+	ghost.Size = UDim2.fromScale(ghostSize.X, ghostSize.Y)
+	ghost.Rotation = if UiStyle.isCalm() then 0 else GHOST_TILT
 	ghost.ZIndex = 100
 	local fishId, _, mutation = FishTraits.of(item)
 	ItemPicture.set(ghost, fishId, mutation)
@@ -308,11 +322,12 @@ local function resize()
 	local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local room = if isTouch and width > gui.AbsoluteSize.Y then width - settings.TouchControlsWidth else width - 20
 	local wanted = (Workspace.CurrentCamera :: Camera).ViewportSize.Y * settings.WidthPerScreenHeight
-	local scale = wanted / root.Size.X.Offset
+	local design: Vector2 = root:GetAttribute("Design")
+	local scale = wanted / design.X
 	if isTouch then
-		scale = math.max(scale, settings.MinTouchSlot / slotTemplate.Size.Y.Offset)
+		scale = math.max(scale, settings.MinTouchSlot / (slotTemplate.Size.X.Scale * design.X))
 	end
-	root.Scale.Scale = math.clamp(math.min(scale, room / root.Size.X.Offset), 0.4, 1.5)
+	UiStyle.size(root, design.Y * math.clamp(math.min(scale, room / design.X), 0.4, 2))
 end
 
 local function refreshVisible()
@@ -325,6 +340,9 @@ local function refreshVisible()
 	root.Visible = not inScene
 	topbarButton.Visible = not inScene
 	inputContext.Enabled = not inScene
+	if isOpen() and not panel.Visible then
+		UiStyle.pop(panel, 0.85)
+	end
 	panel.Visible = isOpen()
 	topbarButton.IconOff.Visible = not isOpen()
 	topbarButton.IconOn.Visible = isOpen()
@@ -340,7 +358,7 @@ end
 for index = 1, SLOTS do
 	local slot = slotTemplate:Clone()
 	slot.Name = `Slot{index}`
-	slot.Number.Text = tostring(index % 10) -- the tenth slot is key 0
+	slot.Face.Number.Text = tostring(index % 10) -- the tenth slot is key 0
 	slot.LayoutOrder = index
 	slot.Visible = true
 	slot.Parent = hotbar
@@ -368,8 +386,7 @@ toggleAction.Pressed:Connect(function()
 	end
 end)
 topbarButton.Activated:Connect(toggleBackpack)
--- TouchArea covers the X and is bigger, so it's easy to tap on a phone.
-panel.Close.TouchArea.Activated:Connect(function()
+panel.Close.Activated:Connect(function()
 	player:SetAttribute("BackpackOpen", false)
 end)
 search:GetPropertyChangedSignal("Text"):Connect(queueRefresh)

@@ -95,29 +95,50 @@ From Kai's art direction, then made more vibrant on December 25, 2026, because K
 
 ## Menus
 
+Restyled on December 25, 2026, from Allison's UI guide and screenshots of Snipe For Animals: chunky outlines, square studs and bouncy buttons. **The colors are the ones in this file**, because Allison asked for that. The guide's own bright candy colors are not used.
+
 Decided:
 
-- **Fonts:** Fredoka One for titles, buttons and numbers. Nunito ExtraBold for everything else. Both are built into Roblox.
-- **Panels:** `Ink` at 0.15 transparency with `Pearl` text.
-- **Buttons:** `Lure` for the main action, `Pearl` for the others, both with `Ink` text.
-- **Hotbar and backpack:** the exception to the panel rule. They use see-through black panels and white text, to match Allison's reference screenshots. The held item has a white outline, and the slot a fish would drop into has a `Lure` outline.
-- **My Creatures:** also matches Allison's reference screenshots. Its header is `Butter`. Its buttons have `Pearl` text with an `Ink` outline: Pick up is player Blue, the tab is player Red, Equip best is player Green. Cards are `Card` with a `Pearl` outline, and pictures sit on the rarity color.
+- **Font:** Fredoka One for everything.
+- **Outlines:** every panel, card, button and bar has a thick `Ink` outline, and a thin `Pearl` or `Muted` line inside it.
+- **Studs:** the same square studs as the map and the creatures, on every panel, header, card and button. They are faint, so text stays easy to read.
+- **Panels:** `Ink` at 0.15 transparency with `Pearl` text. Cards on them are `Card`.
+- **Buttons:** `Lure` for the main action, `Pearl` for the others, both with `Ink` text. They sit on a hard, darker shadow, grow and tilt under the mouse, and press down onto their shadow. The `UiButton` tag does this.
+- **Hotbar:** the held item has a `Pearl` outline, and the slot a fish would drop into has a `Lure` outline.
+
+The code for these is `Palette.Ui`. Each fill is one color from this file, a little lighter at the top:
+
+| Fill | Color | Text | Use |
+| --- | --- | --- | --- |
+| `Lure` | `Lure` | `Ink` | The one main button: Fish again, x2, OK. Also "NEW!" |
+| `Cream` | `Pearl` | `Ink` | The other buttons: Leave, Equip |
+| `Gold` | `Butter` | `Ink` | Buy buttons, My Creatures header |
+| `Green` | Player Green | `Pearl` | Sell all, Equip best, progress bars, rod shop and training headers |
+| `Red` | Player Red | `Pearl` | X buttons, Sell, sell shop header, the My Creatures tab |
+| `Blue` | Player Blue | `Pearl` | Index, Equipped, Pick up, Welcome Back and fish limit headers |
+| `Gray` | `Muted` | `Pearl` | Can't be used now. It shakes "no" when tapped |
+| `Well` | `Ink` | `Pearl` | Sunk-in parts: empty bars and the search box |
+
+`Pearl` text on a color or in the world always has a thick `Ink` outline. Titles fade from `Pearl` to `Sky`, and small details are `Sky`. Money is `Butter`.
+
+Cards and pictures of a fish or rod take their [rarity color](#rarity-decided), and regions their [water color](#water). Both get a little darker at the bottom (`Palette.cardFill`).
 
 Proposed:
 
-- **Creature Index:** an `Ink` panel with a player Blue header and a player Red X. Cards take the rarity color, region tiles take the region's water color, and progress bars are player Green on `Ink`. The button that opens it is player Blue too.
-- **Shops:** follow the layout of Allison's reference screenshots, on an `Ink` panel with a player Red X. The sell shop's header is player Red and the rod shop's player Green, and each building has the same color. Sell is player Red and Sell all player Green. Rod cards take the rarity color, with a `Pearl` outline on the equipped one. Equipped is player Blue and Equip is `Pearl`. The "Best for" label takes the region's water color.
-- One kind of `Lure` button per screen.
-- Buy buttons are `Butter` with `Ink` text. Disabled buttons are `Muted` with `Pearl` text.
-- Rounded corners: 20 px on panels and buttons. Buttons have a darker bottom edge so they look pressable: copy the `PressEdge` gradient from an existing button.
+- One `Lure` button per screen.
+- A big panel in the middle of the screen pops open, and the world behind it blurs.
+- A slow band of light slides over the most important buttons.
+- Coins fly to the money when fish are sold. A red amount floats up when money is spent.
+- "NEW!" shows on the Index button after a first catch, until the index is opened.
 - The throw meter uses the water colors: `SunnyShallows` at the bottom, `WreckGraveyard` at the top. Its marker is `Lure`.
 - **Dice scene:** black bars and dark edges are `Ink`, the flash is `Pearl`, and "Something bit!" is `Lure`. The fish is all `Ink`, and its eyes light up in `Glow` right before it bites, in every region.
-- **Flashes:** only single ones, never more than two in a second, because fast flashing can cause seizures. Weaken shakes and flashes when Reduce Motion is on.
-- Luck text is `Glow` and turns `Butter` with more luck. From x200 the final number is a pastel rainbow. Silver dice are the Common color, gold dice are the Gold mutation color, and both have `Ink` dots and outlines.
+- **Flashes:** only single ones, never more than two in a second, because fast flashing can cause seizures. With Reduce Motion on, shakes and flashes are weaker, and menus don't tilt, spin or throw coins.
+- Luck text is `Glow` and turns `Butter` with more luck. From x200 the final number is a pastel rainbow. Dice are pixel art: silver dice are the Common color, gold dice are the Gold mutation color, and both have `Ink` dots and outlines.
 - The circle that shows where a fish will go is player Orange, see-through.
-- Text floating in the world has an `Ink` outline.
-- Doubloons are a round coin: `Butter` with player Orange rings and an `Ink` edge. Copy the `Money` row from `FishLabel` in `CollectionGui`, and set it with `src/Shared/CoinText.luau`. Amounts are `Butter`.
-- Buttons are at least 44 px tall on a phone, and the main button is bigger.
+- Doubloons are a round coin: `Butter` with player Orange rings and an `Ink` edge. Copy a `Money` row that `Kit.money` made, and set it with `src/Shared/CoinText.luau`.
+- The two signs in front of a pond are `Wood`, with a colored header.
+- Everything you tap is at least 44 px tall on a phone, and the main button is bigger.
+- The icons and textures are drawn by `make_ui_art.py` in the [`roblox-ui` skill](../../.claude/skills/roblox-ui/SKILL.md), in the colors of this file, and saved in `docs/concept_art/ui/`. No emoji, because they look different on every device.
 
 ## Sea creatures (proposed)
 

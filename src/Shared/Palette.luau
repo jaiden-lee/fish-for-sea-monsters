@@ -41,12 +41,6 @@ Palette.Mutation = {
 	Rainbow = hex("#FF9BE8"), -- only the text, the fish gets every color
 } :: { [string]: Color3 }
 
--- The dice of fishing rods.
-Palette.Dice = {
-	Silver = Palette.Rarity.Common,
-	Gold = Palette.Mutation.Gold,
-} :: { [string]: Color3 }
-
 Palette.World = {
 	Sky = hex("#FFD8C9"),
 	Foam = hex("#DFF7EE"),
@@ -84,5 +78,48 @@ Palette.Player = {
 	Orange = hex("#F59A55"),
 	Pink = hex("#FF86B8"),
 }
+
+-- Menus are filled from Top to Bottom, and Shadow is the hard edge below. Light fills get Ink text.
+export type Fill = { Top: Color3, Bottom: Color3, Shadow: Color3, IsLight: boolean? }
+
+-- For buttons and headers: the color itself, a little lighter at the top.
+local function fill(color: Color3, isLight: boolean?): Fill
+	return {
+		Top = color:Lerp(Palette.Pearl, 0.15),
+		Bottom = color,
+		Shadow = color:Lerp(Palette.Ink, 0.5),
+		IsLight = isLight,
+	}
+end
+
+-- For cards of a rarity or a region: the color itself, a little darker at the bottom.
+function Palette.cardFill(color: Color3): Fill
+	return { Top = color, Bottom = color:Lerp(Palette.Ink, 0.2), Shadow = color:Lerp(Palette.Ink, 0.55) }
+end
+
+Palette.Ui = {
+	Outline = Palette.Ink,
+	TextOutline = Palette.Ink,
+	Text = Palette.Pearl,
+	TextShade = Palette.World.Sky, -- the bottom of titles, and small text
+
+	Fills = {
+		Lure = fill(Palette.Lure, true), -- the main button
+		Cream = fill(Palette.Pearl, true), -- the other buttons
+		Gold = fill(Palette.Butter, true), -- buying, money, My Creatures
+		Green = fill(Palette.Player.Green), -- sell all, equip best, progress, rod shop
+		Red = fill(Palette.Player.Red), -- close, sell
+		Blue = fill(Palette.Player.Blue), -- index, equipped, pick up
+		Gray = fill(Palette.Muted), -- can't be used now
+		Panel = { Top = Palette.Ink:Lerp(Palette.Card, 0.4), Bottom = Palette.Ink, Shadow = Palette.Ink },
+		Card = fill(Palette.Card),
+		Well = { Top = Palette.Ink, Bottom = Palette.Ink, Shadow = Palette.Ink }, -- sunk in: bars and boxes
+	} :: { [string]: Fill },
+
+	Rarity = {} :: { [string]: Fill },
+}
+for name, color in Palette.Rarity do
+	Palette.Ui.Rarity[name] = Palette.cardFill(color)
+end
 
 return Palette

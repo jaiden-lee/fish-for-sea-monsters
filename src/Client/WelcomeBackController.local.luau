@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinText = require(Shared:WaitForChild("CoinText"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local player = Players.LocalPlayer
 local gui = player:WaitForChild("PlayerGui"):WaitForChild("WelcomeBackGui") :: any
@@ -33,18 +34,22 @@ local function show()
 	local most = if seconds >= settings.MaxSeconds then " (the most it can)" else ""
 	panel.Details.Text = `Your pond earned this in {formatTime(seconds)}{most}`
 	CoinText.setRow(panel.Money, CoinText.format(earnings))
-	gui.Enabled = true
-end
-
-local function resize()
-	panel.Scale.Scale = math.clamp(gui.AbsoluteSize.Y / settings.FullSizeScreenHeight, settings.MinScale, 1)
+	UiStyle.setOpen(gui, true)
 end
 
 panel.Close.Activated:Connect(function()
-	gui.Enabled = false
+	UiStyle.flyCoins(panel.Close, 12)
+	UiStyle.setOpen(gui, false)
 end)
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+-- Fishing and training need the whole screen.
+player:GetAttributeChangedSignal("InScene"):Connect(function()
+	if player:GetAttribute("InScene") then
+		UiStyle.setOpen(gui, false)
+	end
+end)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	UiStyle.fit(gui)
+end)
 -- The server sets this once, when the save is loaded.
 player:GetAttributeChangedSignal("OfflineEarnings"):Connect(show)
-resize()
 show()

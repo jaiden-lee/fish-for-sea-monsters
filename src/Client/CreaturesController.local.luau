@@ -5,17 +5,22 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local CoinText = require(Shared:WaitForChild("CoinText"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
-local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
+local FishCard = require(script.Parent:WaitForChild("FishCard"))
 local MyPond = require(script.Parent:WaitForChild("MyPond"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local settings = GameConfig.Creatures
+-- The parts of the panel, in design pixels.
+local TOP_HEIGHT = 98
+local BOTTOM_HEIGHT = 80
+local BUTTON_HEIGHT = 58
+local TAB_HEIGHT = 76
+
 local player = Players.LocalPlayer
 local ponds = ReplicatedStorage:WaitForChild("Ponds")
 local pickUpRemote = ReplicatedStorage:WaitForChild("PickUpFish") :: RemoteFunction
@@ -29,7 +34,7 @@ local cardTemplate = gui:WaitForChild("CardTemplate")
 local cards: { [Instance]: any } = {}
 local isOpen = false
 local isAsking = false
-local openPosition = panel.Position
+local openX, closedX = 0, 0 -- where the middle of the panel is, in shares of the screen
 
 -- One request at a time, so a double tap doesn't count twice.
 local function ask(remote: RemoteFunction, ...: any)
@@ -44,30 +49,10 @@ end
 -- The list ------------------------------------------------------------------
 
 local function makeCard(creature: Instance): any
-	local fishId, size, mutation = FishTraits.of(creature)
-	local mutationColor = FishTraits.mutationColor(mutation)
-	local fish = GameConfig.Fish[fishId]
-	local rarityColor = GameConfig.RarityColors[fish.Rarity]
-
-	local card = cardTemplate:Clone()
-	card.Name = creature.Name
-	card.Square.BackgroundColor3 = rarityColor
-	ItemPicture.set(card.Square.Picture, fishId, mutation)
-	-- Size and mutation only show when they're special.
-	card.Info.Mutation.Text = mutation
-	card.Info.Mutation.Visible = mutationColor ~= nil
-	if mutationColor then
-		card.Info.Mutation.TextColor3 = mutationColor
-	end
-	card.Info.CreatureName.Text = fish.Name
-	card.Info.CreatureName.TextColor3 = rarityColor
-	card.Info.Details.Text = FishTraits.details(fishId, size)
-	CoinText.setRow(card.Info.Money, `{CoinText.format(FishTraits.incomeOf(creature))}/s`)
+	local card = FishCard.new(cardTemplate, creature, list)
 	card.PickUp.Activated:Connect(function()
 		ask(pickUpRemote, creature.Name)
 	end)
-	card.Visible = true
-	card.Parent = list
 	return card
 end
 
@@ -91,7 +76,7 @@ local function refresh()
 		cards[creature] = card
 		card.LayoutOrder = index
 	end
-	panel.Count.Text = if pond then MyPond.countText(pond) else ""
+	panel.Top.Count.Text = if pond then MyPond.countText(pond) else ""
 	panel.Empty.Text = if pond then "No creatures here yet" else "Waiting for a free pond"
 	panel.Empty.Visible = #creatures == 0
 end
@@ -116,10 +101,8 @@ local function isNarrow(): boolean
 end
 
 local function slide(time: number)
-	local target = if isOpen
-		then openPosition
-		else UDim2.new(1, panel.Size.X.Offset * panel.Scale.Scale + settings.HiddenGap, openPosition.Y.Scale, 0)
-	TweenService:Create(panel, TweenInfo.new(time, Enum.EasingStyle.Quad), { Position = target }):Play()
+	local style = if isOpen and not UiStyle.isCalm() then Enum.EasingStyle.Back else Enum.EasingStyle.Quad
+	UiStyle.tween(panel, time, style, { Position = UDim2.fromScale(if isOpen then openX else closedX, 0.5) })
 end
 
 local function setOpen(open: boolean)
@@ -127,7 +110,7 @@ local function setOpen(open: boolean)
 		return
 	end
 	isOpen = open
-	panel.Tab.Arrow.Text = if open then ">" else "<"
+	panel.Tab.Face.Arrow.Text = if open then ">" else "<"
 	slide(settings.SlideTime)
 	-- Roblox's player list is in the same corner.
 	pcall(function()
@@ -139,14 +122,30 @@ local function setOpen(open: boolean)
 	end
 end
 
+-- The panel is shorter on small screens, so its list gets the height that's left.
 local function resize()
-	local height = gui.AbsoluteSize.Y
+	local screen = gui.AbsoluteSize
+	local design: Vector2 = panel:GetAttribute("Design")
 	local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local minScale = if isTouch then settings.MinTouchScale else settings.MinScale
-	local scale = math.clamp(height / settings.FullSizeScreenHeight, minScale, 1)
-	panel.Scale.Scale = scale
-	local room = (height - settings.ScreenMargin * 2) / scale
-	panel.Size = UDim2.fromOffset(panel.Size.X.Offset, math.min(settings.MaxHeight, room))
+	local scale = math.clamp(screen.Y / settings.FullSizeScreenHeight, minScale, 1.4)
+	local height = math.min(settings.MaxHeight, (screen.Y - settings.ScreenMargin * 2) / scale)
+	panel.Size = UDim2.fromScale(design.X * scale / screen.X, height * scale / screen.Y)
+
+	-- In design pixels, from the top.
+	local function place(part: GuiObject, y: number, partHeight: number)
+		part.Size = UDim2.fromScale(part.Size.X.Scale, partHeight / height)
+		part.Position = UDim2.fromScale(part.Position.X.Scale, (y + partHeight / 2) / height)
+	end
+	place(panel.Top, 0, TOP_HEIGHT)
+	place(panel.List, TOP_HEIGHT, height - TOP_HEIGHT - BOTTOM_HEIGHT)
+	place(panel.EquipBest, height - BOTTOM_HEIGHT + 8, BUTTON_HEIGHT)
+	place(panel.Empty, TOP_HEIGHT + 32, 24)
+	place(panel.Tab, (height - TAB_HEIGHT) / 2, TAB_HEIGHT)
+
+	local half = panel.Size.X.Scale / 2
+	openX = 1 - half - settings.ScreenMargin / screen.X
+	closedX = 1 + half + settings.HiddenGap / screen.X
 	slide(0)
 end
 
@@ -183,7 +182,6 @@ for _, pond in ponds:GetChildren() do
 	pond:GetAttributeChangedSignal("FishLimit"):Connect(queueRefresh)
 end
 
-panel.Tab.Arrow.Text = "<"
 resize()
 refresh()
 gui.Enabled = player:GetAttribute("InScene") ~= true -- off in Studio, so it never shows before it is ready

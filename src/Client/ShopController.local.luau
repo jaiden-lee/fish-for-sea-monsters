@@ -17,9 +17,10 @@ local FishTraits = require(Shared:WaitForChild("FishTraits"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Luck = require(Shared:WaitForChild("Luck"))
 local Palette = require(Shared:WaitForChild("Palette"))
+local FishCard = require(script.Parent:WaitForChild("FishCard"))
 local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
-local settings = GameConfig.Shops
 local player = Players.LocalPlayer
 local inventory = player:WaitForChild("Inventory")
 local ownedRods = player:WaitForChild("OwnedRods") -- the server makes it when the save is loaded
@@ -48,42 +49,30 @@ local function ask(remote: RemoteFunction, ...: any)
 	isAsking = false
 end
 
-local function setButton(button: any, text: string, color: Color3, textColor: Color3)
-	button.BackgroundColor3 = color
-	button.Label.Text = text
-	button.Label.TextColor3 = textColor
-	button.Label.Stroke.Enabled = textColor ~= Palette.Ink
+-- Asks to sell, and lets coins fly out of the button. They start right away, because the
+-- button is gone once the fish is sold.
+local function sell(button: any, coins: number, remote: RemoteFunction, ...: any)
+	if not isAsking then
+		UiStyle.flyCoins(button, coins)
+	end
+	ask(remote, ...)
 end
 
 -- Sell shop -----------------------------------------------------------------
 
 local fishCards: { [Instance]: any } = {}
+local canSellAll = false
 
 local function makeFishCard(fish: Instance): any
-	local fishId, size, mutation = FishTraits.of(fish)
-	local mutationColor = FishTraits.mutationColor(mutation)
-	local info = GameConfig.Fish[fishId]
-	local rarityColor = GameConfig.RarityColors[info.Rarity]
-
-	local card = sellGui.CardTemplate:Clone()
-	card.Name = fish.Name
-	card.Square.BackgroundColor3 = rarityColor
-	ItemPicture.set(card.Square.Picture, fishId, mutation)
-	card.Info.Mutation.Text = mutation
-	card.Info.Mutation.Visible = mutationColor ~= nil
-	if mutationColor then
-		card.Info.Mutation.TextColor3 = mutationColor
-	end
-	card.Info.CreatureName.Text = info.Name
-	card.Info.CreatureName.TextColor3 = rarityColor
-	card.Info.Details.Text = FishTraits.details(fishId, size)
-	CoinText.setRow(card.Info.Money, `{CoinText.format(FishTraits.incomeOf(fish))}/s`)
+	local card = FishCard.new(sellGui.CardTemplate, fish, sellPanel.List)
 	CoinText.setRow(card.Price, CoinText.format(FishTraits.sellPriceOf(fish)))
 	card.Sell.Activated:Connect(function()
-		ask(sellRemote, fish.Name)
+		if fish.Name == inventory:GetAttribute("Held") then
+			UiStyle.refuse(card.Sell)
+		else
+			sell(card.Sell, 5, sellRemote, fish.Name)
+		end
 	end)
-	card.Visible = true
-	card.Parent = sellPanel.List
 	return card
 end
 
@@ -108,21 +97,26 @@ local function refreshSell()
 		fishCards[fish] = card
 		card.LayoutOrder = index
 		if fish.Name == held then
-			setButton(card.Sell, "In hand", Palette.Muted, Palette.Pearl)
+			UiStyle.setButton(card.Sell, "In hand", "Gray")
 		else
-			setButton(card.Sell, "Sell", Palette.Player.Red, Palette.Pearl)
+			UiStyle.setButton(card.Sell, "Sell", "Red")
 			value += FishTraits.sellPriceOf(fish)
 			count += 1
 		end
 	end
 	CoinText.setRow(sellPanel.Value.Money, CoinText.format(value))
-	setButton(sellPanel.Value.SellAll, `Sell all ({count})`, if count > 0 then Palette.Player.Green else Palette.Muted, Palette.Pearl)
+	UiStyle.setButton(sellPanel.Value.SellAll, `Sell all ({count})`, if count > 0 then "Green" else "Gray")
+	canSellAll = count > 0
 	sellPanel.Count.Text = tostring(#fishes)
 	sellPanel.Empty.Visible = #fishes == 0
 end
 
 sellPanel.Value.SellAll.Activated:Connect(function()
-	ask(sellAllRemote)
+	if canSellAll then
+		sell(sellPanel.Value.SellAll, 12, sellAllRemote)
+	else
+		UiStyle.refuse(sellPanel.Value.SellAll)
+	end
 end)
 
 -- Rod shop ------------------------------------------------------------------
@@ -136,18 +130,15 @@ local function refreshRods()
 		local price = GameConfig.Rods[rodId].Price
 		local isEquipped = rodId == equipped
 		local isForSale = not isEquipped and not ownedRods:GetAttribute(rodId)
-		card.Border.Color = if isEquipped then Palette.Pearl else Palette.Ink
-		card.Buy.Label.Visible = not isForSale
-		card.Buy.Money.Visible = isForSale
+		card.EquippedOutline.Enabled = isEquipped
+		card.Buy.Face.Label.Visible = not isForSale
+		card.Buy.Face.Money.Visible = isForSale
 		if isForSale then
-			local canAfford = doubloons >= price
-			card.Buy.BackgroundColor3 = if canAfford then Palette.Butter else Palette.Muted
-			card.Buy.Money.Amount.TextColor3 = if canAfford then Palette.Ink else Palette.Pearl
-			card.Buy.Money.Amount.Stroke.Enabled = not canAfford
+			UiStyle.paint(card.Buy, if doubloons >= price then "Gold" else "Gray")
 		elseif isEquipped then
-			setButton(card.Buy, "Equipped", Palette.Player.Blue, Palette.Pearl)
+			UiStyle.setButton(card.Buy, "Equipped", "Blue")
 		else
-			setButton(card.Buy, "Equip", Palette.Pearl, Palette.Ink)
+			UiStyle.setButton(card.Buy, "Equip", "Cream")
 		end
 	end
 end
@@ -157,25 +148,30 @@ local function makeRodCard(rodId: string, rod: GameConfig.Rod)
 	local card = rodGui.CardTemplate:Clone()
 	card.Name = rodId
 	card.LayoutOrder = rod.Price
-	card.BackgroundColor3 = GameConfig.RarityColors[rod.Rarity]
+	UiStyle.fill(card, Palette.Ui.Rarity[rod.Rarity])
 	card.RodName.Text = rod.Name
 	card.Rarity.Text = rod.Rarity
 	ItemPicture.set(card.Picture, ItemPicture.ROD)
-	card.BestFor.BackgroundColor3 = region.Water
+	UiStyle.fill(card.BestFor, UiStyle.fillFrom(region.Water))
 	card.BestFor.Label.Text = `Best for {region.Name}`
 	for index, kind in rod.Dice do
 		local die = rodGui.DieTemplate:Clone()
 		die.LayoutOrder = index
-		die.BackgroundColor3 = Palette.Dice[kind]
+		UiStyle.setIcon(die, `Die{kind}`)
 		die.Visible = true
 		die.Parent = card.Dice
 	end
-	CoinText.setRow(card.Buy.Money, CoinText.format(rod.Price))
+	CoinText.setRow(card.Buy.Face.Money, CoinText.format(rod.Price))
 	card.Buy.Activated:Connect(function()
 		if ownedRods:GetAttribute(rodId) then
 			ask(equipRodRemote, rodId)
+		elseif (player:GetAttribute("Doubloons") :: number? or 0) < rod.Price then
+			UiStyle.refuse(card.Buy)
 		else
 			ask(buyRodRemote, rodId)
+			if ownedRods:GetAttribute(rodId) then
+				UiStyle.burst(card.Picture, "Sparkle", Palette.Ui.Fills.Gold.Top, 14)
+			end
 		end
 	end)
 	card.Visible = true
@@ -213,12 +209,6 @@ local function queueRefresh()
 	end)
 end
 
-local function resize(gui: any)
-	local room = gui.AbsoluteSize - Vector2.one * settings.ScreenMargin * 2
-	local size = gui.Panel.Size
-	gui.Panel.Scale.Scale = math.min(room.X / size.X.Offset, room.Y / size.Y.Offset, settings.MaxScale)
-end
-
 -- The shop the player stands in, or "".
 local function shopHere(): string
 	local character = player.Character
@@ -244,7 +234,7 @@ player:GetAttributeChangedSignal("OpenShop"):Connect(function()
 		if name == open then
 			shop.Refresh()
 		end
-		shop.Gui.Enabled = name == open
+		UiStyle.setOpen(shop.Gui, name == open)
 	end
 	if open ~= "" then
 		player:SetAttribute("BackpackOpen", false)
@@ -256,13 +246,10 @@ local function close()
 end
 
 for _, shop in SHOPS do
-	shop.Gui.Enabled = false
-	-- TouchArea covers the X and is bigger, so it's easy to tap on a phone.
-	shop.Gui.Panel.Header.Close.TouchArea.Activated:Connect(close)
+	shop.Gui.Panel.Header.Close.Activated:Connect(close)
 	shop.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		resize(shop.Gui)
+		UiStyle.fit(shop.Gui)
 	end)
-	resize(shop.Gui)
 end
 player:GetAttributeChangedSignal("BackpackOpen"):Connect(function()
 	if player:GetAttribute("BackpackOpen") then
