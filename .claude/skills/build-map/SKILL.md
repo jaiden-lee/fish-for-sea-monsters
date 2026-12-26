@@ -94,7 +94,7 @@ The shared place is live and uploads are permanent, so only do this when the use
 - Water is as see-through as the `Transparency` of its sheet. Start with `clear` in `studio_assemble.luau`. Any number above 0 also shows the see-through spots of the picture. A `SurfaceAppearance` isn't needed.
 - Put an invisible `Ramp` (`shape="Wedge"`) over stairs. Exact steps feel bumpy to walk on.
 - Roblox's camera ignores invisible hitboxes, so `MapCamera.local.luau` stops it at the `Island` and `Lighthouse` groups. Add new cliffs and buildings there.
-- `SCALE` in `studio_assemble.luau` makes the whole map bigger. Paths and movement follow by themselves.
+- `SCALE` in `studio_assemble.luau` makes the whole map bigger. Paths and movement follow by themselves. The hole gets deeper too, so check that its floor is still above the `Baseplate`, or it shows as a pale circle in the hole.
 - Dark flat things under water need Neon, and floors under water need Fabric. Smooth plastic reflects the sky and looks silver.
 - Turn on **Show Decomposition Geometry**, or make the `Hitboxes` folders see-through red for a moment.
 - Write what could be better in `docs/agents/MAP_NOTES.md`.

@@ -13,8 +13,8 @@ local SHEETS = { -- from "water" in report.json: the middle of each sheet, and t
 	{ name = "PenWater", size = Vector3.new(57, 0.3, 57), clear = 0.25, at = {} },
 }
 for i = 0, 5 do table.insert(SHEETS[5].at, Vector3.new(135 * math.cos(math.rad(60 * i)), 6.3, 135 * math.sin(math.rad(60 * i)))) end
-local SCALE = 1.25 -- how much bigger than the file. MapMotion reads it from the model
-local ORIGIN = CFrame.new(700, 22, 0) -- where 0, 0, 0 of the map goes. No turning: the hitboxes are checked unturned
+local SCALE = 1.4 -- how much bigger than the file. MapMotion reads it from the model
+local ORIGIN = CFrame.new(700, 25, 0) -- where 0, 0, 0 of the map goes. High enough that the floor of the hole stays above the Baseplate. No turning: the hitboxes are checked unturned
 
 local AssetService = game:GetService("AssetService")
 local turn = CFrame.Angles(0, math.rad(MESH_TURN), 0)
@@ -123,6 +123,15 @@ for _, sheet in SHEETS do
 	end
 end
 water.Parent = map
+-- The game has no shadows for now. If they come back, they cost more than everything else on the map, so what's moving, tiny or a ladder has none.
+for _, part in map:GetDescendants() do
+	if part:IsA("BasePart") then
+		local moves = part:HasTag("MapWaterRow") or part:HasTag("MapFoam") or part:HasTag("MapFloat") or part:HasTag("MapFlowers")
+		local tiny = part:IsA("Part") and part.Size.X * part.Size.Y * part.Size.Z < 20
+		if moves or tiny or part:IsA("TrussPart") then part.CastShadow = false end
+		part.CanTouch = false
+	end
+end
 map.WorldPivot = ORIGIN
 map:ScaleTo(SCALE)
 -- Only throw the imported files away when everything went well.

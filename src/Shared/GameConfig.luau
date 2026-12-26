@@ -357,6 +357,7 @@ GameConfig.RarityColors = Palette.Rarity
 GameConfig.MapMotion = {
 	ShowDistance = 500, -- from the middle of the hole to the camera. Nothing moves farther away
 	SmallDistance = 240, -- from the camera. Flowers, floats, foam and the water in pens stop moving farther away
+	SmoothDistance = 130, -- from the camera. Plants, floats and foam move every frame up to here, and every second frame farther away
 	Wind = { Length = 130, Mix = 0.12 }, -- a gust rolls over the island in waves this long. Mix makes plants differ a little
 	Palm = { Sway = 3.5, Time = 4.5 },
 	Flowers = { Sway = 6, Time = 3.2 },

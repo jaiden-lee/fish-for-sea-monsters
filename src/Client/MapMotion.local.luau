@@ -17,11 +17,24 @@ local scale = map:GetScale() -- all sizes in the config and in attributes are fo
 
 -- What a slab of a river needs, worked out once.
 type Row = { river: River, start: number, side: Vector3, turn: CFrame }
-type Moving = { part: BasePart, home: CFrame, offset: number, small: boolean, slow: boolean, pivot: CFrame?, row: Row?, move: (Moving, number) -> CFrame }
+type Moving = {
+	part: BasePart,
+	home: CFrame,
+	offset: number,
+	small: boolean,
+	slow: boolean,
+	odd: boolean, -- which frames it moves on when it's slow and far away
+	everyFrame: boolean,
+	middle: Vector3, -- it never leaves the ball with this middle and radius
+	radius: number,
+	pivot: CFrame?,
+	row: Row?,
+	move: (Moving, number) -> CFrame,
+}
 local moving: { [BasePart]: Moving } = {}
 local SMALL = { MapFloat = true, MapFoam = true, MapFlowers = true } -- these rest when the camera is far away
 
-local SLOW = { MapPalm = true, MapFlowers = true, MapFloat = true, MapFoam = true } -- these move every second frame, which nobody can see
+local SLOW = { MapPalm = true, MapFlowers = true, MapFloat = true, MapFoam = true } -- far from the camera, these move every second frame, which nobody can see
 
 local shadowAt: Vector3? = nil -- where the dark shape is, from the middle of the hole
 local shadowTurn = 0
@@ -31,7 +44,7 @@ local function wave(time: number, length: number, offset: number): number
 	return math.sin((time / length + offset) * 2 * math.pi)
 end
 
-type River = { points: { Vector3 }, length: number }
+type River = { points: { Vector3 }, steps: { Vector3 }, lengths: { number }, length: number } -- steps[i] is the direction from point i to the next
 local rivers: { [string]: River } = {}
 
 -- A path is written as "z,y;z,y;...", from the top of the river to the end.
@@ -40,13 +53,16 @@ local function readRiver(path: string): River
 	if known then
 		return known
 	end
-	local river: River = { points = {}, length = 0 }
+	local river: River = { points = {}, steps = {}, lengths = {}, length = 0 }
 	for _, spot in path:split(";") do
 		local z, y = table.unpack(spot:split(","))
 		local point = Vector3.new(0, tonumber(y) :: number, tonumber(z) :: number) * scale
 		local last = river.points[#river.points]
 		if last then
-			river.length += (point - last).Magnitude
+			local step = point - last
+			table.insert(river.steps, step.Unit)
+			table.insert(river.lengths, step.Magnitude)
+			river.length += step.Magnitude
 		end
 		table.insert(river.points, point)
 	end
@@ -55,15 +71,13 @@ local function readRiver(path: string): River
 end
 
 local function pointOn(river: River, along: number): Vector3
-	local points = river.points
-	for i = 2, #points do
-		local step = points[i] - points[i - 1]
-		if along <= step.Magnitude or i == #points then
-			return points[i - 1] + step.Unit * along
-		end
-		along -= step.Magnitude
+	local lengths = river.lengths
+	local i = 1
+	while i < #lengths and along > lengths[i] do
+		along -= lengths[i]
+		i += 1
 	end
-	return points[1]
+	return river.points[i] + river.steps[i] * along
 end
 
 local function bob(rise: number, length: number): (Moving, number) -> CFrame
@@ -160,7 +174,8 @@ local moves: { [string]: (Moving, number) -> CFrame } = {
 	end,
 }
 
-local dirty = true -- the lists below need to be made again
+local dirty = true -- the list below needs to be made again
+local nextOdd = false
 
 local function add(tag: string, part: Instance)
 	if part:IsA("BasePart") and part:IsDescendantOf(map) then
@@ -169,7 +184,31 @@ local function add(tag: string, part: Instance)
 			local at = origin:PointToObjectSpace(part.Position)
 			offset = (at.X * 0.8 + at.Z * 0.6) / (config.Wind.Length * scale) + offset * config.Wind.Mix
 		end
-		moving[part] = { part = part, home = part.CFrame, offset = offset, small = SMALL[tag] == true, slow = SLOW[tag] == true, move = moves[tag] }
+		local middle, radius = part.Position, math.huge
+		if SLOW[tag] then -- these stay where they are. The extra is for how far they lean or bob
+			radius = part.Size.Magnitude / 2 + 4 * scale
+		elseif tag == "MapWaterRow" then
+			local river = readRiver(part:GetAttribute("Path") :: string)
+			local low, high = river.points[1], river.points[1]
+			for _, point in river.points do
+				low, high = low:Min(point), high:Max(point)
+			end
+			middle = origin * ((low + high) / 2 + Vector3.xAxis * (part:GetAttribute("X") :: number) * scale)
+			radius = (high - low).Magnitude / 2 + part.Size.Magnitude
+		end
+		nextOdd = not nextOdd
+		moving[part] = {
+			part = part,
+			home = part.CFrame,
+			offset = offset,
+			small = SMALL[tag] == true,
+			slow = SLOW[tag] == true,
+			odd = nextOdd,
+			everyFrame = true,
+			middle = middle,
+			radius = radius,
+			move = moves[tag],
+		}
 		dirty = true
 		if tag == "MapShadow" then
 			part.LocalTransparencyModifier = 1
@@ -251,7 +290,7 @@ for _, part in CollectionService:GetTagged("MapWater") do
 end
 
 -- The sea moves on odd frames and the other water on even ones. It's so slow that nobody can see it.
-local function moveWater(time: number, eye: Vector3, odd: boolean)
+local function moveWater(time: number, eye: Vector3, look: Vector3, odd: boolean)
 	local water = config.Water
 	local rise, bend = time / water.RiseTime * 2 * math.pi, time / water.BendTime * 2 * math.pi
 	local bendSize, riseSize = water.Bend * scale, water.Rise * scale / 2
@@ -259,7 +298,10 @@ local function moveWater(time: number, eye: Vector3, odd: boolean)
 		if sheet.odd ~= odd then
 			continue
 		end
-		if part.Size.X < 100 * scale and (part.Position - eye).Magnitude > config.SmallDistance then
+		local away = part.Position - eye
+		if away:Dot(look) < -part.Size.X then -- behind the camera
+			continue
+		elseif part.Size.X < 100 * scale and away.Magnitude > config.SmallDistance then
 			continue
 		end
 		for _, item in sheet.bones do
@@ -273,47 +315,38 @@ local function moveWater(time: number, eye: Vector3, odd: boolean)
 	end
 end
 
--- Two lists, for odd and even frames. Fast things are in both, slow things in one.
-type List = { items: { Moving }, parts: { BasePart }, frames: { CFrame } }
-local lists: { List } = { { items = {}, parts = {}, frames = {} }, { items = {}, parts = {}, frames = {} } }
+-- What moves right now. Small things far from the camera are left out.
+local active: { Moving } = {}
 local listedAt = 0
 
--- Lists what moves right now. Small things far from the camera are left out.
 local function list(eye: Vector3, now: number)
 	if not dirty and now - listedAt < 0.5 then
 		return
 	end
 	dirty, listedAt = false, now
-	for _, l in lists do
-		table.clear(l.items)
-		table.clear(l.parts)
-		table.clear(l.frames)
-	end
-	local turn = 1
-	for part, item in moving do
-		if item.small and (item.home.Position - eye).Magnitude > config.SmallDistance then
+	table.clear(active)
+	for _, item in moving do
+		local distance = (item.middle - eye).Magnitude
+		if item.small and distance > config.SmallDistance then
 			continue
 		elseif item.move == moves.MapShadow and shadowShown == 0 then
 			continue
 		end
-		turn = 3 - turn
-		for i, l in lists do
-			if not item.slow or i == turn then
-				table.insert(l.items, item)
-				table.insert(l.parts, part)
-			end
-		end
+		item.everyFrame = not item.slow or distance < config.SmoothDistance
+		table.insert(active, item)
 	end
 end
 
 local started = os.clock()
 local odd = false
+local parts: { BasePart } = {}
+local frames: { CFrame } = {}
 RunService.PreRender:Connect(function()
 	local camera = Workspace.CurrentCamera
 	if not camera then
 		return
 	end
-	local eye = camera.CFrame.Position
+	local eye, look = camera.CFrame.Position, camera.CFrame.LookVector
 	if (eye - origin.Position).Magnitude > config.ShowDistance then
 		return
 	end
@@ -321,11 +354,17 @@ RunService.PreRender:Connect(function()
 	local time = now - started
 	moveShadow(time)
 	odd = not odd
-	moveWater(time, eye, odd)
+	moveWater(time, eye, look, odd)
 	list(eye, now)
-	local l = lists[if odd then 1 else 2]
-	for i, item in l.items do
-		l.frames[i] = item.move(item, time)
+	local count = 0
+	for _, item in active do
+		if (item.everyFrame or item.odd == odd) and (item.middle - eye):Dot(look) > -item.radius then -- not behind the camera
+			count += 1
+			parts[count], frames[count] = item.part, item.move(item, time)
+		end
 	end
-	Workspace:BulkMoveTo(l.parts, l.frames, Enum.BulkMoveMode.FireCFrameChanged)
+	for i = #parts, count + 1, -1 do -- left over from the last frame
+		parts[i], frames[i] = nil, nil
+	end
+	Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end)
