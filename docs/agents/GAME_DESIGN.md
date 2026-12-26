@@ -270,7 +270,7 @@ Added December 25, 2026. Not built yet. 15 more creatures in two new tiers above
 
 ### Fishing layers
 
-Kai's direction from December 25, 2026: eight layers under the fishing hole, one for each area on the [creature sheets](#new-creature-art), with the same names and depths. Each one is bigger than the one above and looks like its own world. They go in Studio under Beacon Falls, as `Workspace.Map.FishingLayers`, and they move. **The game doesn't cast into them yet**: it still uses the old shaft with three regions.
+Kai's direction from December 25, 2026: eight layers under the fishing hole, one for each area on the [creature sheets](#new-creature-art), with the same names and depths. Each one is bigger than the one above and looks like its own world. All eight are in Studio under Beacon Falls, as `Workspace.Map.FishingLayers`, and they move. **The game doesn't cast into them yet**: it still uses the old shaft with three regions.
 
 **Look at:** [`all-layers.jpg`](../concept_art/map/fishing-layers/all-layers.jpg) for all eight, [`stack.png`](../concept_art/map/fishing-layers/stack.png) for how they fit together, and one sheet per layer in the same folder, such as [`3-sunken-city.jpg`](../concept_art/map/fishing-layers/3-sunken-city.jpg).
 
@@ -302,7 +302,7 @@ What players see in each one. The landmarks are proposed, and only scenery:
 
 - They fit on top of each other with no gaps. A script checks this.
 - They are full circles (asked for by Kai), so the camera can turn all the way around. The landmark is only on one side.
-- Each has 50,000 to 65,000 triangles, and a camera sees about half of them at once. The first version, with half as many, ran at 60 FPS on Kai's laptop. The full circles and phones aren't tested yet.
+- Each has 50,000 to 65,000 triangles, and a camera sees about half of them at once. They run at about 60 FPS on Kai's laptop. Phones aren't tested.
 - **Height follows the meters.** It's 20 x the square root of the meters a layer covers. With the same number of studs for every meter, the last layer would be 60 times as tall as the first.
 - **It fits the new map.** The opening at the top is 168 studs wide, and the hole of Beacon Falls is 162. Together the layers are 4,356 studs tall.
 - The end of Unknown at 8,000 m is proposed. The sheets only say where it starts.

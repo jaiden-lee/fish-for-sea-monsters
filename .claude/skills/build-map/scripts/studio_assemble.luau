@@ -16,8 +16,8 @@ for i = 0, 5 do table.insert(SHEETS[5].at, Vector3.new(135 * math.cos(math.rad(6
 local SCALE = 1.35 -- how much bigger than the file. MapMotion reads it from the model
 local ORIGIN = CFrame.new(700, 25, 0) -- where 0, 0, 0 of the map goes. High enough that the floor of the hole stays above the Baseplate. No turning: the hitboxes are checked unturned
 local SHRINK = { -- things that should be smaller than in the file, with their hitboxes. at: the spot on the ground they shrink towards. near: how far around it their parts are. Use {} for none
-	{ name = "RodStall", at = Vector3.new(-19.5, 8, 99.5), near = 20, by = 0.78 },
-	{ name = "BlueStall", at = Vector3.new(19.5, 8, 99.5), near = 20, by = 0.78 },
+	{ name = "RodStall", at = Vector3.new(-19.5, 8, 99.5), near = 20, by = 0.585 },
+	{ name = "BlueStall", at = Vector3.new(19.5, 8, 99.5), near = 20, by = 0.585 },
 	{ name = "Arch", at = Vector3.new(0, 8, 111), near = 20, by = 0.82 },
 	{ name = "Crate", at = Vector3.new(-12.8, 8, 87.4), near = 3.5, by = 0.82 },
 	{ name = "Crate", at = Vector3.new(12.5, 8, 87.6), near = 3.5, by = 0.82 },
