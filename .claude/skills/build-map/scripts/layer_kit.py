@@ -159,7 +159,11 @@ class Rock:
             a = next(i for i in range(3) if nrm[i]); sign = nrm[a]; other = [i for i in range(3) if i != a]; nb = np.full_like(v, 1); src = [slice(None)] * 3; dst = [slice(None)] * 3
             if sign > 0: src[a], dst[a] = slice(1, None), slice(None, -1)
             else: src[a], dst[a] = slice(None, -1), slice(1, None)
-            nb[tuple(dst)] = v[tuple(src)]; show = np.where((v > 0) & (nb == 0), v, 0)
+            nb[tuple(dst)] = v[tuple(src)]
+            if a == 1:                                                                          # rims around the openings, so no gap shows where two layers meet
+                edge = -1 if sign > 0 else 0; opening = lay.top if sign > 0 else lay.bottom
+                if opening: nb[:, edge][np.hypot(self.x, self.z)[:, edge] < opening / 2 + 28 / lay.scale + 8] = 0
+            show = np.where((v > 0) & (nb == 0), v, 0)
             if a == 0: show[(self.x * sign) > 10] = 0                                            # these faces point away from the camera
             if a == 2 and sign < 0: show[self.z < lay.camera - 8] = 0
             for s in range(v.shape[a]):

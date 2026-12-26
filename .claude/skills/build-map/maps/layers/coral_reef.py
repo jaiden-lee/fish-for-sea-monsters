@@ -17,6 +17,9 @@ rock.paint(rock.noise(20, 5) > .62, "RockLight"); rock.paint(rock.noise(24, 6) <
 rock.under("RockDark", 2); rock.top("SandDark", 2); rock.top("Sand"); rock.top("Moss", 1, rock.noise(16, 8) > .68)
 band = np.abs((rock.y + 6 * rock.noise(40, 12)) % 34 - 17) < 3; rock.paint(band & (r > R(rock.y) - 6), "RockLight")            # layers of stone
 rock.build("Wall")
+for n in [n for n in layer.pieces if n.startswith("Wall")]:                       # leaves out rock at the sides that even a very wide screen can't see, but not near the openings
+    p = layer.pieces[n]; p["faces"] = [f for f in p["faces"] if (lambda c: c.z < layer.camera + 8 - abs(c.x) / 1.75 or not -H * .9 < c.y < -H * .1)(sum(f[0], Vector()) / 4)]
+    if not p["faces"]: del layer.pieces[n]; layer.placed = [q for q in layer.placed if q["piece"] != n]
 
 # ---- things that grow. Each is made once and placed many times
 def branches(name, light, dark, seed, tall=16):
