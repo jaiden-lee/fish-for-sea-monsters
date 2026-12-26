@@ -84,7 +84,6 @@ GameConfig.CastLaunch = {
 	SwingTime = 0.09,
 
 	ReleaseShake = 1.3,
-	ReleaseSparks = 30,
 	FlightTime = 0.6,
 	FlightZoom = 28,
 	FlightShake = 0.3,
@@ -94,8 +93,7 @@ GameConfig.CastLaunch = {
 	TrailTime = 0.3,
 
 	SplashShake = 2,
-	SplashSparks = 44,
-	DiveTime = 0.28, -- until the screen is white
+	DiveTime = 0.5, -- until the screen is white
 	ClearTime = 0.35,
 
 	-- The hook falls through every region on the way. Seconds are MinPlungeTime + PlungeTimePerRegion for each one.
@@ -105,7 +103,7 @@ GameConfig.CastLaunch = {
 	FullPlungeDepth = 45, -- studs. Shorter ones look less steep
 	PlungeZoom = 32,
 	BrakeShake = 1.4,
-	BrakeBubbles = 34,
+	BrakeAmount = 2, -- times the normal bubbles
 	BrakeTime = 0.45,
 
 	Lines = 40, -- speed lines around the hook
@@ -174,7 +172,7 @@ GameConfig.LuckScene = {
 	WiggleSpeed = 7,
 
 	-- Every time a die lands
-	Hit = { Shake = 0.25, ShakePerStrength = 0.8, Zoom = 3, ZoomPerStrength = 7, White = 0.08, WhitePerStrength = 0.2, Bubbles = 6, BubblesPerStrength = 14, Wave = 8, WavePerStrength = 16 },
+	Hit = { Shake = 0.25, ShakePerStrength = 0.8, Zoom = 3, ZoomPerStrength = 7, White = 0.08, WhitePerStrength = 0.2, Bubbles = 0.4, BubblesPerStrength = 0.9, Effect = 0.7, EffectPerStrength = 1.1 },
 
 	-- The end: it stares at the hook, backs off and lunges
 	StareTime = 0.8,
@@ -182,7 +180,7 @@ GameConfig.LuckScene = {
 	WindUpTime = 0.28,
 	WindUpDistance = 4,
 	LungeTime = 0.16,
-	Bite = { Shake = 1.8, Zoom = 14, White = 0.9, Bubbles = 34, Wave = 34 },
+	Bite = { Shake = 1.8, Zoom = 14, White = 0.55 },
 
 	ReducedMotion = 0.25, -- shake, zoom and flashes are this much weaker with Roblox's Reduce Motion setting
 }
@@ -203,6 +201,10 @@ GameConfig.CatchReveal = {
 	RaysSize = 2.6, -- times the camera distance
 	RaysSpeed = 14, -- degrees per second
 	Sparkles = 18,
+	EffectDelay = 0.2, -- the burst of its rarity waits until the flash is nearly gone
+	EffectPerStud = 0.1, -- how big that burst is, for every stud of the fish's longest side
+	Shine = { Rare = "ShineSoft", Epic = "ShineSoft", Legendary = "ShineStrong", Mythic = "ShineStrong" } :: { [string]: string }, -- stays around the fish
+	PullsWater = { Legendary = true, Mythic = true } :: { [string]: boolean }, -- while it fights
 	LineDelay = 0.14, -- seconds between the lines of text
 	ContinueDelay = 0.35, -- before a click counts, so a tap that was meant for the dice doesn't close it
 }
@@ -434,6 +436,14 @@ GameConfig.RegionLights = {
 
 -- One region's light fades into the next over this share of its depth, on both sides of the border.
 GameConfig.RegionLightFade = 0.15
+
+-- Effects that are far away show less. In studs from the camera, for an effect with a Scale of 1.
+-- The effects themselves are in src/Shared/Effects.luau.
+GameConfig.Vfx = {
+	LessFrom = 60, -- without the Extra layers
+	HideFrom = 150, -- not at all
+	PondFishStuds = 4, -- a pond fish this long makes a splash with a Scale of 1
+}
 
 -- How a cast fits in a layer. Deeper layers and their fish are bigger, so there the hook, camera
 -- distances and effects are multiplied by the region's Room / NormalRoom.

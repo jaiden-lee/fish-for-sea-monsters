@@ -12,6 +12,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local FishModel = require(Shared:WaitForChild("FishModel"))
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
+local Vfx = require(script.Parent:WaitForChild("Vfx"))
 
 local settings = GameConfig.Pond
 
@@ -75,6 +76,8 @@ function PondFish.new(fish: Instance, home: CFrame, seed: number, labelTemplate:
 		height = size.Y * (0.5 - look.Sink), -- from the surface to the middle of the fish
 		seed = seed,
 		placedAt = os.clock(),
+		splash = size.Z / GameConfig.Vfx.PondFishStuds,
+		inAir = true, -- it falls in when it's placed
 	}, PondFish)
 end
 
@@ -85,6 +88,8 @@ function PondFish.step(self: PondFish)
 	local offset: Vector3
 	local turn: CFrame
 	local lift = math.sin(now * 2) * settings.BobHeight
+	local drop = 1 - math.min((os.clock() - self.placedAt) / settings.DropTime, 1)
+	local inAir = drop > 0
 
 	if self.motion == "Swim" then
 		local angle = now * settings.SwimSpeed
@@ -94,6 +99,7 @@ function PondFish.step(self: PondFish)
 
 		local hop = (now % settings.HopEvery) / settings.HopTime
 		if hop < 1 then
+			inAir = true
 			lift += math.sin(hop * math.pi) * settings.HopHeight
 			turn *= CFrame.Angles(math.cos(hop * math.pi) * 0.7, 0, 0) -- nose up, then down
 		end
@@ -106,12 +112,17 @@ function PondFish.step(self: PondFish)
 		)
 	end
 
-	local drop = 1 - math.min((os.clock() - self.placedAt) / settings.DropTime, 1)
 	lift += drop * settings.DropHeight
 
 	local spot = self.home * CFrame.new(offset)
 	self.model:PivotTo(spot * CFrame.new(0, self.height + lift, 0) * turn)
 	self.ripple.CFrame = spot * CFrame.Angles(0, 0, math.pi / 2)
+
+	-- A splash when it jumps out, and one when it lands.
+	if inAir ~= self.inAir then
+		self.inAir = inAir
+		Vfx.play("PondSplash", spot.Position, { Scale = self.splash })
+	end
 end
 
 function PondFish.destroy(self: PondFish)

@@ -68,9 +68,11 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Style rules | `docs/agents/STYLE_GUIDE.md` |
 | How to build a map | `.claude/skills/build-map/SKILL.md` |
 | How to build a menu | `.claude/skills/roblox-ui/SKILL.md` |
+| How to make a visual effect | `.claude/skills/vfx/SKILL.md` |
 | What to improve on the map in Studio | `docs/agents/MAP_NOTES.md` |
 | Shared colors | `src/Shared/Palette.luau` |
 | Every sound and its volume | `src/Shared/Sounds.luau` |
+| Every visual effect | `src/Shared/Effects.luau`, played by `src/Client/Vfx.luau`. Its meshes are in `ReplicatedStorage.VfxMeshes` |
 | Animation, mesh and texture ID of every new creature. Play the one in `AnimationId` | `docs/agents/creature-animations.csv` |
 | All other documentation | `docs/agents/` |
 | Concept art | `docs/concept_art/` (Git LFS) |

@@ -12,6 +12,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local FishingMath = require(Shared:WaitForChild("FishingMath"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local Vfx = require(script.Parent:WaitForChild("Vfx"))
 
 local UP = Vector3.yAxis
 local LINE_ABOVE = 180 -- studs of line above the hook under water, more than the camera sees
@@ -51,25 +52,6 @@ local function makeBlock(name: string, color: Color3, parent: Instance): Part
 	block.CastShadow = false
 	block.Parent = parent
 	return block
-end
-
--- A small cube that flies off and shrinks away.
-local function spark(folder: Instance, position: Vector3, velocity: Vector3, gravity: number)
-	local colors = { Palette.World.Foam, Palette.Pearl, Palette.Butter }
-	local block = makeBlock("Spark", colors[math.random(#colors)], folder)
-	local size = 0.25 + math.random() * 0.45
-	local duration = 0.3 + math.random() * 0.4
-	local turn = CFrame.Angles(math.random() * 6, math.random() * 6, 0)
-	block.Size = Vector3.one * size
-	block.CFrame = turn + position
-	task.spawn(function()
-		animate(duration, function(alpha)
-			local time = alpha * duration
-			block.Size = Vector3.one * math.max(size * (1 - alpha), 0.05)
-			block.CFrame = turn + position + velocity * time - UP * gravity * time * time / 2
-		end)
-		block:Destroy()
-	end)
 end
 
 -- Long thin blocks that stand still in the world, so they streak past the camera.
@@ -159,6 +141,8 @@ function CastLaunch.throw(cutscene: any)
 	end)
 
 	Sfx.play("Throw")
+	-- The crescent lies flat, so turn it up, next to the player.
+	cutscene:effect("RodSwing", stand * CFrame.new(1.5, 1, 0) * CFrame.Angles(0, 0, math.rad(90)))
 	animate(settings.SwingTime, function(alpha)
 		cutscene.rodAngle = lerp(-settings.SwingBack, settings.SwingForward, alpha)
 		lean(lerp(settings.LeanBack, -settings.LeanForward, alpha))
@@ -176,10 +160,9 @@ function CastLaunch.throw(cutscene: any)
 	cutscene.fieldOfViewGoal = normalView + settings.FlightZoom * effect
 	cutscene.fieldOfView = normalView + settings.FlightZoom * effect * 0.6
 	cutscene:shake(settings.ReleaseShake, 0)
-	cutscene:wave(from, 16)
-	for _ = 1, settings.ReleaseSparks do
-		spark(folder, from, look * (25 + math.random() * 45) + Random.new():NextUnitVector() * 18, 20)
-	end
+	local away = CFrame.lookAt(from, corner) * CFrame.Angles(-math.pi / 2, 0, 0) -- its top points where the hook goes
+	cutscene:effect("CastRelease", away)
+	local tail = Vfx.start("HookTrail", bobber)
 
 	-- The camera starts behind and has to catch up, so the hook really shoots away.
 	cutscene.cameraSpeed = settings.ChaseSpeed
@@ -197,27 +180,20 @@ function CastLaunch.throw(cutscene: any)
 		cutscene.cameraGoal = CFrame.lookAt(position - direction * 9 + UP * 2.5, position + direction * 8)
 		cutscene:shake(settings.FlightShake, 0)
 		moveLines(position, direction, moved.Magnitude / dt, dt, 1)
-		for _ = 1, math.random(1, 3) do
-			spark(folder, position, Random.new():NextUnitVector() * 7 - direction * 12, 0)
-		end
 	end)
 	removeLines(folder)
+	tail.stop()
 
 	-- The hook hits the water, and the camera dives in after it.
 	Sfx.play("Splash")
 	Sfx.play("DieBoom", 1.3, 0.8)
 	cutscene:shake(settings.SplashShake, 10)
-	cutscene:wave(to, 34)
-	for index = 1, settings.SplashSparks do
-		local turn = index / settings.SplashSparks * math.pi * 2
-		local out = Vector3.new(math.cos(turn), 0, math.sin(turn)) * (6 + math.random() * 22)
-		spark(folder, to, out + UP * (20 + math.random() * 40), 70)
-	end
+	cutscene:effect("CastSplash", to)
 	cutscene.cameraSpeed = 14
 	cutscene.cameraGoal = CFrame.lookAt(to - look * 9 + UP * 7, to - UP * 2)
 	animate(settings.DiveTime, function(alpha)
 		cutscene.hookPosition = to - UP * 5 * alpha
-		cutscene.onFlash(alpha * alpha)
+		cutscene.onFlash(alpha ^ 4) -- the splash shows first
 	end)
 	root.CFrame = stand
 end
@@ -293,6 +269,8 @@ function CastLaunch.plunge(cutscene: any, depth: number, onDepth: (number) -> ()
 	local goal = stretches[#stretches].To
 	local deep = math.min((top - goal).Magnitude / settings.FullPlungeDepth, 1) -- a short way down doesn't need to look down
 	local last = placeHook(0)
+	local region = 1
+	local tail = Vfx.start("PlungeTrail", bobber, { Scale = cutscene.scale })
 	placeCamera(last, deep)
 	Sfx.play("Lunge", 1.4, 0.8)
 	task.spawn(animate, settings.ClearTime, function(alpha)
@@ -302,7 +280,15 @@ function CastLaunch.plunge(cutscene: any, depth: number, onDepth: (number) -> ()
 	local _, progress = FishingMath.regionProgress(depth)
 	local duration = settings.MinPlungeTime + settings.PlungeTimePerRegion * (#stretches - 1 + progress)
 	animate(duration, function(alpha, dt)
-		local hook = placeHook(#stretches * (1 - (1 - alpha) ^ settings.PlungeSlowdown))
+		local done = #stretches * (1 - (1 - alpha) ^ settings.PlungeSlowdown)
+		local hook = placeHook(done)
+		local entered = math.min(math.floor(done) + 1, #stretches)
+		if entered > region then
+			region = entered
+			cutscene:effect("RegionGate", hook, { Color = GameConfig.Regions[region].Water:Lerp(Palette.World.Foam, 0.35) })
+			tail.stop()
+			tail = Vfx.start("PlungeTrail", bobber, { Scale = cutscene.scale })
+		end
 		local speed = (last - hook).Magnitude / dt
 		last = hook
 		local fast = (1 - alpha ^ 3) * deep
@@ -312,19 +298,19 @@ function CastLaunch.plunge(cutscene: any, depth: number, onDepth: (number) -> ()
 		if trail and not trail.Enabled then
 			trail.Enabled = true
 		end
-		if math.random() < fast * 1.2 then
-			spark(folder, hook, (Random.new():NextUnitVector() * 9 + UP * 14) * cutscene.scale, 0)
-		end
 	end)
 	removeLines(folder)
+	tail.stop()
 	bubbling:Destroy()
 
 	-- It stops so hard that the line pulls it back up a bit.
 	local scale: number = cutscene.scale
 	Sfx.play("DieBoom", 1.2, 0.7)
 	cutscene:shake(settings.BrakeShake, 9)
-	cutscene:burst(last, settings.BrakeBubbles)
-	cutscene:wave(last, 30)
+	cutscene:effect("HookBrake", last)
+	cutscene:effect("BubbleBurst", last, { Amount = settings.BrakeAmount })
+	-- What drifts through the water here, until the player is back at the surface. "1_CoralReef" plays CoralReef.
+	Vfx.start((GameConfig.Regions[#stretches].Layer:gsub("^%d+_", "")), bobber, { Scale = scale })
 	animate(settings.BrakeTime, function(alpha)
 		cutscene.hookPosition = last + UP * math.sin(alpha * math.pi) * 3 * scale * (1 - alpha)
 		bobber.Size = Vector3.one * lerp(settings.HookSize, 0.8, alpha) * scale

@@ -211,12 +211,12 @@ local function throwLine()
 			return skipped
 		end)
 		state = "Casting"
-		cutscene:fight(shape)
+		cutscene:fight(shape, GameConfig.CatchReveal.PullsWater[fish.Rarity] == true)
 		LuckScene.finish(cutscene, cinema, luckRoll)
 
 		local mutationColor = FishTraits.mutationColor(result.Mutation)
 		local glow = mutationColor or GameConfig.RarityColors[fish.Rarity]
-		cutscene:reveal(catch, growth, glow:Lerp(Palette.Ui.Text, 0.5))
+		cutscene:reveal(catch, growth, fish.Rarity, glow)
 		showCatch(result, fish.Rarity, mutationColor or Palette.Ui.Text, glow)
 		caughtId = result.Id
 		state = "Caught"

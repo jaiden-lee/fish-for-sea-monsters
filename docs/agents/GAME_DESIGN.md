@@ -76,6 +76,14 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 
 **The launch:** Allison asked for much more impact on December 26, 2026, like the shot in Snipe For Animals: a very fast camera, particles around the hook and a far swing. The details are proposed. A cast always starts at the top (asked for by Kai), and the name of each region shows as the hook enters it. The drop takes 0.6 seconds more for every region, so about 5.6 seconds to the very bottom. The code is `src/Client/CastLaunch.luau`, and its numbers are `CastLaunch` in `src/Shared/GameConfig.luau`.
 
+**Visual effects (proposed):** Kai asked for a bank of effects on December 26, 2026. All of them are in `src/Shared/Effects.luau`, and the [`vfx` skill](../../.claude/skills/vfx/SKILL.md) explains how to make more.
+
+- **Cast:** the rod leaves a swoosh, and the hook a trail. It hits the water with a big crown splash and spreading rings.
+- **On the way down:** a ring in the color of the water at every new region, bubbles, and small things that drift by in each region, such as leaves or embers.
+- **Bite:** a comic burst, rings and bubbles. While a Legendary or Mythic fights, the water is pulled in.
+- **Catch:** every rarity has its own effect, from one ring for a Common to a pulled-in swirl, shockwaves and lightning for a Mythic. They show after the white flash.
+- **Ponds:** a small splash when a fish hops out, lands or is placed.
+
 **The white flash (Allison's pick):** after the luck scene, right before the catch shows, still underwater. It stays fully white for 0.2 seconds and covers the whole screen, also next to a notch. It's `FlashGui` in `StarterGui`.
 
 **The reveal:** this is Allison's design, from a screenshot of Snipe For Animals. It's still part of the cutscene, with black bars and light rays behind the fish. The fish stays still, and the camera circles it. The name and rarity are above it, its earnings and size below it, and "Click to continue" is in the bottom bar. Doing it underwater, at the depth of the catch, is proposed, so the region is the backdrop. The numbers are `CatchReveal` in `src/Shared/GameConfig.luau`, and the texts are `Reveal` in `CinemaGui`.

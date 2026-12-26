@@ -191,8 +191,12 @@ function LuckScene.play(
 	local function hit(strength: number, progress: number)
 		local by = settings.Hit
 		cutscene:shake(by.Shake + by.ShakePerStrength * strength, by.Zoom + by.ZoomPerStrength * strength)
-		cutscene:burst(hook, math.floor(by.Bubbles + by.BubblesPerStrength * strength))
-		cutscene:wave(hook, by.Wave + by.WavePerStrength * strength)
+		cutscene:effect("BubbleBurst", hook, { Amount = by.Bubbles + by.BubblesPerStrength * strength })
+		cutscene:effect("DiceHit", hook, {
+			Scale = by.Effect + by.EffectPerStrength * strength,
+			Amount = 0.5 + strength,
+			Color = Palette.World.Foam:Lerp(Palette.Ui.Fills.Gold.Color, strength),
+		})
 		white = (by.White + by.WhitePerStrength * strength) * effect
 		pulse = strength * effect
 		jolt = strength
@@ -246,8 +250,7 @@ function LuckScene.play(
 	pulse = effect
 	cutscene.fieldOfViewGoal = settings.FieldOfView
 	cutscene:shake(bite.Shake, bite.Zoom)
-	cutscene:burst(hook, bite.Bubbles)
-	cutscene:wave(hook, bite.Wave)
+	cutscene:effect("Bite", hook)
 	local text = cinema.BiteText
 	text.Visible = true
 	task.spawn(animate, 0.3, function(alpha)

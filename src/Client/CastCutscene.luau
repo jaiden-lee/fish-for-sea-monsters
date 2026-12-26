@@ -16,6 +16,7 @@ local FishingMath = require(Shared.FishingMath)
 local Palette = require(Shared.Palette)
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
+local Vfx = require(script.Parent:WaitForChild("Vfx"))
 
 local ROD_LENGTH = 7
 local LINE_LENGTH = 3
@@ -203,7 +204,7 @@ function CastCutscene._step(self: any, dt: number)
 	if self.hanging then
 		self.hookPosition = tip - UP * LINE_LENGTH
 	end
-	self.bobber.Position = self.hookPosition
+	self.bobber.CFrame = CFrame.new(self.hookPosition) -- not Position, or effects on it stay behind
 	self.bait.Position = self.hookPosition - UP * 1.1 * self.scale
 
 	-- Bubbles rise past the hook and start again from below.
@@ -247,35 +248,15 @@ function CastCutscene.effectAmount(): number
 	return if GuiService.ReducedMotionEnabled then GameConfig.LuckScene.ReducedMotion else 1
 end
 
--- Bubbles shoot out in every direction and float up.
-function CastCutscene.burst(self: any, position: Vector3, count: number)
-	for _ = 1, count do
-		local bubble = makeBall("BurstBubble", (0.3 + math.random() * 0.7) * self.scale, Palette.World.Foam, self.folder)
-		local velocity = Random.new():NextUnitVector() * (8 + math.random() * 16) * self.scale
-		local duration = 0.6 + math.random() * 0.5
-		task.spawn(function()
-			animate(duration, function(alpha)
-				local out = 1 - (1 - alpha) ^ 2
-				bubble.Position = position + velocity * out * duration + UP * 5 * alpha * alpha
-				bubble.Transparency = 0.15 + 0.85 * alpha
-			end)
-			bubble:Destroy()
-		end)
-	end
-end
-
--- A see-through ball of water that grows from the hook and fades. size is in studs, before the scale of the layer.
-function CastCutscene.wave(self: any, position: Vector3, size: number)
-	local wave = makeBall("Wave", 1, Palette.World.Foam, self.folder)
-	wave.Position = position
-	task.spawn(function()
-		animate(0.5, function(alpha)
-			local out = 1 - (1 - alpha) ^ 3
-			wave.Size = Vector3.one * (1 + (size - 1) * out) * self.scale
-			wave.Transparency = 0.7 + 0.3 * alpha
-		end)
-		wave:Destroy()
-	end)
+-- Plays an effect at the size of the layer. It goes away with the cutscene.
+function CastCutscene.effect(self: any, name: string, at: Vector3 | CFrame, options: Vfx.Options?)
+	local given: Vfx.Options = options or {}
+	Vfx.play(name, at, {
+		Scale = (given.Scale or 1) * self.scale,
+		Amount = given.Amount,
+		Color = given.Color,
+		Parent = self.folder,
+	})
 end
 
 function CastCutscene._cutCamera(self: any, goal: CFrame)
@@ -401,8 +382,8 @@ function CastCutscene.addBubbles(self: any, around: Vector3)
 end
 
 -- The dark fish is on the hook. It fights for a moment, side on so players can guess
--- what it is, and the screen turns white.
-function CastCutscene.fight(self: any, shadow: Model)
+-- what it is, and the screen turns white. pullsWater is for the rarest ones.
+function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 	-- Fish models face -Z, so the mouth is half the model's length in front.
 	local reach = shadow:GetExtentsSize().Z / 2
 	local scale: number = self.scale
@@ -417,6 +398,10 @@ function CastCutscene.fight(self: any, shadow: Model)
 	local caughtAt: Vector3 = self.hookPosition
 	local grip = shadow:GetPivot()
 	Sfx.play("Reel")
+	local effects = { Vfx.start("Thrash", self.bobber, { Scale = scale }) }
+	if pullsWater then
+		table.insert(effects, Vfx.start("PullIn", self.bobber, { Scale = scale }))
+	end
 	animate(timing.FightTime, function(alpha)
 		local time = alpha * timing.FightTime
 		local shake = Vector3.new(math.sin(time * 55), math.cos(time * 48), 0) * 0.7 * scale * (1 - alpha * 0.7)
@@ -429,13 +414,16 @@ function CastCutscene.fight(self: any, shadow: Model)
 		self.onFlash(alpha)
 	end)
 	shadow:Destroy()
+	for _, effect in effects do
+		effect.stop()
+	end
 	task.wait(timing.FlashHoldTime)
 end
 
 -- Where the dark shape was, the real fish (a new model) hangs still and the camera circles it.
 -- It starts at its normal size and grows by growth, which is 1 for a fish that isn't big.
--- rayColor is for the light behind it. The screen is still white from the fight.
-function CastCutscene.reveal(self: any, fish: Model, growth: number, rayColor: Color3)
+-- glow is its mutation or rarity color. The screen is still white from the fight.
+function CastCutscene.reveal(self: any, fish: Model, growth: number, rarity: string, glow: Color3)
 	self.bobber.Transparency = 1
 	self.bait.Transparency = 1
 	self.line.Enabled = false
@@ -460,7 +448,7 @@ function CastCutscene.reveal(self: any, fish: Model, growth: number, rayColor: C
 	image.BackgroundTransparency = 1
 	image.Size = UDim2.fromScale(1, 1)
 	image.Image = UiStyle.Images.Rays
-	image.ImageColor3 = rayColor
+	image.ImageColor3 = glow:Lerp(Palette.Ui.Text, 0.5)
 	image.ImageTransparency = 0.35
 	image.Parent = rays
 
@@ -487,8 +475,16 @@ function CastCutscene.reveal(self: any, fish: Model, growth: number, rayColor: C
 	circle(0)
 	self.onStep = circle
 
-	self:burst(center, 26)
-	self:wave(center, biggest * 1.6 / scale)
+	local effectScale = biggest * reveal.EffectPerStud
+	task.delay(reveal.EffectDelay, function()
+		if not self.destroyed then
+			Vfx.play(`Catch{rarity}`, center, { Scale = effectScale, Color = glow, Parent = self.folder })
+			local shine = reveal.Shine[rarity]
+			if shine then
+				Vfx.start(shine, self.bobber, { Scale = effectScale, Color = glow })
+			end
+		end
+	end)
 	task.spawn(animate, reveal.ClearTime, function(alpha)
 		self.onFlash(1 - ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
 	end)
