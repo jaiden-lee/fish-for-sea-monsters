@@ -312,6 +312,7 @@ function CastCutscene._setWaterLighting(self: any, depth: number)
 		if atmosphere then
 			saved[atmosphere] = {
 				Density = atmosphere.Density,
+				Offset = atmosphere.Offset,
 				Color = atmosphere.Color,
 				Decay = atmosphere.Decay,
 				Haze = atmosphere.Haze,
@@ -330,6 +331,7 @@ function CastCutscene._setWaterLighting(self: any, depth: number)
 	Lighting.OutdoorAmbient = light
 	if atmosphere then
 		atmosphere.Density = 0.36
+		atmosphere.Offset = 0
 		atmosphere.Color = color
 		atmosphere.Decay = color
 		atmosphere.Haze = 0
