@@ -105,7 +105,7 @@ local function refreshSell()
 		end
 	end
 	CoinText.setRow(sellPanel.Value.Money, CoinText.format(value))
-	UiStyle.setButton(sellPanel.Value.SellAll, `Sell all ({count})`, if count > 0 then "Green" else "Gray")
+	UiStyle.setButton(sellPanel.Value.SellAll, `Sell all ({count})`, if count > 0 then "Red" else "Gray")
 	canSellAll = count > 0
 	sellPanel.Count.Text = tostring(#fishes)
 	sellPanel.Empty.Visible = #fishes == 0
@@ -134,11 +134,11 @@ local function refreshRods()
 		card.Buy.Face.Label.Visible = not isForSale
 		card.Buy.Face.Money.Visible = isForSale
 		if isForSale then
-			UiStyle.paint(card.Buy, if doubloons >= price then "Gold" else "Gray")
+			UiStyle.paint(card.Buy, if doubloons >= price then "Green" else "Gray")
 		elseif isEquipped then
-			UiStyle.setButton(card.Buy, "Equipped", "Blue")
+			UiStyle.setButton(card.Buy, "Equipped", "Wood")
 		else
-			UiStyle.setButton(card.Buy, "Equip", "Cream")
+			UiStyle.setButton(card.Buy, "Equip", "Green")
 		end
 	end
 end
@@ -152,7 +152,6 @@ local function makeRodCard(rodId: string, rod: GameConfig.Rod)
 	card.RodName.Text = rod.Name
 	card.Rarity.Text = rod.Rarity
 	ItemPicture.set(card.Picture, ItemPicture.ROD)
-	UiStyle.fill(card.BestFor, UiStyle.fillFrom(region.Water))
 	card.BestFor.Label.Text = `Best for {region.Name}`
 	for index, kind in rod.Dice do
 		local die = rodGui.DieTemplate:Clone()
@@ -170,7 +169,7 @@ local function makeRodCard(rodId: string, rod: GameConfig.Rod)
 		else
 			ask(buyRodRemote, rodId)
 			if ownedRods:GetAttribute(rodId) then
-				UiStyle.burst(card.Picture, "Sparkle", Palette.Ui.Fills.Gold.Top, 14)
+				UiStyle.burst(card.Picture, "Sparkle", Palette.Ui.Fills.Gold.Color, 14)
 			end
 		end
 	end)

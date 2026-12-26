@@ -6,13 +6,11 @@ local hex = Color3.fromHex
 
 local Palette = {}
 
-Palette.Lure = hex("#FF7466") -- "look here": bobber and main button
+Palette.Lure = hex("#FF7466") -- "look here": the bobber
 Palette.Pearl = hex("#FFF6E9")
-Palette.Butter = hex("#FFD66B") -- money
+Palette.Butter = hex("#FFD66B")
 Palette.Glow = hex("#C8FFD4")
 Palette.Ink = hex("#14183A")
-Palette.Muted = hex("#5A5F8C")
-Palette.Card = hex("#2B3266") -- cards on an Ink panel
 
 -- Color at the top of each region.
 Palette.Water = {
@@ -26,12 +24,12 @@ Palette.Water = {
 }
 
 Palette.Rarity = {
-	Common = hex("#E4E7F2"),
-	Uncommon = hex("#8FE3C0"),
-	Rare = hex("#6FC3FF"),
-	Epic = hex("#C79BFF"),
-	Legendary = Palette.Butter,
-	Mythic = Palette.Lure,
+	Common = hex("#D5DEE3"),
+	Uncommon = hex("#6CC45A"),
+	Rare = hex("#4FA3E8"),
+	Epic = hex("#B884F5"),
+	Legendary = hex("#FFC233"),
+	Mythic = hex("#FF5F57"),
 } :: { [string]: Color3 }
 
 -- Gold and Frozen fish are this color. Text about a mutation is too.
@@ -79,47 +77,53 @@ Palette.Player = {
 	Pink = hex("#FF86B8"),
 }
 
--- Menus are filled from Top to Bottom, and Shadow is the hard edge below. Light fills get Ink text.
-export type Fill = { Top: Color3, Bottom: Color3, Shadow: Color3, IsLight: boolean? }
+-- Menus are flat: one color per box, and Shadow is the hard edge below a button.
+-- Light fills have dark text without an outline, the others have outlined white text.
+export type Fill = { Color: Color3, Shadow: Color3, Text: Color3, IsLight: boolean? }
 
--- For buttons and headers: the color itself, a little lighter at the top.
+local BARK = hex("#1F0E06")
+local WHITE = hex("#FFFFFF")
+
 local function fill(color: Color3, isLight: boolean?): Fill
 	return {
-		Top = color:Lerp(Palette.Pearl, 0.15),
-		Bottom = color,
-		Shadow = color:Lerp(Palette.Ink, 0.5),
+		Color = color,
+		Shadow = color:Lerp(BARK, 0.45),
+		Text = if isLight then BARK else WHITE,
 		IsLight = isLight,
 	}
 end
 
--- For cards of a rarity or a region: the color itself, a little darker at the bottom.
-function Palette.cardFill(color: Color3): Fill
-	return { Top = color, Bottom = color:Lerp(Palette.Ink, 0.2), Shadow = color:Lerp(Palette.Ink, 0.55) }
-end
-
+-- Every menu is dark ship wood with one deep accent color of its own, on its header and its buttons.
 Palette.Ui = {
-	Outline = Palette.Ink,
-	TextOutline = Palette.Ink,
-	Text = Palette.Pearl,
-	TextShade = Palette.World.Sky, -- the bottom of titles, and small text
+	Outline = BARK,
+	TextOutline = BARK,
+	Text = WHITE,
+	TextShade = hex("#FFDDA8"), -- small text
+	Rim = hex("#A5683C"), -- the line inside the outline of a panel
 
 	Fills = {
-		Lure = fill(Palette.Lure, true), -- the main button
-		Cream = fill(Palette.Pearl, true), -- the other buttons
-		Gold = fill(Palette.Butter, true), -- buying, money, My Creatures
-		Green = fill(Palette.Player.Green), -- sell all, equip best, progress, rod shop
-		Red = fill(Palette.Player.Red), -- close, sell
-		Blue = fill(Palette.Player.Blue), -- index, equipped, pick up
-		Gray = fill(Palette.Muted), -- can't be used now
-		Panel = { Top = Palette.Ink:Lerp(Palette.Card, 0.4), Bottom = Palette.Ink, Shadow = Palette.Ink },
-		Card = fill(Palette.Card),
-		Well = { Top = Palette.Ink, Bottom = Palette.Ink, Shadow = Palette.Ink }, -- sunk in: bars and boxes
+		-- Wood
+		Panel = fill(hex("#4A2713")),
+		Card = fill(hex("#6B3C20")),
+		Well = fill(hex("#2A1409")), -- sunk in: bars and boxes
+		Wood = fill(hex("#A9652F")), -- close buttons, the equipped rod, and the slot of the rod
+		-- Accents
+		Red = fill(hex("#C2302B")), -- selling, leaving, and "NEW!"
+		Green = fill(hex("#2E8B45")), -- the rod shop, everything that buys, equip, and Fish again
+		Orange = fill(hex("#D06A1C")), -- My Creatures and the fish limit
+		Navy = fill(hex("#24508F")), -- the index
+		Blue = fill(hex("#2F63AB")), -- training and its x2
+		-- Any menu
+		Gold = fill(hex("#FFC928"), true), -- money and rewards
+		Gray = fill(hex("#8A7565")), -- can't be used now
 	} :: { [string]: Fill },
 
-	Rarity = {} :: { [string]: Fill },
+	Rarity = {} :: { [string]: Fill }, -- deeper than the text, so cards match the accents
 }
 for name, color in Palette.Rarity do
-	Palette.Ui.Rarity[name] = Palette.cardFill(color)
+	local hue, saturation, brightness = color:ToHSV()
+	Palette.Ui.Rarity[name] = fill(Color3.fromHSV(hue, math.min(saturation * 1.2, 1), brightness * 0.82))
 end
+Palette.Ui.Rarity.Common = fill(hex("#5C7482")) -- slate, so every fish stands out on it
 
 return Palette

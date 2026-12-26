@@ -73,7 +73,7 @@ local function watchPond(pond: Instance)
 	local anchor = newAnchor("SignAnchor", (pond:GetAttribute("Frame") :: CFrame * above).Position)
 
 	local sign = ownerSign:Clone() :: any
-	sign.Avatar.Ring.Color = pond:GetAttribute("OwnerColor") or Palette.Pearl
+	sign.Avatar.Ring.Color = pond:GetAttribute("OwnerColor") or Palette.Ui.Text
 	sign.Adornee = anchor
 	sign.Enabled = true
 	sign.Parent = anchor

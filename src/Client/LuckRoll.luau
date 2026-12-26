@@ -93,7 +93,7 @@ function LuckRoll.play(
 	end
 
 	amount.Rainbow.Enabled = false
-	amount.TextColor3 = Palette.Glow
+	amount.TextColor3 = Palette.Ui.Text
 	amount.Position = UDim2.fromScale(0.5, amount.Position.Y.Scale)
 	rays.Visible = false
 	frame.Skip.Text = if touch then "TAP TO SKIP" else "CLICK TO SKIP"
@@ -116,7 +116,7 @@ function LuckRoll.play(
 		for _ = 1, math.floor(5 + 11 * strength) do
 			local spark = frame.SparkTemplate:Clone()
 			spark.Name = "Spark"
-			spark.BackgroundColor3 = if math.random() < 0.5 then Palette.Glow else Palette.Butter
+			spark.BackgroundColor3 = if math.random() < 0.5 then Palette.Ui.Text else Palette.Ui.Fills.Gold.Color
 			spark.Visible = true
 			spark.Parent = frame
 			local turn = math.rad(math.random(200, 340)) -- upwards
@@ -226,7 +226,7 @@ function LuckRoll.play(
 		amount.CloverRight.Position = UDim2.fromScale(0.5 + reach, 0.5)
 		local grown = 1 + 0.25 * strength
 		amount.Pop.Scale = grown + settings.PopSize * (1 - alpha) ^ 2 * (if landed > 0 then 1 else 0)
-		amount.TextColor3 = Palette.Glow:Lerp(Palette.Butter, strength)
+		amount.TextColor3 = Palette.Ui.Text:Lerp(Palette.Ui.Fills.Gold.Color, strength)
 		if done then
 			if luck >= settings.RainbowLuck then
 				amount.TextColor3 = Color3.new(1, 1, 1) -- the gradient multiplies this

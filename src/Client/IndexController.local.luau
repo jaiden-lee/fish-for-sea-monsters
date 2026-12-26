@@ -80,7 +80,6 @@ local function refresh()
 		local fish = GameConfig.Fish[selectedId]
 		selected.Rarity.TextColor3 = GameConfig.RarityColors[fish.Rarity]
 		local region = GameConfig.Regions[fish.Region]
-		UiStyle.fill(selected.Region, UiStyle.fillFrom(region.Water))
 		selected.Region.Label.Text = region.Name
 	end
 end
@@ -121,7 +120,6 @@ local function build()
 		local frame = regionTemplate:Clone()
 		frame.Name = `Region{index}`
 		frame.LayoutOrder = index
-		UiStyle.fill(frame.Tile, UiStyle.fillFrom(region.Water))
 		setRows(frame, math.ceil(#fishIds / CARDS_PER_ROW))
 		frame.Tile.RegionName.Text = region.Name
 		frame.Visible = true

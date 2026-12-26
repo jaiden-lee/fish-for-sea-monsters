@@ -5,6 +5,7 @@
 --   UiSweep   a UIGradient on a white frame. A band of light slides over it now and then
 --   UiPulse   a UIScale that breathes, for the one thing to press on a screen
 --   UiSpin    turns slowly, such as sun rays
+--   UiList    a ScrollingFrame that scrolls just far enough for everything in it
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -24,6 +25,8 @@ local SWEEP_TIME = 0.9
 local PULSE_TIME = 1.1
 local PULSE_SIZE = 0.035
 local SPIN_SPEED = 18 -- degrees per second
+
+local SCROLL_FROM = 1.03 -- how many times its own size a list has to be before it scrolls
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
@@ -77,7 +80,68 @@ local function listOf(tag: string): { [any]: boolean }
 	return list
 end
 
+-- AutomaticCanvasSize comes out too short for cards that keep their shape, so the last ones could
+-- never be reached. This measures the cards instead. Gaps and padding are shares of the canvas,
+-- so they shrink as it grows. Everything is a share, so it also holds while a panel pops open.
+local function watchList(list: any)
+	local isAcross = list.ScrollingDirection == Enum.ScrollingDirection.X
+	local axis = if isAcross then "X" else "Y"
+	local layout = list:FindFirstChildWhichIsA("UIGridStyleLayout")
+	local isGrid = layout:IsA("UIGridLayout")
+	local padding = list:FindFirstChildWhichIsA("UIPadding")
+	local first = if isAcross then "PaddingLeft" else "PaddingTop"
+	local last = if isAcross then "PaddingRight" else "PaddingBottom"
+	local gapShare = if isGrid then layout.CellPadding.Y.Scale else layout.Padding.Scale
+	local firstShare, lastShare = padding[first].Scale, padding[last].Scale
+	local isScrolling = false
+	local isQueued = false
+
+	local function fit()
+		isQueued = false
+		local window = list.AbsoluteWindowSize[axis]
+		local parentSize = list.Parent.AbsoluteSize[axis]
+		if window <= 0 or parentSize <= 0 then
+			return
+		end
+		local count, total = 0, 0
+		if isGrid then
+			count = layout.AbsoluteCellCount.Y
+			total = count * layout.AbsoluteCellSize.Y
+		else
+			for _, card in list:GetChildren() do
+				if card:IsA("GuiObject") and card.Visible then
+					count += 1
+					total += card.AbsoluteSize[axis]
+				end
+			end
+		end
+		local share = total / window + gapShare * math.max(count - 1, 0) + firstShare + lastShare
+		-- The scroll bar makes the cards a bit smaller. Without two limits it could flicker on and off.
+		isScrolling = share > (if isScrolling then 1 else SCROLL_FROM)
+		share = if isScrolling then share else 1
+		local canvas = share * window / parentSize
+		list.CanvasSize = if isAcross then UDim2.fromScale(canvas, 0) else UDim2.fromScale(0, canvas)
+		if isGrid then
+			layout.CellPadding = UDim2.fromScale(layout.CellPadding.X.Scale, gapShare / share)
+		else
+			layout.Padding = UDim.new(gapShare / share, 0)
+		end
+		padding[first] = UDim.new(firstShare / share, 0)
+		padding[last] = UDim.new(lastShare / share, 0)
+	end
+	local function queue()
+		if not isQueued then
+			isQueued = true
+			task.defer(fit)
+		end
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(queue)
+	list:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(queue)
+	queue()
+end
+
 eachTagged("UiButton", watchButton)
+eachTagged("UiList", watchList)
 local sweeps = listOf("UiSweep")
 local pulses = listOf("UiPulse")
 local spins = listOf("UiSpin")

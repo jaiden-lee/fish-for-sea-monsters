@@ -21,7 +21,7 @@ UiStyle.Images = {
 	Stud = "rbxassetid://97827022018809",
 	Shine = "rbxassetid://96861295732288",
 	Rays = "rbxassetid://105448873365866",
-	Icons = "rbxassetid://113072122424410",
+	Icons = "rbxassetid://108918335300181",
 }
 
 -- In the order of the icon sheet: 4 in a row, 256 pixels each.
@@ -54,13 +54,8 @@ end
 
 -- Colors --------------------------------------------------------------------
 
--- A fill made from any one color, such as the water of a region.
-UiStyle.fillFrom = Palette.cardFill
-
--- object has a UIGradient named Fill.
 function UiStyle.fill(object: any, fill: Fill)
-	object.BackgroundColor3 = Color3.new(1, 1, 1)
-	object.Fill.Color = ColorSequence.new(fill.Top, fill.Bottom)
+	object.BackgroundColor3 = fill.Color
 end
 
 -- fill is a name in Palette.Ui.Fills, or a fill.
@@ -68,10 +63,10 @@ function UiStyle.paint(button: any, fill: string | Fill)
 	local colors: Fill = if type(fill) == "string" then Palette.Ui.Fills[fill] else fill
 	UiStyle.fill(button.Face, colors)
 	button.Shadow.BackgroundColor3 = colors.Shadow
-	-- Ink text on light colors, and outlined Pearl text on the others.
+	-- Dark text on light colors, and outlined white text on the others.
 	for _, label in button.Face:GetDescendants() do
 		if label:IsA("TextLabel") then
-			label.TextColor3 = if colors.IsLight then Palette.Ink else Palette.Pearl
+			label.TextColor3 = colors.Text
 			label.Stroke.Enabled = not colors.IsLight
 		end
 	end
