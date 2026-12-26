@@ -67,7 +67,7 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 
 1. Walk onto the green area at the end of any of the six docks. Everyone can use every dock. The timing minigame starts by itself.
 2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's own Depth.
-3. The player leans back, swings the rod far, and the hook shoots off to the middle of the hole with the camera racing after it. It crashes into the water, falls through every region on the way to that depth and stops with a jolt. See the launch below.
+3. The player leans back, swings the rod far, and the hook shoots off to the middle of the hole with the camera racing after it. The line bends behind the hook, then hangs down to it when it lands in the water, where the bobber dips and pops up once. After that it falls through every region on the way to that depth and stops with a jolt. See the launch below.
 4. The hook stops and the scene turns cinematic: black bars, darker water and a slow zoom. The rod's dice roll in front, while a black shape of the fish circles behind the hook.
 5. The dice land one by one and the [luck](#luck) number climbs. Every landing shakes the scene, stronger with more luck, and the fish comes closer. A tap lands all dice at once.
 6. The fish stares at the hook, lunges and bites, and the screen flashes. It always has the normal size of its kind, so players can guess what it is but not how big.
@@ -106,7 +106,7 @@ Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and e
 - Silver dice roll 1 to 6. Gold dice roll 3 to 6, so they never roll badly.
 - Luck makes rarer fish, bigger sizes and mutations more likely, all at once. Depth still decides the region.
 - The big number is only for show. What counts is the boost, which fish and mutation chances are multiplied by.
-- **Every region needs 3 times more luck:** 1, 3, 9, 27, 81, 243, 729 and 2,187. Players still see their full luck number. It was 10 times with three regions. Over eight, that would make a Legendary or Mythic in Unknown about 1 in 40,000, even with the best rod.
+- **Every region needs 3 times more luck:** 1, 3, 9, 27, 81, 243, 729 and 2,187. Players still see their full luck number. It was 10 times with three regions. Over eight, that would make a Legendary or Mythic in Unknown about 1 in 7,000 even with the best rod, and 1 in 32,000 with Foundry.
 - With the luck a region needs, the boost is 1. Above that, **boost = 1 + log2(luck / needed) / 2**, so every time luck doubles, it goes up by 0.5. Below it, **boost = square root of (luck / needed)**, so everything good gets rarer than normal.
 
 | Luck in region 1 | Boost | Mythic | Gold | Colossal |
@@ -115,27 +115,29 @@ Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and e
 | x108 | 4.4 | 0.44% | 8.8% | 5% |
 | x1,296 (four 6s) | 6.2 | 0.62% | 12.3% | 7% |
 
-How often a catch is Legendary or Mythic, from a simulation:
+How often a catch is Legendary or Mythic, for four of the [15 rods](#rods):
 
 | Rod | Region 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Twig | 1 in 115 | 175 | 321 | 531 | 1,071 | 1,935 | 3,429 | 5,455 |
-| Reef | 1 in 55 | 68 | 98 | 149 | 261 | 432 | 882 | 1,446 |
-| Leviathan | 1 in 38 | 46 | 56 | 71 | 98 | 150 | 299 | 444 |
+| Dockside | 1 in 112 | 186 | 333 | 576 | 997 | 1,727 | 2,991 | 5,181 |
+| Regalia | 1 in 55 | 70 | 97 | 150 | 258 | 455 | 788 | 1,364 |
+| Foundry | 1 in 38 | 45 | 55 | 70 | 97 | 154 | 274 | 477 |
+| First Light | 1 in 27 | 31 | 35 | 40 | 48 | 59 | 77 | 110 |
 
-A pond with the best 6 of 200 catches earns about this much per second:
+A pond with the best 6 of 200 catches earns about this much per second, from a simulation:
 
 | Rod | Region 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Twig | 970 | 1.6K | 2.4K | 4.5K | 8K | 15K | 32K | 63K |
-| Reef | 2.3K | 5.2K | 10K | 19K | 28K | 54K | 91K | 166K |
-| Leviathan | 3.5K | 8.7K | 21K | 44K | 87K | 159K | 236K | 422K |
+| Dockside | 960 | 1.6K | 2.5K | 4.3K | 8K | 16K | 31K | 63K |
+| Regalia | 2.3K | 5K | 10K | 19K | 30K | 49K | 88K | 171K |
+| Foundry | 3.6K | 8.7K | 21K | 45K | 91K | 157K | 245K | 412K |
+| First Light | 5.6K | 15K | 37K | 91K | 218K | 507K | 1.1M | 2.1M |
 
-With these numbers even a weak rod earns more in deeper water, but a better rod earns 4 to 11 times as much there.
+With these numbers even a weak rod earns more in deeper water, but a better rod earns much more there. Foundry earns 4 to 11 times as much as Dockside, and First Light 6 to 35 times.
 
 **How it works now (prototype):**
 
-- There are three rods to test, listed under [Rods](#rods). Everyone has Twig. The others are sold in the [rod shop](#shops-prototype). In Studio, type `/rod Reef` in the chat to use any rod without buying it, `/money 50000` to set your doubloons, or `/depth 5000` to set your Depth. None of them work in the real game.
+- There are 15 rods, listed under [Rods](#rods). Everyone has Dockside. The others are sold in the [rod shop](#shops-prototype). In Studio, type `/rod Regalia` in the chat to use any rod without buying it (names without spaces, such as `/rod FirstLight`), `/money 50000` to set your doubloons, or `/depth 5000` to set your Depth. To see a [catch animation](#casting-prototype), type `/catch Mythic` or `/catch KrillLion` and cast. A Secret or Forgotten one is only shown, not kept. None of them work in the real game.
 - The server rolls the dice and the catch. The rules are in `src/Shared/Luck.luau`, and the numbers are `Luck`, `Rods`, `CatchChance` and `LuckNeeded` in `Regions`, all in `src/Shared/GameConfig.luau`.
 
 ### First minute (proposed)
@@ -362,22 +364,32 @@ The numbers are `Upgrades.Training` in `src/Shared/GameConfig.luau`.
 
 **Look at**, for shapes and colors: [1 to 3](../concept_art/rods/Rods-01-03.png), [4 to 6](../concept_art/rods/Rods-04-06.png), [7 to 9](../concept_art/rods/Rods-07-09.png), [10 to 12](../concept_art/rods/Rods-10-12.png) and [13 to 15](../concept_art/rods/Rods-13-15.png). They are Kai's 15 rods.
 
-Better rods have more and better dice, which give more [luck](#luck). The three with dice are built for testing. The dice of the others are still to decide.
+Better rods have more and better dice, which give more [luck](#luck). Luck comes only from the dice. The effects on a rod are only for looks.
 
-| Rod | Price | Dice |
-| --- | --- | --- |
-| Twig | Free | 1 silver |
-| Bamboo | $100 | |
-| Dock | $2K | |
-| Iron | $40K | |
-| Reef | $50K | 1 gold, 2 silver |
-| Shipwreck | $6M | |
-| Storm | $60M | |
-| Glow | $800M | |
-| Bone | $8B | |
-| Leviathan | $5M | 4 gold |
+**Proposed:** the prices and the dice. Each rod costs about 2.5 to 3.5 times as much as the last.
 
-The prices of Reef and Leviathan are guesses, low enough to reach with today's income. The rods without dice still have prices from when income went up 10 times per region, so set those again when they are built.
+| Rod | Meant to be bought in | Price | Dice | Average luck |
+| --- | --- | --- | --- | --- |
+| Dockside | 1. Coral Reef | Free | 1 silver | x3.5 |
+| Surge | 1. Coral Reef | $250 | 1 gold | x4.5 |
+| Eclipse | 1. Coral Reef | $750 | 2 silver | x12 |
+| Canopy | 2. Kelp Forest | $2K | 1 gold, 1 silver | x16 |
+| Driftglass | 2. Kelp Forest | $6K | 2 gold | x20 |
+| Salvage | 3. Sunken City | $18K | 3 silver | x43 |
+| Regalia | 3. Sunken City | $50K | 1 gold, 2 silver | x55 |
+| Afterglow | 4. Midnight Zone | $125K | 2 gold, 1 silver | x71 |
+| Moonrise | 4. Midnight Zone | $320K | 3 gold | x91 |
+| Pressure | 5. The Abyss | $800K | 1 gold, 3 silver | x193 |
+| Rift | 5. The Abyss | $2M | 2 gold, 2 silver | x248 |
+| Foundry | 6. Volcanic Trench | $5M | 4 gold | x410 |
+| Supernova | 6. Volcanic Trench | $17.5M | 2 gold, 3 silver | x868 |
+| Event Horizon | 7. The Void | $60M | 5 gold | x1,845 |
+| First Light | 8. Unknown | $200M | 6 gold | x8,304 |
+
+- The region is only a hint for the pace. Players can buy and use any rod anywhere. The region on the card in the [rod shop](#shops-prototype) is worked out from the dice, so it can be another one.
+- Early rods are cheap next to what a good pond earns. Test the prices with real players.
+- Regalia and Foundry have the prices and dice of the old test rods Reef and Leviathan. Old saves get the new rod with the same dice: Twig became Dockside, Reef became Regalia and Leviathan became Foundry.
+- The numbers are `Rods` in `src/Shared/GameConfig.luau`.
 
 ### Pen space
 
@@ -531,7 +543,8 @@ Allison asked for both on December 25, 2026, with screenshots of the sell and gu
 - **Sell shop:** lists the fish in the hotbar and backpack, most valuable first. Players sell one, or everything with Sell all. "Equipped" covers both fish in the pond, which aren't in the list, and the fish in the player's hand, which shows "In hand".
 - **Rod shop:** one card per rod with its dice, cheapest first. A new rod is equipped right away.
 - **Best for:** the deepest region where the rod's average [luck](#luck) is at least what the region needs. It's worked out from the dice, so it follows any change to them.
-- A rod's rarity is only for looks. All rods share one model for now.
+- A rod's rarity is only for looks. The 15 models are made and wait for their import into Studio. Until then every rod looks like the old plain one.
+- **Rod models:** they come from the [`stud-modeling` skill](../../.claude/skills/stud-modeling/SKILL.md) and go in `ReplicatedStorage.ToolModels.Rods`. `src/Shared/RodModel.luau` makes a rod, and `src/Client/RodMotion.local.luau` turns its reel and moves its glowing parts. The numbers are `RodMotion` and, for the line in a cast, `CastLine` in `GameConfig`.
 - The server checks that the player is in the shop. The code is `ShopService` and `ShopController`, and the numbers are `Shops` and `Rods` in `src/Shared/GameConfig.luau`.
 - The shops are at the two stalls of the map, and their signs and pads are in `Workspace.Map.Shops`. The invisible `Zone` part is where the panel opens.
 
@@ -593,7 +606,7 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 | Fish caught | How many of each type, size name and mutation. The [index](#creature-index-prototype) uses it |
 | Pond fish limit | |
 | Anchor level | Everyone starts at 1 |
-| Rods owned and equipped | Everyone starts with Twig |
+| Rods owned and equipped | Everyone starts with Dockside |
 | Baits owned and equipped | Left over from the old bait shop. Everyone has Worm. The new [bait](#bait) is only for looks and can come from "Fish caught" instead |
 | Tutorial finished | Always no for now |
 | Last time played | For offline rewards |
@@ -617,7 +630,7 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 ## Open questions
 
 - [ ] Final name. "Fish for Sea Monsters" is very close to two existing games.
-- [ ] Are the [luck](#luck) numbers right for eight regions? There are no rods above Leviathan yet.
+- [ ] Are the [luck](#luck) numbers, and the dice and prices of the 15 [rods](#rods), right for eight regions?
 - [ ] Can players choose a shallower region? They need a way to go back for fish they missed.
 - [ ] Is reeling in a quick minigame or just a timer?
 - [ ] Can players steal or trade fish?

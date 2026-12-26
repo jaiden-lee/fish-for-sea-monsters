@@ -151,11 +151,15 @@ local function makeRodCard(rodId: string, rod: GameConfig.Rod)
 	UiStyle.fill(card, Palette.Ui.Rarity[rod.Rarity])
 	card.RodName.Text = rod.Name
 	card.Rarity.Text = rod.Rarity
-	ItemPicture.set(card.Picture, ItemPicture.ROD)
+	ItemPicture.set(card.Picture, ItemPicture.ROD, rodId)
 	card.BestFor.Label.Text = `Best for {region.Name}`
+	-- Up to six dice have to fit next to each other. Its square shape keeps a die from getting wider than high.
+	local gap = card.Dice.UIListLayout.Padding.Scale
+	local dieWidth = (1 - gap * (#rod.Dice - 1)) / #rod.Dice
 	for index, kind in rod.Dice do
 		local die = rodGui.DieTemplate:Clone()
 		die.LayoutOrder = index
+		die.Size = UDim2.fromScale(dieWidth, die.Size.Y.Scale)
 		UiStyle.setIcon(die, `Die{kind}`)
 		die.Visible = true
 		die.Parent = card.Dice

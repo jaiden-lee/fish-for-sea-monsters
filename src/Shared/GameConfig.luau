@@ -46,6 +46,21 @@ export type Rod = {
 	Dice: { string }, -- keys in Luck.Dice, in the order they roll
 }
 
+-- How one piece of a rod moves. Without Swing it keeps turning.
+export type RodMove = {
+	Axis: Vector3, -- what it turns around
+	Speed: number, -- turns a second, or swings a second
+	Swing: number?, -- degrees to each side
+	Bob: number?, -- studs up and down
+}
+
+export type RodGlow = {
+	Speed: number, -- times a second
+	Dim: number, -- how much darker it gets, from 0 to 1
+	Late: number?, -- how much later each next glowing piece is, from 0 to 1, so the light travels
+	Flicker: boolean?, -- uneven, like a flame
+}
+
 export type Mutation = {
 	Chance: number, -- from 0 to 1, for every catch at the normal chances
 	Income: number, -- times the normal doubloons
@@ -113,6 +128,36 @@ GameConfig.CastLaunch = {
 	LineWidth = 0.24,
 	LineLength = 13,
 	FullSpeed = 110, -- studs per second for the longest lines
+}
+
+-- The fishing line in a cast, and the bobber on it. A bow is how far the middle of the line is from straight, as a share
+-- of its length. With Reduce Motion it swings less and settles without bouncing.
+GameConfig.CastLine = {
+	Segments = 40, -- straight pieces it's drawn with
+	Bounce = 2.2, -- times per second it swings back and forth
+	Damping = 0.38, -- 0 never settles, 1 doesn't bounce
+	Lag = 0.8, -- how much the middle stays behind when the line moves. 0 is nothing, 1 is everything
+	MaxBow = 0.3,
+
+	HangLength = 3, -- studs between the rod and the hook before the throw
+	HangBow = 0.08,
+	HangLag = 0.7, -- how much the hook stays behind when the rod moves
+	HangSwing = 2.2, -- studs it can swing to the side. Less than HangLength
+	FlyBow = 0.13, -- up, while the hook flies
+	WaterSag = 0.05, -- down, when the hook is in the water
+	DeepBow = 0.015, -- to the side, under water
+	DeepSway = 1.2, -- how fast it sways there
+
+	-- The bobber dips and pops up once before it sinks. ExtraDiveTime comes on top of DiveTime in CastLaunch.
+	ExtraDiveTime = 0.15,
+	BobTime = 0.4, -- seconds
+	DipDepth = 1.3, -- studs
+	PopHeight = 0.8,
+
+	-- Turns of the reel per second. Below 0 is backwards, which lets the line out.
+	ReelWindUp = -0.6,
+	ReelOut = -9,
+	ReelIn = 10,
 }
 
 -- Luck is all dice of the rod times each other. It shows as one big number.
@@ -212,10 +257,49 @@ GameConfig.CatchReveal = {
 -- What the rod shop sells, cheapest first. The region each one is best for comes from its dice.
 -- Saves use the key, so don't rename it.
 GameConfig.Rods = {
-	Twig = { Name = "Twig", Rarity = "Common", Price = 0, Dice = { "Silver" } },
-	Reef = { Name = "Reef", Rarity = "Rare", Price = 50e3, Dice = { "Gold", "Silver", "Silver" } },
-	Leviathan = { Name = "Leviathan", Rarity = "Mythic", Price = 5e6, Dice = { "Gold", "Gold", "Gold", "Gold" } },
+	Dockside = { Name = "Dockside", Rarity = "Common", Price = 0, Dice = { "Silver" } },
+	Surge = { Name = "Surge", Rarity = "Common", Price = 250, Dice = { "Gold" } },
+	Eclipse = { Name = "Eclipse", Rarity = "Uncommon", Price = 750, Dice = { "Silver", "Silver" } },
+	Canopy = { Name = "Canopy", Rarity = "Uncommon", Price = 2e3, Dice = { "Gold", "Silver" } },
+	Driftglass = { Name = "Driftglass", Rarity = "Uncommon", Price = 6e3, Dice = { "Gold", "Gold" } },
+	Salvage = { Name = "Salvage", Rarity = "Rare", Price = 18e3, Dice = { "Silver", "Silver", "Silver" } },
+	Regalia = { Name = "Regalia", Rarity = "Rare", Price = 50e3, Dice = { "Gold", "Silver", "Silver" } },
+	Afterglow = { Name = "Afterglow", Rarity = "Rare", Price = 125e3, Dice = { "Gold", "Gold", "Silver" } },
+	Moonrise = { Name = "Moonrise", Rarity = "Epic", Price = 320e3, Dice = { "Gold", "Gold", "Gold" } },
+	Pressure = { Name = "Pressure", Rarity = "Epic", Price = 800e3, Dice = { "Gold", "Silver", "Silver", "Silver" } },
+	Rift = { Name = "Rift", Rarity = "Epic", Price = 2e6, Dice = { "Gold", "Gold", "Silver", "Silver" } },
+	Foundry = { Name = "Foundry", Rarity = "Legendary", Price = 5e6, Dice = { "Gold", "Gold", "Gold", "Gold" } },
+	Supernova = { Name = "Supernova", Rarity = "Legendary", Price = 17.5e6, Dice = { "Gold", "Gold", "Silver", "Silver", "Silver" } },
+	EventHorizon = { Name = "Event Horizon", Rarity = "Mythic", Price = 60e6, Dice = { "Gold", "Gold", "Gold", "Gold", "Gold" } },
+	FirstLight = { Name = "First Light", Rarity = "Mythic", Price = 200e6, Dice = { "Gold", "Gold", "Gold", "Gold", "Gold", "Gold" } },
 } :: { [string]: Rod }
+
+-- How rods move, only for looks. RodMotion in src/Client plays it. The names of the pieces come from Blender.
+GameConfig.RodMotion = {
+	LazySpeed = 0.12, -- turns a second of the reel while the rod is only held
+	SpeedChange = 6, -- how fast the reel reaches another speed. Higher is faster
+	BobSpeed = 0.4, -- times a second
+	MaxDistance = 120, -- studs from the camera. Rods farther away stand still
+	Moves = {
+		Pressure = { Needle = { Axis = Vector3.xAxis, Speed = 0.3, Swing = 55 } },
+		EventHorizon = { Ring1 = { Axis = Vector3.yAxis, Speed = 0.3 }, Ring2 = { Axis = Vector3.yAxis, Speed = -0.22 } },
+		FirstLight = {
+			Crystal = { Axis = Vector3.yAxis, Speed = 0.2, Bob = 0.07 },
+			Halo1 = { Axis = Vector3.yAxis, Speed = 0.15 },
+			Halo2 = { Axis = Vector3.yAxis, Speed = -0.15 },
+		},
+	} :: { [string]: { [string]: RodMove } },
+	Glow = {
+		Eclipse = { Speed = 0.25, Dim = 0.25 },
+		Afterglow = { Speed = 0.6, Dim = 0.5, Late = 0.35 },
+		Moonrise = { Speed = 0.3, Dim = 0.4 },
+		Pressure = { Speed = 0.3, Dim = 0.2 },
+		Rift = { Speed = 1.6, Dim = 0.55, Flicker = true },
+		Foundry = { Speed = 0.9, Dim = 0.35, Flicker = true },
+		EventHorizon = { Speed = 0.4, Dim = 0.35, Late = 0.2 },
+		FirstLight = { Speed = 0.35, Dim = 0.2, Late = 0.3 },
+	} :: { [string]: RodGlow },
+}
 
 -- The normal chance of each rarity, before the boost. Rolled from top to bottom,
 -- and skipped when the region has no fish of that rarity. If nothing hits, it's Common.
@@ -350,7 +434,7 @@ GameConfig.NewPlayer = {
 	MaxDepth = 25, -- meters, raised by training
 	PondFishLimit = 6,
 	AnchorLevel = 1,
-	Rod = "Twig",
+	Rod = "Dockside",
 	Bait = "Worm",
 }
 

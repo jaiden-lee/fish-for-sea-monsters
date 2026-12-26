@@ -1,7 +1,7 @@
 --!strict
 -- The first half of a cast: a big swing, the hook shoots off with the camera racing after it,
 -- crashes into the water, plunges down and brakes hard. LuckScene takes over from there.
--- The numbers are CastLaunch in GameConfig.
+-- The numbers are CastLaunch in GameConfig, and CastLine for the line, bobber and reel.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,6 +19,7 @@ local LINE_ABOVE = 180 -- studs of line above the hook under water, more than th
 local FEET = CFrame.new(0, -3, 0) -- from the middle of the character
 
 local settings = GameConfig.CastLaunch
+local lineSettings = GameConfig.CastLine
 
 local CastLaunch = {}
 
@@ -126,6 +127,7 @@ function CastLaunch.throw(cutscene: any)
 	end
 
 	-- Wind-up: the camera comes in close and everything tightens.
+	cutscene:setReelSpeed(lineSettings.ReelWindUp)
 	cutscene.cameraSpeed = 6
 	cutscene.cameraGoal = CFrame.lookAt((stand * CFrame.new(5, 0.5, 9)).Position, (stand * CFrame.new(-1, 4, -5)).Position)
 	cutscene.fieldOfViewGoal = normalView - settings.WindUpZoom * effect
@@ -149,6 +151,7 @@ function CastLaunch.throw(cutscene: any)
 	local to: Vector3 = cutscene.landing
 	local corner = from:Lerp(to, 0.65) + UP * settings.ArcHeight
 	cutscene.hanging = false
+	cutscene:setReelSpeed(lineSettings.ReelOut) -- until it brakes under water
 	bobber.Size = Vector3.one * settings.HookSize
 	addTrail(bobber)
 	Sfx.play("LineOut")
@@ -181,15 +184,26 @@ function CastLaunch.throw(cutscene: any)
 	tail.stop()
 
 	-- The hook hits the water, and the camera dives in after it.
+	cutscene.landed = true
 	Sfx.play("Splash")
 	Sfx.play("DieBoom", 1.3, 0.8)
 	cutscene:shake(settings.SplashShake, 10)
 	cutscene:effect("CastSplash", to)
 	cutscene.cameraSpeed = 14
 	cutscene.cameraGoal = CFrame.lookAt(to - look * 9 + UP * 7, to - UP * 2)
-	animate(settings.DiveTime, function(alpha)
-		cutscene.hookPosition = to - UP * 5 * alpha
-		cutscene.onFlash(alpha ^ 4) -- the splash shows first
+	local diveTime = settings.DiveTime + lineSettings.ExtraDiveTime
+	animate(diveTime, function(alpha)
+		local time = alpha * diveTime
+		local height: number
+		if time < lineSettings.BobTime then
+			-- Down, up above the water, and back to it.
+			local wave = -math.sin(time / lineSettings.BobTime * math.pi * 2)
+			height = wave * effect * (if wave < 0 then lineSettings.DipDepth else lineSettings.PopHeight)
+		else
+			height = -5 * (time - lineSettings.BobTime) / (diveTime - lineSettings.BobTime)
+		end
+		cutscene.hookPosition = to + UP * height
+		cutscene.onFlash(math.max((time - lineSettings.ExtraDiveTime) / settings.DiveTime, 0) ^ 4) -- the splash shows first
 	end)
 	root.CFrame = stand
 end
@@ -265,6 +279,7 @@ function CastLaunch.plunge(cutscene: any, depth: number, onDepth: (number) -> ()
 	local goal = stretches[#stretches].To
 	local deep = math.min((top - goal).Magnitude / settings.FullPlungeDepth, 1) -- a short way down doesn't need to look down
 	local last = placeHook(0)
+	cutscene:resetLine()
 	local region = 1
 	local tail = Vfx.start("PlungeTrail", bobber, { Scale = cutscene.scale })
 	placeCamera(last, deep)
@@ -313,6 +328,7 @@ function CastLaunch.plunge(cutscene: any, depth: number, onDepth: (number) -> ()
 		bobber.Size = Vector3.one * lerp(settings.HookSize, 0.8, alpha) * scale
 	end)
 	cutscene.hookPosition = last
+	cutscene:setReelSpeed(0) -- until the fish fights
 	if trail then
 		trail.Enabled = false
 	end

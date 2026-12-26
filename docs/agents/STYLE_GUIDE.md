@@ -208,6 +208,7 @@ The colors of each creature are on its sheet and in its texture. They are not in
 - Studs go on ground, docks, shops, plants, water and sea creatures. On the map, one square stud every 2 studs.
 - Studs on models are square with sharp corners, never round. They are always drawn in the texture, never raised, so models don't look like LEGO. The six old fish were still smooth.
 - The 87 creatures from the new concept art were all remade at 1,200 or fewer on December 25, 2026. The 15 Secret and Forgotten ones were then upgraded to 1,680 to 2,940. `Button.py` in `.claude/skills/creature-animation/creatures/` is the example to follow.
+- **Fishing rods (proposed):** the 15 rods are 936 to 1,188 triangles, plus 284 for the string and bobber they all share. The reel turns, the string sways on bones, and rarer rods have a glowing part that pulses. Follow section 7 of the stud-modeling skill.
 - Fish models face forward (-Z), and their name matches `Fish` in `GameConfig`.
 
 ### Triangle limits

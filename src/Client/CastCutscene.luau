@@ -5,6 +5,7 @@
 
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -14,17 +15,17 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local FishingMath = require(Shared.FishingMath)
 local Palette = require(Shared.Palette)
+local RodModel = require(Shared:WaitForChild("RodModel"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 
-local ROD_LENGTH = 7
-local LINE_LENGTH = 3
 local CAMERA_STEP = "FishingCamera"
 local UP = Vector3.yAxis
 
 local timing = GameConfig.Fishing
 local reveal = GameConfig.CatchReveal
+local lineSettings = GameConfig.CastLine
 local SHAKE_FADE = 6 -- higher settles faster
 local ZOOM_FADE = 7
 
@@ -65,6 +66,38 @@ local function makeBall(name: string, size: number, color: Color3, parent: Insta
 	return ball
 end
 
+-- Moves an offset like a weight on a spring. Exact for any frame time, so it's the same at every frame rate.
+-- damping has to be below 1. Returns the new offset and velocity.
+local function spring(offset: Vector3, velocity: Vector3, goal: Vector3, damping: number, dt: number): (Vector3, Vector3)
+	local speed = lineSettings.Bounce * 2 * math.pi
+	local swing = speed * math.sqrt(1 - damping * damping)
+	local slowing = damping * speed
+	local fade = math.exp(-slowing * dt)
+	local cos, sin = math.cos(swing * dt), math.sin(swing * dt)
+	local from = offset - goal
+	return goal + (from * cos + (velocity + from * slowing) * (sin / swing)) * fade,
+		(velocity * cos - (velocity * slowing + from * speed * speed) * (sin / swing)) * fade
+end
+
+local function limit(offset: Vector3, longest: number): Vector3
+	return if offset.Magnitude > longest then offset.Unit * longest else offset
+end
+
+-- A Beam bends along the X axis of its attachments, so this turns X to a direction.
+local function xAlong(direction: Vector3): CFrame
+	local up = if math.abs(direction.Unit.Y) > 0.95 then Vector3.zAxis else UP
+	return CFrame.lookAlong(Vector3.zero, direction, up) * CFrame.Angles(0, math.pi / 2, 0)
+end
+
+-- The player's own rod, without its hanging line. The second value is its main part, seen from the grip.
+local function makeRod(parent: Instance): (Model, CFrame)
+	local rod = RodModel.make(Players.LocalPlayer:GetAttribute("EquippedRod") :: string?, false)
+	local main = rod.PrimaryPart :: BasePart
+	main.Anchored = true -- all other parts are welded to it
+	rod.Parent = parent
+	return rod, rod:GetPivot():ToObjectSpace(main.CFrame)
+end
+
 -- onFlash(alpha) covers the screen: 0 is clear and 1 is fully covered.
 function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ())
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
@@ -73,6 +106,7 @@ function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ()
 	local folder = Instance.new("Folder")
 	folder.Name = "FishingCutscene"
 	folder.Parent = Workspace
+	local rod, rodOffset = makeRod(folder)
 
 	local self = setmetatable({
 		root = root,
@@ -86,6 +120,7 @@ function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ()
 		wasAnchored = root.Anchored,
 		rodAngle = 35,
 		hanging = true, -- the hook hangs from the rod until it's thrown
+		landed = false, -- the hook is in the water
 		hookPosition = root.Position,
 		lineTop = nil :: Vector3?, -- where the line goes, when it isn't the rod
 		cameraGoal = CFrame.identity,
@@ -99,7 +134,14 @@ function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ()
 		cameraSpeed = 8,
 		savedLighting = nil :: { [Instance]: { [string]: any } }?,
 		connections = {} :: { RBXScriptConnection },
-		rod = makePart("Rod", Vector3.new(0.25, 0.25, ROD_LENGTH), Palette.World.WoodDark, folder),
+		rod = rod,
+		rodOffset = rodOffset,
+		lastTip = nil :: Vector3?,
+		swing = Vector3.zero, -- how far the hanging hook is from right below the tip
+		swingVelocity = Vector3.zero,
+		lineMiddle = nil :: Vector3?, -- in the last frame. nil makes the line start over
+		bow = Vector3.zero, -- how far the middle of the line is from straight
+		bowVelocity = Vector3.zero,
 		tip = makePart("RodTip", Vector3.one * 0.2, Color3.new(1, 1, 1), folder),
 		lamp = makePart("Lamp", Vector3.one * 0.2, Color3.new(1, 1, 1), folder), -- its light follows the camera
 		bobber = makeBall("Bobber", 0.8, Palette.Lure, folder),
@@ -136,8 +178,11 @@ function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ()
 	line.LightInfluence = 0
 	line.Color = ColorSequence.new(Palette.Pearl)
 	line.Transparency = NumberSequence.new(0.1)
+	line.Segments = lineSettings.Segments
 	line.Parent = self.bobber
 	self.line = line
+	self.tipAttachment = tipAttachment
+	self.hookAttachment = hookAttachment
 
 	-- Face the hole and hold still.
 	local target = Vector3.new(landing.Position.X, root.Position.Y, landing.Position.Z)
@@ -192,18 +237,21 @@ function CastCutscene._step(self: any, dt: number)
 	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
 	local base = if hand then hand.Position else (root.CFrame * CFrame.new(1.5, 0, -1)).Position
 	local angle = math.rad(self.rodAngle)
-	local direction = UP * math.cos(angle) + root.CFrame.LookVector * math.sin(angle)
-	self.rod.CFrame = CFrame.lookAt(base, base + direction, root.CFrame.RightVector)
-		* CFrame.new(0, 0, 0.7 - ROD_LENGTH / 2)
-	local tip = base + direction * (ROD_LENGTH - 0.7)
+	local direction = (UP * math.cos(angle) + root.CFrame.LookVector * math.sin(angle)).Unit
+	-- The rod's top is up, its reel in front (-Z) and its crank on the right.
+	local right = root.CFrame.RightVector
+	local grip = CFrame.fromMatrix(base, right, direction, right:Cross(direction))
+	self.rod.PrimaryPart.CFrame = grip * self.rodOffset
+	local tip = grip * RodModel.TIP
 	self.tip.Position = self.lineTop or tip
 
 	-- Hook
 	if self.hanging then
-		self.hookPosition = tip - UP * LINE_LENGTH
+		self:_swingHook(tip, dt)
 	end
 	self.bobber.CFrame = CFrame.new(self.hookPosition) -- not Position, or effects on it stay behind
 	self.bait.Position = self.hookPosition - UP * 1.1 * self.scale
+	self:_bendLine(dt)
 
 	-- Camera
 	local camera = Workspace.CurrentCamera
@@ -219,6 +267,78 @@ function CastCutscene._step(self: any, dt: number)
 
 	-- Between the hook and the camera, so it lights the side of the fish that you see.
 	self.lamp.Position = self.hookPosition:Lerp(self.cameraAt.Position, 0.45) + UP * 4 * self.scale
+end
+
+-- With Reduce Motion the line settles almost without bouncing.
+local function lineDamping(): number
+	return math.min(1 - (1 - lineSettings.Damping) * CastCutscene.effectAmount(), 0.98)
+end
+
+-- Before the throw the hook hangs from the tip, and stays behind when the rod moves.
+function CastCutscene._swingHook(self: any, tip: Vector3, dt: number)
+	local moved = tip - (self.lastTip or tip)
+	self.lastTip = tip
+	local behind = Vector3.new(moved.X, 0, moved.Z) * lineSettings.HangLag * CastCutscene.effectAmount()
+	local swing, velocity = spring(self.swing - behind, self.swingVelocity, Vector3.zero, lineDamping(), dt)
+	swing = limit(swing, lineSettings.HangSwing)
+	self.swing, self.swingVelocity = swing, velocity
+	-- It swings on a circle, so the line keeps its length.
+	local down = math.sqrt(lineSettings.HangLength ^ 2 - swing:Dot(swing))
+	self.hookPosition = tip + swing - UP * down
+end
+
+-- Bends the line between the tip and the hook. Its middle is on a spring and stays behind when the line moves.
+function CastCutscene._bendLine(self: any, dt: number)
+	local from: Vector3, to: Vector3 = self.tip.Position, self.hookPosition
+	local straight = to - from
+	local length = straight.Magnitude
+	if length < 0.01 then
+		return
+	end
+
+	local goal: Vector3
+	if self.lineTop then
+		-- The camera looks along Z here, so it bends to the side.
+		local sway = math.sin(os.clock() * lineSettings.DeepSway) * CastCutscene.effectAmount()
+		goal = Vector3.xAxis * length * lineSettings.DeepBow * (1 + sway) / 2
+	elseif self.hanging then
+		goal = -self.root.CFrame.LookVector * length * lineSettings.HangBow
+	elseif self.landed then
+		goal = -UP * length * lineSettings.WaterSag
+	else
+		goal = UP * length * lineSettings.FlyBow
+	end
+
+	local middle = (from + to) / 2
+	if self.lineMiddle then
+		local moved: Vector3 = middle - self.lineMiddle
+		local along = straight / length
+		local behind = (moved - along * moved:Dot(along)) * lineSettings.Lag * CastCutscene.effectAmount()
+		local bow, velocity = spring(self.bow - behind, self.bowVelocity, goal, lineDamping(), dt)
+		self.bow, self.bowVelocity = limit(bow, length * lineSettings.MaxBow), velocity
+	else
+		self.bow, self.bowVelocity = goal, Vector3.zero
+	end
+	self.lineMiddle = middle
+
+	-- A Beam is a curve with two control points, each CurveSize studs from its end: ahead of the first attachment,
+	-- and behind the second. The middle of the curve moves 3/4 as far as they do.
+	local push = self.bow / 0.75
+	local first, second = straight / 3 + push, straight / 3 - push
+	self.tipAttachment.CFrame = xAlong(first)
+	self.hookAttachment.CFrame = xAlong(second)
+	self.line.CurveSize0 = first.Magnitude
+	self.line.CurveSize1 = second.Magnitude
+end
+
+-- Call this when the hook jumps to another place, or the line would whip after it.
+function CastCutscene.resetLine(self: any)
+	self.lineMiddle = nil
+end
+
+-- Turns per second, or nil for its normal slow turning.
+function CastCutscene.setReelSpeed(self: any, speed: number?)
+	self.rod:SetAttribute("ReelSpeed", speed)
 end
 
 -- Shakes the camera and zooms in for a moment. zoom is in degrees.
@@ -367,6 +487,7 @@ function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 	local caughtAt: Vector3 = self.hookPosition
 	local grip = shadow:GetPivot()
 	Sfx.play("Reel")
+	self:setReelSpeed(lineSettings.ReelIn)
 	local effects = { Vfx.start("Thrash", self.bobber, { Scale = scale }) }
 	if pullsWater then
 		table.insert(effects, Vfx.start("PullIn", self.bobber, { Scale = scale }))
@@ -386,6 +507,7 @@ function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 	for _, effect in effects do
 		effect.stop()
 	end
+	self:setReelSpeed(nil)
 	task.wait(timing.FlashHoldTime)
 end
 

@@ -209,6 +209,23 @@ local function updateOldFish(data: Data)
 	end
 end
 
+-- The three test rods from before the real ones, and the new rod with the same dice.
+local OLD_RODS = { Twig = "Dockside", Reef = "Regalia", Leviathan = "Foundry" }
+
+-- Rods owned or equipped before the real ones came. Everyone also owns the starter rod.
+local function updateOldRods(data: Data)
+	for old, new in OLD_RODS do
+		if data.OwnedRods[old] then
+			data.OwnedRods[old] = nil
+			data.OwnedRods[new] = true
+		end
+		if data.EquippedRod == old then
+			data.EquippedRod = new
+		end
+	end
+	data.OwnedRods[start.Rod] = true
+end
+
 -- Pays for the time since the player was last here.
 local function payOffline(player: Player, data: Data)
 	local now = os.time()
@@ -256,6 +273,7 @@ local function load(player: Player)
 
 	local data = profile.Data :: Data
 	updateOldFish(data)
+	updateOldRods(data)
 	payOffline(player, data)
 
 	local discovered = Instance.new("Folder")

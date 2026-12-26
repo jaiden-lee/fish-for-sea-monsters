@@ -8,9 +8,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local FishModel = require(Shared.FishModel)
 local FishTraits = require(Shared.FishTraits)
+local RodModel = require(Shared.RodModel)
 local Inventory = require(script.Parent:WaitForChild("Inventory"))
-
-local rodModel = ReplicatedStorage:WaitForChild("ToolModels"):WaitForChild("Rod") :: Model
 
 local TOOL_NAME = "HeldItem"
 local lastAction: { [Player]: number } = {}
@@ -20,8 +19,9 @@ local function buildTool(player: Player): Tool?
 	local held = Inventory.folderOf(player):GetAttribute("Held")
 	local model: Model
 	local offset: CFrame
-	if held == Inventory.ROD then
-		model = rodModel:Clone()
+	local isRod = held == Inventory.ROD
+	if isRod then
+		model = RodModel.make(player:GetAttribute("EquippedRod") :: string?, true)
 		offset = CFrame.Angles(math.rad(-40), 0, 0) -- the rod model points up, so lean it forward
 	else
 		local fish = Inventory.heldFish(player)
@@ -58,7 +58,8 @@ local function buildTool(player: Player): Tool?
 
 	model:PivotTo(handle.CFrame * offset)
 	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") then
+		-- A rod has its own joints, so its reel can turn. Only its body is held.
+		if part:IsA("BasePart") and (not isRod or part == model.PrimaryPart) then
 			part.Anchored = false
 			part.CanCollide = false
 			part.CanQuery = false
@@ -98,6 +99,11 @@ end
 local function onPlayer(player: Player)
 	Inventory.folderOf(player):GetAttributeChangedSignal("Held"):Connect(function()
 		refreshHeld(player)
+	end)
+	player:GetAttributeChangedSignal("EquippedRod"):Connect(function()
+		if Inventory.folderOf(player):GetAttribute("Held") == Inventory.ROD then
+			refreshHeld(player)
+		end
 	end)
 	player.CharacterAppearanceLoaded:Connect(function()
 		refreshHeld(player)

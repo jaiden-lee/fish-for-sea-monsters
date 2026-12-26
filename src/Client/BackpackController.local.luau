@@ -126,7 +126,8 @@ local function refresh()
 			ItemPicture.set(slot.Face.Picture, fishId, mutation)
 			UiStyle.fill(slot.Face, Palette.Ui.Rarity[GameConfig.Fish[fishId].Rarity])
 		else
-			ItemPicture.set(slot.Face.Picture, if index == 1 then ROD else nil)
+			local rodId = player:GetAttribute("EquippedRod") :: string?
+			ItemPicture.set(slot.Face.Picture, if index == 1 then ROD else nil, if index == 1 then rodId else nil)
 			UiStyle.fill(slot.Face, if index == 1 then Palette.Ui.Fills.Wood else Palette.Ui.Fills.Panel)
 		end
 		slot.Face.BackgroundTransparency = if itemId then 0.05 else SLOT_SEE_THROUGH
@@ -394,6 +395,7 @@ search:GetPropertyChangedSignal("Text"):Connect(queueRefresh)
 inventory.ChildAdded:Connect(watchItem)
 inventory.ChildRemoved:Connect(queueRefresh)
 inventory:GetAttributeChangedSignal("Held"):Connect(queueRefresh)
+player:GetAttributeChangedSignal("EquippedRod"):Connect(queueRefresh)
 for _, item in inventory:GetChildren() do
 	watchItem(item)
 end

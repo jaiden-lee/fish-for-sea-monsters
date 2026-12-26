@@ -1,6 +1,6 @@
 --!strict
 -- Chat commands for testing, only in Studio:
---   /rod Reef     fishes with any rod without buying it. The names are the keys of Rods in GameConfig
+--   /rod Regalia  fishes with any rod without buying it. The names are the keys of Rods in GameConfig
 --   /money 50000  sets doubloons
 --   /depth 5000   sets how deep a perfect throw goes, in meters
 
