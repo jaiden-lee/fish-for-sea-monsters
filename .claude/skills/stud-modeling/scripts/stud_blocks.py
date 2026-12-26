@@ -61,7 +61,7 @@ class StudModel:
         if old: bpy.data.images.remove(old)
         img = bpy.data.images.new(name, SIZE, SIZE); img.pixels.foreach_set(px.ravel())
         img.filepath_raw = path; img.file_format = "PNG"; img.save(); bpy.data.images.remove(img)
-        img = bpy.data.images.load(path); img.name = name; img.pack(); return img
+        img = bpy.data.images.load(path); img.name = name; img.pack(); os.remove(path); return img      # the .blend and the FBX hold it
 
     def _material(self):
         mat = bpy.data.materials.get(self.name + "_Studs") or bpy.data.materials.new(self.name + "_Studs")
