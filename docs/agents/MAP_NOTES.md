@@ -41,7 +41,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 
 ## Fishing layers
 
-The eight layers under the hole are built in Blender and not in Studio yet. The files are on Kai's computer, in `Documents/GameModels/FishiModels/Layers`. When they go in:
+The eight layers under the hole are built in Blender and not in Studio yet. The files are on Kai's computer. `Documents/GameModels/FishiModels/Layers/Ready/AllLayers.fbx` has everything in place, so it only needs importing with **Anchored** and **Insert Using Scene Position** ticked. When they go in:
 
 - [ ] Give The Void a dark plum background. Its middle has no back wall, so the outside of the other layers would show.
 - [ ] Load only the layer the hook is in and the next one, and measure the lag, also on a phone.

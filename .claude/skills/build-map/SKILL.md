@@ -133,6 +133,20 @@ python .claude/skills/build-map/scripts/stack_layers.py C:\Users\kaiwe\Documents
 
 It takes about 25 seconds and stacks all of them at their real size. `holes` must be 0 at every join. Look at `stack.png` and the `join_` pictures too, not only at the numbers. Then copy the new sheets to `docs/concept_art/map/fishing-layers/`.
 
+### Put the layers in Studio
+
+Kai wants to import files that are complete, with nothing to assemble. This makes them, in about 35 seconds:
+
+```powershell
+python .claude/skills/build-map/scripts/export_ready.py --out C:\Users\kaiwe\Documents\GameModels\FishiModels\Layers
+```
+
+- `Ready/AllLayers.fbx` is the whole stack, at its real size and in its place under Beacon Falls. `Ready/1_CoralReef.fbx` and so on are single layers, which also land in their place.
+- **To import:** File > Import, pick the file, tick **Anchored** and **Insert Using Scene Position**, leave **Merge Meshes** off, then Import. Without Anchored, Roblox deletes everything below -500 studs as soon as somebody presses Play. Anchored parts stay, tested down to -4,600.
+- Still parts are joined into a few big meshes, which draws faster. Fish schools, jellyfish and the 14 biggest plants of each layer are separate, so they can move later.
+- An FBX can't hold Neon glow or see-through parts. Glow is a bright flat color and the light rays are left out, until [`scripts/studio_finish_layers.luau`](scripts/studio_finish_layers.luau) adds them. That step is optional.
+- `StreamingEnabled` is on in this place, so the game must ask for a layer (`Player:RequestStreamAroundAsync`) before the camera goes there.
+
 Tags say what should move later. The script for them isn't written yet.
 
 | Tag | Moves |
