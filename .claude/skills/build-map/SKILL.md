@@ -120,7 +120,18 @@ It takes about 15 seconds. `--only top,middle` makes just those pictures. `scrip
 - **One landmark per layer** that players remember, seen from most depths.
 - **Never use `Lure` (`#FF7466`)** or something close to it as an accent. It only means the bobber.
 - **Glow** is `layer.native(..., material="Neon")`, small and only from the Midnight Zone down. Lamps are fine higher up.
-- **Limits per layer:** 45,000 triangles, 70 different meshes, 220 plain parts and 45 see-through ones.
+- **Limits per layer:** aim for under 35,000 triangles, 50 different meshes and 25 see-through parts. The kit stops you at 45,000, 70 and 45, and at 220 plain parts.
+- **Save triangles:** `rock.prune()` drops loose cubes. After `rock.build("Wall")`, copy the loop from `coral_reef.py` that leaves out side walls no screen can see. Remove it if the camera ever turns. Rock steps in multiples of 8 units are the cheapest.
+- **Openings:** keep solid rock at the back and sides in the top and bottom 10%, so nobody sees past the join.
+- **Save the biggest surprise for the end.** Only the giant in Unknown opens an eye.
+
+After changing any layer, test how they fit together:
+
+```powershell
+python .claude/skills/build-map/scripts/stack_layers.py C:\Users\kaiwe\Documents\GameModels\FishiModels\Layers
+```
+
+It takes about 25 seconds and stacks all of them at their real size. `holes` must be 0 at every join. Look at `stack.png` and the `join_` pictures too, not only at the numbers. Then copy the new sheets to `docs/concept_art/map/fishing-layers/`.
 
 Tags say what should move later. The script for them isn't written yet.
 
@@ -132,3 +143,6 @@ Tags say what should move later. The script for them isn't written yet.
 | `LayerPulse` | Glow that fades in and out |
 | `LayerRay` | Light from above that drifts. May cross the middle |
 | `LayerFish` | Tiny fish, faces -Z. Fish with the same `School` swim together |
+| `GiantLid` | The open eyelid of the giant in Unknown, so it can blink |
+
+Parts of one layer with the same number in the attribute `Together`, such as a jellyfish or the anchor, must move as one.

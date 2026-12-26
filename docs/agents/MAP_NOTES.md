@@ -39,6 +39,18 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 - [ ] Move the spawn between the stalls.
 - [ ] Decide what the blue stall is for. It could sell anchors.
 
+## Fishing layers
+
+The eight layers under the hole are built in Blender and not in Studio yet. The files are on Kai's computer, in `Documents/GameModels/FishiModels/Layers`. When they go in:
+
+- [ ] Give The Void a dark plum background. Its middle has no back wall, so the outside of the other layers would show.
+- [ ] Load only the layer the hook is in and the next one, and measure the lag, also on a phone.
+- [ ] Check the glow. Blender doesn't show it like Studio does.
+- [ ] Light rays end in a hard edge. Fade them out.
+- [ ] Check that the dice are easy to read in front of the stone giant's mouth, near the bottom of Sunken City.
+- [ ] Write the script that moves the parts with `Layer` tags.
+- [ ] Keep the camera looking straight ahead. Walls it can't see are left out.
+
 ## From the art direction, not built
 
 These need the map to be connected to fishing first:
@@ -46,5 +58,4 @@ These need the map to be connected to fishing first:
 - Rings and splashes for a cast and a bite.
 - A rare catch that jumps where everyone can see it.
 - The shared event with the lighthouse, the giant fin and bonus catches. It isn't in the design doc yet.
-- Coral, kelp, shipwreck and crystals inside the hole, for the depth regions.
 - The "Krillion" color reference was mentioned but not in the files, so the colors come from the written list.

@@ -264,7 +264,9 @@ Added December 25, 2026. Not built yet. 15 more creatures in two new tiers above
 
 ### Fishing layers
 
-Kai's direction from December 25, 2026: eight layers under the fishing hole, one for each area on the [creature sheets](#new-creature-art), with the same names and depths. Each one is bigger than the one above and looks like its own world. They are being built in Blender and **aren't in the game yet**. The game still uses the old shaft with three regions.
+Kai's direction from December 25, 2026: eight layers under the fishing hole, one for each area on the [creature sheets](#new-creature-art), with the same names and depths. Each one is bigger than the one above and looks like its own world. All eight are built in Blender, but they **aren't in Studio or the game yet**. The game still uses the old shaft with three regions.
+
+**Look at:** [`all-layers.jpg`](../concept_art/map/fishing-layers/all-layers.jpg) for all eight, [`stack.png`](../concept_art/map/fishing-layers/stack.png) for how they fit together, and one sheet per layer in the same folder, such as [`3-sunken-city.jpg`](../concept_art/map/fishing-layers/3-sunken-city.jpg).
 
 They are separate from the island. Casting works as it does now: the screen flashes, and the camera moves to the layer and follows the hook down.
 
@@ -279,6 +281,21 @@ They are separate from the island. Casting works as it does now: the screen flas
 | 7. The Void | 3,000 to 5,000 m | 900 | 530 |
 | 8. Unknown | 5,000 to 8,000 m | 1,092 | 620 |
 
+What players see in each one. The landmarks are proposed, and only scenery:
+
+| Layer | Landmark | Around it |
+| --- | --- | --- |
+| 1. Coral Reef | Sand shelves full of big, bright corals | Light from above, small yellow fish |
+| 2. Kelp Forest | A cave arch between giant kelp | Leafy shelves, light from above |
+| 3. Sunken City | A temple with a golden sun, and a sleeping stone giant below it | Shipwreck, treasure, lamps, a sea king statue |
+| 4. Midnight Zone | A colossal pink jellyfish | Glowing mushrooms, small jellyfish |
+| 5. The Abyss | The skeleton of a sea monster, with a light in one eye | Violet crystals, anglerfish, a huge anchor |
+| 6. Volcanic Trench | A volcano with two streams of lava | Glowing cracks, chimneys, tube worms |
+| 7. The Void | A black eclipse with a broken gold ring | Floating islands, stars, a ringed planet |
+| 8. Unknown | A sleeping giant that has one eye open | A glowing gate, chains, ruins |
+
+- They fit on top of each other with no gaps. A script checks this.
+- Each has 28,000 to 34,600 triangles. Lag in Studio and on phones isn't tested.
 - **Height follows the meters.** It's 20 x the square root of the meters a layer covers. With the same number of studs for every meter, the last layer would be 60 times as tall as the first.
 - **It fits the new map.** The opening at the top is 168 studs wide, like the hole of Beacon Falls at its current size. Together the layers are 4,356 studs tall.
 - The end of Unknown at 8,000 m is proposed. The sheets only say where it starts.

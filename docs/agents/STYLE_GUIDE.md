@@ -126,7 +126,7 @@ Proposed:
 - **Eyes:** big and round, made of flat square blocks. White with an `Ink` pupil for friendly fish. `Butter` or `Glow` for monsters.
 - **Rarer means bigger and stranger**, not more detailed. Add one thing people remember, like Captain Kraken's hat.
 - **Scary but cute.** Big teeth and grins are fine. No blood or gore.
-- **Glow:** only regions 4 to 6, plus Mythics. Use Neon on small parts like eyes, spots and lures.
+- **Glow:** only regions 4 to 6, plus Mythics. In the new [fishing layers](GAME_DESIGN.md#fishing-layers), that's the Midnight Zone and deeper, and lamps above it. Use Neon on small parts like eyes, spots and lures.
 
 Colors for the fish that exist so far. They come from the old roster and have no concept art anymore, so this table is the reference:
 
