@@ -415,4 +415,17 @@ GameConfig.MapMotion = {
 	Shadow = { First = 2, Every = 50, CrossTime = 11, Reach = 44, FadeAt = 0.15, Swing = 2.6, SwingTime = 2.4, SwingLength = 38 }, -- it swims in an S-curve, and the tail swings most
 }
 
+-- What moves in the underwater layers, Workspace.Map.FishingLayers. Only for looks. Times are in seconds.
+-- Studs are for the first layer. Deeper ones are built bigger, so there they are multiplied by the Scale of the layer.
+GameConfig.LayerMotion = {
+	Near = 60, -- studs above or below a layer where it already moves
+	Sway = { Angle = 4, Reach = 2.5, Time = 6 }, -- plants. Reach is the farthest the end of a tall one moves
+	Float = { Rise = 1.2, Side = 0.5, Time = 7 }, -- jellyfish, islands, smoke and embers
+	Fish = { Long = 11, Wide = 4, Rise = 1, LapTime = 26 }, -- each school swims in a long loop
+	Ray = { Side = 3, Time = 14 },
+	Pulse = { Dim = 0.35, Time = 5 }, -- glowing things get this much darker and brighter again
+	SpinTime = 60, -- one turn of the planet's ring
+	Blink = { Every = 9, Time = 1.1, Move = Vector3.new(0, -19, 12) }, -- the giant's eyelid closes and opens
+}
+
 return GameConfig
