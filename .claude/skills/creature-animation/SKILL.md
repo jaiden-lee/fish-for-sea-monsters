@@ -125,11 +125,18 @@ The settings match the stud-modeling skill, except that `ARMATURE` and Bake Anim
 **In Studio.** Importing Button worked on December 25, 2026. Playing one animation on several creatures hasn't been tried in Studio yet.
 1. Import `<name>.fbx` with the 3D importer. Rig Type should be `Custom`. Check the size, direction and texture.
 2. If the animation didn't come in with the model, open the Animation Editor on the model and use Import > From File with the same FBX.
-3. Turn on Looping, then Publish to Roblox. If a group owns the game, choose the group as the creator. Keep the animation ID.
+3. Turn on Looping, then upload it once, as described under Uploaded animations. If the creature already has an ID there, replace that one.
 4. For the next creature of the same kind, import only its model and use the same ID.
 5. A creature has no Humanoid, so it needs an `AnimationController` with an `Animator` inside to play it.
 
 **Uploaded animations.** An animation only plays in the live game once it's uploaded. All IDs are in [`docs/agents/creature-animations.csv`](../../../docs/agents/creature-animations.csv).
+
+**One animation per creature, never a duplicate:**
+- Look in the CSV first. If the creature has an `AnimationId`, replace that animation when it's broken or bad. Only upload a new one when it has none, and add it to the CSV right away.
+- Only use `AnimationId`. `UnusedDuplicates` lists 90 extra copies from the first upload. Boiler's `118925073814007` is even an older version that doesn't fit its model.
+- After an import, check the group's animations for a copy named `<Name>_<Name>Swim`. Most likely Studio's importer makes these by itself. If there is one and the creature has no ID yet, use that copy instead of uploading another.
+- After an upload, load the ID with `AnimationClipProvider:GetAnimationClipAsync` to check that it works. Button's first upload was broken and nobody noticed.
+
 
 - The owner is the group Angree Games (647954370), because it owns the game. The name is `<Name>Swim`.
 - After an import, Studio keeps the animation in `ServerStorage.RBX_ANIMSAVES.<Name>.<Name>Swim`. If a creature is there twice, use the last one.
