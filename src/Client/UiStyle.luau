@@ -21,7 +21,7 @@ UiStyle.Images = {
 	Stud = "rbxassetid://97827022018809",
 	Shine = "rbxassetid://96861295732288",
 	Rays = "rbxassetid://105448873365866",
-	Icons = "rbxassetid://75706289110276",
+	Icons = "rbxassetid://108918335300181",
 }
 
 -- In the order of the icon sheet: 4 in a row, 256 pixels each.

@@ -33,7 +33,7 @@ LEATHER = "#B5713F"
 LEATHER_DARK = "#7C4726"
 GREEN = "#4DB35A"
 LEAF = "#23703A"
-SHADE = "#F0D9B5"
+SHADE = "#C3CED4"
 
 
 def render(name, svg, width, height):
@@ -103,9 +103,9 @@ SHADES = "".join([
     shaded("dieGold", GOLD, "#FFB414", 0.8),
     shaded("leather", LEATHER, "#9C5E31"),
     shaded("green", GREEN, "#379447"),
-    shaded("skin", WHITE, "#F3E0C4"),
+    shaded("skin", WHITE, "#D5DEE3"),
     shaded("red", RED, RED),
-    shaded("silver", WHITE, "#F3E0C4"),
+    shaded("silver", WHITE, "#D5DEE3"),
     shaded("orange", ORANGE, "#FF8412"),
 ])
 
@@ -148,7 +148,7 @@ def anchor():
 <circle cx="128" cy="54" r="22"/><path d="M128 78V212M84 104H172M42 150C46 192 84 214 128 214S210 192 214 150"/>
 <path d="M26 168L42 144L64 164M230 168L214 144L192 164"/></g>"""
     return line.format(INK, 56) + line.format("url(#steelLine)", 26) + \
-        '<path d="M121 92V196M90 99H112M112 46Q116 38 124 36" fill="none" stroke="#F3E0C4" stroke-width="8" stroke-linecap="round"/>'
+        '<path d="M121 92V196M90 99H112M112 46Q116 38 124 36" fill="none" stroke="#EEF3F5" stroke-width="8" stroke-linecap="round"/>'
 
 
 def book():
@@ -165,14 +165,14 @@ def book():
 def fish():
     a, b = outlined('<path d="M24 128C44 68 128 54 176 104L232 66V190L176 152C128 202 44 188 24 128Z"/><path d="M92 74L128 36L152 82Z"/>')
     return a + f"""<path d="M92 80L128 36L154 88Z" fill="#F2661B"/><path d="M24 128C44 68 128 54 176 104L232 66V190L176 152C128 202 44 188 24 128Z" fill="url(#orange)"/>
-<path d="M30 138C56 156 112 164 160 160C116 196 48 180 30 138Z" fill="#FFF1D0"/><path d="M120 82Q138 128 120 172M190 104L216 90M190 150L216 166" stroke="#F2661B" stroke-width="10" fill="none" stroke-linecap="round"/>
+<path d="M30 138C56 156 112 164 160 160C116 196 48 180 30 138Z" fill="#FFFFFF"/><path d="M120 82Q138 128 120 172M190 104L216 90M190 150L216 166" stroke="#F2661B" stroke-width="10" fill="none" stroke-linecap="round"/>
 <rect x="54" y="98" width="36" height="36" fill="#fff"/><rect x="56" y="106" width="20" height="24" fill="{INK}"/><rect x="62" y="108" width="8" height="8" fill="#fff"/>
 <path d="M66 82Q88 68 108 70" stroke="{WHITE}" stroke-width="9" fill="none" stroke-linecap="round"/>"""
 
 
 def cross():
     line = '<path d="M72 72L184 184M184 72L72 184" fill="none" stroke="{}" stroke-width="{}" stroke-linecap="round"/>'
-    return line.format(INK, 88) + line.format("#96231F", 54) + '<g transform="translate(0 -5)">' + line.format(RED, 48) + "</g>"
+    return line.format(INK, 88) + line.format("#C3CED4", 54) + '<g transform="translate(0 -5)">' + line.format(WHITE, 48) + "</g>"
 
 
 def hand():
@@ -212,14 +212,14 @@ ICONS = [
     ("Coin", coin(128, 128, 114)), ("Coins", coin(80, 92, 72) + coin(176, 92, 72) + coin(128, 170, 78)),
     ("Anchor", anchor()), ("Book", book()),
     ("Fish", fish()), ("Clover", clover()), ("Close", cross()), ("Hand", hand()),
-    ("DieGold", die("dieGold", ORANGE, WHITE)), ("DieSilver", die("silver", "#CDAE82", "#FFFFFF")),
+    ("DieGold", die("dieGold", ORANGE, WHITE)), ("DieSilver", die("silver", "#9BABB5", "#FFFFFF")),
     ("Sparkle", sparkle()), ("Bubble", bubble()),
     ("Glow", glow()), ("Crown", crown()), ("Bobber", bobber()),
 ]
 
 
 def sheet():
-    steel = '<linearGradient id="steelLine" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="230"><stop offset=".6" stop-color="#D3C6B8"/><stop offset=".6" stop-color="#A99888"/></linearGradient>'
+    steel = '<linearGradient id="steelLine" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="230"><stop offset=".6" stop-color="#BCC8CF"/><stop offset=".6" stop-color="#8697A1"/></linearGradient>'
     cells = "".join(
         # A little smaller than the cell, so neighbors never bleed in.
         f'<g transform="translate({i % 4 * 256 + 8} {i // 4 * 256 + 8}) scale(.9375)">{svg}</g>'

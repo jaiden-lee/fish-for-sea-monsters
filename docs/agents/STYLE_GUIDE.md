@@ -50,9 +50,9 @@ The color at the top of each region. The game blends down to the next one.
 
 | Common | Uncommon | Rare | Epic | Legendary | Mythic |
 | --- | --- | --- | --- | --- | --- |
-| `#F3E0C2` | `#6CC45A` | `#4FA3E8` | `#B884F5` | `#FFC233` | `#FF5F57` |
+| `#D5DEE3` | `#6CC45A` | `#4FA3E8` | `#B884F5` | `#FFC233` | `#FF5F57` |
 
-These are for text. Cards and pictures use a deeper version, `Palette.Ui.Rarity`. Always write the rarity name too, so it never depends on color alone.
+These are for text. Cards and pictures use a deeper version, `Palette.Ui.Rarity`. For Common that's slate, `#5C7482`. Always write the rarity name too, so it never depends on color alone.
 
 ### Mutations (proposed)
 
@@ -102,7 +102,8 @@ Decided:
 - **Font:** Fredoka One for everything.
 - **Wood:** every panel and card is dark brown, in every menu.
 - **One color per menu**, on its header and its own buttons. Selling is always red.
-- **Deep colors, not bright ones.** No aqua on the wood, because Allison doesn't like it with brown.
+- **Deep colors, not bright ones.** No aqua on the wood, no purple for the index, and no cream or porcelain boxes and buttons. Allison didn't like them.
+- The x2 button is `Blue`.
 - **Flat:** one color per box and per text, no gradients. The only exceptions are the rainbow luck number and the shine that slides over headers and buttons.
 - **Outlines:** every panel, card, button and bar has a thick, almost black brown outline (`#1F0E06`), and a thin lighter line inside it.
 - **Studs:** the same square studs as the map and the creatures, on every panel, header, card and button. They are faint, so text stays easy to read.
@@ -115,17 +116,16 @@ Which shade each menu has, and everything below, is proposed. The code for these
 | `Panel` | `#4A2713` | Every panel |
 | `Card` | `#6B3C20` | Cards on a panel |
 | `Well` | `#2A1409` | Sunk-in parts: empty bars, the search box, "Best for" |
-| `Wood` | `#A9652F` | Equipped rod button, the rod's hotbar slot |
+| `Wood` | `#A9652F` | The quiet buttons of any menu: X, Leave, Equipped. Also the rod's hotbar slot |
 | `Red` | `#C2302B` | Sell shop: header, Sell, Sell all. Also "NEW!" and the throw marker |
-| `Green` | `#2E8B45` | Rod shop header, every button that costs doubloons, Fish again |
+| `Green` | `#2E8B45` | Rod shop header, every button that costs doubloons, Equip, Fish again |
 | `Orange` | `#D06A1C` | My Creatures: tab, header, Pick up, Equip best. Also the fish limit sign |
-| `Purple` | `#7440A8` | Index: button, header, regions, progress bars |
-| `Blue` | `#2F63AB` | Training: sign and depth bar |
-| `Gold` | `#FFC928` | Money and rewards: Welcome Back, x2 |
-| `Cream` | `#FFEBC8` | The quiet buttons of any menu: X, Leave, Equip |
+| `Brass` | `#B37A14` | Index: button, header, regions, progress bars |
+| `Blue` | `#2F63AB` | Training: sign, depth bar and x2 |
+| `Gold` | `#FFC928` | Money and rewards: Welcome Back |
 | `Gray` | `#8A7565` | Can't be used now. It shakes "no" when tapped |
 
-- **Text** is white with a thick dark outline, and small details are `#FFDDA8`. On `Gold` and `Cream` it's dark brown without an outline. Money is `Gold`.
+- **Text** is white with a thick dark outline, and small details are `#FFDDA8`. On `Gold` it's dark brown without an outline. Money is `Gold`.
 - **Fish and rods:** their card or picture has their rarity color.
 - **Hotbar:** the held item has a white outline, and the slot a fish would drop into has a `Gold` one.
 - A new menu gets its own color. Reuse one only for something that belongs together, like the fish limit and My Creatures.
@@ -139,7 +139,7 @@ Also proposed:
 - The throw meter has one flat band for each region, in its water color, with `SunnyShallows` at the bottom.
 - **Dice scene:** black bars and dark edges are `Ink`, the flash is white, and "Something bit!" is `Gold`. The fish is all `Ink`, and its eyes light up in `Glow` right before it bites, in every region.
 - **Flashes:** only single ones, never more than two in a second, because fast flashing can cause seizures. With Reduce Motion on, shakes and flashes are weaker, and menus don't tilt, spin or throw coins.
-- Luck text is white and turns `Gold` with more luck. From x200 the final number is a pastel rainbow. Dice are pixel art: silver dice are white and cream, gold dice are `Gold`, and both have dark brown dots and outlines.
+- Luck text is white and turns `Gold` with more luck. From x200 the final number is a pastel rainbow. Dice are pixel art: silver dice are white and light grey, gold dice are `Gold`, and both have dark brown dots and outlines.
 - The circle that shows where a fish will go is player Orange, see-through.
 - Doubloons are a round gold coin with a dark brown edge. Copy a `Money` row that `Kit.money` made, and set it with `src/Shared/CoinText.luau`.
 - The two signs in front of a pond are `Wood`, with a colored header.

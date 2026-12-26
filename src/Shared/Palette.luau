@@ -24,7 +24,7 @@ Palette.Water = {
 }
 
 Palette.Rarity = {
-	Common = hex("#F3E0C2"),
+	Common = hex("#D5DEE3"),
 	Uncommon = hex("#6CC45A"),
 	Rare = hex("#4FA3E8"),
 	Epic = hex("#B884F5"),
@@ -106,16 +106,15 @@ Palette.Ui = {
 		Panel = fill(hex("#4A2713")),
 		Card = fill(hex("#6B3C20")),
 		Well = fill(hex("#2A1409")), -- sunk in: bars and boxes
-		Wood = fill(hex("#A9652F")), -- the equipped rod, and the slot of the rod
+		Wood = fill(hex("#A9652F")), -- the quiet buttons of any menu: close, leave. Also the rod's slot
 		-- Accents
 		Red = fill(hex("#C2302B")), -- selling, and "NEW!"
-		Green = fill(hex("#2E8B45")), -- the rod shop, everything that buys, and Fish again
+		Green = fill(hex("#2E8B45")), -- the rod shop, everything that buys, equip, and Fish again
 		Orange = fill(hex("#D06A1C")), -- My Creatures and the fish limit
-		Purple = fill(hex("#7440A8")), -- the index
-		Blue = fill(hex("#2F63AB")), -- training
+		Brass = fill(hex("#B37A14")), -- the index
+		Blue = fill(hex("#2F63AB")), -- training and its x2
 		-- Any menu
 		Gold = fill(hex("#FFC928"), true), -- money and rewards
-		Cream = fill(hex("#FFEBC8"), true), -- close, leave, equip
 		Gray = fill(hex("#8A7565")), -- can't be used now
 	} :: { [string]: Fill },
 
@@ -123,9 +122,8 @@ Palette.Ui = {
 }
 for name, color in Palette.Rarity do
 	local hue, saturation, brightness = color:ToHSV()
-	local isPlain = name == "Common"
-	Palette.Ui.Rarity[name] =
-		fill(if isPlain then color else Color3.fromHSV(hue, math.min(saturation * 1.2, 1), brightness * 0.82))
+	Palette.Ui.Rarity[name] = fill(Color3.fromHSV(hue, math.min(saturation * 1.2, 1), brightness * 0.82))
 end
+Palette.Ui.Rarity.Common = fill(hex("#5C7482")) -- slate, so every fish stands out on it
 
 return Palette

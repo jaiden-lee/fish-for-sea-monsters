@@ -9,7 +9,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local stats = Kit.gui("StatsGui", 3)
 	local root = Kit.root(stats, "Root", 290, 218, 0.014, 0.975, Vector2.new(0, 1))
 
-	local index = Kit.button(root, "IndexButton", 4, 4, 88, 84, "Purple", nil, { Round = 18, Sweep = true })
+	local index = Kit.button(root, "IndexButton", 4, 4, 88, 84, "Brass", nil, { Round = 18, Sweep = true })
 	Kit.icon(index.Face, "Book", 13, -14, 62, "Book", { Rotation = -6 })
 	Kit.text(index.Face, "Label", 4, 50, 80, 30, "Index", { Stroke = 0.1 })
 	local badge = Kit.box(index, "NewBadge", 56, -12, 56, 26, "Red", { Round = 9, Outline = 3, Rim = 2, Studs = false, Props = { Rotation = 4, ZIndex = 5, Visible = false } })
@@ -52,7 +52,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 90
 	limit.Parent = search
-	local close = Kit.button(panel, "Close", 664, 8, 40, 38, "Cream", nil, { Pad = 21, Round = 10, Props = { ZIndex = 5 } })
+	local close = Kit.button(panel, "Close", 664, 8, 40, 38, "Wood", nil, { Pad = 21, Round = 10, Props = { ZIndex = 5 } })
 	Kit.icon(close.Face, "Icon", 9, 8, 22, "Close")
 
 	local list = Kit.list(panel, "List", 10, 54, 696, 272, 0)

@@ -138,7 +138,7 @@ local function refreshRods()
 		elseif isEquipped then
 			UiStyle.setButton(card.Buy, "Equipped", "Wood")
 		else
-			UiStyle.setButton(card.Buy, "Equip", "Cream")
+			UiStyle.setButton(card.Buy, "Equip", "Green")
 		end
 	end
 end

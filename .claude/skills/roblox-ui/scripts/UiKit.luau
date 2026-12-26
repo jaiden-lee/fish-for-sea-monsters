@@ -441,7 +441,7 @@ return function(Palette: any, UiStyle: any)
 		Kit.make("Frame", header, "Light", 8, 4, w - 16, 3, { BackgroundColor3 = WHITE, BackgroundTransparency = 0.5, ZIndex = 3 })
 		Kit.text(header, "Title", 22, h * 0.13, w - 110, h * 0.72, title, { Align = "Left", Stroke = 0.1 })
 		if hasClose then
-			local close = Kit.button(header, "Close", w - 58, (h - 48) / 2 - 2, 46, 44, "Cream", nil, { Pad = 21, Round = 11, Props = { ZIndex = 5 } })
+			local close = Kit.button(header, "Close", w - 58, (h - 48) / 2 - 2, 46, 44, "Wood", nil, { Pad = 21, Round = 11, Props = { ZIndex = 5 } })
 			Kit.icon(close.Face, "Icon", 10, 9, 26, "Close")
 		end
 		return header

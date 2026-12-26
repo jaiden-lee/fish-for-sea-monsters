@@ -29,10 +29,10 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local index = Kit.gui("IndexGui", 8)
 	index.Enabled = false
 	local book = Kit.panel(index, 920, 580)
-	Kit.header(book, 64, "Purple", "Creature Index", true)
+	Kit.header(book, 64, "Brass", "Creature Index", true)
 	Kit.icon(book.Header, "Icon", 318, 1, 60, "Book", { Rotation = 6 })
 	Kit.list(book, "List", 10, 70, 674, 450, 14)
-	Kit.bar(book, "Total", 16, 532, 662, 34, "Purple")
+	Kit.bar(book, "Total", 16, 532, 662, 34, "Brass")
 
 	local selected = Kit.box(book, "Selected", 696, 80, 210, 486, "Card", { Round = 18, Outline = 3, StudTransparency = 0.88 })
 	local square = Kit.box(selected, "Square", 12, 12, 186, 186, Ui.Rarity.Common, { Round = 16, Outline = 3, Tile = 24, Props = { ZIndex = 3 } })
@@ -42,14 +42,14 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	Kit.text(selected, "CreatureName", 8, 220, 194, 38, "???", { Stroke = 0.1 })
 	Kit.text(selected, "Rarity", 8, 264, 194, 28, "Common", { Stroke = 0.1 })
 	Kit.text(selected, "Heading", 8, 352, 194, 22, "Lives in", { Color = Ui.TextShade })
-	local home = Kit.box(selected, "Region", 14, 384, 182, 62, "Purple", { Round = 14, Outline = 3, Props = { ZIndex = 3 } })
+	local home = Kit.box(selected, "Region", 14, 384, 182, 62, "Brass", { Round = 14, Outline = 3, Props = { ZIndex = 3 } })
 	Kit.text(home, "Label", 8, 8, 166, 46, "", { Stroke = 0.1, Props = { TextWrapped = true } })
 
 	-- IndexController sets how tall a region is, from its number of rows.
 	local region = Kit.group(index, "RegionTemplate", 0, 0, 660, 172, { Visible = false })
 	region.Size = UDim2.fromScale(0.985, 1)
 	Kit.shape(region, Enum.DominantAxis.Width)
-	local tile = Kit.box(region, "Tile", 0, 0, 140, 172, "Purple", { Round = 16, Outline = 3, Props = { ZIndex = 3 } })
+	local tile = Kit.box(region, "Tile", 0, 0, 140, 172, "Brass", { Round = 16, Outline = 3, Props = { ZIndex = 3 } })
 	Kit.text(tile, "RegionName", 8, 16, 124, 70, "Region", { Stroke = 0.1, Max = 30, Props = { TextWrapped = true } })
 	Kit.text(tile, "Percent", 8, 122, 124, 34, "0%", { Stroke = 0.1 })
 	local cards = Kit.group(region, "Cards", 152, 0, 508, 128)
@@ -57,7 +57,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	grid.Name = "Grid"
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = cards
-	Kit.bar(region, "Progress", 152, 142, 508, 28, "Purple")
+	Kit.bar(region, "Progress", 152, 142, 508, 28, "Brass")
 
 	local card = Kit.make("TextButton", index, "CardTemplate", 0, 0, 118, 128, { BackgroundTransparency = 1, Visible = false })
 	card:AddTag("UiButton")
