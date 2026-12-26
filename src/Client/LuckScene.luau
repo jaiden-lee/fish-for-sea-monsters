@@ -240,10 +240,15 @@ function LuckScene.play(
 	end)
 end
 
--- Ends the scene in the water, once the fish has been pulled up.
+-- Ends the scene, once the fish has fought. The black bars stay for the reveal.
 function LuckScene.finish(cutscene: any, cinema: any, luckFrame: any)
 	cutscene.onStep = nil
-	LuckScene.hide(cinema, luckFrame)
+	luckFrame.Visible = false
+	cinema.BiteText.Visible = false
+	cinema.White.BackgroundTransparency = 1
+	for _, edge in cinema.Vignette:GetChildren() do
+		edge.BackgroundTransparency = 1
+	end
 	local grade = workspace.CurrentCamera:FindFirstChild("LuckSceneGrade")
 	if grade then
 		grade:Destroy()

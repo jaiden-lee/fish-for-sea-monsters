@@ -118,7 +118,7 @@ Which shade each menu has, and everything below, is proposed. The code for these
 | `Well` | `#2A1409` | Sunk-in parts: empty bars, the search box, "Best for" |
 | `Wood` | `#A9652F` | X buttons, Equipped, and the rod's hotbar slot |
 | `Red` | `#C2302B` | Sell shop: header, Sell, Sell all. Also Leave, "NEW!" and the throw marker |
-| `Green` | `#2E8B45` | Rod shop header, every button that costs doubloons, Equip, Fish again |
+| `Green` | `#2E8B45` | Rod shop header, every button that costs doubloons, Equip |
 | `Orange` | `#D06A1C` | My Creatures: tab, header, Pick up, Equip best. Also the fish limit sign |
 | `Navy` | `#24508F` | Index: button, header, regions, progress bars |
 | `Blue` | `#2F63AB` | Training: sign, depth bar and x2 |
@@ -138,6 +138,7 @@ Also proposed:
 - "NEW!" shows on the Index button after a first catch, until the index is opened.
 - The throw meter has one flat band for each region, in its water color, with `SunnyShallows` at the bottom.
 - **Dice scene:** black bars and dark edges are `Ink`, the flash is white, and "Something bit!" is `Gold`. The fish is all `Ink`, and its eyes light up in `Glow` right before it bites, in every region.
+- **Catch reveal:** the bars stay `Ink`. The name is white or its mutation color, the rarity has its text color, money is `Gold`, and the size is white. The light rays are the mutation or rarity color, mixed half with white. Keep the middle of the screen free for the fish.
 - **Flashes:** only single ones, never more than two in a second, because fast flashing can cause seizures. With Reduce Motion on, shakes and flashes are weaker, and menus don't tilt, spin or throw coins.
 - Luck text is white and turns `Gold` with more luck. From x200 the final number is a pastel rainbow. Dice are pixel art: silver dice are white and light grey, gold dice are `Gold`, and both have dark brown dots and outlines.
 - The circle that shows where a fish will go is player Orange, see-through.

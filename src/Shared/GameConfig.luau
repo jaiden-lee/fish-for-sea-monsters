@@ -61,8 +61,7 @@ GameConfig.Fishing = {
 	MinSinkTime = 1.5,
 	MaxSinkTime = 5,
 	FightTime = 0.9, -- how long the black shape shakes on the hook, so players can guess what it is
-	ReelTime = 0.8,
-	LeapTime = 0.9,
+	FlashTime = 0.15, -- how fast the screen turns white before and after the reveal
 
 	CastDistance = 30, -- studs from the player to where the hook lands
 }
@@ -135,6 +134,26 @@ GameConfig.LuckScene = {
 	Bite = { Shake = 1.8, Zoom = 14, White = 0.9, Bubbles = 34, Wave = 34 },
 
 	ReducedMotion = 0.25, -- shake, zoom and flashes are this much weaker with Roblox's Reduce Motion setting
+}
+
+-- The end of a cast: the catch hangs still in the water it came from, and the camera circles it.
+GameConfig.CatchReveal = {
+	ClearTime = 0.45, -- seconds the flash takes to fade
+	GrowTime = 0.6, -- a big fish starts at its normal size and grows to its real one
+	StartAngle = 35, -- degrees from its nose
+	TurnSpeed = 22, -- degrees per second
+	CameraHeight = 0.18, -- a share of the distance
+	Distance = { Base = 6, PerStud = 1.15, Max = 36 }, -- PerStud is for every stud of its longest side
+	FieldOfView = { Min = 42, Max = 78 },
+	ViewPerHeight = 1.35, -- higher makes tall fish smaller on the screen
+	ViewPerLength = 0.8, -- the same for long fish
+	StartDistance = 1.5, -- the camera starts this many times as far away
+	ArriveTime = 0.9,
+	RaysSize = 2.6, -- times the camera distance
+	RaysSpeed = 14, -- degrees per second
+	Sparkles = 18,
+	LineDelay = 0.14, -- seconds between the lines of text
+	ContinueDelay = 0.35, -- before a click counts, so a tap that was meant for the dice doesn't close it
 }
 
 -- What the rod shop sells, cheapest first. The region each one is best for comes from its dice.
