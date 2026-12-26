@@ -1,0 +1,13 @@
+{
+ "about": "One entry per underwater layer, top to bottom. Meters come from the creature sheets in docs/concept_art/fish. height = 20 x square root of the meters a layer covers. top = width of the opening it hangs under, which is the bottom of the layer above, and 168 is the hole of Beacon Falls. All sizes are studs in the game. A layer is modeled smaller and made scale times bigger in Studio, so its studs and rocks get bigger too. clear = radius around the line that stays empty. camera = studs from the hook to the camera.",
+ "layers": [
+  {"key": "CoralReef", "name": "Coral Reef", "from": 0, "to": 50, "height": 140, "top": 168, "width": 200, "scale": 1, "clear": 40, "camera": 26, "water": ["#5FE3DC", "#2FC3CB"]},
+  {"key": "KelpForest", "name": "Kelp Forest", "from": 50, "to": 150, "height": 200, "top": 168, "width": 230, "scale": 1, "clear": 42, "camera": 28, "water": ["#2FC3CB", "#17857F"]},
+  {"key": "SunkenCity", "name": "Sunken City", "from": 150, "to": 400, "height": 320, "top": 180, "width": 270, "scale": 1.25, "clear": 46, "camera": 32, "water": ["#17857F", "#1D5F93"]},
+  {"key": "MidnightZone", "name": "Midnight Zone", "from": 400, "to": 800, "height": 396, "top": 200, "width": 320, "scale": 1.5, "clear": 50, "camera": 38, "water": ["#1D5F93", "#3A2C86"]},
+  {"key": "TheAbyss", "name": "The Abyss", "from": 800, "to": 1500, "height": 532, "top": 230, "width": 380, "scale": 1.75, "clear": 56, "camera": 44, "water": ["#3A2C86", "#141B4F"]},
+  {"key": "VolcanicTrench", "name": "Volcanic Trench", "from": 1500, "to": 3000, "height": 776, "top": 270, "width": 450, "scale": 2, "clear": 64, "camera": 52, "water": ["#141B4F", "#4A1420"]},
+  {"key": "TheVoid", "name": "The Void", "from": 3000, "to": 5000, "height": 900, "top": 320, "width": 530, "scale": 2.5, "clear": 72, "camera": 62, "water": ["#4A1420", "#160C33"]},
+  {"key": "Unknown", "name": "Unknown", "from": 5000, "to": 8000, "height": 1092, "top": 380, "width": 620, "scale": 3, "clear": 84, "camera": 74, "water": ["#160C33", "#02161C"]}
+ ]
+}

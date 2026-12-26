@@ -37,6 +37,7 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Map look in 3D | `docs/concept_art/map/birds-eye.jpg` |
 | Cast spot, training crane, waterfalls, bridges | `docs/concept_art/map/cast-and-training-spot.jpg` |
 | Beacon Falls map: view from the spawn, from above, and measurements | `docs/concept_art/map/beacon-falls/spawn-view.png`, `aerial.png` and `blueprint.png` |
+| Fishing layers under the hole | `docs/concept_art/map/fishing-layers/all-layers.jpg`, `stack.png`, or one layer, such as `4-midnight-zone.jpg` |
 | Training spot | `docs/concept_art/training/black-hole-1-down.png` and `docs/concept_art/training/black-hole-2-up.png` |
 | Rod shop building (the same building in red) | `docs/concept_art/map/bait-shop-building.jpg` |
 | Main fishing screen | `docs/concept_art/screens/fishing.jpg` |

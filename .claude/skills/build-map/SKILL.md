@@ -101,3 +101,62 @@ The shared place is live and uploads are permanent, so only do this when the use
 - Turn on **Show Decomposition Geometry**, or make the `Hitboxes` folders see-through red for a moment.
 - Write what could be better in `docs/agents/MAP_NOTES.md`.
 - Playtest: walk the whole path, every dock, every stair and out of the water. Look at it on a phone-sized screen.
+
+## 7. Underwater fishing layers
+
+The eight layers under the fishing hole are not part of the island. Players only see them through the fishing camera, so they have no hitboxes. Sizes, depths and water colors are in [`maps/layers/layers.json`](maps/layers/layers.json), and [`maps/layers/coral_reef.py`](maps/layers/coral_reef.py) is the example to copy.
+
+```powershell
+python .claude/skills/build-map/scripts/make_layer.py coral_reef --out C:\Users\kaiwe\Documents\GameModels\FishiModels\Layers\CoralReef
+```
+
+It takes about 15 seconds. `--only top,middle` makes just those pictures. `scripts/contact_sheet.py FOLDER` puts them all on one `sheet.jpg`.
+
+- **The view:** the line hangs down the middle and the camera hangs in front of it (+Z), always looking toward -Z. Nothing may be inside `layer.clear` of the line or between it and the camera. The kit checks this.
+- **Scale:** model in units of about the same size for every layer. Studio makes a layer `scale` times bigger, so deep layers have bigger rocks, studs and things.
+- **Rock:** use `Rock`, cubes on a grid that you fill and carve with noise. It leaves out faces that the camera can't see. Keep `layer.radius(y)` as the rough shape of the walls, so the opening at the top and bottom fits the neighbor layers.
+- **Things:** make each once with `layer.piece` and place it many times with `rock.spots`. Use `solid=False` on every block.
+- **Three distances:** a few big things near the camera at the sides, the main scene behind the line, and a huge simple shape far back. Quiet, plain water around the hook, so the bobber, the dice and a black fish shape stay easy to read.
+- **One landmark per layer** that players remember, seen from most depths.
+- **Never use `Lure` (`#FF7466`)** or something close to it as an accent. It only means the bobber.
+- **Glow** is `layer.native(..., material="Neon")`, small and only from the Midnight Zone down. Lamps are fine higher up.
+- **Limits per layer:** aim for under 35,000 triangles, 50 different meshes and 25 see-through parts. The kit stops you at 45,000, 70 and 45, and at 220 plain parts.
+- **Save triangles:** `rock.prune()` drops loose cubes. After `rock.build("Wall")`, copy the loop from `coral_reef.py` that leaves out side walls no screen can see. Remove it if the camera ever turns. Rock steps in multiples of 8 units are the cheapest.
+- **Openings:** keep solid rock at the back and sides in the top and bottom 10%, so nobody sees past the join.
+- **Save the biggest surprise for the end.** Only the giant in Unknown opens an eye.
+
+After changing any layer, test how they fit together:
+
+```powershell
+python .claude/skills/build-map/scripts/stack_layers.py C:\Users\kaiwe\Documents\GameModels\FishiModels\Layers
+```
+
+It takes about 25 seconds and stacks all of them at their real size. `holes` must be 0 at every join. Look at `stack.png` and the `join_` pictures too, not only at the numbers. Then copy the new sheets to `docs/concept_art/map/fishing-layers/`.
+
+### Put the layers in Studio
+
+Kai wants to import files that are complete, with nothing to assemble. This makes them, in about 35 seconds:
+
+```powershell
+python .claude/skills/build-map/scripts/export_ready.py --out C:\Users\kaiwe\Documents\GameModels\FishiModels\Layers
+```
+
+- `Ready/AllLayers.fbx` is the whole stack, at its real size and in its place under Beacon Falls. `Ready/1_CoralReef.fbx` and so on are single layers, which also land in their place.
+- **To import:** File > Import, pick the file, tick **Anchored** and **Insert Using Scene Position**, leave **Merge Meshes** off, then Import. Without Anchored, Roblox deletes everything below -500 studs as soon as somebody presses Play. Anchored parts stay, tested down to -4,600.
+- Still parts are joined into a few big meshes, which draws faster. Fish schools, jellyfish and the 14 biggest plants of each layer are separate, so they can move later.
+- An FBX can't hold Neon glow or see-through parts. Glow is a bright flat color and the light rays are left out, until [`scripts/studio_finish_layers.luau`](scripts/studio_finish_layers.luau) adds them. That step is optional.
+- `StreamingEnabled` is on in this place, so the game must ask for a layer (`Player:RequestStreamAroundAsync`) before the camera goes there.
+
+Tags say what should move later. The script for them isn't written yet.
+
+| Tag | Moves |
+| --- | --- |
+| `LayerSway`, `LayerHang` | Bends softly, held at the bottom or the top |
+| `LayerFloat` | Drifts up and down |
+| `LayerSpin` | Turns slowly around Y |
+| `LayerPulse` | Glow that fades in and out |
+| `LayerRay` | Light from above that drifts. May cross the middle |
+| `LayerFish` | Tiny fish, faces -Z. Fish with the same `School` swim together |
+| `GiantLid` | The open eyelid of the giant in Unknown, so it can blink |
+
+Parts of one layer with the same number in the attribute `Together`, such as a jellyfish or the anchor, must move as one.

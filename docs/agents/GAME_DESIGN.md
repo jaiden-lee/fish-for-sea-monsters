@@ -260,9 +260,52 @@ Added December 25, 2026. Not built yet. 15 more creatures in two new tiers above
 - With the current placeholder numbers, a Secret (1 in 500) is more common than a Mythic (1 in 1,000 in region 1, and rarer deeper).
 - Whether luck changes these chances.
 - What they earn, and their tier colors.
-- How the 8 areas on the sheets fit the regions in the game.
+- How the 8 areas on the sheets replace the regions in the game. See [Fishing layers](#fishing-layers).
+
+### Fishing layers
+
+Kai's direction from December 25, 2026: eight layers under the fishing hole, one for each area on the [creature sheets](#new-creature-art), with the same names and depths. Each one is bigger than the one above and looks like its own world. All eight are built in Blender, but they **aren't in Studio or the game yet**. The game still uses the old shaft with three regions.
+
+**Look at:** [`all-layers.jpg`](../concept_art/map/fishing-layers/all-layers.jpg) for all eight, [`stack.png`](../concept_art/map/fishing-layers/stack.png) for how they fit together, and one sheet per layer in the same folder, such as [`3-sunken-city.jpg`](../concept_art/map/fishing-layers/3-sunken-city.jpg).
+
+They are separate from the island. Casting works as it does now: the screen flashes, and the camera moves to the layer and follows the hook down.
+
+| Layer | Depth | Height in studs | Width in studs |
+| --- | --- | --- | --- |
+| 1. Coral Reef | 0 to 50 m | 140 | 200 |
+| 2. Kelp Forest | 50 to 150 m | 200 | 230 |
+| 3. Sunken City | 150 to 400 m | 320 | 270 |
+| 4. Midnight Zone | 400 to 800 m | 396 | 320 |
+| 5. The Abyss | 800 to 1,500 m | 532 | 380 |
+| 6. Volcanic Trench | 1,500 to 3,000 m | 776 | 450 |
+| 7. The Void | 3,000 to 5,000 m | 900 | 530 |
+| 8. Unknown | 5,000 to 8,000 m | 1,092 | 620 |
+
+What players see in each one. The landmarks are proposed, and only scenery:
+
+| Layer | Landmark | Around it |
+| --- | --- | --- |
+| 1. Coral Reef | Sand shelves full of big, bright corals | Light from above, small yellow fish |
+| 2. Kelp Forest | A cave arch between giant kelp | Leafy shelves, light from above |
+| 3. Sunken City | A temple with a golden sun, and a sleeping stone giant below it | Shipwreck, treasure, lamps, a sea king statue |
+| 4. Midnight Zone | A colossal pink jellyfish | Glowing mushrooms, small jellyfish |
+| 5. The Abyss | The skeleton of a sea monster, with a light in one eye | Violet crystals, anglerfish, a huge anchor |
+| 6. Volcanic Trench | A volcano with two streams of lava | Glowing cracks, chimneys, tube worms |
+| 7. The Void | A black eclipse with a broken gold ring | Floating islands, stars, a ringed planet |
+| 8. Unknown | A sleeping giant that has one eye open | A glowing gate, chains, ruins |
+
+- They fit on top of each other with no gaps. A script checks this.
+- Each has 28,000 to 34,600 triangles. Lag in Studio and on phones isn't tested.
+- **Height follows the meters.** It's 20 x the square root of the meters a layer covers. With the same number of studs for every meter, the last layer would be 60 times as tall as the first.
+- **It fits the new map.** The opening at the top is 168 studs wide, like the hole of Beacon Falls at its current size. Together the layers are 4,356 studs tall.
+- The end of Unknown at 8,000 m is proposed. The sheets only say where it starts.
+- Sizes and water colors are in [`layers.json`](../../.claude/skills/build-map/maps/layers/layers.json). How to build one is in section 7 of the [build-map skill](../../.claude/skills/build-map/SKILL.md).
+
+**To decide before the game uses them:** which fish live in each layer, how much [luck](#luck) and income each one gives, and how fast the hook sinks. Today it takes 5 seconds at most, which is too fast for 4,356 studs.
 
 ### How each region looks
+
+These are the six old regions. For the new look, see [Fishing layers](#fishing-layers).
 
 **Look at:** [`docs/concept_art/regions/all-regions.jpg`](../concept_art/regions/all-regions.jpg) for all six in order. For one region, open its own image:
 
@@ -375,7 +418,7 @@ Region 6 comes fast, so plan the next regions early.
 
 Kai's art direction for Layout A, from December 25, 2026: a sunny lagoon with two waterfalls and a lighthouse in the north. It stands next to the old test map in Studio, but **the game doesn't use it yet**. The cast, ponds and training still use the old one. What's left to do is in [`MAP_NOTES.md`](MAP_NOTES.md).
 
-**Look at:** [`spawn-view.png`](../concept_art/map/beacon-falls/spawn-view.png), [`aerial.png`](../concept_art/map/beacon-falls/aerial.png), [`blueprint.png`](../concept_art/map/beacon-falls/blueprint.png) for measurements, and [`depth-study.png`](../concept_art/map/beacon-falls/depth-study.png) for ideas for the regions.
+**Look at:** [`spawn-view.png`](../concept_art/map/beacon-falls/spawn-view.png), [`aerial.png`](../concept_art/map/beacon-falls/aerial.png), [`blueprint.png`](../concept_art/map/beacon-falls/blueprint.png) for measurements, and [`depth-study.png`](../concept_art/map/beacon-falls/depth-study.png) for ideas for the [fishing layers](#fishing-layers).
 
 - Six stations, one every 60 degrees, starting in the east and going clockwise. Each has an 18 x 12 dock, a 60-stud pen, a number and a color: orange, pink, yellow, blue, purple, red.
 - A 14-stud sand path goes all the way around, over two bridges. Stairs lead up to the lighthouse.
