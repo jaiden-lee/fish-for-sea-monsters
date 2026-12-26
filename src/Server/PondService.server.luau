@@ -1,8 +1,8 @@
 --!strict
 -- Gives each player a pond, decides which fish are in it, and pays for them.
 --
--- Every model in Workspace.Map.Ponds is a pond. To add one, copy a pond there,
--- move it and change its OwnerColor attribute.
+-- Every model in Workspace.Map.Ponds is a pond. studio_connect_map.luau in the build-map
+-- skill makes them, one at every pen of the map. Floor is the surface of the water.
 --
 -- Each pond has a Folder in ReplicatedStorage.Ponds, and clients draw from that:
 --   OwnerId    0 when free

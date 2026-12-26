@@ -13,7 +13,7 @@ local Luck = require(Shared.Luck)
 local Inventory = require(script.Parent:WaitForChild("Inventory"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 
-local castZone = Workspace:WaitForChild("Map"):WaitForChild("FishingHole"):WaitForChild("CastZone") :: BasePart
+local castZones = Workspace:WaitForChild("Map"):WaitForChild("FishingHole"):WaitForChild("CastZones") -- one on every dock
 
 local random = Random.new()
 local lastCast: { [Player]: number } = {}
@@ -48,7 +48,7 @@ local function isOnCastZone(player: Player): boolean
 	if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
 		return false
 	end
-	return FishingMath.isInZone(castZone, root.Position, GameConfig.Fishing.ZoneTolerance)
+	return FishingMath.isInAnyZone(castZones, root.Position, GameConfig.Fishing.ZoneTolerance)
 end
 
 -- Returns the catch, or nil when the cast isn't allowed.
