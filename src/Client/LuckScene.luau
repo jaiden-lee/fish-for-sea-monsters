@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local FishingMath = require(Shared.FishingMath)
+local FishModel = require(Shared:WaitForChild("FishModel"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local LuckRoll = require(script.Parent:WaitForChild("LuckRoll"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
@@ -54,17 +55,7 @@ function LuckScene.play(
 	rolls: { number },
 	isSkipped: () -> boolean
 )
-	for _, part in shadow:GetDescendants() do
-		if part:IsA("SurfaceAppearance") then
-			part:Destroy()
-		elseif part:IsA("BasePart") then
-			if part:IsA("MeshPart") then
-				part.TextureID = ""
-			end
-			part.Color = Palette.Ink
-			part.Material = Enum.Material.SmoothPlastic
-		end
-	end
+	FishModel.darken(shadow)
 	-- Its outline lights up right before it bites. In dark regions there's a faint one from the start.
 	local faint: number = FishingMath.lightAt(depth).FishOutline
 	local outline = Instance.new("Highlight")

@@ -3,6 +3,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -45,6 +46,28 @@ local function rollFish(regionIndex: number, boost: number): string?
 		end
 	end
 	return randomFish(regionIndex, "Common")
+end
+
+-- The /catch command of TestRods picks the next fish, only in Studio. The second one is true for a fish that isn't in the game yet.
+local function testFish(player: Player, regionIndex: number): (string?, boolean)
+	local wanted = if RunService:IsStudio() then player:GetAttribute("TestCatch") :: string? else nil
+	if not wanted then
+		return nil, false
+	end
+	player:SetAttribute("TestCatch", nil)
+	if GameConfig.Fish[wanted] or GameConfig.UpcomingFish[wanted] then
+		return wanted, GameConfig.UpcomingFish[wanted] ~= nil
+	end
+	local upcoming = {}
+	for id, fish in GameConfig.UpcomingFish do
+		if fish.Rarity == wanted then
+			table.insert(upcoming, id)
+		end
+	end
+	if #upcoming > 0 then
+		return upcoming[random:NextInteger(1, #upcoming)], true
+	end
+	return randomFish(regionIndex, wanted), false
 end
 
 local function leaveLayers(player: Player)
@@ -141,15 +164,19 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 	local region = FishingMath.regionAt(depth)
 	local boost = Luck.boost(Luck.total(dice), region)
 
-	local fishId = rollFish(region, boost)
+	local test, isPreview = testFish(player, region)
+	local fishId = test or rollFish(region, boost)
 	if not fishId then
 		return nil
 	end
 
 	-- The fish is theirs from here on, even if they leave before the cutscene ends.
 	local size, mutation = FishTraits.rollSize(boost), FishTraits.rollMutation(boost)
-	local id = Inventory.addCatch(player, fishId, size, mutation)
-	if not id then
+	if isPreview then
+		size, mutation = 1, FishTraits.NO_MUTATION
+	end
+	local id = if isPreview then nil else Inventory.addCatch(player, fishId, size, mutation)
+	if not id and not isPreview then
 		return nil
 	end
 	lastCast[player] = now
@@ -157,6 +184,7 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 	local layerTops, layerHeight = loadLayers(player, depth)
 	return {
 		Id = id,
+		IsPreview = isPreview, -- only to look at, they don't get it
 		FishId = fishId,
 		Size = size,
 		Mutation = mutation,

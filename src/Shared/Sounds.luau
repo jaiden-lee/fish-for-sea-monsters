@@ -69,12 +69,31 @@ Sounds.Effects = {
 	BiteBoom = { Id = 9125401226, Volume = 1 },
 	Reel = { Id = 9114449412, Volume = 1 },
 
+	-- The animation of a special catch, CatchShow. It plays many of the others too, higher or lower
+	Rise = { Id = 9125805094, Volume = 0.6 }, -- a tone that climbs, 4 seconds
+	RiseLong = { Id = 9125804776, Volume = 0.6 }, -- the same in 6.5 seconds
+	Thunder = { Id = 9126082854, Volume = 0.8 },
+	Crack = { Id = 9114031754, Volume = 0.9, From = 0.03, Vary = 0.05 }, -- one sharp crack in glass
+	IceCrack = { Id = 9114858583, Volume = 0.8, From = 0.17, To = 0.95, Vary = 0.05 }, -- a heavy crack in ice
+	IceCracks = { Id = 9114858761, Volume = 1, From = 0.15 }, -- cracks that keep spreading, 6 seconds
+	Shatter = { Id = 9114031948, Volume = 0.85, From = 0.36 }, -- a window breaks
+	Shards = { Id = 9114601620, Volume = 1, From = 1.1 }, -- bits of glass fall down
+	Creak = { Id = 9126232049, Volume = 1.3, From = 0.2, Vary = 0.04 },
+	Crunch = { Id = 9113660936, Volume = 0.8, From = 0.03 },
+	Clunk = { Id = 9125665221, Volume = 1.5, From = 0.13 }, -- heavy metal
+	Sweep = { Id = 9125357282, Volume = 0.9, From = 1 }, -- a big, airy whoosh
+	Surge = { Id = 9120607006, Volume = 0.8, From = 0.42 }, -- a wave rushes in
+	Geyser = { Id = 9120558177, Volume = 0.7, From = 0.65, To = 4.5 }, -- water shoots up
+	Growl = { Id = 9125470377, Volume = 1.6, From = 0.05 },
+	Roar = { Id = 9120031442, Volume = 1 }, -- a lion with thunder
+	Blast = { Id = 9120704346, Volume = 0.8, From = 0.28 }, -- a deep explosion
+
 	-- Showing the catch
 	Catch = { Id = 9040476898, Volume = 0.5 }, -- Early Bird: a short, happy tropical tune
 	LinePop = { Id = 9117848644, Volume = 0.25, From = 0.14 }, -- each line of text
 	CatchRare = { Id = 1836860398, Volume = 0.35 }, -- Winning Spirit: for the rarities below
 } :: { [string]: Sound }
 
-Sounds.RareCatches = { Epic = true, Legendary = true, Mythic = true } :: { [string]: boolean }
+Sounds.RareCatches = { Epic = true, Legendary = true, Mythic = true, Secret = true, Forgotten = true } :: { [string]: boolean }
 
 return Sounds

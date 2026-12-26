@@ -134,7 +134,7 @@ local function newEmitter(layer: Layer, options: Options): ParticleEmitter?
 	emitter.Color = ColorSequence.new(color, if layer.ColorEnd then colorOf(layer.ColorEnd, options.Color) else color)
 	emitter.Lifetime = range(layer.Life or { 1, 1 }, 1)
 	emitter.Size = curve(layer.Size or { 1 }, scale, layer.Vary or 0)
-	emitter.Transparency = curve(layer.Clear or { 0 }, 1, 0)
+	emitter.Transparency = curve(layer.Clear or { 0, 0, 0.15, 1 }, 1, 0) -- fades out softly
 	emitter.Speed = range(layer.Speed, scale)
 	emitter.SpreadAngle = Vector2.one * (layer.Spread or 0)
 	emitter.Acceleration = Vector3.yAxis * -(layer.Gravity or 0) * scale
@@ -210,6 +210,7 @@ type Thrown = {
 	Age: number,
 }
 local thrown: { Thrown } = {}
+local pace, paceUntil = 1, 0
 local moving: RBXScriptConnection? = nil
 
 local function between(values: { number }?, otherwise: number): number
@@ -227,7 +228,15 @@ local function along(values: { number }, alpha: number): number
 	return first + ((values[index + 1] or first) - first) * (spot - index + 1)
 end
 
+-- Slows down everything that is thrown, for slow motion. Call it every frame. It wears off by itself.
+function Vfx.setPace(to: number)
+	pace, paceUntil = to, os.clock() + 0.2
+end
+
 local function moveThrown(dt: number)
+	if os.clock() < paceUntil then
+		dt *= pace
+	end
 	for index = #thrown, 1, -1 do
 		local bit = thrown[index]
 		bit.Age += dt
@@ -244,9 +253,9 @@ local function moveThrown(dt: number)
 		local position = bit.From + bit.Speed * (1 - slowed) / drag - fall * age * age / 2
 		local alpha = age / bit.Life
 		bit.Part.Size = (bit.Studs * along(layer.Size or { 1 }, alpha)):Max(Vector3.one * TINY)
-		if layer.Clear then
-			bit.Part.Transparency = along(layer.Clear, alpha)
-		end
+		-- Fades in the last part of its life, on top of its own Clear.
+		local clear = if layer.Clear then along(layer.Clear, alpha) else 0
+		bit.Part.Transparency = clear + (1 - clear) * math.max((alpha - 0.7) / 0.3, 0) ^ 2
 		local speed = bit.Speed * slowed - fall * age
 		if layer.Along and speed.Magnitude > 0.1 then
 			-- Its top points where it flies.

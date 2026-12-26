@@ -82,9 +82,20 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 - **On the way down:** a ring in the color of the water at every new region, bubbles, and small things that drift by in each region, such as leaves or embers.
 - **Bite:** a comic burst, rings and bubbles. While a Legendary or Mythic fights, the water is pulled in.
 - **Catch:** every rarity has its own effect, from one ring for a Common to a pulled-in swirl, shockwaves and lightning for a Mythic. They show after the white flash.
+- **Rare catches:** from Epic up, an animation plays first. See the catch animations below.
 - **Ponds:** a small splash when a fish hops out, lands or is placed.
 
 **The white flash (Allison's pick):** after the luck scene, right before the catch shows, still underwater. It stays fully white for 0.2 seconds and covers the whole screen, also next to a notch. It's `FlashGui` in `StarterGui`.
+
+**Catch animations (proposed):** Kai asked for these on December 26, 2026: smooth, and more dramatic with every rarity. They play after the bite, as black shapes and light. The white flash and the reveal come after them. A tap skips one after a second. The code is `src/Client/CatchShow.luau`, its numbers are `CatchShow` in `src/Shared/GameConfig.luau`, and the [`cutscene` skill](../../.claude/skills/cutscene/SKILL.md) explains how to make more.
+
+| Rarity | What happens |
+| --- | --- |
+| Epic | Ribbons of light wind up around the fish and burst |
+| Legendary | A giant clam rises, and opens on golden light |
+| Mythic | Tentacles curl around a crystal with the fish inside, and crush it |
+| Secret | The water breaks like glass. The fish is in an empty place, with rings of light |
+| Forgotten | Each creature has its own, from the ideas under [Secret and Forgotten](#secret-and-forgotten-creatures-proposed): Krill Lion's golden lion, The First Tide's rising world, and Last Cast's eclipse and chains |
 
 **The reveal:** this is Allison's design, from a screenshot of Snipe For Animals. It's still part of the cutscene, with black bars and light rays behind the fish. The fish stays still, and the camera circles it. The name and rarity are above it, its earnings and size below it, and "Click to continue" is in the bottom bar. Doing it underwater, at the depth of the catch, is proposed, so the region is the backdrop. The numbers are `CatchReveal` in `src/Shared/GameConfig.luau`, and the texts are `Reveal` in `CinemaGui`.
 
@@ -243,7 +254,7 @@ Added December 24, 2026. The first 72 creatures, on 24 sheets, three per sheet. 
 
 ### Secret and Forgotten creatures (proposed)
 
-Added December 25, 2026. Not built yet. 15 more creatures in two new tiers above Mythic, on 5 sheets in `docs/concept_art/fish/09-Secret-and-Forgotten/`. They are in `Creature-index.csv` too, but not in `Bestiary.html`.
+Added December 25, 2026. Players can't catch them yet. Only their [catch animations](#casting-prototype) are built, and their models are in `ReplicatedStorage.UpcomingFishModels`. 15 more creatures in two new tiers above Mythic, on 5 sheets in `docs/concept_art/fish/09-Secret-and-Forgotten/`. They are in `Creature-index.csv` too, but not in `Bestiary.html`.
 
 **Secret:** each area has a combined 1 in 500 chance, split equally between its Secrets.
 
@@ -279,7 +290,7 @@ Added December 25, 2026. Not built yet. 15 more creatures in two new tiers above
 
 - With the current placeholder numbers, a Secret (1 in 500) is more common than a Mythic (1 in 1,000 in region 1, and rarer deeper).
 - Whether luck changes these chances.
-- What they earn, and their tier colors.
+- What they earn, and their tier colors. The first colors are in the [style guide](STYLE_GUIDE.md#rarity-decided).
 
 ### Fishing layers
 

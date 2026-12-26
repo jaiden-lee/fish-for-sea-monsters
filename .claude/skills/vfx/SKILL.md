@@ -40,6 +40,8 @@ If the design doc doesn't have the moment, ask before adding it.
 - **Three sizes:** one big shape, a few medium ones and many small ones.
 - **Fast, then slow.** Meshes use `Ease = Style.Quint`. Bits get a high `Speed` with `Drag = 3`.
 - **Stagger it.** Start the second ring 0.08 to 0.2 seconds later, with `At`. Never play everything at the same moment.
+- **Leave softly and soon.** Bits fade by themselves near the end of their life. Kai found effects that stay too long, or stop suddenly, worse than small ones.
+- **Change speed smoothly.** `Vfx.setPace` slows down everything thrown for a moment, right before a hit. See the [`cutscene` skill](../cutscene/SKILL.md) for whole scenes.
 - **Shrink to nothing.** End `Size` at 0 instead of only fading. See-through bits look muddy.
 - **Vary it.** Life, speed, size and spin are ranges, so no two bits are the same.
 - **Two or three colors:** one main color, `Pearl` or `Foam` for light, and one accent. All from `Palette.luau`.
@@ -65,6 +67,20 @@ If the design doc doesn't have the moment, ask before adding it.
 | `ShardRing` | Crystals shooting out of the ground | 480 |
 | `Lightning` | Bolt with two arms | 104 |
 | `FoamBall` | One big puff of foam | 320 |
+
+Made for the catch animations in `CatchShow.luau`, but free to use anywhere:
+
+| Mesh | Looks like |
+| --- | --- |
+| `Spout`, `SpoutLace`, `SpoutTop`, `SpoutFoam` | A twisted waterspout, its foam ribbons, the water that falls over, and foam around the bottom. Turn them at different speeds and it flows |
+| `Tentacle`, in `VfxRigs` | A tentacle with 10 bones. See "A piece that bends" below |
+| `TideWave` | A ring of water that curls to the middle |
+| `OrbitRing`, `Corona`, `LightCone` | A slim ring with gems, flames around a black sun, a beam of light |
+| `Globe` | A smooth ball. It also shows from the inside, as a sky |
+| `Crack`, `Pane` | Breaking glass and its splinters |
+| `Shell`, `Cocoon` | Half a giant clam with its hinge as the origin, and a giant crystal |
+| `ChainLink`, `BigHook` | A chain and a hook |
+| `Lion…` and `ManeLock` | A lion's head with a jaw that opens, and one lock of its mane |
 
 These are light enough to throw many of, with a `Count`:
 
@@ -98,10 +114,11 @@ All pictures are white with smooth edges, so any color works. Their top is up.
 ### How to model a smooth piece
 
 - **One closed surface, never a row of boxes.** The first shockwave was 20 boxes in a circle. Every corner showed, and where see-through boxes overlapped they were darker.
-- Use the helpers in `make_vfx_meshes.py`: `spin` for rings and waves, `stack` for drops and columns, `sweep` for ribbons, `cloud` for foam.
+- Use the helpers in `make_vfx_meshes.py`: `spin` for rings and waves, `stack` for drops and columns, `sweep` for ribbons, `tube` for hoses, `cloud` for foam.
 - Big rings need about 56 steps around to look round. Small thrown pieces need 6 to 10.
 - Shade it smooth. Only crystals and lightning keep flat sides (`sharp`).
 - Give it a shape that's thick in the middle and thin at the ends, so it looks like it moves.
+- **A piece that bends** needs bones. `make_vfx_meshes.py` also writes `VfxTentacle.fbx`, one mesh with bones `B1` to `B10`. It's model `72388851872286`, replaced with a `PATCH` like the kit. Insert it in `ServerStorage` as `VfxTentacle`, and `studio_vfx_kit.luau` puts it in `ReplicatedStorage.VfxRigs`.
 - No Roblox `Part`, such as a `Ball` or a block, in an effect.
 
 ## 4. Add a new piece

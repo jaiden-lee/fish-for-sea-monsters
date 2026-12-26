@@ -14,6 +14,7 @@ local Palette = require(script.Parent.Palette)
 local FishTraits = require(script.Parent.FishTraits)
 
 local fishModels = ReplicatedStorage:WaitForChild("FishModels")
+local upcomingModels = ReplicatedStorage:WaitForChild("UpcomingFishModels") -- see UpcomingFish in GameConfig
 
 -- These parts keep their own look, so the face stays easy to read.
 local FACE_PARTS = { Eye = true, Pupil = true, Mouth = true, MouthIn = true, Tooth = true }
@@ -69,7 +70,7 @@ end
 
 -- Returns nil when the fish has no model. scale is compared to the model as it was made.
 function FishModel.make(fishId: string, mutation: string, scale: number): Model?
-	local template = fishModels:FindFirstChild(fishId)
+	local template = fishModels:FindFirstChild(fishId) or upcomingModels:FindFirstChild(fishId)
 	if not template then
 		return nil
 	end
@@ -77,6 +78,21 @@ function FishModel.make(fishId: string, mutation: string, scale: number): Model?
 	model:ScaleTo(model:GetScale() * scale)
 	mutate(model, mutation)
 	return model
+end
+
+-- Turns a model into a flat dark shape, so players can guess what it is.
+function FishModel.darken(model: Model)
+	for _, part in model:GetDescendants() do
+		if part:IsA("SurfaceAppearance") then
+			part:Destroy()
+		elseif part:IsA("BasePart") then
+			if part:IsA("MeshPart") then
+				part.TextureID = ""
+			end
+			part.Color = Palette.Ink
+			part.Material = Enum.Material.SmoothPlastic
+		end
+	end
 end
 
 -- How big a fish of this size is in a pond.

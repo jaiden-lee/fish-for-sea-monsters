@@ -248,10 +248,34 @@ GameConfig.CatchReveal = {
 	Sparkles = 18,
 	EffectDelay = 0.2, -- the burst of its rarity waits until the flash is nearly gone
 	EffectPerStud = 0.1, -- how big that burst is, for every stud of the fish's longest side
-	Shine = { Rare = "ShineSoft", Epic = "ShineSoft", Legendary = "ShineStrong", Mythic = "ShineStrong" } :: { [string]: string }, -- stays around the fish
-	PullsWater = { Legendary = true, Mythic = true } :: { [string]: boolean }, -- while it fights
+	Shine = { Rare = "ShineSoft", Epic = "ShineSoft", Legendary = "ShineStrong", Mythic = "ShineStrong", Secret = "ShineStrong", Forgotten = "ShineStrong" } :: { [string]: string }, -- stays around the fish
+	PullsWater = { Legendary = true, Mythic = true, Secret = true, Forgotten = true } :: { [string]: boolean }, -- while it fights
 	LineDelay = 0.14, -- seconds between the lines of text
 	ContinueDelay = 0.35, -- before a click counts, so a tap that was meant for the dice doesn't close it
+}
+
+-- The animation between the white flash and the reveal, for Epic and rarer. The animations and their timing are in
+-- src/Client/CatchShow.luau. One unit there is a tenth of the fish.
+GameConfig.CatchShow = {
+	Speed = 1.15, -- how fast all of them play
+	-- Time bends around every hit: it slows down right before it, rushes through it and settles.
+	SlowTo = 0.6, -- how much slower at the slowest moment, as a share
+	SlowTime = 0.17, -- how wide that dip is
+	RushBy = 0.5, -- how much faster right after
+	RushTime = 0.22,
+	SlowestSpeed = 0.25,
+	LongestFrame = 0.05, -- seconds. After a stutter it goes on from where it was, instead of jumping ahead
+	ClearTime = 0.5, -- seconds the first flash takes to fade
+	WhiteTime = 0.24, -- how fast the screen turns white at the end, while the animation keeps moving
+	HoldTime = 0.04, -- and how long it stays white
+	StayTime = 1.8, -- how long the things around the catch stay
+	GoTime = 1.4, -- and how long they take to go away
+	SkipAfter = 1, -- a tap skips it from this second on, so a tap that was meant for the dice doesn't
+	CameraUnits = 20, -- from the camera to the fish
+	VoidOffset = Vector3.new(0, 3000, 0), -- Secret and Forgotten play in an empty place, this far from the cast
+	VoidRoom = 340, -- studs the camera may be away there
+	VoidSize = 160, -- times 10 studs is how wide that place is
+	VoidSun = 1.4,
 }
 
 -- What the rod shop sells, cheapest first. The region each one is best for comes from its dice.
@@ -629,6 +653,26 @@ GameConfig.Fish = {
 	TideEmperor = { Name = "Tide Emperor", Region = 8, Rarity = "Legendary", Pond = { Scale = 0.38, Sink = 0.2, Motion = "Loiter" } },
 	Endless = { Name = "Endless", Region = 8, Rarity = "Mythic", Pond = { Scale = 0.44, Sink = 0.2, Motion = "Loiter" } },
 } :: { [string]: Fish }
+
+-- These have a model and an animation, but can't be caught yet. The chances, income and colors are still to decide.
+-- In Studio, /catch shows them. The models are in ReplicatedStorage.UpcomingFishModels.
+GameConfig.UpcomingFish = {
+	ReefRoyal = { Name = "Reef Royal", Rarity = "Secret" },
+	PaperTiger = { Name = "Paper Tiger", Rarity = "Secret" },
+	Mossback = { Name = "Mossback", Rarity = "Secret" },
+	Hitchhiker = { Name = "Hitchhiker", Rarity = "Secret" },
+	Locksmith = { Name = "Locksmith", Rarity = "Secret" },
+	Jackpot = { Name = "Jackpot", Rarity = "Secret" },
+	Blackout = { Name = "Blackout", Rarity = "Secret" },
+	Wreckbite = { Name = "Wreckbite", Rarity = "Secret" },
+	Sunforge = { Name = "Sunforge", Rarity = "Secret" },
+	Starjaw = { Name = "Starjaw", Rarity = "Secret" },
+	TheFerryman = { Name = "The Ferryman", Rarity = "Secret" },
+	FalseHook = { Name = "False Hook", Rarity = "Secret" },
+	KrillLion = { Name = "Krill Lion", Rarity = "Forgotten" },
+	TheFirstTide = { Name = "The First Tide", Rarity = "Forgotten" },
+	LastCast = { Name = "Last Cast", Rarity = "Forgotten" },
+} :: { [string]: { Name: string, Rarity: string } }
 
 GameConfig.RarityColors = Palette.Rarity
 

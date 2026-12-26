@@ -73,6 +73,8 @@ Kai asked on December 25, 2026 for lighting that fits the mood of each region.
 | --- | --- | --- | --- | --- | --- |
 | `#D5DEE3` | `#6CC45A` | `#4FA3E8` | `#B884F5` | `#FFC233` | `#FF5F57` |
 
+Proposed for the two tiers that aren't in the game yet: Secret `#2EF2D0` and Forgotten `#FF4FA8`.
+
 These are for text. Cards and pictures use a deeper version, `Palette.Ui.Rarity`. For Common that's slate, `#5C7482`. Always write the rarity name too, so it never depends on color alone.
 
 ### Mutations (proposed)
@@ -183,6 +185,7 @@ Kai asked for these on December 26, 2026. Follow the [`vfx` skill](../../.claude
 - **One big clear shape first,** then rings and bits that slow down and shrink.
 - **Water** is `Foam` with a little of the water's color. **Light** is `Pearl`, and the accent `Butter`.
 - **Catches** use the rarity or mutation color with `Pearl`. Rarer means another shape and timing, not only more bits.
+- **Catch animations** go from Epic to Forgotten, each with its own idea. Movement is slow before a hit and fast through it, nothing freezes, and everything fades or shrinks away softly. Follow the [`cutscene` skill](../../.claude/skills/cutscene/SKILL.md).
 - **Glow and lights** are for bites and rewards, and for small things in dark regions.
 - Never cover the fish or the text for more than a moment.
 

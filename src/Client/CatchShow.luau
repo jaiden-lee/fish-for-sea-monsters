@@ -1,0 +1,1357 @@
+--!strict
+-- The animation before a special catch is shown. Epic has the first one, and every rarity after that is longer and bigger:
+--   Epic       a bubble that beats like a heart and bursts
+--   Legendary  a golden clam rises, shakes and opens
+--   Mythic     tentacles crush a giant crystal in a thunderstorm
+--   Secret     three rings lock into a gate, and something comes out of it
+--   Forgotten  the world breaks like glass, and then each creature has its own
+-- It starts and ends behind the white flash, so CastCutscene.reveal follows it. Times are CatchShow in GameConfig.
+--
+-- A show is a function that makes its models and returns a Show. Its Update puts everything where it belongs at a
+-- moment. It only depends on the time, so it's smooth at any frame rate.
+-- Everything is measured in units. The fish is always 10 units long, so a show fits every fish. -Z is where it looks.
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Palette = require(Shared:WaitForChild("Palette"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local Vfx = require(script.Parent:WaitForChild("Vfx"))
+
+local settings = GameConfig.CatchShow
+local meshes = ReplicatedStorage:WaitForChild("VfxMeshes") :: any
+local rigs = ReplicatedStorage:WaitForChild("VfxRigs") :: any -- meshes with bones
+local Style, Direction = Enum.EasingStyle, Enum.EasingDirection
+local TINY = 0.05
+local FISH_UNITS = 10
+local INK, PEARL, BUTTER, FOAM = Palette.Ink, Palette.Pearl, Palette.Butter, Palette.Map.Foam
+local GOLD = Palette.Rarity.Legendary
+
+type Piece = { Part: MeshPart, Size: Vector3, Origin: Vector3 }
+type Rig = { Model: Model, Part: MeshPart, Bones: { { Bone: Bone, In: Vector3, Side: Vector3 } }, By: number }
+type Show = {
+	Length: number, -- seconds
+	Hits: { { number } }, -- the big moments, and how strongly time bends around each. See speedAt
+	Cues: { { At: number, Run: () -> () } }, -- things that happen once, such as sounds and effects, in order
+	Update: (number) -> (),
+	After: ((number) -> ())?, -- like Update, for what stays around the fish while its name shows
+	Leave: (() -> ())?, -- leaves the world, for a show that was skipped before it did
+}
+
+local CatchShow = {}
+
+-- 0 before from, 1 after to, and a smooth way between.
+local function smooth(time: number, from: number, to: number, style: Enum.EasingStyle?, direction: Enum.EasingDirection?): number
+	return TweenService:GetValue(math.clamp((time - from) / (to - from), 0, 1), style or Style.Sine, direction or Direction.InOut)
+end
+
+local function mix(from: number, to: number, alpha: number): number
+	return from + (to - from) * alpha
+end
+
+-- Jumps to 1 at a moment and dies out. A higher fade is shorter.
+local function kick(time: number, at: number, fade: number): number
+	return if time < at then 0 else math.exp(-(time - at) * fade)
+end
+
+-- What stays around the catch lasts for a moment and then goes: 0 while it's there and 1 when it's gone.
+local function gone(time: number): number
+	return smooth(time, settings.StayTime, settings.StayTime + settings.GoTime)
+end
+
+local function turn(x: number, y: number, z: number): CFrame
+	return CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
+end
+
+-- Slow right before a hit, fast through it, then normal again. All of it is one smooth curve, so nothing jerks.
+local function speedAt(hits: { { number } }, time: number): number
+	local speed = 1
+	for _, hit in hits do
+		local before = (time - hit[1] + settings.SlowTime * 0.6) / settings.SlowTime
+		local after = (time - hit[1] - settings.RushTime) / settings.RushTime
+		speed += hit[2] * (settings.RushBy * math.exp(-after * after) - settings.SlowTo * math.exp(-before * before))
+	end
+	return math.max(speed, settings.SlowestSpeed)
+end
+
+local Stage = {}
+Stage.__index = Stage
+
+local function newStage(cutscene: any, shape: Model, glow: Color3): any
+	local size = shape:GetExtentsSize()
+	local parts = {}
+	for _, part in shape:GetDescendants() do
+		if part:IsA("BasePart") then
+			table.insert(parts, part)
+		end
+	end
+	return setmetatable({
+		cutscene = cutscene,
+		folder = cutscene.folder,
+		shape = shape,
+		shapeParts = parts,
+		shapeScale = shape:GetScale(),
+		shapeBy = 1,
+		glow = glow,
+		center = cutscene.hookPosition :: Vector3,
+		unit = math.max(size.X, size.Y, size.Z) / FISH_UNITS, -- studs
+		calm = cutscene.effectAmount(), -- lower with Reduce Motion
+		pieces = {} :: { Piece },
+	}, Stage)
+end
+
+function Stage.piece(self: any, mesh: string, color: Color3, neon: boolean?, clear: number?): Piece
+	local part = meshes[mesh]:Clone() :: MeshPart
+	local piece = { Part = part, Size = part.Size, Origin = part:GetAttribute("Origin") or Vector3.zero }
+	part.Color = color
+	part.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	part.Transparency = clear or 0
+	part.Size = Vector3.one * TINY
+	part.CFrame = CFrame.new(self.center)
+	part.LocalTransparencyModifier = 1
+	part.Parent = self.folder
+	table.insert(self.pieces, piece)
+	return piece
+end
+
+function Stage.pieceList(self: any, count: number, mesh: string, color: Color3, neon: boolean?, clear: number?): { Piece }
+	local list = {}
+	for index = 1, count do
+		list[index] = self:piece(mesh, color, neon, clear)
+	end
+	return list
+end
+
+function Stage.putWorld(_self: any, piece: Piece, world: CFrame, growth: Vector3)
+	local part = piece.Part
+	if math.min(growth.X, growth.Y, growth.Z) < 0.002 then
+		part.LocalTransparencyModifier = 1
+		return
+	end
+	part.LocalTransparencyModifier = 0
+	local size = (piece.Size * growth):Max(Vector3.one * TINY)
+	part.Size = size
+	part.CFrame = world * CFrame.new(-piece.Origin * size)
+end
+
+-- Puts a piece at a place in units. by is how many times its own size, and 0 hides it.
+function Stage.put(self: any, piece: Piece, frame: CFrame, by: number | Vector3)
+	local growth = if typeof(by) == "number" then Vector3.one * by else by :: Vector3
+	self:putWorld(piece, CFrame.new(self.center + frame.Position * self.unit) * frame.Rotation, growth * self.unit)
+end
+
+-- A mesh with a chain of bones, B1 at its base. It grows up, and its front is -X.
+function Stage.rig(self: any, name: string, color: Color3): Rig
+	local model = Instance.new("Model")
+	local part = rigs[name]:Clone() :: MeshPart
+	part.Color = color
+	part.LocalTransparencyModifier = 1
+	part.Parent = model
+	model.PrimaryPart = part
+	local bones = {}
+	for index = 1, 99 do
+		local bone = part:FindFirstChild(`B{index}`, true) :: Bone?
+		if not bone then
+			break
+		end
+		-- Which way its own axes point, so it can bend to the front and to the side.
+		local facing = part.CFrame:ToObjectSpace(bone.TransformedWorldCFrame).Rotation:Inverse()
+		bones[index] = { Bone = bone, In = facing * Vector3.zAxis, Side = facing * Vector3.xAxis }
+	end
+	model.Parent = self.folder
+	local rig = { Model = model, Part = part, Bones = bones, By = 1 }
+	table.insert(self.pieces, rig)
+	return rig
+end
+
+-- bend gets where a bone is, from 0 at the base to 1 at the tip, and returns how many degrees it bends to the front and to the side.
+function Stage.putRig(self: any, rig: Rig, frame: CFrame, by: number, bend: (number) -> (number, number))
+	by *= self.unit
+	if by < 0.02 then
+		rig.Part.LocalTransparencyModifier = 1
+		return
+	end
+	rig.Part.LocalTransparencyModifier = 0
+	if math.abs(by / rig.By - 1) > 0.002 then
+		rig.By = by
+		rig.Model:ScaleTo(by)
+	end
+	rig.Model:PivotTo(CFrame.new(self.center + frame.Position * self.unit) * frame.Rotation)
+	for index, link in rig.Bones do
+		local front, side = bend((index - 1) / (#rig.Bones - 1))
+		link.Bone.Transform = CFrame.fromAxisAngle(link.In, math.rad(front)) * CFrame.fromAxisAngle(link.Side, math.rad(side))
+	end
+end
+
+function Stage.hideAll(self: any)
+	for _, piece in self.pieces do
+		piece.Part.LocalTransparencyModifier = 1
+	end
+end
+
+-- Moves the dark fish. heat goes from black to its glowing color.
+function Stage.fish(self: any, frame: CFrame, by: number, heat: number)
+	by = math.max(by, 0.01)
+	if math.abs(by - self.shapeBy) > 0.001 then
+		self.shapeBy = by
+		self.shape:ScaleTo(self.shapeScale * by)
+	end
+	self.shape:PivotTo(CFrame.new(self.center + frame.Position * self.unit) * frame.Rotation)
+	local hot = math.clamp(heat, 0, 1)
+	for _, part in self.shapeParts do
+		part.Color = INK:Lerp(self.glow, hot)
+		part.Material = if hot > 0.04 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	end
+end
+
+function Stage.zoom(self: any, view: number)
+	view = math.clamp(view, 5, 100)
+	self.cutscene.fieldOfView, self.cutscene.fieldOfViewGoal = view, view
+end
+
+-- yaw 0 looks at the face of the fish. half is how many units fit between the middle and the top of the screen.
+-- near below 1 brings the camera closer, which makes everything look deeper.
+function Stage.look(self: any, yaw: number, height: number, half: number, aim: Vector3?, near: number?)
+	local cutscene = self.cutscene
+	local away = math.min(settings.CameraUnits * self.unit * (near or 1), cutscene.room - 2)
+	local angle = math.rad(yaw)
+	local direction = Vector3.new(math.sin(angle), height, -math.cos(angle)).Unit
+	local target = self.center + (aim or Vector3.zero) * self.unit
+	cutscene:_cutCamera(CFrame.lookAt(target + direction * away, target))
+	self:zoom(math.deg(2 * math.atan(half * self.unit / away)))
+end
+
+function Stage.shake(self: any, power: number, zoom: number)
+	self.cutscene:shake(power, zoom)
+end
+
+function Stage.effect(self: any, name: string, place: Vector3, scale: number, color: Color3?, facing: CFrame?)
+	Vfx.play(name, CFrame.new(self.center + place * self.unit) * (facing or CFrame.identity), {
+		Scale = scale * self.unit,
+		Color = color or self.glow,
+		Parent = self.folder,
+	})
+end
+
+-- Dims the water around the scene. 0 is normal and 1 hides everything outside the free room.
+function Stage.dim(self: any, alpha: number, color: Color3)
+	if not self.normal then
+		self.normal = { Color = Lighting.FogColor, From = Lighting.FogStart, To = Lighting.FogEnd }
+	end
+	local normal, room = self.normal, self.cutscene.room
+	Lighting.FogColor = normal.Color:Lerp(color, alpha)
+	Lighting.FogStart = mix(normal.From, room * 0.8, alpha)
+	Lighting.FogEnd = mix(normal.To, room * 1.8, alpha)
+end
+
+-- Leaves the world for an empty place of one color, far away from the map. The cutscene puts the light back when it ends.
+function Stage.void(self: any, color: Color3, shade: Color3)
+	local cutscene = self.cutscene
+	self.center += settings.VoidOffset
+	cutscene.hookPosition = self.center
+	cutscene.room = settings.VoidRoom
+	Workspace.CurrentCamera.CFrame += settings.VoidOffset -- effects check how far away the camera is
+	Lighting.FogStart, Lighting.FogEnd = 1e5, 1e5
+	Lighting.Ambient, Lighting.OutdoorAmbient = shade, shade
+	Lighting.Brightness = settings.VoidSun
+	Lighting.ColorShift_Top = Color3.new()
+	self.sky = self:piece("Globe", color, true)
+	self:showSky()
+end
+
+function Stage.showSky(self: any)
+	if self.sky then
+		self:putWorld(self.sky, CFrame.new(self.center), Vector3.one * settings.VoidSize)
+	end
+end
+
+-- Straight behind the fish, seen from the camera, and turned to it.
+function Stage.behind(self: any, far: number): CFrame
+	local ahead: Vector3 = self.cutscene.cameraAt.LookVector
+	return CFrame.new(ahead * far) * CFrame.lookAt(Vector3.zero, -ahead)
+end
+
+function Stage.caption(self: any, text: string?)
+	self.onCaption(text)
+end
+
+-- A copy of the player's own character, about 3 units tall.
+function Stage.playerCopy(self: any): { put: (CFrame) -> (), remove: () -> () }?
+	local character = Players.LocalPlayer.Character
+	if not character then
+		return nil
+	end
+	local archivable = character.Archivable
+	character.Archivable = true
+	local copy = character:Clone()
+	character.Archivable = archivable
+	for _, thing in copy:GetDescendants() do
+		if thing:IsA("LuaSourceContainer") or thing:IsA("Tool") or thing:IsA("BillboardGui") or thing:IsA("Sound") then
+			thing:Destroy()
+		elseif thing:IsA("BasePart") then
+			thing.CanCollide, thing.CanQuery, thing.CanTouch, thing.CastShadow = false, false, false, false
+			thing.Anchored = true
+		end
+	end
+	local humanoid = copy:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		humanoid.EvaluateStateMachine = false
+	end
+	copy:ScaleTo(copy:GetScale() * 3 * self.unit / copy:GetExtentsSize().Y)
+	return {
+		put = function(frame: CFrame)
+			copy:PivotTo(CFrame.new(self.center + frame.Position * self.unit) * frame.Rotation)
+			if copy.Parent ~= self.folder then
+				copy.Parent = self.folder
+			end
+		end,
+		remove = function()
+			copy:Destroy()
+		end,
+	}
+end
+
+local SHOWS: { [string]: (any) -> Show } = {}
+
+---------------------------------------------------------------------------
+-- Epic: something is inside a bubble. It beats three times, swells up and bursts.
+function SHOWS.Epic(stage: any): Show
+	local bubble = stage:piece("Globe", stage.glow, false, 0.6)
+	local ribbons = { stage:piece("Helix", stage.glow:Lerp(INK, 0.35), true, 0.1), stage:piece("Helix", PEARL, true, 0.45) }
+	local stars = stage:pieceList(6, "Star", BUTTER, true)
+	local BEATS = { 1, 1.5, 1.95 }
+	local function beat(index: number)
+		return function()
+			stage:effect("ShowBeat", Vector3.zero, 0.8 + index * 0.15)
+			stage:shake(0.2 + index * 0.15, 2 + index * 2)
+			Sfx.play("DieBoom", 0.7 + index * 0.25, 0.8 + index * 0.15)
+			Sfx.play("Lunge", 0.5 + index * 0.2, 0.9 + index * 0.15)
+		end
+	end
+	return {
+		Length = 2.7,
+		Hits = { { BEATS[3], 0.4 }, { 2.45, 1 } },
+		Cues = {
+			{ At = 0.05, Run = function()
+				Sfx.play("Rise", 1, 1.4)
+				stage:effect("ShowBubbles", Vector3.new(0, -4, 0), 1)
+			end },
+			{ At = BEATS[1], Run = beat(1) },
+			{ At = BEATS[2], Run = beat(2) },
+			{ At = BEATS[3], Run = beat(3) },
+			{ At = 2.45, Run = function()
+				stage:effect("ShowBurst", Vector3.zero, 1)
+				stage:shake(0.8, 10)
+				Sfx.play("BiteBoom", 0.8, 1.2)
+				Sfx.play("Splash", 0.8, 1.1)
+			end },
+		},
+		Update = function(t)
+			local pulse = kick(t, BEATS[1], 7) + 1.3 * kick(t, BEATS[2], 7) + 1.7 * kick(t, BEATS[3], 7)
+			local swell = smooth(t, 2.1, 2.7, Style.Quint, Direction.In)
+			local size = 1.3 * smooth(t, 0, 0.6, Style.Back, Direction.Out) * (1 + 0.05 * pulse + 0.7 * swell)
+			local wobble = 0.03 * math.sin(t * 7)
+			stage:put(bubble, CFrame.identity, Vector3.new(size * (1 + wobble), size * (1 - wobble), size * (1 + wobble)))
+			bubble.Part.Transparency = 0.6 - 0.12 * math.min(pulse, 1) + 0.35 * smooth(t, 2.45, 2.7)
+			stage:fish(CFrame.new(0, 0.4 * math.sin(t * 3), 0) * turn(10 * math.sin(t * 2.2), 40 - 40 * smooth(t, 0, 2.4), 0), 1 + 0.03 * pulse, 0.12 * pulse + swell)
+
+			local spin = 130 * t + 200 * t * t
+			local tight = smooth(t, 0.2, 2.2)
+			for index, ribbon in ribbons do
+				local high = 0.95 * smooth(t, 0.15 * index, 0.8 + 0.15 * index, Style.Quint, Direction.Out)
+				local wide = mix(2.7, 1.75, tight) + 0.2 * index + 1.5 * swell
+				stage:put(ribbon, CFrame.new(0, -5 * high, 0) * turn(0, (if index == 1 then spin else 90 - spin * 0.7) * stage.calm, 0), Vector3.new(wide, high, wide))
+			end
+			for index, star in stars do
+				local angle = math.rad(index * 60 + spin * 0.5 * stage.calm)
+				local far = mix(13, 8.5, tight) + 8 * swell
+				local grown = 0.28 * smooth(t, 0.3 + index * 0.07, 0.7 + index * 0.07, Style.Back, Direction.Out)
+				stage:put(star, CFrame.new(math.cos(angle) * far, 3 * math.sin(angle * 2 + t), math.sin(angle) * far) * turn(0, t * 200 + index * 40, 0), grown)
+			end
+			stage:look(mix(35 - 100 * stage.calm, 35, smooth(t, 0, 2.6, Style.Quad, Direction.Out)), 0.2, mix(15, 10, smooth(t, 0, 2.2)), nil, 1.7)
+		end,
+		After = function(t)
+			for index, star in stars do
+				local angle = math.rad(index * 60 + t * 40)
+				stage:put(star, CFrame.new(math.cos(angle) * 8, 2.5 * math.sin(angle * 2 + t), math.sin(angle) * 8) * turn(0, t * 90 + index * 40, 0), 0.16 * smooth(t, 0.2, 0.9) * (1 - gone(t)))
+			end
+		end,
+	}
+end
+
+---------------------------------------------------------------------------
+-- Legendary: a golden clam comes up from below. Light leaks out every time it shakes, until it opens.
+function SHOWS.Legendary(stage: any): Show
+	local shells = stage:pieceList(2, "Shell", stage.glow)
+	local linings = stage:pieceList(2, "Shell", PEARL)
+	local rays = { stage:piece("RayFan", BUTTER, true, 0.6), stage:piece("RayFan", PEARL, true, 0.75) }
+	local pearl = stage:piece("Globe", BUTTER, true)
+	local SHAKES, OPEN = { 1.35, 1.95, 2.5 }, 3.05
+
+	-- open is in degrees. The hinge is behind the fish.
+	local function clam(base: CFrame, open: number, size: number)
+		local hinge = base * CFrame.new(0, 0, 7.5)
+		local flip = turn(0, 180, 0)
+		local rim = CFrame.new(0, -1.05 * size, 0) -- so the halves touch instead of crossing
+		local bottom = hinge * turn(-open * 0.12, 0, 0) * flip * rim
+		local top = hinge * turn(open * 0.88, 0, 0) * flip * turn(0, 0, 180) * rim
+		stage:put(shells[1], bottom, size)
+		stage:put(shells[2], top, size)
+		-- The inside is the same shell, a bit smaller, in another color.
+		local inner = CFrame.new(0, 0.06 * size, 0.35 * size)
+		stage:put(linings[1], bottom * inner, Vector3.new(0.93, 0.9, 0.93) * size)
+		stage:put(linings[2], top * inner, Vector3.new(0.93, 0.9, 0.93) * size)
+	end
+	local function shake(index: number)
+		return function()
+			stage:shake(0.35 + 0.2 * index, 3 + 2 * index)
+			stage:effect("ShowLeak", Vector3.new(0, 0, -7), 0.8 + 0.25 * index)
+			Sfx.play("DieBoom", 0.8 + 0.3 * index, 0.7 + 0.12 * index)
+			Sfx.play("DieLand", 0.6, 0.6 + 0.15 * index)
+			Sfx.play("Creak", 0.5 + 0.2 * index, 0.75 + 0.12 * index)
+		end
+	end
+	return {
+		Length = 4.5,
+		Hits = { { SHAKES[3], 0.5 }, { OPEN, 1.1 }, { 4.15, 0.5 } },
+		Cues = {
+			{ At = 0.05, Run = function()
+				Sfx.play("SceneStart")
+				Sfx.play("Rise", 1, 0.95)
+				stage:effect("ShowBubbles", Vector3.new(0, -14, 0), 2)
+			end },
+			{ At = 0.9, Run = function()
+				stage:effect("ShowBubbles", Vector3.new(0, -4, 0), 1.6)
+			end },
+			{ At = SHAKES[1], Run = shake(1) },
+			{ At = SHAKES[2], Run = shake(2) },
+			{ At = SHAKES[3], Run = shake(3) },
+			{ At = OPEN, Run = function()
+				stage:shake(1.2, 12)
+				stage:effect("ShowOpen", Vector3.zero, 1.3)
+				Sfx.play("BiteBoom")
+				Sfx.play("LuckDone")
+				Sfx.play("Creak", 1.2, 0.6)
+				Sfx.play("Sweep", 0.8, 1.2)
+			end },
+			{ At = 4.15, Run = function()
+				stage:effect("ShowBurst", Vector3.new(0, 4, 0), 1.3)
+				stage:shake(1, 8)
+				Sfx.play("BiteBoom", 0.8, 1.2)
+			end },
+		},
+		Update = function(t)
+			local rise = smooth(t, 0, 1.15, Style.Back, Direction.Out)
+			local open, shiver = 0, 0
+			for index, at in SHAKES do
+				open += (3 + 4 * index) * kick(t, at, 5)
+				shiver += (0.6 + 0.25 * index) * kick(t, at, 5)
+			end
+			local wide = smooth(t, OPEN, OPEN + 0.7, Style.Back, Direction.Out)
+			open += 98 * wide
+			local base = CFrame.new(math.sin(t * 60) * 0.25 * shiver, mix(-34, -1, rise) - 5 * smooth(t, OPEN, OPEN + 0.9), 0)
+				* turn(0, mix(-70 * stage.calm, 0, smooth(t, 0, 1.3, Style.Quad, Direction.Out)), math.sin(t * 47) * 2.5 * shiver)
+			clam(base, open, 1.6)
+
+			local out = smooth(t, OPEN + 0.15, 4.3, Style.Quint, Direction.Out)
+			stage:put(pearl, base, 0.35 * (1 - wide) * math.min(shiver, 1))
+			stage:fish(CFrame.new(0, mix(base.Y, 2.5, out), 0) * turn(0, 360 * stage.calm * (1 - out) + 20, 0), mix(0.35, 1, out) * smooth(t, OPEN - 0.05, OPEN + 0.2), smooth(t, 3.9, 4.5, Style.Quad, Direction.In))
+			for index, fan in rays do
+				-- So long that their ends are never in the picture.
+				local grown = (if index == 1 then 15 else 13) * smooth(t, OPEN, OPEN + 0.5, Style.Back, Direction.Out)
+				stage:put(fan, stage:behind(11 + index) * turn(0, 0, t * (if index == 1 then 25 else -35)), grown)
+			end
+			local near = smooth(t, 1.1, 2.9)
+			local back = smooth(t, OPEN, 4.2, Style.Quint, Direction.Out)
+			stage:look(mix(60 * stage.calm, 24, smooth(t, 0, 3)), mix(0.05, 0.3, near), mix(17, 12, near) + 6 * back, Vector3.new(0, mix(-4, 0, rise) + 2 * back, 0))
+		end,
+		-- The open clam waits under the fish, closes a bit and sinks.
+		After = function(t)
+			local sink = gone(t)
+			clam(CFrame.new(0, -8 + 0.3 * math.sin(t * 1.2) - 26 * sink * sink, -1), 128 + 2 * math.sin(t * 1.5) - 80 * sink, if sink < 1 then 1.05 else 0)
+		end,
+	}
+end
+
+---------------------------------------------------------------------------
+-- Mythic: it's locked in a giant crystal. Tentacles come out of a whirlpool and crush it while lightning strikes.
+function SHOWS.Mythic(stage: any): Show
+	local NIGHT = Palette.WaterLight.TheAbyss.Fog:Lerp(INK, 0.6)
+	local crystal, core = stage:piece("Cocoon", stage.glow, false, 0.45), stage:piece("Cocoon", stage.glow, true, 1)
+	local whirl = { stage:piece("Vortex", stage.glow, true, 0.15), stage:piece("Vortex", PEARL, true, 0.35) }
+	local tentacles = {}
+	for index = 1, 6 do
+		tentacles[index] = stage:rig("Tentacle", INK:Lerp(stage.glow, 0.22))
+	end
+	local bolts = stage:pieceList(3, "Lightning", PEARL, true)
+	local cracks = stage:pieceList(3, "Crack", PEARL, true)
+	local shards = stage:pieceList(12, "Shard", stage.glow, true)
+	local STRIKES, GRAB, BREAK = { 2.75, 3.4, 4.05 }, 2.2, 5.2
+
+	local function strike(index: number)
+		return function()
+			stage:shake(0.8 + 0.3 * index, 5 + 3 * index)
+			stage:effect("ShowStrike", Vector3.new(0, 9, 0), 0.9 + 0.2 * index)
+			Sfx.play("Thunder", 0.6 + 0.2 * index, 1.3 - 0.12 * index)
+			Sfx.play("IceCrack", 0.5 + 0.2 * index, 1.25 - 0.12 * index)
+			Sfx.play("Crack", 0.4 + 0.2 * index, 1.1 - 0.1 * index)
+		end
+	end
+	return {
+		Length = 5.75,
+		Hits = { { GRAB, 0.8 }, { STRIKES[3], 0.5 }, { BREAK, 1.2 } },
+		Cues = {
+			{ At = 0.05, Run = function()
+				Sfx.play("SceneStart", 1.2, 0.8)
+				Sfx.play("RiseLong", 1, 1.15)
+			end },
+			{ At = 0.5, Run = function()
+				stage:effect("ShowBubbles", Vector3.new(0, -8, 0), 2.2)
+			end },
+			{ At = 1.1, Run = function()
+				Sfx.play("Splash", 0.6, 0.6)
+				Sfx.play("Surge", 0.7, 0.8)
+			end },
+			{ At = GRAB, Run = function()
+				stage:shake(0.9, 6)
+				Sfx.play("DieBoom", 1.6, 0.6)
+				Sfx.play("Crunch", 1, 0.7)
+				Sfx.play("Creak", 0.9, 0.55)
+				stage:effect("ShowBeat", Vector3.zero, 1.4)
+			end },
+			{ At = STRIKES[1], Run = strike(1) },
+			{ At = STRIKES[2], Run = strike(2) },
+			{ At = STRIKES[3], Run = strike(3) },
+			{ At = 4.45, Run = function()
+				Sfx.play("Stare", 1.2, 1.2)
+				Sfx.play("IceCracks", 0.9, 1.3)
+				stage:effect("ShowInhale", Vector3.zero, 1.4)
+			end },
+			{ At = BREAK, Run = function()
+				stage:shake(2, 16)
+				stage:effect("ShowShatter", Vector3.zero, 1.4)
+				Sfx.play("Shatter", 1.1, 0.8)
+				Sfx.play("Shards", 1, 0.9)
+				Sfx.play("BiteBoom", 1.3, 0.8)
+			end },
+		},
+		Update = function(t)
+			stage:dim(0.9 * smooth(t, 0, 1.2), NIGHT)
+			local rise = smooth(t, 0.1, 1.5, Style.Quint, Direction.Out)
+			local squeeze = smooth(t, GRAB - 0.25, GRAB, Style.Quad, Direction.In)
+			local hit = 0
+			for _, at in STRIKES do
+				hit += kick(t, at, 8)
+			end
+			local hold = smooth(t, 4.4, BREAK, Style.Quad, Direction.In) -- everything is still, and it lights up
+			local broken = smooth(t, BREAK, BREAK + 0.5, Style.Quint, Direction.Out)
+			local rattle = (0.35 * hit + 0.18 * squeeze * (1 - hold) + 0.12 * hold) * stage.calm
+			local place = CFrame.new(math.sin(t * 61) * rattle, mix(-30, 0, rise), math.cos(t * 53) * rattle) * turn(0, 40 * (1 - rise) + 8 * t, 0)
+			local size = Vector3.new(1.65, 1.15, 1.65) * (1 - 0.05 * squeeze) * (if t < BREAK then 1 else 0)
+			stage:put(crystal, place, size)
+			stage:put(core, place, size * 1.02)
+			core.Part.Transparency = 1 - 0.55 * math.min(hit, 1) - 0.75 * hold
+			stage:fish(CFrame.new(place.Position) * turn(6 * math.sin(t * 1.5), 25 * math.sin(t * 0.8), 0), 0.95 + 0.15 * broken, 0.35 * math.min(hit, 1) + 0.7 * hold + broken)
+
+			for index, piece in whirl do
+				local grown = (if index == 1 then 3.4 else 2.5) * smooth(t, 0.2, 1.4, Style.Quint, Direction.Out)
+				stage:put(piece, CFrame.new(0, -13, 0) * turn(0, -t * (if index == 1 then 150 else 220) * stage.calm, 0), Vector3.new(grown, 1.2, grown))
+			end
+			-- They rise one after another, lean back, grab the crystal, and are thrown off when it breaks.
+			for index, tentacle in tentacles do
+				local up = smooth(t, 0.9 + index * 0.09, 1.8 + index * 0.09, Style.Back, Direction.Out)
+				local size = (1.35 + 0.15 * (index % 2)) * up
+				local lean = mix(-20, 4, squeeze) + 5 * math.sin(t * 1.7 + index * 1.7) * (1 - squeeze) - 22 * broken
+				stage:putRig(tentacle, turn(0, index * 60 + 12 * t * stage.calm, 0) * CFrame.new(mix(12, 10, squeeze) + 4 * broken, -14, 0) * turn(0, 0, lean), size, function(share)
+					-- A wave runs up to the tip. The tip is always a bit later than the base, like a whip.
+					local wave = math.sin(t * 2.6 - share * 4.5 + index * 1.7) * (3 + 8 * share)
+					local grab = smooth(t, GRAB - 0.3 + 0.16 * share, GRAB + 0.05 + 0.2 * share, Style.Back, Direction.Out)
+					local thrown = smooth(t, BREAK + 0.12 * share, BREAK + 0.45 + 0.12 * share, Style.Quint, Direction.Out)
+					local front = mix(2 + 15 * share * share + wave, 3 + 17 * share + wave * 0.12 + 2.5 * hit, grab)
+					return mix(front, -11 + 6 * share, thrown), mix(wave * 0.4, 7 * share, grab) * (1 - thrown)
+				end)
+			end
+			for index, bolt in bolts do
+				local age = t - STRIKES[index]
+				stage:put(bolt, CFrame.new(0, 9.5, 0) * turn(0, index * 70, (index - 2) * 14), if age >= 0 and age < 0.4 then 2.1 else 0)
+				bolt.Part.Transparency = smooth(age, 0.08, 0.4)
+				-- A crack on the side of the crystal that the camera sees.
+				local grown = if t < BREAK then 0.6 * smooth(t, STRIKES[index], STRIKES[index] + 0.15, Style.Quint, Direction.Out) else 0
+				stage:put(cracks[index], CFrame.new(place.Position) * turn(0, -20 + (index - 2) * 32, 0) * CFrame.new(0, 5 - 3.4 * index, -6.3) * turn(0, 0, index * 50), 0.65 * grown)
+			end
+			local near = smooth(t, 1.6, 4.4)
+			local yaw = mix(35 - 130 * stage.calm, 20, smooth(t, 0, 4.4, Style.Sine, Direction.Out))
+			stage:look(yaw, mix(-0.12, 0.16, smooth(t, 0, 3)), mix(20, 14, near) - 3.5 * hold + 9 * broken, Vector3.new(0, -2 + 1.5 * near, 0))
+		end,
+		-- Pieces of the crystal float around it, over the whirlpool.
+		After = function(t)
+			local left = gone(t)
+			stage:dim(0.6 * (1 - left), NIGHT)
+			local out = smooth(t, 0, 1.4, Style.Quint, Direction.Out)
+			for index, shard in shards do
+				local angle = math.rad(index * 30 + t * 26)
+				local far = (8.5 + 1.8 * (index % 3)) * out
+				stage:put(shard, CFrame.new(math.cos(angle) * far, 4.2 * math.sin(index * 2.4) + 0.5 * math.sin(t * 1.4 + index), math.sin(angle) * far) * turn(t * 30 + index * 50, t * 22, index * 40), (0.16 + 0.06 * (index % 3)) * (1 - 0.6 * left))
+			end
+			for index, piece in whirl do
+				local grown = if index == 1 then 3.2 else 2.4
+				piece.Part.Transparency = 0.5 + 0.5 * left
+				stage:put(piece, CFrame.new(0, -12, 0) * turn(0, -t * (if index == 1 then 60 else 90), 0), Vector3.new(grown, 1, grown))
+			end
+			for index, tentacle in tentacles do
+				stage:putRig(tentacle, turn(0, index * 60 + 8 * t, 0) * CFrame.new(15, -15 - 26 * left, 0) * turn(0, 0, -16), if left < 1 then 1.4 else 0, function(share)
+					local wave = math.sin(t * 1.8 - share * 4.5 + index * 1.7)
+					return 1 + 15 * share * share + wave * (3 + 8 * share), math.cos(t * 1.5 - share * 4 + index) * 5 * share
+				end)
+			end
+		end,
+	}
+end
+
+---------------------------------------------------------------------------
+-- Secret: the world is gone. Three rings spin around a star, lock one by one, and open a gate. Something swims out of it.
+function SHOWS.Secret(stage: any): Show
+	local star = stage:piece("Star", PEARL, true)
+	local rings = { stage:piece("OrbitRing", stage.glow, true), stage:piece("OrbitRing", BUTTER, true), stage:piece("OrbitRing", PEARL, true) }
+	local arms = { stage:piece("Vortex", stage.glow, true, 0.1), stage:piece("Vortex", PEARL, true, 0.3), stage:piece("Vortex", BUTTER, true, 0.45) }
+	local beam = stage:piece("LightCone", stage.glow, true, 0.85)
+	local waves = stage:pieceList(5, "RippleRing", stage.glow, true, 0.3)
+	local SIZES, LOCKS = { 1.7, 2.3, 2.9 }, { 2.3, 3, 3.7 }
+	local OPEN, HOLD, BOOM = 4.2, 6.55, 7
+	local FACING = turn(-90, 0, 0) -- turns something flat to the camera
+
+	local function leave()
+		stage:void(Palette.Water.Unknown:Lerp(INK, 0.5), Palette.WaterLight.MidnightZone.Shade)
+	end
+	local function lock(index: number)
+		return function()
+			stage:shake(0.5 + 0.25 * index, 4 + 2 * index)
+			stage:effect("ShowLock", Vector3.zero, SIZES[index], nil, FACING)
+			Sfx.play("DieBoom", 1.2 + 0.2 * index, 0.5 + 0.12 * index)
+			Sfx.play("DieLand", 1, 0.5 + 0.2 * index)
+			Sfx.play("Clunk", 0.7 + 0.15 * index, 0.65 + 0.12 * index)
+		end
+	end
+	-- How each ring turns while it's free.
+	local function free(index: number, t: number): CFrame
+		return turn(t * (70 + 25 * index), t * (55 - 30 * index) + index * 60, index * 50)
+	end
+	return {
+		Length = 7.35,
+		Hits = { { 1.1, 0.4 }, { LOCKS[3], 0.6 }, { OPEN, 1 }, { BOOM, 1.1 } },
+		Leave = leave,
+		Cues = {
+			{ At = 0, Run = function()
+				leave()
+				stage:effect("ShowStars", Vector3.zero, 1)
+				Sfx.play("SceneStart", 1, 0.6)
+				Sfx.play("RiseLong", 1.1, 0.9)
+			end },
+			{ At = 0.5, Run = function()
+				Sfx.play("BoostTake", 1, 0.7)
+			end },
+			{ At = 1.1, Run = function()
+				stage:effect("ShowBeat", Vector3.zero, 1.2)
+				stage:shake(0.4, 5)
+				Sfx.play("DieBoom", 1, 0.7)
+			end },
+			{ At = LOCKS[1], Run = lock(1) },
+			{ At = LOCKS[2], Run = lock(2) },
+			{ At = LOCKS[3], Run = lock(3) },
+			{ At = OPEN, Run = function()
+				stage:shake(1.4, 12)
+				stage:effect("ShowOpen", Vector3.zero, 1.6)
+				stage:effect("ShowStars", Vector3.zero, 1)
+				Sfx.play("Thunder", 0.8, 0.8)
+				Sfx.play("Sweep", 1, 0.9)
+				Sfx.play("LuckDone", 1, 0.8)
+			end },
+			{ At = 5, Run = function()
+				Sfx.play("Rise", 1.2, 1.5)
+			end },
+			{ At = HOLD, Run = function()
+				stage:effect("ShowInhale", Vector3.zero, 1.6)
+			end },
+			{ At = BOOM, Run = function()
+				stage:shake(2.2, 18)
+				stage:effect("ShowBurst", Vector3.zero, 2)
+				stage:effect("ShowOpen", Vector3.zero, 2)
+				Sfx.play("BiteBoom", 1.4, 0.7)
+				Sfx.play("Blast", 0.8, 0.9)
+			end },
+		},
+		Update = function(t)
+			stage:showSky()
+			local fall = smooth(t, 0.1, 1.1, Style.Quad, Direction.In)
+			stage:put(star, CFrame.new(0, mix(26, 0, fall), 0) * turn(0, t * 240 * stage.calm, 0), (0.45 + 0.08 * math.sin(t * 9) + 0.6 * kick(t, 1.1, 5)) * (1 - smooth(t, OPEN, OPEN + 0.3)))
+
+			local boom = smooth(t, BOOM, BOOM + 0.35, Style.Quint, Direction.Out)
+			local pinch = smooth(t, HOLD, BOOM - 0.05, Style.Quad) * (1 - boom)
+			for index, ring in rings do
+				local grown = SIZES[index] * smooth(t, 1.05 + 0.12 * index, 1.9 + 0.12 * index, Style.Back, Direction.Out)
+				local set = smooth(t, LOCKS[index] - 0.35, LOCKS[index], Style.Back, Direction.In)
+				local spin = turn(0, (if index == 2 then -1 else 1) * smooth(t, LOCKS[index], 7, Style.Quad, Direction.In) * 420 * stage.calm, 0)
+				local size = grown * (1 + 0.16 * kick(t, LOCKS[index], 6) - 0.3 * pinch + 1.6 * boom)
+				stage:put(ring, free(index, t * stage.calm + 1):Lerp(FACING * spin, set), Vector3.new(size, size * 1.6, size))
+			end
+			local open = smooth(t, OPEN, OPEN + 0.8, Style.Back, Direction.Out) * (1 - 0.35 * pinch) * (1 - boom)
+			for index, arm in arms do
+				local grown = (2.1 - 0.35 * index) * open
+				stage:put(arm, CFrame.new(0, 0, 0.4 * index) * FACING * turn(0, -t * (90 + 60 * index) * stage.calm, 0), Vector3.new(grown, 2.6 * open, grown))
+			end
+			stage:put(beam, CFrame.new(0, 0, 10) * FACING, Vector3.new(2.4, 2.2, 2.4) * open)
+			-- Rings of light run out of the gate, over and over.
+			for index, wave in waves do
+				local age = (t * 0.7 + index / 5) % 1
+				stage:put(wave, CFrame.new(0, 0, mix(12, -12, age)) * FACING, mix(0.4, 2.6, age) * open)
+				wave.Part.Transparency = 0.25 + 0.75 * age
+			end
+			-- From a dot far away to right in front of you.
+			local come = smooth(t, OPEN + 0.35, HOLD, Style.Quad)
+			local by = if t < OPEN + 0.35 then 0 else mix(0.08, 1, come)
+			stage:fish(CFrame.new(math.sin(come * 7) * 3 * (1 - come), math.cos(come * 6) * 2 * (1 - come), mix(16, -1, come)) * turn(0, 0, (1 - come) * 540 * stage.calm), by + 0.25 * boom, smooth(t, HOLD, BOOM, Style.Quad, Direction.In))
+
+			local yaw = mix(70 * stage.calm, 0, smooth(t, 0, LOCKS[3])) + 9 * math.sin(math.max(t - LOCKS[3], 0) * 0.9) * stage.calm
+			local half = mix(11, 18, smooth(t, 0.9, 2.2)) - 3 * smooth(t, OPEN, HOLD) - 3 * pinch + 6 * boom
+			stage:look(yaw, mix(0.35, 0.02, smooth(t, 0, LOCKS[3])), half, nil, 2.2)
+		end,
+		After = function(t)
+			stage:showSky()
+			local out = smooth(t, 0, 1.2, Style.Back, Direction.Out)
+			for index, ring in rings do
+				-- Behind the fish, so nothing crosses it.
+				local tilt = turn(24 * math.sin(t * 0.7 + index * 2), 24 * math.cos(t * 0.6 + index * 2), 0)
+				stage:put(ring, stage:behind(15) * tilt * FACING * turn(0, t * (if index == 2 then -16 else 16), 0), (0.9 + 0.55 * index) * out)
+			end
+			for index, arm in arms do
+				local grown = (4.6 - 0.8 * index) * out
+				arm.Part.Transparency = mix(0.15 * index, 1, gone(t))
+				stage:put(arm, stage:behind(22 + index) * FACING * turn(0, -t * (12 + 9 * index), 0), Vector3.new(grown, 1, grown))
+			end
+		end,
+	}
+end
+
+---------------------------------------------------------------------------
+-- Forgotten: it looks like a normal catch, until the picture itself cracks and falls apart. Behind it is the real show.
+local BREAK_TIME = 2.5
+
+local function afterTheWorldBreaks(stage: any, sky: Color3, shade: Color3, act: Show): Show
+	local CRACKS = { 0.75, 1.3, 1.85 }
+	-- Which moment, where on the screen, and how far it reaches. 1 is from the middle to the top.
+	local PLACES = {
+		{ 1, 0.35, 0.2, 0.75 },
+		{ 2, -0.95, -0.3, 0.85 },
+		{ 2, 1.3, 0.45, 0.7 },
+		{ 3, -1.45, 0.45, 0.95 },
+		{ 3, 0.95, -0.5, 1 },
+		{ 3, -0.3, 0.6, 0.7 },
+		{ 3, 1.95, -0.15, 0.9 },
+	}
+	local cracks = stage:pieceList(#PLACES, "Crack", PEARL, true)
+	local breakAt, breakSize = CFrame.identity, 1
+	local cues = {}
+	for index, at in CRACKS do
+		table.insert(cues, { At = at, Run = function()
+			stage:shake(0.3 + 0.3 * index, 2 * index)
+			-- Every crack is deeper and louder than the last, and the last one keeps spreading.
+			Sfx.play("Crack", 0.55 + 0.2 * index, 1.3 - 0.15 * index)
+			Sfx.play("DieBoom", 0.5 + 0.3 * index, 0.7)
+			if index > 1 then
+				Sfx.play("IceCrack", 0.3 + 0.2 * index, 1.4 - 0.15 * index)
+			end
+			if index == #CRACKS then
+				Sfx.play("IceCracks", 1, 1.4)
+			end
+		end })
+	end
+	local function leave()
+		stage:void(sky, shade)
+	end
+	table.insert(cues, { At = BREAK_TIME, Run = function()
+		leave()
+		-- The pieces fall in front of the new place.
+		Vfx.play("ShowWorldBreak", breakAt * turn(90, 0, 0) + settings.VoidOffset, { Scale = breakSize, Color = FOAM, Parent = stage.folder })
+		stage:shake(2.4, 18)
+		Sfx.play("Shatter", 1.2, 0.75)
+		Sfx.play("Shards", 1.1, 0.8)
+		Sfx.play("Thunder", 1, 0.7)
+		Sfx.play("BiteBoom", 1.4, 0.6)
+	end })
+	for _, cue in act.Cues do
+		table.insert(cues, { At = cue.At + BREAK_TIME, Run = cue.Run })
+	end
+	local hits = { { BREAK_TIME, 1 } }
+	for _, hit in act.Hits do
+		table.insert(hits, { hit[1] + BREAK_TIME, hit[2] })
+	end
+	return {
+		Length = act.Length + BREAK_TIME,
+		Hits = hits,
+		Leave = leave,
+		Cues = cues,
+		Update = function(t)
+			if stage.sky then
+				stage:showSky()
+				for _, crack in cracks do
+					stage:put(crack, CFrame.identity, 0)
+				end
+				act.Update(t - BREAK_TIME)
+				return
+			end
+			stage:look(35, 0.15, 12 - 1.5 * smooth(t, 0, BREAK_TIME))
+			stage:fish(CFrame.new(0, 0.4 * math.sin(t * 2), 0) * turn(0, 20, 0), 1, 0)
+			local view: CFrame = stage.cutscene.cameraAt
+			local far = (view.Position - stage.center).Magnitude * 0.35
+			local half = far * math.tan(math.rad(stage.cutscene.fieldOfView / 2))
+			breakAt, breakSize = view * CFrame.new(0, 0, -far), half / 10
+			for index, place in PLACES do
+				local at = CRACKS[place[1]]
+				-- It jumps open, and then keeps creeping on.
+				local grown = place[4] * (smooth(t, at, at + 0.12, Style.Quint, Direction.Out) + 0.35 * smooth(t, at, BREAK_TIME)) * half / 8.5
+				stage:putWorld(cracks[index], view * CFrame.new(place[2] * half, place[3] * half, -far) * turn(0, 0, index * 77), Vector3.new(grown, grown, 0.1))
+			end
+		end,
+		After = function(t)
+			stage:showSky()
+			if act.After then
+				act.After(t)
+			end
+		end,
+	}
+end
+
+-- "A huge golden lion shape appears underwater, then shrinks into a tiny golden shrimp."
+function SHOWS.KrillLion(stage: any): Show
+	stage.glow = GOLD
+	local DARK, RED = INK:Lerp(GOLD, 0.05), Palette.Rarity.Mythic
+	local ORANGE, BROWN, CREAM = Palette.Ui.Fills.Orange.Color, Palette.Map.BeamDark, BUTTER:Lerp(PEARL, 0.7)
+	local face, eyes = stage:piece("LionFace", INK), stage:piece("LionEyes", BUTTER, true)
+	-- Every part, and its color in the light.
+	local still = {
+		{ Piece = stage:piece("LionHead", DARK), Color = GOLD },
+		{ Piece = stage:piece("LionMuzzle", DARK), Color = CREAM },
+		{ Piece = stage:piece("LionMouth", DARK), Color = RED:Lerp(INK, 0.75) },
+		{ Piece = stage:piece("LionFangs", DARK), Color = PEARL },
+	}
+	local onJaw = {
+		{ Piece = stage:piece("LionJaw", DARK), Color = GOLD:Lerp(CREAM, 0.5) },
+		{ Piece = stage:piece("LionTongue", DARK), Color = Palette.World.CoralPink:Lerp(RED, 0.4) },
+		{ Piece = stage:piece("LionFangsLow", DARK), Color = PEARL },
+	}
+	-- Four layers of hair on each side, from the top of the head down to the beard. Every lock moves on its own.
+	local MANE = {
+		{ Count = 7, Radius = 1.8, Back = -0.45, Long = 0.5, Tilt = 30, Color = GOLD:Lerp(ORANGE, 0.2) },
+		{ Count = 7, Radius = 2.05, Back = 0.25, Long = 0.74, Tilt = 30, Color = GOLD:Lerp(ORANGE, 0.65) },
+		{ Count = 8, Radius = 2.2, Back = 0.95, Long = 0.98, Tilt = 28, Color = ORANGE:Lerp(RED, 0.15) },
+		{ Count = 8, Radius = 2, Back = 1.7, Long = 1.25, Tilt = 24, Color = BROWN:Lerp(RED, 0.25) },
+	}
+	local random = Random.new(3) -- so no two locks are the same, but always the same lion
+	local locks = {}
+	for ring, row in MANE do
+		for side = -1, 1, 2 do
+			for index = 1, row.Count do
+				local down = (index - 0.65 + 0.3 * (ring % 2)) / row.Count -- 0 is the top of the head, 1 the beard
+				local wide = row.Long * random:NextNumber(1.02, 1.22)
+				local long = row.Long * (0.85 + 0.45 * down * down) * random:NextNumber(0.84, 1.16)
+				table.insert(locks, {
+					Piece = stage:piece(if side > 0 then "ManeLock" else "ManeLockLeft", DARK),
+					Ring = ring,
+					Side = side,
+					Down = down,
+					Around = turn(0, 0, side * (down * 180 + random:NextNumber(-5, 5))) * CFrame.new(0, row.Radius, row.Back),
+					Tilt = row.Tilt + random:NextNumber(-8, 8),
+					Size = Vector3.new(wide, long, wide),
+					Color = row.Color,
+				})
+			end
+		end
+	end
+	local rays = stage:piece("RayFan", GOLD:Lerp(ORANGE, 0.5), true, 0.72)
+	local waves = stage:pieceList(4, "RippleRing", BUTTER, true, 0.2)
+	local spark = stage:piece("Star", PEARL, true)
+	local WAKE, ROAR, SHRINK, SMALL = 1.5, 2.7, 4.3, 5.5
+	-- light goes from a dark shape to gold, look from closed eyes to open ones, and open is the jaw in degrees.
+	-- blown is how far the roar blows the mane back, for each ring.
+	local function lion(frame: CFrame, size: number, t: number, light: number, look: number, open: number, blown: (number) -> number)
+		stage:put(face, frame, size)
+		stage:put(eyes, frame * CFrame.new(0, 0.98 * size * (1 - look), 0), Vector3.new(size, size * look, size))
+		local hinge = frame * CFrame.new(0, -1.2 * size, -0.55 * size) * turn(-open, 0, 0)
+		for _, part in still do
+			part.Piece.Part.Color = DARK:Lerp(part.Color, light)
+			stage:put(part.Piece, frame, size)
+		end
+		for _, part in onJaw do
+			part.Piece.Part.Color = DARK:Lerp(part.Color, light)
+			stage:put(part.Piece, hinge, size)
+		end
+		local middle = frame * CFrame.new(0, 0.4 * size, 0)
+		for _, lock in locks do
+			local wind = blown(lock.Ring)
+			-- A slow wave runs down the mane and a faster one back up, so it moves like hair under water.
+			local wave = math.sin(t * 2.2 - lock.Down * 5 + lock.Ring * 0.8) + 0.5 * math.sin(t * 3.7 + lock.Down * 7 + lock.Ring)
+			lock.Piece.Part.Color = DARK:Lerp(lock.Color:Lerp(BUTTER, 0.3 * math.clamp(wind, 0, 1)), light)
+			stage:put(
+				lock.Piece,
+				middle * (lock.Around.Rotation + lock.Around.Position * size) * turn(lock.Tilt + 4 * wave + 26 * wind, 0, lock.Side * 3.5 * wave),
+				lock.Size * Vector3.new(1, 1 + 0.04 * wave + 0.35 * wind, 1) * size
+			)
+		end
+	end
+	return afterTheWorldBreaks(stage, Palette.World.WoodDark:Lerp(INK, 0.75), Palette.World.Sky, {
+		Length = 7.4,
+		Hits = { { ROAR, 1.2 }, { SMALL, 0.8 } },
+		Cues = {
+			{ At = 0.6, Run = function()
+				Sfx.play("Stare", 1.3, 0.8)
+			end },
+			{ At = WAKE, Run = function()
+				Sfx.play("RiseLong", 1, 1.4)
+				Sfx.play("Growl", 1, 0.7)
+				stage:effect("ShowEmbers", Vector3.new(0, 0, -6), 2.6, GOLD)
+			end },
+			{ At = ROAR, Run = function()
+				stage:shake(3, 20)
+				stage:effect("ShowRoar", Vector3.new(0, -2, -10), 2.8, GOLD, turn(-90, 0, 0))
+				Sfx.play("Roar", 1.4, 0.8)
+				Sfx.play("Sweep", 0.9, 0.8)
+				Sfx.play("Thunder", 0.8, 0.7)
+			end },
+			{ At = ROAR + 0.55, Run = function()
+				stage:shake(2.2, 8)
+				stage:effect("ShowEmbers", Vector3.new(0, 0, -8), 3, GOLD)
+			end },
+			{ At = SHRINK, Run = function()
+				Sfx.play("Rise", 1.2, 1.9)
+				stage:effect("ShowInhale", Vector3.zero, 2.4, GOLD)
+			end },
+			{ At = SMALL, Run = function()
+				Sfx.play("DieLand", 1, 2)
+				stage:caption("You're one in a Krillion.")
+			end },
+			{ At = 7.05, Run = function()
+				stage:effect("ShowBurst", Vector3.zero, 1.6, GOLD)
+				stage:shake(1.6, 14)
+				Sfx.play("BiteBoom", 1.4, 0.8)
+			end },
+		},
+		Update = function(t)
+			local wake = smooth(t, WAKE, ROAR - 0.1)
+			-- Two eyes open in the dark first, and blink. Then the lion lights up.
+			local look = smooth(t, 0.35, 0.7, Style.Back, Direction.Out) * (1 - smooth(t, 1, 1.08)) + smooth(t, 1.12, 1.3)
+			-- It breathes in, and then it roars with its whole head.
+			local breath = smooth(t, ROAR - 0.8, ROAR - 0.1) * (1 - smooth(t, ROAR - 0.1, ROAR))
+			local loud = smooth(t, ROAR - 0.08, ROAR + 0.1, Style.Back, Direction.Out) * (1 - smooth(t, ROAR + 1, SHRINK - 0.1))
+			local roar = loud * (0.85 + 0.15 * math.sin(t * 38))
+			local small = smooth(t, SHRINK, SMALL, Style.Quint, Direction.In)
+			local size = mix(3.1, 3.7, smooth(t, 0, ROAR)) * (1 + 0.1 * roar) * (1 - small)
+			local lunge = -8 * smooth(t, ROAR - 0.5, ROAR - 0.05) + 13 * smooth(t, ROAR - 0.05, ROAR + 0.12) -- back first, then out
+			local shake = 5 * loud * math.sin((t - ROAR) * 9) * stage.calm
+			local frame = CFrame.new(0, 0.6 * math.sin(t * 1.6), 6 - lunge) * turn(lunge * 1.4 + 9 * loud, 14 * math.sin(t * 0.9) * (1 - loud) * stage.calm, shake + 900 * small * stage.calm)
+			lion(frame, size, t, wake, look, 3 + 7 * breath + 34 * roar, function(ring)
+				local late = 0.07 * ring -- the wind reaches the back later
+				return smooth(t, ROAR + late, ROAR + 0.18 + late, Style.Back, Direction.Out) * (1 - smooth(t, ROAR + 0.8 + late, SHRINK)) - 0.25 * breath
+			end)
+			stage:put(rays, stage:behind(26) * turn(0, 0, t * 20), 30 * smooth(t, ROAR, ROAR + 0.3, Style.Back, Direction.Out) * (1 - small))
+			for index, wave in waves do
+				local age = math.clamp((t - ROAR - index * 0.16) / 0.9, 0, 1)
+				local grown = if age > 0 and age < 1 then mix(1, 9, smooth(age, 0, 1, Style.Quad, Direction.Out)) else 0
+				stage:put(wave, CFrame.new(0, -3, -8 - 6 * age) * turn(90, 0, 0), grown)
+				wave.Part.Transparency = 0.3 + 0.7 * age
+			end
+			-- All that's left is a glint. Then a very small shrimp turns up.
+			stage:put(spark, turn(0, t * 260 * stage.calm, 0), 0.3 * kick(t, SMALL - 0.1, 3))
+			stage:fish(CFrame.new(0, 0.5 * math.sin(t * 6), 0) * turn(0, 65, 0), 0.32 * smooth(t, SMALL + 0.1, SMALL + 0.5, Style.Back, Direction.Out) + 0.68 * smooth(t, 6.8, 7.4, Style.Back, Direction.In), 0.8 + 0.2 * smooth(t, 6.9, 7.3))
+			stage:look(18 * math.sin(t * 0.5) * stage.calm, 0, mix(30, 24, smooth(t, 0, ROAR)) + 4 * roar - 12 * smooth(t, SMALL - 0.4, SMALL + 0.6), nil, 1.2)
+		end,
+		-- The spirit of the lion stays behind the shrimp, big and dim.
+		After = function(t)
+			local left = gone(t)
+			local size = 2.4 * smooth(t, 0, 0.8, Style.Back, Direction.Out) * (1 - smooth(left, 0, 1, Style.Back, Direction.In)) * (1 + 0.02 * math.sin(t * 1.8))
+			lion(stage:behind(22) * CFrame.new(0, 5, 0), size, t, 0.45, 1, 5 + 3 * math.sin(t * 1.8), function()
+				return 0.1 * math.sin(t * 1.8)
+			end)
+		end,
+	})
+end
+
+-- "The ocean goes perfectly still, then a whole miniature world rises from the water."
+function SHOWS.TheFirstTide(stage: any): Show
+	local AQUA, SEA = Palette.Map.Shallows, Palette.Map.OpenWater
+	stage.glow = Palette.Mutation.Frozen
+	local sea, dome = stage:piece("Globe", SEA, false, 0.1), stage:piece("Globe", AQUA, false, 0.25)
+	local drop = stage:piece("Droplet", PEARL, true)
+	local ripples = stage:pieceList(5, "RippleRing", FOAM, true)
+	local tides = { stage:piece("TideWave", AQUA), stage:piece("TideWave", SEA) }
+	local spouts, laces = stage:pieceList(6, "Spout", AQUA), stage:pieceList(6, "SpoutLace", FOAM)
+	local tops, foams = stage:pieceList(6, "SpoutTop", AQUA:Lerp(FOAM, 0.35)), stage:pieceList(6, "SpoutFoam", FOAM)
+	local sprays: { [number]: Vfx.Lasting } = {}
+	local crowns = { stage:piece("SplashCrown", AQUA), stage:piece("SplashCrown", AQUA:Lerp(FOAM, 0.45)) }
+	local moon, halo = stage:piece("Globe", PEARL, true), stage:piece("OrbitRing", BUTTER, true)
+	local LEVEL = -7 -- of the water
+	local LAND, RUMBLE, RISE, STILL = 1.9, 2.9, 4, 6.5
+	-- Its surface is a screw, so turning it looks like water that rushes up. Every part turns at its own speed.
+	local function fountain(index: number, level: number, far: number, wide: number, high: number, t: number, around: number?)
+		local angle = math.rad(around or index * 60 + 30)
+		local time = t + index * 1.3
+		local place = CFrame.new(math.cos(angle) * far, level, math.sin(angle) * far)
+		local lean = turn(3 * math.sin(time * 1.9), 0, 3 * math.cos(time * 1.5))
+		high = math.max(high, 0) * (1 + 0.05 * math.sin(time * 3.1) + 0.03 * math.sin(time * 5.3))
+		local thin = wide * math.min(high * 3, 1)
+		stage:put(spouts[index], place * lean * turn(0, time * 260, 0), Vector3.new(thin, wide * high, thin))
+		stage:put(laces[index], place * lean * turn(0, time * 340, 0), Vector3.new(thin, wide * high, thin) * 1.02)
+		local spill = thin * smooth(high, 0.25, 0.8)
+		stage:put(tops[index], place * lean * CFrame.new(0, 11.5 * wide * high, 0) * turn(0, time * 150, 0), Vector3.new(spill, spill * (1 + 0.14 * math.sin(time * 6.5)), spill))
+		local foam = thin * (1 + 0.07 * math.sin(time * 4))
+		stage:put(foams[index], place * turn(0, time * -45, 0), Vector3.new(foam, foam * (1 + 0.2 * math.sin(time * 5.7)), foam))
+		if high > 0.4 and not sprays[index] then
+			sprays[index] = Vfx.start("SpoutSpray", tops[index].Part, { Scale = stage.unit * wide })
+		elseif high < 0.35 and sprays[index] then
+			sprays[index].stop()
+			sprays[index] = nil
+		end
+	end
+	return afterTheWorldBreaks(stage, Palette.Map.DeepWater:Lerp(INK, 0.55), Palette.WaterLight.CoralReef.Shade, {
+		Length = 7.7,
+		Hits = { { LAND, 1 }, { RISE, 1.2 }, { STILL, 0.4 } },
+		Cues = {
+			-- No sound at all until the drop lands.
+			{ At = LAND, Run = function()
+				stage:effect("ShowDrop", Vector3.new(0, LEVEL, 0), 1)
+				Sfx.play("Place", 1.4, 0.7)
+				Sfx.play("BoostTake", 0.8, 0.5)
+			end },
+			{ At = RUMBLE, Run = function()
+				Sfx.play("Thunder", 0.8, 0.5)
+				Sfx.play("RiseLong", 1.2, 1)
+				Sfx.play("Creak", 0.7, 0.45)
+				stage:shake(0.8, 4)
+			end },
+			{ At = RUMBLE + 0.5, Run = function()
+				stage:shake(1, 0)
+				Sfx.play("Splash", 0.7, 0.6)
+			end },
+			{ At = RISE, Run = function()
+				stage:shake(2.4, 16)
+				stage:effect("ShowTide", Vector3.new(0, LEVEL, 0), 1.6, AQUA)
+				Sfx.play("Splash", 1.5, 0.5)
+				Sfx.play("Surge", 1.2, 0.75)
+				Sfx.play("BiteBoom", 1.5, 0.6)
+			end },
+			{ At = RISE + 0.6, Run = function()
+				Sfx.play("Geyser", 1)
+				stage:shake(1.4, 0)
+				stage:effect("ShowTide", Vector3.new(0, LEVEL, 0), 1.1, FOAM)
+				Sfx.play("Splash", 1, 0.8)
+			end },
+			{ At = STILL, Run = function()
+				Sfx.play("LuckDone", 1.2, 0.7)
+				stage:effect("ShowInhale", Vector3.zero, 1.6)
+			end },
+			{ At = 7.35, Run = function()
+				stage:shake(2, 16)
+				stage:effect("ShowBurst", Vector3.zero, 2)
+				Sfx.play("BiteBoom", 1.4, 0.8)
+			end },
+		},
+		Update = function(t)
+			local swell = smooth(t, RUMBLE, RISE, Style.Quad, Direction.In)
+			local burst = smooth(t, RISE, RISE + 0.7, Style.Quint, Direction.Out)
+			local rise = smooth(t, RISE - 0.1, STILL - 0.2, Style.Quint, Direction.Out)
+			stage:put(sea, CFrame.new(0, LEVEL + 0.15 * swell * (1 - burst) * math.sin(t * 50), 0), Vector3.new(16, 0.02, 16))
+			stage:put(moon, CFrame.new(0, 26, 60), 2.2 * smooth(t, 0, 1))
+			stage:put(halo, CFrame.new(0, 26, 60) * turn(70, 0, 0), 3.2 * smooth(t, 0.2, 1.2))
+			-- One drop
+			stage:put(drop, CFrame.new(0, mix(17, LEVEL, smooth(t, 1.1, LAND, Style.Quad, Direction.In)), 0), if t > 0.9 and t < LAND then 0.5 else 0)
+			for index, ripple in ripples do
+				local age = math.clamp((t - LAND - (index - 1) * 0.22) / 2, 0, 1)
+				local grown = if age > 0 and age < 1 then mix(0.1, 7, smooth(age, 0, 1, Style.Quad, Direction.Out)) else 0
+				stage:put(ripple, CFrame.new(0, LEVEL + 0.2, 0), Vector3.new(grown, 0.5, grown))
+				ripple.Part.Transparency = age
+			end
+			-- The water swells, and breaks.
+			local wide = mix(1.6, 2.5, swell) + 1.2 * burst
+			stage:put(dome, CFrame.new(0, LEVEL, 0), if t > RUMBLE and burst < 1 then Vector3.new(wide, 0.05 + 1.5 * swell * (1 - burst), wide) else 0)
+			-- Two crowns, one after the other. They keep opening while they fall, and turn against each other.
+			for index, crown in crowns do
+				local late = 0.22 * (index - 1)
+				local open = smooth(t, RISE + late, STILL - 0.3 + late, Style.Quint, Direction.Out)
+				local high = smooth(t, RISE + late, RISE + 0.55 + late, Style.Back, Direction.Out) * (1 - smooth(t, RISE + 0.45 + late, STILL - 0.4 + late, Style.Sine))
+				local across = mix(1.6, 4.6 - 1.2 * index, open) * (1 + 0.02 * math.sin(t * 7 + index))
+				stage:put(crown, CFrame.new(0, LEVEL, 0) * turn(0, (if index == 1 then 26 else -34) * t, 0), Vector3.new(across, (4.2 - 0.9 * index) * high, across))
+			end
+			for index, tide in tides do
+				local run = smooth(t, RISE + 0.1 * index, STILL + 0.4, Style.Quad, Direction.Out)
+				local grown = mix(2, 9.5 - 2.2 * index, run)
+				stage:put(tide, CFrame.new(0, LEVEL, 0) * turn(0, 30 * index + t * 10, 0), Vector3.new(grown, 1.7 * math.sin(math.pi * run) * (1.3 - 0.3 * index), grown))
+			end
+			for index = 1, #spouts do
+				local start = RISE + 0.45 + index * 0.13
+				fountain(index, LEVEL, 15, 0.9, 1.1 * smooth(t, start, start + 0.5, Style.Back, Direction.Out) * (1 - smooth(t, STILL - 0.5, STILL + 0.3, Style.Quad, Direction.In)), t)
+			end
+			stage:fish(CFrame.new(0, mix(-24, 1.5, rise), 0) * turn(-24 * (1 - rise), 30 - 90 * (1 - rise) * stage.calm, 0), if t > RUMBLE then 1.5 else 0, 0.5 * rise + smooth(t, STILL + 0.2, 7.4, Style.Quad, Direction.In))
+			-- Slow and still, then thrown back by the wave.
+			local calm = smooth(t, 0, RUMBLE)
+			local thrown = smooth(t, RISE - 0.05, RISE + 0.9, Style.Quint, Direction.Out)
+			stage:look(
+				mix(-14, 0, calm) + 32 * smooth(t, RISE, 7.4) * stage.calm,
+				mix(0.1, 0.2, calm) + 0.12 * thrown,
+				mix(17, 11, calm) + 9 * thrown - 7 * smooth(t, STILL - 0.4, 7.3),
+				Vector3.new(0, mix(-3, -5, calm) + 5 * thrown, 0),
+				1.3
+			)
+		end,
+		After = function(t)
+			local LOW = -8
+			stage:put(sea, CFrame.new(0, LOW, 0), Vector3.new(16, 0.02, 16))
+			for index, ripple in ripples do
+				local age = (t * 0.22 + index / 5) % 1
+				local grown = mix(0.6, 6, age)
+				stage:put(ripple, CFrame.new(0, LOW + 0.2, 0), Vector3.new(grown, 0.5, grown))
+				ripple.Part.Transparency = 0.2 + 0.8 * age
+			end
+			-- In a half circle behind it, so none of them comes between it and the camera.
+			local ahead = stage:behind(1).Position
+			local middle = math.deg(math.atan2(ahead.Z, ahead.X))
+			for index = 1, #spouts do
+				local high = smooth(t, 0.3 + index * 0.1, 1 + index * 0.1, Style.Back, Direction.Out) * (0.8 + 0.06 * math.sin(t * 2 + index)) * (1 - gone(t))
+				fountain(index, LOW, 20, 0.8, high * 1.2, t, middle + (index - 3.5) * 30)
+			end
+			stage:put(halo, stage:behind(17) * turn(-90, 0, 0) * turn(0, t * 20, 0), 2.4)
+		end,
+	})
+end
+
+-- "A solar eclipse begins, chains rise from the depths, and the creature reels the player in."
+function SHOWS.LastCast(stage: any): Show
+	local RED = Palette.Rarity.Mythic
+	stage.glow = RED
+	local sun, shadow = stage:piece("Globe", BUTTER, true), stage:piece("Globe", Color3.new(), true)
+	local coronas = { stage:piece("Corona", RED, true), stage:piece("Corona", BUTTER, true) }
+	local chains = {}
+	for index = 1, 4 do
+		chains[index] = stage:pieceList(13, "ChainLink", GOLD)
+	end
+	local hook, line = stage:piece("BigHook", RED, true), stage:pieceList(14, "ChainLink", GOLD)
+	local player = stage:playerCopy()
+	local COVER, CHAIN, HOOKED = 1.7, 2.2, 4.1
+	local PULLS, EAT = { 4.6, 5.4, 6.2 }, 7.1
+
+	local function eclipse(facing: CFrame, size: number, covered: number, t: number)
+		stage:put(sun, facing, size * 0.98 * (1 - 0.06 * covered))
+		stage:put(shadow, facing * CFrame.new(mix(12, 0, covered) * size, mix(4, 0, covered) * size, -4 * size), size)
+		sun.Part.Color = BUTTER:Lerp(RED, 0.7 * covered)
+		for index, corona in coronas do
+			-- Two rings of flames turn against each other.
+			local grown = size * (if index == 1 then 1.7 else 1.35) * smooth(covered, 0.9, 1, Style.Back, Direction.Out) * (1 + 0.04 * math.sin(t * 5 + index * 2))
+			stage:put(corona, facing * CFrame.new(0, 0, -0.5 * index) * turn(90, 0, 0) * turn(0, t * (if index == 1 then 8 else -13), 0), Vector3.new(grown, 1, grown))
+		end
+	end
+	local function chain(list: { Piece }, from: Vector3, to: Vector3, shown: number, t: number)
+		local facing = CFrame.lookAt(from, to).Rotation * turn(90, 0, 0)
+		local size = (to - from).Magnitude / #list / 3.4
+		for index, link in list do
+			local spot = (index - 0.5) / #list
+			local sag = math.sin(math.pi * spot) * 0.8 * math.sin(t * 2.2 + from.X)
+			stage:put(link, CFrame.new(from:Lerp(to, spot) + Vector3.new(sag, 0, 0)) * facing * turn(0, index % 2 * 90, 0), if spot < shown then size else 0)
+		end
+	end
+	-- Four big ones around the fish, from far below to far above.
+	local function allChains(shown: (number) -> number, t: number)
+		for index, list in chains do
+			local side = if index % 2 == 0 then 1 else -1
+			local front = if index > 2 then 1 else -1
+			chain(list, Vector3.new(side * 11, -26, front * 9), Vector3.new(side * 15, 24, front * 12 + 6), shown(index), t)
+		end
+	end
+	-- How far the player was pulled, from 0 to 1.
+	local function pulled(t: number): number
+		local far = 0
+		for _, at in PULLS do
+			far += 0.24 * smooth(t, at, at + 0.45, Style.Quint, Direction.Out)
+		end
+		return far + 0.28 * smooth(t, EAT - 0.35, EAT + 0.2, Style.Quad, Direction.In)
+	end
+	local function pull(index: number)
+		return function()
+			stage:shake(1.2 + 0.5 * index, 6 + 3 * index)
+			Sfx.play("Reel", 1.2, 0.7 + 0.15 * index)
+			Sfx.play("DieBoom", 1.6, 0.5)
+			Sfx.play("AnchorDrop", 1.2, 1.1)
+			Sfx.play("Clunk", 0.9, 0.9 - 0.1 * index)
+		end
+	end
+	return afterTheWorldBreaks(stage, Palette.Water.TheVoid:Lerp(INK, 0.55), Palette.WaterLight.VolcanicTrench.Shade, {
+		Length = 7.5,
+		Hits = { { COVER, 0.6 }, { HOOKED, 0.9 }, { PULLS[3], 0.4 }, { EAT, 1.1 } },
+		Cues = {
+			{ At = 0.1, Run = function()
+				Sfx.play("SceneStart", 1.3, 0.5)
+			end },
+			{ At = COVER, Run = function()
+				stage:shake(1.5, 10)
+				stage:effect("ShowEmbers", Vector3.new(0, 4, 10), 3)
+				Sfx.play("Thunder", 1.1, 0.6)
+			end },
+			{ At = CHAIN, Run = function()
+				Sfx.play("AnchorDrop", 2, 0.7)
+				stage:shake(0.8, 0)
+			end },
+			{ At = CHAIN + 0.6, Run = function()
+				Sfx.play("AnchorDrop", 2, 0.55)
+				stage:shake(0.9, 0)
+			end },
+			{ At = HOOKED, Run = function()
+				stage:shake(1.2, 10)
+				Sfx.play("Bite", 1.3, 0.8)
+				Sfx.play("Clunk", 1.3, 0.6)
+				stage:caption("It caught you.")
+			end },
+			{ At = PULLS[1], Run = pull(1) },
+			{ At = PULLS[2], Run = pull(2) },
+			{ At = PULLS[3], Run = pull(3) },
+			{ At = EAT - 0.4, Run = function()
+				Sfx.play("Roar", 1.5, 0.55)
+				Sfx.play("Lunge", 1.5, 0.6)
+				stage:caption(nil)
+			end },
+			{ At = EAT, Run = function()
+				stage:shake(3, 22)
+				stage:effect("ShowRoar", Vector3.new(0, 0, -6), 2.4, RED, turn(-90, 0, 0))
+				Sfx.play("BiteBoom", 1.6, 0.6)
+				Sfx.play("Crunch", 1.1, 0.5)
+				Sfx.play("Blast", 1, 0.7)
+			end },
+		},
+		Update = function(t)
+			eclipse(CFrame.new(0, 9, 45), 3.2, smooth(t, 0.1, COVER), t)
+			allChains(function(index)
+				return smooth(t, CHAIN + 0.18 * index, CHAIN + 0.9 + 0.18 * index, Style.Quad, Direction.Out)
+			end, t)
+			-- It comes up in front of the black sun, far away. Then it's you who comes closer.
+			local appear = smooth(t, CHAIN + 0.7, HOOKED, Style.Quint, Direction.Out)
+			local eat = smooth(t, EAT - 0.35, EAT + 0.3, Style.Quad, Direction.In)
+			stage:fish(CFrame.new(0, mix(-26, 1 + 0.5 * math.sin(t * 1.4), appear), 0) * turn(-14 * eat, 6 * math.sin(t), 0), 1 + 0.1 * eat, 0.55 * appear * (0.75 + 0.25 * math.sin(t * 6)) + 0.45 * smooth(t, EAT, 7.5))
+
+			local far = pulled(t)
+			local spot = Vector3.new(0, mix(-2.5, 0, far), mix(-44, -7, far))
+			-- The hook swings in from above and catches the player.
+			local swing = 1 - smooth(t, HOOKED - 0.7, HOOKED, Style.Quad, Direction.In)
+			local shown = if t > HOOKED - 0.7 then 1 else 0
+			local eye = spot + Vector3.new(9 * swing, 16 * swing + 3.2, 0.6)
+			stage:put(hook, CFrame.new(eye) * turn(0, 90, 25 * swing), 0.3 * shown)
+			chain(line, eye, Vector3.new(0, 2, -4), shown, t)
+			local yank = 0
+			for _, at in PULLS do
+				yank += kick(t, at, 4)
+			end
+			if player then
+				player.put(CFrame.new(spot) * turn(-35 * yank - 60 * eat, 180 + 12 * math.sin(t * 9) * (0.3 + yank), 14 * math.sin(t * 7) * smooth(t, HOOKED, HOOKED + 0.2)))
+			end
+
+			-- The camera follows right behind the player.
+			local early = smooth(t, HOOKED - 1.3, HOOKED - 0.4)
+			local from = spot + Vector3.new(mix(26 * stage.calm, 4.5, smooth(t, 0, HOOKED - 0.4)), mix(3, 2.4, early), mix(-16, -14, early) + 8 * eat)
+			local aim = Vector3.new(0, mix(4, 1, early), 0)
+			stage.cutscene:_cutCamera(CFrame.lookAt(stage.center + from * stage.unit, stage.center + aim * stage.unit))
+			stage:zoom(mix(58, 46, smooth(t, 0, 3)) + 16 * math.min(yank, 1) * stage.calm + 14 * eat)
+		end,
+		After = function(t)
+			if player then
+				player.remove()
+			end
+			eclipse(stage:behind(34) + Vector3.new(0, 3, 0), 2.1, 1, t)
+			local left = gone(t)
+			allChains(function(index)
+				return 1 - smooth(left, 0.12 * (index - 1), 0.64 + 0.12 * (index - 1))
+			end, t)
+		end,
+	})
+end
+
+---------------------------------------------------------------------------
+
+-- Plays the show of a creature or its rarity, and returns when the screen is white again. shape is the dark fish, a new model.
+-- Returns what has to run every frame while the catch shows, or nil when this rarity has no show.
+function CatchShow.play(
+	cutscene: any,
+	fishId: string,
+	rarity: string,
+	shape: Model,
+	glow: Color3,
+	fullSize: number, -- studs, the longest side of the real catch
+	onCaption: (string?) -> (),
+	isSkipped: () -> boolean
+): ((number) -> ())?
+	local make = SHOWS[fishId] or SHOWS[rarity]
+	if not make then
+		shape:Destroy()
+		return nil
+	end
+	cutscene.bobber.Transparency = 1
+	cutscene.bait.Transparency = 1
+	cutscene.line.Enabled = false
+
+	local stage = newStage(cutscene, shape, glow)
+	stage.onCaption = onCaption
+	local made, show = pcall(make, stage)
+	if not made then
+		warn(`No catch animation for {fishId}: {show}`) -- the catch still shows
+		stage:hideAll()
+		shape:Destroy()
+		return nil
+	end
+	local time, cue = 0, 1
+	local speed, whiteTime = settings.Speed, settings.WhiteTime * settings.Speed
+	local whiteFrom = show.Length - whiteTime
+	shape.Parent = cutscene.folder
+
+	-- It keeps moving until the screen is fully white, so it never stands still.
+	cutscene.onStep = function(dt: number)
+		local pace = speedAt(show.Hits, time)
+		time += math.min(dt, settings.LongestFrame) * speed * pace
+		Vfx.setPace(math.min(pace, 1)) -- thrown bits slow down with it
+		if time > settings.SkipAfter and isSkipped() then
+			whiteFrom = math.min(whiteFrom, time)
+		end
+		while show.Cues[cue] and time >= show.Cues[cue].At do
+			cue += 1
+			show.Cues[cue - 1].Run()
+		end
+		show.Update(time)
+		local clearing = 1 - smooth(time, 0, settings.ClearTime, Style.Quad, Direction.Out)
+		cutscene.onFlash(math.max(clearing, smooth(time, whiteFrom, whiteFrom + whiteTime)))
+	end
+	while time < whiteFrom + whiteTime do
+		RunService.PreRender:Wait()
+	end
+
+	-- White now, for the cut to the real fish.
+	cutscene.onStep = nil
+	onCaption(nil)
+	shape:Destroy()
+	stage:hideAll()
+	if show.Leave and not stage.sky then
+		show.Leave()
+	end
+	task.wait(settings.HoldTime)
+
+	stage.unit = fullSize / FISH_UNITS
+	local after = 0
+	return function(dt: number)
+		after += dt
+		if show.After then
+			show.After(after)
+		end
+	end
+end
+
+return CatchShow

@@ -17,6 +17,7 @@ local FishModel = require(Shared:WaitForChild("FishModel"))
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
 local CoinText = require(Shared:WaitForChild("CoinText"))
 local CastCutscene = require(script.Parent:WaitForChild("CastCutscene"))
+local CatchShow = require(script.Parent:WaitForChild("CatchShow"))
 local CastLaunch = require(script.Parent:WaitForChild("CastLaunch"))
 local LuckScene = require(script.Parent:WaitForChild("LuckScene"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
@@ -41,13 +42,13 @@ local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("Fish
 local throwAction = inputContext:WaitForChild("Throw") :: InputAction
 local leaveAction = inputContext:WaitForChild("Leave") :: InputAction
 
-type State = "Idle" | "Aiming" | "Casting" | "Rolling" | "Caught" | "Leaving"
+type State = "Idle" | "Aiming" | "Casting" | "Rolling" | "Showing" | "Caught" | "Leaving"
 
 local state: State = "Idle"
 local mustStepOff = false -- stops the minigame restarting while the player still stands on the green area
 local cutscene: any = nil
 local sequence: thread? = nil
-local skipped = false -- true after a tap while the dice roll
+local skipped = false -- true after a tap while the dice roll, or during CatchShow
 local caughtId: string? = nil
 local power = 0
 local aimStarted = 0
@@ -79,6 +80,7 @@ local function stopFishing()
 	LuckScene.hide(cinema, luckRoll)
 	hud.Visible = false
 	reveal.Visible = false
+	cinema.Caption.Visible = false
 	setFlash(0)
 	inputContext.Enabled = false
 	GuiService.TouchControlsEnabled = true
@@ -134,22 +136,40 @@ local function showDepth(depth: number)
 	hud.Region.Text = GameConfig.Regions[FishingMath.regionAt(depth)].Name
 end
 
+-- Text during CatchShow. No text hides it.
+local function showCaption(text: string?)
+	local caption = cinema.Caption
+	caption.Visible = text ~= nil
+	if text then
+		caption.Text = text
+		UiStyle.pop(caption, 0.3)
+	end
+end
+
+-- Hides the text around the catch. Its button covers the screen, so a tap still counts.
+local function hideLines()
+	for _, name in { "FishName", "Rarity", "Money", "FishSize", "Continue" } do
+		reveal[name].Visible = false
+	end
+	reveal.Visible = true
+end
+
 -- Fills in the text around the catch, line by line. Returns when a click may close it.
-local function showCatch(catch: any, rarity: string, nameColor: Color3, glow: Color3)
+local function showCatch(catch: any, name: string, rarity: string, nameColor: Color3, glow: Color3)
 	local settings = GameConfig.CatchReveal
-	reveal.FishName.Text = string.upper(FishTraits.fullName(catch.FishId, catch.Mutation))
+	reveal.FishName.Text = string.upper(name)
 	reveal.FishName.TextColor3 = nameColor
 	reveal.Rarity.Text = rarity
 	reveal.Rarity.TextColor3 = GameConfig.RarityColors[rarity]
-	CoinText.setRow(reveal.Money, `+{CoinText.format(FishTraits.income(catch.FishId, catch.Size, catch.Mutation))}/s`)
+	local lines = { reveal.FishName, reveal.Rarity }
+	if not catch.IsPreview then
+		CoinText.setRow(reveal.Money, `+{CoinText.format(FishTraits.income(catch.FishId, catch.Size, catch.Mutation))}/s`)
+		table.insert(lines, reveal.Money)
+	end
+	table.insert(lines, reveal.FishSize)
 	reveal.FishSize.Text = string.upper(FishTraits.sizeLabel(catch.Size))
 
-	local lines = { reveal.FishName, reveal.Rarity, reveal.Money, reveal.FishSize }
-	for _, line in lines do
-		line.Visible = false
-	end
-	reveal.Continue.Visible = false
-	reveal.Visible = true
+	hideLines()
 	Sfx.play(if Sounds.RareCatches[rarity] then "CatchRare" else "Catch")
 	UiStyle.burst(reveal.TapArea, "Sparkle", glow, settings.Sparkles)
 	for index, line in lines do
@@ -193,7 +213,7 @@ local function throwLine()
 			stopFishing()
 			return
 		end
-		local fish = GameConfig.Fish[result.FishId]
+		local fish: any = GameConfig.Fish[result.FishId] or GameConfig.UpcomingFish[result.FishId]
 		local growth = FishTraits.modelScale(result.Size)
 		local catch = FishModel.make(result.FishId, result.Mutation, growth) :: Model
 		task.spawn(function()
@@ -216,8 +236,20 @@ local function throwLine()
 
 		local mutationColor = FishTraits.mutationColor(result.Mutation)
 		local glow = mutationColor or GameConfig.RarityColors[fish.Rarity]
-		cutscene:reveal(catch, growth, fish.Rarity, glow)
-		showCatch(result, fish.Rarity, mutationColor or Palette.Ui.Text, glow)
+		-- Special catches get their own animation first. The screen is white before and after it.
+		local size = catch:GetExtentsSize()
+		local shadow = FishModel.make(result.FishId, FishTraits.NO_MUTATION, 1) :: Model
+		FishModel.darken(shadow)
+		skipped = false
+		state = "Showing"
+		hideLines()
+		local around = CatchShow.play(cutscene, result.FishId, fish.Rarity, shadow, glow, math.max(size.X, size.Y, size.Z), showCaption, function()
+			return skipped
+		end)
+		state = "Casting"
+		cutscene:reveal(catch, growth, fish.Rarity, glow, around)
+		local name = if result.IsPreview then fish.Name else FishTraits.fullName(result.FishId, result.Mutation)
+		showCatch(result, name, fish.Rarity, mutationColor or Palette.Ui.Text, glow)
 		caughtId = result.Id
 		state = "Caught"
 	end)
@@ -239,7 +271,7 @@ throwAction.Pressed:Connect(function()
 	-- The short delay ignores a tap that was already on its way.
 	if state == "Aiming" and os.clock() - aimStarted > 0.3 then
 		throwLine()
-	elseif state == "Rolling" then
+	elseif state == "Rolling" or state == "Showing" then
 		skipped = true
 	elseif state == "Caught" then
 		leaveWithCatch()

@@ -513,8 +513,9 @@ end
 
 -- Where the dark shape was, the real fish (a new model) hangs still and the camera circles it.
 -- It starts at its normal size and grows by growth, which is 1 for a fish that isn't big.
--- glow is its mutation or rarity color. The screen is still white from the fight.
-function CastCutscene.reveal(self: any, fish: Model, growth: number, rarity: string, glow: Color3)
+-- glow is its mutation or rarity color. The screen is still white from the fight or from CatchShow.
+-- around, if there is one, runs every frame and moves what CatchShow left around the fish.
+function CastCutscene.reveal(self: any, fish: Model, growth: number, rarity: string, glow: Color3, around: ((number) -> ())?)
 	self.bobber.Transparency = 1
 	self.bait.Transparency = 1
 	self.line.Enabled = false
@@ -562,6 +563,9 @@ function CastCutscene.reveal(self: any, fish: Model, growth: number, rarity: str
 		self:_cutCamera(CFrame.lookAt(camera, center))
 		raysPart.Position = center - direction.Unit * (biggest / 2 + 1)
 		image.Rotation = time * reveal.RaysSpeed
+		if around then
+			around(dt)
+		end
 	end
 	circle(0)
 	self.onStep = circle
@@ -577,7 +581,7 @@ function CastCutscene.reveal(self: any, fish: Model, growth: number, rarity: str
 		end
 	end)
 	task.spawn(animate, reveal.ClearTime, function(alpha)
-		self.onFlash(1 - ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
+		self.onFlash(1 - ease(alpha, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut))
 	end)
 	if growth > 1 then
 		task.spawn(animate, reveal.GrowTime, function(alpha)
