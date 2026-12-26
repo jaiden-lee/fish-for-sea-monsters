@@ -138,6 +138,8 @@ The settings match the stud-modeling skill, except that `ARMATURE` and Bake Anim
 
 All 87 creatures in `Workspace.Creatures` were made this way. Their `MeshId` and `TextureId` are in the CSV below, so they never need importing again unless the model changes.
 
+**Playing it.** Put an `Animation` named `<Name>Swim` with the ID in the model's `AnimationController`, next to the `Animator`, and give it the `LoopAnimation` tag. `src/Client/LoopAnimations.local.luau` then loops it for every such model in Workspace, copies too. All 87 creatures have this. It only runs in a playtest, not in edit mode.
+
 **Uploaded animations.** An animation only plays in the live game once it's uploaded. All IDs are in [`docs/agents/creature-animations.csv`](../../../docs/agents/creature-animations.csv).
 
 **One animation per creature, never a duplicate:**

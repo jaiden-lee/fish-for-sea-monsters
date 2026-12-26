@@ -181,6 +181,7 @@ Decided: 300 to 800 for normal creatures, 1,200 at most for complex ones, about 
 - Keep `Lure` off the scenery, so it always points at something to do.
 - Leave open space around cast spots, ponds and shops. Put decoration at the edges.
 - Lighting is soft late afternoon with a `Sky` tint. Underwater, the lighting comes from the region's water color.
+- **No shadows for now (decided by Kai, to keep lag low).** `GlobalShadows` in Lighting is off, and lights cast no shadows.
 - Current lighting: ClockTime 15.6, Ambient `#7A6E80`, OutdoorAmbient `#A89AA0`, ColorShift_Top `#4A2E1C`. Atmosphere: Color and Decay `Sky`, Density 0.24, Haze 1.2, Glare 0.4.
 
 Inside the shaft, start from the water color at that depth (`water`) and mix in a second color:
