@@ -11,9 +11,12 @@
 -- Clients see these attributes on the Player:
 --   Doubloons        nil until the save is loaded
 --   MaxDepth         meters
+--   EquippedRod      key in GameConfig.Rods
 --   OfflineSeconds, OfflineEarnings  what their pond earned while they were away
--- And a Discovered folder in the Player, with an attribute that is true for the FishId of
--- every kind of fish they ever caught. The index shows it.
+-- And two folders in the Player:
+--   Discovered  an attribute that is true for the FishId of every kind of fish they ever
+--               caught. The index shows it.
+--   OwnedRods   an attribute that is true for every rod they own
 --
 -- In Studio this uses its own store, so testing never touches real players' saves.
 -- Without "Enable Studio Access to API Services", ProfileStore only pretends to save.
@@ -133,6 +136,44 @@ function PlayerData.setInPond(player: Player, id: string, inPond: boolean)
 	end
 end
 
+-- Deletes a fish for good and pays for it. Returns false when it isn't in the player's bag.
+function PlayerData.sellFish(player: Player, id: string, price: number): boolean
+	local data = PlayerData.get(player)
+	if not data or not data.Fish[id] or data.Fish[id].InPond then
+		return false
+	end
+	data.Fish[id] = nil
+	PlayerData.addDoubloons(player, price)
+	return true
+end
+
+function PlayerData.equipRod(player: Player, rodId: string)
+	local data = PlayerData.get(player)
+	if data then
+		data.EquippedRod = rodId
+		player:SetAttribute("EquippedRod", rodId)
+	end
+end
+
+local function showOwnedRod(player: Player, rodId: string)
+	local folder = player:FindFirstChild("OwnedRods")
+	if folder then
+		folder:SetAttribute(rodId, true)
+	end
+end
+
+-- Pays for a rod and gives it to the player. Returns false when they own it or can't afford it.
+function PlayerData.buyRod(player: Player, rodId: string, price: number): boolean
+	local data = PlayerData.get(player)
+	if not data or data.OwnedRods[rodId] or data.Doubloons < price then
+		return false
+	end
+	PlayerData.addDoubloons(player, -price)
+	data.OwnedRods[rodId] = true
+	showOwnedRod(player, rodId)
+	return true
+end
+
 -- The ids of the fish in the pond or in the bag. Leaves out fish that aren't in the
 -- game anymore. They stay saved, in case they come back.
 function PlayerData.fishIds(data: Data, inPond: boolean): { string }
@@ -210,7 +251,14 @@ local function load(player: Player)
 	for fishId in data.Caught do
 		showDiscovered(player, fishId)
 	end
+	local ownedRods = Instance.new("Folder")
+	ownedRods.Name = "OwnedRods"
+	ownedRods.Parent = player
+	for rodId in data.OwnedRods do
+		showOwnedRod(player, rodId)
+	end
 	profiles[player] = profile
+	player:SetAttribute("EquippedRod", data.EquippedRod)
 	player:SetAttribute("MaxDepth", data.MaxDepth)
 	player:SetAttribute("Doubloons", data.Doubloons)
 	for _, callback in loadCallbacks do

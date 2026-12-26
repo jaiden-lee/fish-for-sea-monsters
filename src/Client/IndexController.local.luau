@@ -123,6 +123,7 @@ local function setOpen(open: boolean)
 		end
 		refresh()
 		player:SetAttribute("BackpackOpen", false)
+		player:SetAttribute("OpenShop", "")
 	end
 	gui.Enabled = open
 end
@@ -142,6 +143,11 @@ panel.Header.Close.TouchArea.Activated:Connect(function()
 end)
 player:GetAttributeChangedSignal("BackpackOpen"):Connect(function()
 	if player:GetAttribute("BackpackOpen") then
+		setOpen(false)
+	end
+end)
+player:GetAttributeChangedSignal("OpenShop"):Connect(function()
+	if player:GetAttribute("OpenShop") ~= "" then
 		setOpen(false)
 	end
 end)

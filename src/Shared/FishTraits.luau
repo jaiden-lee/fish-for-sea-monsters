@@ -70,6 +70,11 @@ function FishTraits.incomeOf(fish: Instance): number
 	return FishTraits.income(FishTraits.of(fish))
 end
 
+-- Doubloons for selling it.
+function FishTraits.sellPriceOf(fish: Instance): number
+	return FishTraits.incomeOf(fish) * GameConfig.Shops.SellSeconds
+end
+
 -- "Gold Minnow"
 function FishTraits.fullName(fishId: string, mutation: string): string
 	local name = GameConfig.Fish[fishId].Name
