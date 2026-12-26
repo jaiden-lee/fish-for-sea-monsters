@@ -54,7 +54,7 @@ It takes about 20 seconds. `--fast` skips the pictures, and `--only spawn,aerial
 - Check the colors under both lights, `midday` and `afternoon`. Set `light` in `VIEWS`. It's only a rough guess of Roblox's light, so check again in Studio.
 - Look at every picture next to the concept art. Fix, rebuild and look again, 2 or 3 times.
 - `problems` in `report.json` must be empty.
-- **Leave no pictures behind (Kai's rule):** test pictures and videos are only for checking. Delete them from the output folder when the work is done, for maps and layers. Keep `*_Texture.png` and, for a map, `<Name>_*.png`: those are the real textures. Pictures in `docs/concept_art/` stay.
+- **Leave no pictures behind (Kai's rule):** test pictures and videos are only for checking. Delete them from the output folder when the work is done, for maps and layers. Textures need no PNG either: they are inside the FBX and the `.blend`, and the scripts remove the file. Pictures in `docs/concept_art/` stay.
 
 ## 4. Moving parts
 
@@ -112,10 +112,10 @@ The shared place is live and uploads are permanent, so only do this when the use
 The eight layers under the fishing hole are not part of the island. Players only see them through the fishing camera, so they have no hitboxes. Sizes, depths and water colors are in [`maps/layers/layers.json`](maps/layers/layers.json), and [`maps/layers/coral_reef.py`](maps/layers/coral_reef.py) is the example to copy.
 
 ```powershell
-python .claude/skills/build-map/scripts/make_layer.py coral_reef --out C:\Users\kaiwe\Documents\GameModels\FishiModels\Layers
+python .claude/skills/build-map/scripts/make_layer.py coral_reef --out <temp folder>
 ```
 
-It takes about 15 seconds. `--only top,middle` makes just those pictures. `scripts/contact_sheet.py FOLDER CoralReef` puts them all on one `CoralReef_sheet.jpg`. All layers share one folder (asked for by Kai), so every file starts with the name of its layer. Only the files to import are in `Ready`.
+It takes about 15 seconds. `--only top,middle` makes just those pictures. `scripts/contact_sheet.py FOLDER CoralReef` puts them all on one `CoralReef_sheet.jpg`. All layers share one folder (asked for by Kai), so every file starts with the name of its layer. Kai wants every layer saved only once, so use a temp folder here and delete it when done. The finished files are the ones in `Layers/Ready`, see below.
 
 - **The view:** the line hangs down the middle and the camera hangs in front of it (+Z), always looking toward -Z. Nothing may be inside `layer.clear` of the line or between it and the camera. The kit checks this.
 - **Scale:** model in units of about the same size for every layer. Studio makes a layer `scale` times bigger, so deep layers have bigger rocks, studs and things.
@@ -130,10 +130,10 @@ It takes about 15 seconds. `--only top,middle` makes just those pictures. `scrip
 - **Openings:** keep solid rock at the back and sides in the top and bottom 10%, so nobody sees past the join.
 - **Save the biggest surprise for the end.** Only the giant in Unknown opens an eye.
 
-After changing any layer, test how they fit together:
+After changing any layer, test how they fit together. Build all eight into the same temp folder first:
 
 ```powershell
-python .claude/skills/build-map/scripts/stack_layers.py C:\Users\kaiwe\Documents\GameModels\FishiModels\Layers
+python .claude/skills/build-map/scripts/stack_layers.py <temp folder>
 ```
 
 It takes about 25 seconds and stacks all of them at their real size. `holes` must be 0 at every join. Look at `stack.png` and the `join_` pictures too, not only at the numbers. Then copy the new sheets to `docs/concept_art/map/fishing-layers/`.

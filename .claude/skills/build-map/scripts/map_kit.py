@@ -104,7 +104,7 @@ class Kit:
         px = np.ones((SHEET, SHEET, 4), np.float32); px[..., :3] = np.round(np.clip(im, 0, 255))[::-1] / 255
         img = bpy.data.images.new(self.name + "_Texture", SHEET, SHEET); img.pixels.foreach_set(px.ravel())
         path = os.path.join(self.out, self.name + "_Texture.png"); img.filepath_raw = path; img.file_format = "PNG"; img.save(); bpy.data.images.remove(img)
-        img = bpy.data.images.load(path); img.pack(); return img
+        img = bpy.data.images.load(path); img.pack(); os.remove(path); return img      # the .blend and the FBX hold it, so no file is left behind
 
     def _uv(self, color, s, t):
         r, c = divmod(self.index[color], COLS); n = TILE - 2 * PAD

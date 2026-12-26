@@ -1,8 +1,8 @@
-"""Builds one underwater layer from maps/layers/<file>.py: meshes, checks, pictures and the two files for Studio. Runs its own hidden Blender.
+"""Builds one underwater layer from maps/layers/<file>.py: meshes, checks, pictures and the .blend. export_ready.py makes the files for Studio. Runs its own hidden Blender.
 
     python make_layer.py <file> --out FOLDER [--fast] [--only top,middle]
 
---fast skips the pictures and the files for Studio. --only makes just these pictures and skips the files.
+--fast skips the pictures and the .blend. --only makes just these pictures and skips the .blend.
 All layers share one FOLDER. Every file starts with the name of its layer, such as CoralReef_top.png and CoralReef_report.json.
 Look at every picture, then at "problems", which must be empty.
 """
@@ -27,6 +27,6 @@ elif __name__ == "__main__":
     if mode != "fast":
         layer.scene()
         if only == "-":
-            layer.export(); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, layer.name + ".blend"))
+            bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, layer.name + ".blend"))
         for view in layer.views() + g.get("VIEWS", []):
             if only == "-" or view["file"][:-4] in only.split(","): layer.shoot(**{**view, "file": f"{layer.name}_{view['file']}"})

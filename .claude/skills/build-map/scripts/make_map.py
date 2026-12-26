@@ -40,6 +40,8 @@ elif __name__ == "__main__":
         lap("export"); report["seconds"] = log
         json.dump(report, open(os.path.join(out, "report.json"), "w"), indent=1)
         bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, kit.name + ".blend"))
+        for f in os.listdir(out):                                                 # the .blend and the FBX files hold the water pictures
+            if f.startswith(kit.name + "_") and f.endswith(".png"): os.remove(os.path.join(out, f))
     else:
         kit.scene(); kit.out = out
         if g.get("water"): g["water"].preview()
