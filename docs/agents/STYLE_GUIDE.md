@@ -210,15 +210,15 @@ Decided: 300 to 800 for normal creatures, 1,200 at most for complex ones, about 
 | Where | Values |
 | --- | --- |
 | Lighting | ClockTime 14, GeographicLatitude 35, Brightness 2.3, Ambient `#686C8E`, OutdoorAmbient `#949DBC`, ColorShift_Top `#3A2A10`, EnvironmentDiffuseScale 0.5, EnvironmentSpecularScale 0 |
-| Atmosphere | Density 0.27, Offset 0.38, Haze 0, Glare 0, Color `#D6FDF7`, Decay `#BDE8FF` |
+| Atmosphere | Density 0.2, Offset 0.38, Haze 0, Glare 0, Color `#D6FDF7`, Decay `#BDE8FF` |
 | `Grade` (ColorCorrection) | Saturation 0.22, Contrast 0.08, Brightness 0.02, TintColor `#FFFCF5` |
 | Bloom | Intensity 0.35, Size 20, Threshold 2 |
-| `DepthOfField` | FarIntensity 0.6, NearIntensity 0, FocusDistance 100, InFocusRadius 300 |
+| `DepthOfField` | FarIntensity 0.6, NearIntensity 0, FocusDistance 50, InFocusRadius 170 |
 
 - To make colors stronger or weaker, change Saturation in `Grade` only. Above 0.28 the grass turns neon.
 - The shade is a bit blue and darker than the sun side, so blocks have clear sides without shadows.
 - Map meshes are `Fabric`, because smooth plastic shows a white spot where the sun hits it. The weave doesn't show on our textured meshes. It does show on players and plain parts, so leave those alone.
-- **The horizon is soft (asked for by Kai):** the far sea fades into the color of the sky, and a light blur touches only things more than about 400 studs away. Keep the blur subtle.
+- **The horizon is soft (asked for by Kai):** the far sea fades into the color of the sky, and a weak camera focus (`DepthOfField`) softens things more than about 220 studs away. Kai found Density 0.27 too hazy, and FarIntensity 1 with InFocusRadius 140 too strong.
 - Keep Haze at 0. More of it puts a grey-blue band above the sea and dulls the sky. Color sets what the far sea fades to: the lighter it is, the less you see the horizon line, but above `#DEFFF8` it turns pinkish.
 - The underwater cutscene sets its own Atmosphere and turns the blur off. If you use another Atmosphere property, add it to `_setWaterLighting` in `src/Client/CastCutscene.luau`.
 - To go back to the first midday: Atmosphere Density 0.26, Offset 0, Haze 1.4, Color `#BDE8FF`, Decay `#8FD0F5`, and `DepthOfField` off.
