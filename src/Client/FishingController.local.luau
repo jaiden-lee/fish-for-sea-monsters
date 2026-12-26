@@ -1,6 +1,7 @@
 --!strict
 -- Runs fishing for this player: green area, timing meter, cast with luck dice, reveal of the catch.
 
+local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,6 +24,7 @@ local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local player = Players.LocalPlayer
 local castRemote = ReplicatedStorage:WaitForChild("CastLine") :: RemoteFunction
+local leaveLayerRemote = ReplicatedStorage:WaitForChild("LeaveLayer") :: RemoteEvent
 local hole = Workspace:WaitForChild("Map"):WaitForChild("FishingHole") :: Model
 local zones = hole:WaitForChild("CastZones") -- the green area on every dock
 
@@ -71,6 +73,7 @@ local function stopFishing()
 	if cutscene then
 		cutscene:destroy()
 		cutscene = nil
+		leaveLayerRemote:FireServer() -- the server kept the layers loaded for this cast
 	end
 	minigame.Visible = false
 	LuckScene.hide(cinema, luckRoll)
@@ -84,6 +87,28 @@ local function stopFishing()
 	player:SetAttribute("InScene", false) -- the hotbar and pond prompts hide while this is true
 end
 
+-- Colors the meter by the regions this player can reach, so they see where to stop for each one.
+local function setBands(playerDepth: number)
+	local lowest = FishingMath.depthFromPower(0, playerDepth)
+	local deepest = FishingMath.depthFromPower(1, playerDepth)
+	local keys = {}
+	for index = FishingMath.regionAt(deepest), 1, -1 do -- a gradient starts at the top of the meter
+		local region = GameConfig.Regions[index]
+		local nextRegion = GameConfig.Regions[index + 1]
+		local range = math.max(deepest - lowest, 1)
+		local from = if nextRegion then math.max(deepest - nextRegion.StartDepth, 0) / range else 0
+		local to = math.min((deepest - region.StartDepth) / range, 1)
+		if to - from < 0.002 and #keys > 0 then
+			continue -- too thin to see, and two colors can't share one spot
+		end
+		table.insert(keys, ColorSequenceKeypoint.new(if #keys == 0 then 0 else from + 0.001, region.Water))
+		table.insert(keys, ColorSequenceKeypoint.new(to, region.Water))
+	end
+	keys[#keys] = ColorSequenceKeypoint.new(1, keys[#keys].Value)
+	meter.Bands.Rotation = 90
+	meter.Bands.Color = ColorSequence.new(keys)
+end
+
 local function startAiming()
 	local character = player.Character
 	if not character then
@@ -95,6 +120,7 @@ local function startAiming()
 	cutscene = CastCutscene.new(character, hole, setFlash)
 	hud.Visible = false
 	minigame.Visible = true
+	setBands(player:GetAttribute("MaxDepth") :: number)
 	inputContext.Enabled = true
 	GuiService.TouchControlsEnabled = false
 	aimStarted = os.clock()
@@ -168,8 +194,13 @@ local function throwLine()
 			return
 		end
 		local fish = GameConfig.Fish[result.FishId]
+		local growth = FishTraits.modelScale(result.Size)
+		local catch = FishModel.make(result.FishId, result.Mutation, growth) :: Model
+		task.spawn(function()
+			ContentProvider:PreloadAsync({ catch }) -- so its mesh and texture are there in time
+		end)
 
-		showDepth(0)
+		cutscene:enterWater(result.LayerTops, result.LayerHeight)
 		hud.Visible = true
 		CastLaunch.plunge(cutscene, result.Depth, showDepth)
 		hud.Visible = false
@@ -183,10 +214,9 @@ local function throwLine()
 		cutscene:fight(shape)
 		LuckScene.finish(cutscene, cinema, luckRoll)
 
-		local growth = FishTraits.modelScale(result.Size)
 		local mutationColor = FishTraits.mutationColor(result.Mutation)
 		local glow = mutationColor or GameConfig.RarityColors[fish.Rarity]
-		cutscene:reveal(FishModel.make(result.FishId, result.Mutation, growth), growth, glow:Lerp(Palette.Ui.Text, 0.5))
+		cutscene:reveal(catch, growth, glow:Lerp(Palette.Ui.Text, 0.5))
 		showCatch(result, fish.Rarity, mutationColor or Palette.Ui.Text, glow)
 		caughtId = result.Id
 		state = "Caught"

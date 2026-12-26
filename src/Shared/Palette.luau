@@ -14,13 +14,15 @@ Palette.Ink = hex("#14183A")
 
 -- Color at the top of each region.
 Palette.Water = {
-	SunnyShallows = hex("#7FDCD0"),
-	KelpTangle = hex("#35A7A0"),
-	WreckGraveyard = hex("#1F6F95"),
-	WreckBottom = hex("#2A4B94"), -- bottom of region 3 until region 4 is built
-	JellyGlow = hex("#4B3592"),
-	BoneTrench = hex("#2A2A6B"),
-	TheRedDeep = hex("#4A1420"),
+	CoralReef = hex("#5FE3DC"),
+	KelpForest = hex("#2FC3CB"),
+	SunkenCity = hex("#17857F"),
+	MidnightZone = hex("#1D5F93"),
+	TheAbyss = hex("#3A2C86"),
+	VolcanicTrench = hex("#141B4F"),
+	TheVoid = hex("#4A1420"),
+	Unknown = hex("#160C33"),
+	Bottom = hex("#02161C"), -- the end of the last region
 }
 
 Palette.Rarity = {

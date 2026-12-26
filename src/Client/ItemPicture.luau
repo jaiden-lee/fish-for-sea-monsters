@@ -21,7 +21,11 @@ function ItemPicture.set(picture: any, kind: string?, mutation: string?)
 	end
 	picture:SetAttribute("Kind", kind)
 	picture:SetAttribute("Mutation", mutation)
-	picture:ClearAllChildren()
+	for _, child in picture:GetChildren() do
+		if child:IsA("Model") or child:IsA("Camera") then -- not the UIScale that makes it pop
+			child:Destroy()
+		end
+	end
 	if not kind then
 		return
 	end

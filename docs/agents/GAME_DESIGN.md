@@ -23,7 +23,7 @@ Images are in `docs/concept_art/`, stored in Git LFS. Each section below says wh
 
 - Open only the images your task needs.
 - **Numbers and rules:** this text wins over any image.
-- **Which creature a fish is, and its colors:** its own sheet in `docs/concept_art/fish/` wins over every other picture. See [New creature art](#new-creature-art).
+- **Which creature a fish is, and its colors:** its own sheet in `docs/concept_art/fish/` wins over every other picture. See [Creature sheets](#creature-sheets).
 - **Don't build these, they're only decoration:** the purple monster in the hole ([`docs/concept_art/key-art.jpg`](../concept_art/key-art.jpg) and the map images), and the recolored monsters in other players' pens. The Kraken is blue, even though it's red in the pen image.
 
 Mood only, not the art style: [`docs/concept_art/key-art.jpg`](../concept_art/key-art.jpg)
@@ -42,6 +42,7 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 ## Decided
 
 - One giant hole in the middle of the map. This is not a placeholder. Deeper regions have rarer fish.
+- **Eight regions**, one per [fishing layer](#fishing-layers), with the 72 creatures of the [creature sheets](#creature-sheets). Kai's decision from December 26, 2026. They replaced the old six regions and their fish.
 - Map is Layout A: a ring island around the hole, with player pens on the outside. This high-level layout is sort of finalized. How it is designed and built in detail is not.
 - **Training is idle.** The player stands at the training spot and Depth goes up by itself. See [Training](#training).
 - **Better anchors** make training faster. Rods don't.
@@ -66,14 +67,14 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 
 1. Walk onto the green area at the end of any of the six docks. Everyone can use every dock. The timing minigame starts by itself.
 2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's own Depth.
-3. The player leans back, swings the rod far, and the hook shoots off to the middle of the hole with the camera racing after it. It crashes into the water, shoots down to that depth and stops with a jolt. See the launch below.
+3. The player leans back, swings the rod far, and the hook shoots off to the middle of the hole with the camera racing after it. It crashes into the water, falls through every region on the way to that depth and stops with a jolt. See the launch below.
 4. The hook stops and the scene turns cinematic: black bars, darker water and a slow zoom. The rod's dice roll in front, while a black shape of the fish circles behind the hook.
 5. The dice land one by one and the [luck](#luck) number climbs. Every landing shakes the scene, stronger with more luck, and the fish comes closer. A tap lands all dice at once.
 6. The fish stares at the hook, lunges and bites, and the screen flashes. It always has the normal size of its kind, so players can guess what it is but not how big.
 7. The fish fights for a moment, the whole screen turns white, and the catch is revealed right there in the water. It grows to its real size and shows its mutation. See the reveal below.
 8. One click anywhere continues. The player is back on the dock, out of fishing, with the catch in their hand. They have to step off the green area before it starts again.
 
-**The launch:** Allison asked for much more impact on December 26, 2026, like the shot in Snipe For Animals: a very fast camera, particles around the hook and a far swing. The details are proposed. From the tap to the bottom takes about 3 to 4.5 seconds. The code is `src/Client/CastLaunch.luau`, and its numbers are `CastLaunch` in `src/Shared/GameConfig.luau`.
+**The launch:** Allison asked for much more impact on December 26, 2026, like the shot in Snipe For Animals: a very fast camera, particles around the hook and a far swing. The details are proposed. A cast always starts at the top (asked for by Kai), and the name of each region shows as the hook enters it. The drop takes 0.6 seconds more for every region, so about 5.6 seconds to the very bottom. The code is `src/Client/CastLaunch.luau`, and its numbers are `CastLaunch` in `src/Shared/GameConfig.luau`.
 
 **The white flash (Allison's pick):** after the luck scene, right before the catch shows, still underwater. It stays fully white for 0.2 seconds and covers the whole screen, also next to a notch. It's `FlashGui` in `StarterGui`.
 
@@ -81,15 +82,15 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 
 **The dice scene:** `src/Client/LuckScene.luau` plays the water, fish and camera, and `src/Client/LuckRoll.luau` plays the dice. Their numbers are `LuckScene` and `Luck` in `src/Shared/GameConfig.luau`. The bars and the flash are `CinemaGui` in `StarterGui`. With Roblox's Reduce Motion setting, shakes and flashes are much weaker.
 
-**Depth:** every cast uses one shaft in the middle of the hole, hidden under the map in `Workspace.Map.FishingHole.Shaft`. It has one layer per region, stacked top to bottom. The camera, hook and rod only exist on the player's own screen, so casts never get in each other's way. To add a region, add a `Layer<number>` below the last one, with a `Bounds` part that fills it, and an entry in `Regions` in `src/Shared/GameConfig.luau`.
+**Depth:** casts use the eight [fishing layers](#fishing-layers) in `Workspace.Map.FishingLayers`. The camera, hook and rod only exist on the player's own screen, so casts never get in each other's way. The server loads the layers a cast passes and lets go of them afterwards. The hook falls through the middle, and everything around it grows a bit in deeper regions, because the creatures there are bigger. The numbers are `Regions`, `CastLaunch` and `LayerView` in `src/Shared/GameConfig.luau`.
 
-**Hardcoded for now:** a cast never goes below 300 m, even with more Depth, because only three regions are built. They start at 0, 100 and 200 m instead of the depths in the fish table. Letting players choose a shallower depth comes later.
+**Limit:** a cast never goes below 8,000 m, the bottom of Unknown, even with more Depth. Letting players choose a shallower depth comes later.
 
 Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and each name matches its entry in `Fish` in `GameConfig`.
 
 ### Luck
 
-**Decided:** luck comes from the rod's dice, like in Snipe For Animals. It affects which fish you get as well as mutations, so a better rod means better fish. The dice roll underwater, before the bite, while a dark fish circles the hook. Income goes up 3 times per region, so a weak rod isn't the best way to earn in deep water. In later regions the same luck gives worse odds, so players have to upgrade their rod. Bait gives no luck.
+**Decided:** luck comes from the rod's dice, like in Snipe For Animals. It affects which fish you get as well as mutations, so a better rod means better fish. The dice roll underwater, before the bite, while a dark fish circles the hook. In later regions the same luck gives worse odds, so players have to upgrade their rod. Bait gives no luck.
 
 **Proposed:** all the numbers here.
 
@@ -97,7 +98,7 @@ Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and e
 - Silver dice roll 1 to 6. Gold dice roll 3 to 6, so they never roll badly.
 - Luck makes rarer fish, bigger sizes and mutations more likely, all at once. Depth still decides the region.
 - The big number is only for show. What counts is the boost, which fish and mutation chances are multiplied by.
-- **Every region needs more luck:** 1 in region 1, 10 in region 2 and 100 in region 3. Players still see their full luck number.
+- **Every region needs 3 times more luck:** 1, 3, 9, 27, 81, 243, 729 and 2,187. Players still see their full luck number. It was 10 times with three regions. Over eight, that would make a Legendary or Mythic in Unknown about 1 in 40,000, even with the best rod.
 - With the luck a region needs, the boost is 1. Above that, **boost = 1 + log2(luck / needed) / 2**, so every time luck doubles, it goes up by 0.5. Below it, **boost = square root of (luck / needed)**, so everything good gets rarer than normal.
 
 | Luck in region 1 | Boost | Mythic | Gold | Colossal |
@@ -106,36 +107,37 @@ Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and e
 | x108 | 4.4 | 0.44% | 8.8% | 5% |
 | x1,296 (four 6s) | 6.2 | 0.62% | 12.3% | 7% |
 
-How often a catch is Legendary or Mythic, from a simulation of 120,000 catches each, as if every region had all six rarities:
+How often a catch is Legendary or Mythic, from a simulation:
 
-| Rod | Region 1 | Region 2 | Region 3 |
-| --- | --- | --- | --- |
-| Twig | 1 in 110 | 1 in 350 | 1 in 1,070 |
-| Reef | 1 in 55 | 1 in 100 | 1 in 285 |
-| Leviathan | 1 in 39 | 1 in 56 | 1 in 109 |
+| Rod | Region 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Twig | 1 in 115 | 175 | 321 | 531 | 1,071 | 1,935 | 3,429 | 5,455 |
+| Reef | 1 in 55 | 68 | 98 | 149 | 261 | 432 | 882 | 1,446 |
+| Leviathan | 1 in 38 | 46 | 56 | 71 | 98 | 150 | 299 | 444 |
 
-**Why income goes up 3 times per region:** with 10 times, a weak rod earned the most in the deepest region. With 3, a pond with the best 6 of 200 catches earns about this much per second:
+A pond with the best 6 of 200 catches earns about this much per second:
 
-| Rod | Region 1 | Region 2 | Region 3 |
-| --- | --- | --- | --- |
-| Twig | 940 | 750 | 830 |
-| Reef | 2,200 | 3,300 | 2,900 |
-| Leviathan | 3,400 | 6,500 | 9,200 |
+| Rod | Region 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Twig | 970 | 1.6K | 2.4K | 4.5K | 8K | 15K | 32K | 63K |
+| Reef | 2.3K | 5.2K | 10K | 19K | 28K | 54K | 91K | 166K |
+| Leviathan | 3.5K | 8.7K | 21K | 44K | 87K | 159K | 236K | 422K |
+
+With these numbers even a weak rod earns more in deeper water, but a better rod earns 4 to 11 times as much there.
 
 **How it works now (prototype):**
 
-- There are three rods to test, listed under [Rods](#rods). Everyone has Twig. The others are sold in the [rod shop](#shops-prototype). In Studio, type `/rod Reef` in the chat to use any rod without buying it, or `/money 50000` to set your doubloons. Neither works in the real game.
+- There are three rods to test, listed under [Rods](#rods). Everyone has Twig. The others are sold in the [rod shop](#shops-prototype). In Studio, type `/rod Reef` in the chat to use any rod without buying it, `/money 50000` to set your doubloons, or `/depth 5000` to set your Depth. None of them work in the real game.
 - The server rolls the dice and the catch. The rules are in `src/Shared/Luck.luau`, and the numbers are `Luck`, `Rods`, `CatchChance` and `LuckNeeded` in `Regions`, all in `src/Shared/GameConfig.luau`.
-- Most rarities have no fish yet, so nearly every catch is a Common for now.
 
 ### First minute (proposed)
 
 | Time | What happens |
 | --- | --- |
 | 0 to 10 s | Player spawns at their cast spot with one big Fish button |
-| 10 to 20 s | First catch, always a Minnow |
+| 10 to 20 s | First catch, always a Pip |
 | 20 to 35 s | Player walks it to their pen and sees money tick up |
-| 35 to 50 s | The Minnow shows up on their rod as their bait |
+| 35 to 50 s | The Pip shows up on their rod as their bait |
 | 50 to 60 s | Player tries training and sees the bar for the next region |
 
 ## Training
@@ -191,30 +193,32 @@ Not built yet. This replaces the old bait shop, where every fish unlocked a bait
 
 ## Fish
 
-**Placeholder:** the regions and which fish are in each one are not final.
+**Decided by Kai on December 26, 2026:** the 72 creatures from the [creature sheets](#creature-sheets) are the fish of the game, nine in each region. Rarities and numbers are proposed.
 
-Six regions with six fish each, one per rarity. To add a region, add six fish.
-
-**The table below is the old roster, and it has no images anymore.** The new concept art shows different creatures, listed under [New creature art](#new-creature-art). The team hasn't decided which of them replace these fish, or their regions and rarities. Ask before adding, renaming or removing a fish. For the six fish already in the game, use the colors in [`STYLE_GUIDE.md`](STYLE_GUIDE.md).
+- In each region, the smallest creature on the sheets is the most common and the biggest is the Mythic: 2 Common, 2 Uncommon, 2 Rare, 1 Epic, 1 Legendary and 1 Mythic. Two fish of the same rarity share its chance.
+- The six old fish, such as Minnow and Captain Kraken, are out of the game, and the ones players owned disappear. Their models are kept in `ServerStorage.OldFishModels`.
+- The 15 [Secret and Forgotten creatures](#secret-and-forgotten-creatures-proposed) are not in the game yet.
 
 | Region | Depth | Common | Uncommon | Rare | Epic | Legendary | Mythic |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. Sunny Shallows | 0 m | Minnow | Coral Snapper | Lemon Tang | Swordfish | Manta Ray | Baby Serpent |
-| 2. Kelp Tangle | 150 m | Kelp Guppy | Puffer | Leaf Eel | Reef Shark | Hammerhead | Kelp Serpent |
-| 3. Wreck Graveyard | 1,500 m | Blue Tuna | Barrel Puffer | Silver Eel | Saw Shark | Giant Crab | Captain Kraken |
-| 4. Jelly Glow | 12,000 m | Glow Guppy | Glow Jelly | Moon Jelly | Neon Ray | Queen Jelly | Star Whale |
-| 5. Bone Trench | 100,000 m | Bonefish | Fang Fish | Viper Eel | Ghost Shark | Skull Crab | Kraken |
-| 6. The Red Deep | 1,000,000 m | Ember Fish | Lava Puffer | Magma Eel | Fire Ray | Lava Shark | Red Leviathan |
+| 1. Coral Reef | 0 m | Pip, Button | Peach Snap, Skipper | Coconut, Pom Pom | Fanfare | Lime Pop | Sundae |
+| 2. Kelp Forest | 50 m | Bluebell, Ribbon | Pickle, Flicker | Kite, Tangle | Whisker | Scissor | Sawgrass |
+| 3. Sunken City | 150 m | Gilt, Compass | Urchin King, Lockpick | Relic, Cathedral | Gargoyle | Chariot | Vaultkeeper |
+| 4. Midnight Zone | 400 m | Dome, Sugar Moon | Velvet, Strobe | Chandelier, Shroud | Lanternjaw | Night Nurse | Thimble Kraken |
+| 5. The Abyss | 800 m | Pillbox, Lance | Rustwalker, Chisel | Harpsong, Sickle | Ripper | Undertow | Widow Kraken |
+| 6. Volcanic Trench | 1,500 m | Matchstick, Bellows | Kiln, Boiler | Tongs, Cinderback | Furnace | Brass Makara | Pyre Drake |
+| 7. The Void | 3,000 m | Glitch, Parasol | Monolith, Veilwing | Hollow, Star Chain | Charybdis | Eclipse Kraken | Glass Wyrm |
+| 8. Unknown | 5,000 m | Tollkeeper, Bone Choir | Cataclysm, Scylla | Worldcoil, Island Kraken | The Deep One | Tide Emperor | Endless |
 
-Names, depths and numbers are all placeholders.
+The list the game uses is `Fish` in `src/Shared/GameConfig.luau`.
 
-### New creature art
+### Creature sheets
 
 Added December 24, 2026. The first 72 creatures, on 24 sheets, three per sheet. Each creature has a side, front and top view, its main colors, and a suggested size.
 
 - Every creature with its size and a short description: [`Creature-index.csv`](../concept_art/fish/Creature-index.csv)
 - To browse them all, open `docs/concept_art/fish/Bestiary.html` in a web browser.
-- The areas, depths and sizes on the sheets are suggestions, not decisions. They don't match the regions above.
+- The game uses the areas and depths on the sheets. The sizes are only suggestions.
 
 | Area on the sheet | Depth on the sheet | Sheet 1 | Sheet 2 | Sheet 3 |
 | --- | --- | --- | --- | --- |
@@ -266,15 +270,14 @@ Added December 25, 2026. Not built yet. 15 more creatures in two new tiers above
 - With the current placeholder numbers, a Secret (1 in 500) is more common than a Mythic (1 in 1,000 in region 1, and rarer deeper).
 - Whether luck changes these chances.
 - What they earn, and their tier colors.
-- How the 8 areas on the sheets replace the regions in the game. See [Fishing layers](#fishing-layers).
 
 ### Fishing layers
 
-Kai's direction from December 25, 2026: eight layers under the fishing hole, one for each area on the [creature sheets](#new-creature-art), with the same names and depths. Each one is bigger than the one above and looks like its own world. All eight are in Studio under Beacon Falls, as `Workspace.Map.FishingLayers`, and they move. **The game doesn't cast into them yet**: it still uses the old shaft with three regions.
+Kai's direction from December 25, 2026: eight layers under the fishing hole, one for each area on the [creature sheets](#creature-sheets), with the same names and depths. Each one is bigger than the one above and looks like its own world. All eight are in Studio under Beacon Falls, as `Workspace.Map.FishingLayers`, and they move. **Every cast goes into them** since December 26, 2026.
 
 **Look at:** [`all-layers.jpg`](../concept_art/map/fishing-layers/all-layers.jpg) for all eight, [`stack.png`](../concept_art/map/fishing-layers/stack.png) for how they fit together, and one sheet per layer in the same folder, such as [`3-sunken-city.jpg`](../concept_art/map/fishing-layers/3-sunken-city.jpg).
 
-They are separate from the island. Casting works as it does now: the screen flashes, and the camera moves to the layer and follows the hook down.
+They are separate from the island. When the hook hits the water, the camera moves to the top layer and follows it down.
 
 | Layer | Depth | Height in studs | Width in studs |
 | --- | --- | --- | --- |
@@ -308,22 +311,7 @@ What players see in each one. The landmarks are proposed, and only scenery:
 - The end of Unknown at 8,000 m is proposed. The sheets only say where it starts.
 - Sizes and water colors are in [`layers.json`](../../.claude/skills/build-map/maps/layers/layers.json). How to build one is in section 7 of the [build-map skill](../../.claude/skills/build-map/SKILL.md).
 
-**To decide before the game uses them:** which fish live in each layer, how much [luck](#luck) and income each one gives, and how fast the hook sinks. Today it takes 5 seconds at most, which is too fast for 4,356 studs.
-
-### How each region looks
-
-These are the six old regions. For the new look, see [Fishing layers](#fishing-layers).
-
-**Look at:** [`docs/concept_art/regions/all-regions.jpg`](../concept_art/regions/all-regions.jpg) for all six in order. For one region, open its own image:
-
-| Region | Image | What to include |
-| --- | --- | --- |
-| 1. Sunny Shallows | [`docs/concept_art/regions/1-sunny-shallows.jpg`](../concept_art/regions/1-sunny-shallows.jpg) | Bright turquoise water, coral, small fish |
-| 2. Kelp Tangle | [`docs/concept_art/regions/2-kelp-tangle.jpg`](../concept_art/regions/2-kelp-tangle.jpg) | Green-blue water, tall kelp |
-| 3. Wreck Graveyard | [`docs/concept_art/regions/3-wreck-graveyard.jpg`](../concept_art/regions/3-wreck-graveyard.jpg) | Deep blue water, a sunken ship, rocky ledges |
-| 4. Jelly Glow | [`docs/concept_art/regions/4-jelly-glow.jpg`](../concept_art/regions/4-jelly-glow.jpg) | Purple water lit by glowing jellyfish |
-| 5. Bone Trench | [`docs/concept_art/regions/5-bone-trench.jpg`](../concept_art/regions/5-bone-trench.jpg) | Dark navy water, giant rib bones |
-| 6. The Red Deep | [`docs/concept_art/regions/6-the-red-deep.jpg`](../concept_art/regions/6-the-red-deep.jpg) | Dark red water, glowing embers |
+**Still to do:** test on a phone, and see if the [luck](#luck) and income of each layer feel right.
 
 ## Numbers (placeholder)
 
@@ -341,14 +329,14 @@ Region 1 values:
 Each region deeper:
 
 - income x3
-- 10 times as much [luck](#luck) needed for the same chances
+- 3 times as much [luck](#luck) needed for the same chances
 
 Rules behind the table:
 
 - Sell price = 60 seconds of that fish's income, like in Allison's reference screenshot.
 - Real chance = catch chance x boost, which comes from [luck](#luck). Roll Mythic first, then Legendary, and so on. If nothing hits, it's Common.
 
-Example: Reef Shark is Epic in region 2, so it earns $75 per second.
+Example: Whisker is Epic in region 2, so it earns $75 per second.
 
 ### Anchors
 
@@ -395,7 +383,7 @@ The numbers are `Upgrades.FishLimit` in `src/Shared/GameConfig.luau`.
 
 ### Expected pace
 
-**Out of date:** this was worked out with the old rods and bait shop. Redo it once anchors and luck have numbers.
+**Out of date:** this was worked out with the old rods, bait shop and six regions. Redo it before relying on it.
 
 From a simple simulation, not real players. It assumes half the time is spent training, each cast takes 9 seconds, and money is spent as soon as possible. It leaves out offline income.
 
@@ -410,7 +398,6 @@ From a simple simulation, not real players. It assumes half the time is spent tr
 | Region 5 | 1 hour 10 minutes |
 | Region 6 | 3 hours 45 minutes |
 
-Region 6 comes fast, so plan the next regions early.
 
 ## Map (Layout A)
 
@@ -482,6 +469,7 @@ Players see the pen called a "pond".
 - Empty hotbar slots only show while the backpack is open. The other slots keep their own numbers and close the gap.
 - Players drag fish between hotbar slots and in and out of the backpack. Dropping one on another swaps them.
 - Clicking an item or pressing its number holds it. The hotbar hides while fishing.
+- A held fish sits in the hand, almost at its middle (asked for by Kai). `Backpack.HeldRise` and `HeldForward` in `GameConfig` move it.
 - To place the fish they're holding, players click or tap a spot in their own pond, from inside it or close by. An orange circle follows the mouse to show where it will go. There are no fixed spots.
 - **My Creatures** is a panel on the right side of the screen. A tab on its edge slides it in and out. It lists the fish in the pond, best earner first, and works from anywhere on the map.
   - Pick up moves a fish to the inventory. That is the only way to take one out of the pond.
@@ -516,7 +504,8 @@ Allison asked for both on December 25, 2026. How they work here is **proposed**,
 | Look | Shiny gold | Icy blue, see-through | Colors that keep moving |
 
 - A script recolors the normal model (`src/Shared/FishModel.luau`), so no fish needs its own gold or frozen model. Eyes, mouths and teeth keep their colors.
-- **For textured models from Blender:** put the texture in a `SurfaceAppearance`, not in the mesh's `TextureID`. Then the mutation tints it and the studs and eyes stay. With `TextureID`, the whole mesh turns one flat color. This hasn't been tried on one of our own textured creatures yet.
+- **For textured models from Blender:** put the texture in a `SurfaceAppearance`, not in the mesh's `TextureID`. Then the mutation tints it and the studs and eyes stay. With `TextureID`, the whole mesh turns one flat color.
+- **Still weak on the new creatures:** the tint only multiplies their colors, so a blue fin on a Gold fish turns green instead of gold. A see-through color layer on top looked washed out.
 - The black shape in the cutscene always has the normal size. The real size and the mutation stay a surprise until the reveal.
 - Fish caught before this are size 1 with no mutation.
 
@@ -618,7 +607,7 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 ## Open questions
 
 - [ ] Final name. "Fish for Sea Monsters" is very close to two existing games.
-- [ ] Are the first [luck](#luck) numbers right?
+- [ ] Are the [luck](#luck) numbers right for eight regions? There are no rods above Leviathan yet.
 - [ ] Can players choose a shallower region? They need a way to go back for fish they missed.
 - [ ] Is reeling in a quick minigame or just a timer?
 - [ ] Can players steal or trade fish?
@@ -629,17 +618,17 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 
 Build this in small, separate steps, and test each one before starting the next.
 
-Region 1 only, with grey-box art. The images to use for layout and content, not art style, are [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg), [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg) and [`docs/concept_art/regions/1-sunny-shallows.jpg`](../concept_art/regions/1-sunny-shallows.jpg).
+The first version was region 1 only, with grey-box art. The images to use for layout and content, not art style, are [`docs/concept_art/map/layout-a.jpg`](../concept_art/map/layout-a.jpg), [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg) and [`docs/concept_art/regions/1-sunny-shallows.jpg`](../concept_art/regions/1-sunny-shallows.jpg).
 
 - [ ] Very basic map to prototype on: a part you can fish in and an example pen, with no functionality. It doesn't have to look good.
 - [x] Cast, wait, catch (prototype, see [Casting](#casting-prototype))
 - [x] Idle training with the x2 button (prototype, see [Training](#training))
 - [x] Anchors to buy (prototype, see [Anchors](#anchors))
-- [ ] Six fish
+- [x] Fish: 72 in eight regions (prototype, see [Fish](#fish))
 - [x] Rod shop (prototype, see [Shops](#shops-prototype))
 - [x] Sell shop (prototype, see [Shops](#shops-prototype))
 - [ ] Best catch as bait
 - [ ] Pen with six slots and income
 - [x] Saving (prototype, see [Saving](#saving-prototype))
 
-Play this with friends before building region 2.
+Play this with friends before adding more.

@@ -54,6 +54,7 @@ if #report.problems > 0 then return game:GetService("HttpService"):JSONEncode(re
 
 local map = Instance.new("Model")
 map.Name = "FishingLayers"
+map:SetAttribute("Center", Vector3.new(700, 0, 0)) -- the middle of the hole, which casting reads
 for name, data in LAYERS do
 	local layer, shift = Instance.new("Model"), shifts[name]
 	layer.Name, layer.Parent = name, map

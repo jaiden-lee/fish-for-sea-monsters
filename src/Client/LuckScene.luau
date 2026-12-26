@@ -52,22 +52,31 @@ function LuckScene.play(
 	rolls: { number },
 	isSkipped: () -> boolean
 )
-	local eyes = {}
 	for _, part in shadow:GetDescendants() do
-		if part:IsA("BasePart") then
+		if part:IsA("SurfaceAppearance") then
+			part:Destroy()
+		elseif part:IsA("BasePart") then
+			if part:IsA("MeshPart") then
+				part.TextureID = ""
+			end
 			part.Color = Palette.Ink
 			part.Material = Enum.Material.SmoothPlastic
-			if part.Name == "Eye" then
-				table.insert(eyes, part)
-			end
 		end
 	end
+	-- Its outline lights up right before it bites.
+	local outline = Instance.new("Highlight")
+	outline.FillTransparency = 1
+	outline.OutlineColor = Palette.Glow
+	outline.OutlineTransparency = 1
+	outline.DepthMode = Enum.HighlightDepthMode.Occluded
+	outline.Parent = shadow
 
+	local scale: number = cutscene.scale -- all distances here are for a scale of 1
 	local size = shadow:GetExtentsSize()
 	local reach = size.Z / 2 -- fish models face -Z
 	local radius = math.max(size.X, size.Z) / 2
 	local rest: Vector3 = cutscene.hookPosition
-	local hook = rest - UP
+	local hook = rest - UP * scale
 
 	local time = 0
 	local bars = 0
@@ -82,8 +91,8 @@ function LuckScene.play(
 	local dart = 0
 	local interest = 0 -- 1 while it looks at the hook
 	local facing = Vector3.xAxis
-	local position = hook + Vector3.new(-settings.FarWidth, settings.RiseFrom, -settings.FarBack)
-	local cameraDistance = settings.CameraDistance
+	local position = hook + Vector3.new(-settings.FarWidth, settings.RiseFrom, -settings.FarBack) * scale
+	local cameraDistance = settings.CameraDistance * scale
 
 	-- The folder is destroyed with the cutscene, so nothing here outlives it.
 	local grade = Instance.new("ColorCorrectionEffect")
@@ -94,7 +103,7 @@ function LuckScene.play(
 	end)
 	local light = Instance.new("PointLight")
 	light.Color = Palette.Glow
-	light.Range = 22
+	light.Range = math.min(22 * scale, 60)
 	light.Brightness = 0
 	light.Parent = cutscene.bobber
 
@@ -104,8 +113,8 @@ function LuckScene.play(
 		closeness = approach(closeness, closenessGoal, 2.5, dt)
 		phase += dt * (settings.CircleSpeed + dart)
 
-		local width = lerp(settings.FarWidth, settings.NearWidth + radius, closeness)
-		local back = lerp(settings.FarBack, settings.NearBack + radius, closeness)
+		local width = lerp(settings.FarWidth * scale, settings.NearWidth * scale + radius, closeness)
+		local back = lerp(settings.FarBack * scale, settings.NearBack * scale + radius, closeness)
 		local rise = TweenService:GetValue(
 			math.min(time / settings.RiseTime, 1),
 			Enum.EasingStyle.Quad,
@@ -114,8 +123,8 @@ function LuckScene.play(
 		local goal = hook
 			+ Vector3.new(
 				math.cos(phase) * width,
-				math.sin(phase * 0.7) * 3 + settings.RiseFrom * (1 - rise),
-				-back - math.sin(phase) * settings.CircleDepth
+				(math.sin(phase * 0.7) * 3 + settings.RiseFrom * (1 - rise)) * scale,
+				-back - math.sin(phase) * settings.CircleDepth * scale
 			)
 		local moved = goal - position
 		position = goal
@@ -159,15 +168,15 @@ function LuckScene.play(
 		if circling then
 			swim(dt)
 			cutscene.hookPosition = rest
-				+ UP * math.sin(time * 2) * 0.35
-				+ Vector3.new(math.sin(time * 40), math.cos(time * 34), 0) * jolt * 0.7
+				+ UP * math.sin(time * 2) * 0.35 * scale
+				+ Vector3.new(math.sin(time * 40), math.cos(time * 34), 0) * jolt * 0.7 * scale
 			cameraDistance = approach(
 				cameraDistance,
-				lerp(settings.CameraDistance, settings.CloseCameraDistance, closenessGoal),
+				lerp(settings.CameraDistance, settings.CloseCameraDistance, closenessGoal) * scale,
 				2,
 				dt
 			)
-			local sway = Vector3.new(math.sin(time * 0.7) * 2, 3 + math.cos(time * 0.5) * 0.8, cameraDistance)
+			local sway = Vector3.new(math.sin(time * 0.7) * 2 * scale, (3 + math.cos(time * 0.5) * 0.8) * scale, cameraDistance)
 			cutscene.cameraGoal = CFrame.lookAt(rest + sway, hook)
 		end
 	end
@@ -192,30 +201,27 @@ function LuckScene.play(
 	task.wait(settings.EnterTime)
 	LuckRoll.play(luckFrame, rodId, rolls, isSkipped, hit)
 
-	-- Stare: it stops on the side it was on, turns to the hook, and its eyes light up.
+	-- Stare: it stops on the side it was on, turns to the hook, and its outline lights up.
 	circling = false
 	Sfx.play("Stare")
-	for _, eye in eyes do
-		eye.Material = Enum.Material.Neon
-		eye.Color = Palette.Glow
-	end
 	local side = if position.X < hook.X then -1 else 1
 	local away = Vector3.new(side * 0.8, 0.1, -0.6).Unit
 	local function placeFrom(distance: number)
-		return hook + away * (reach + distance)
+		return hook + away * (reach + distance * scale)
 	end
 	local from = shadow:GetPivot()
 	local stare = CFrame.lookAt(placeFrom(settings.StareDistance), hook)
 	cutscene.fieldOfViewGoal = settings.StareFieldOfView
 	-- Aim between the hook and the fish, far enough away to see both.
-	local middle = hook + away * (settings.StareDistance + reach) * 0.5
-	local distance = math.clamp(reach * 2 + 9, 15, 30)
-	cutscene.cameraGoal = CFrame.lookAt(middle + Vector3.new(-side * 3, 2, distance), middle)
+	local middle = hook + away * (settings.StareDistance * scale + reach) * 0.5
+	local distance = math.clamp(reach * 2 + 9 * scale, 15 * scale, 30 * scale)
+	cutscene.cameraGoal = CFrame.lookAt(middle + Vector3.new(-side * 3 * scale, 2 * scale, distance), middle)
 	animate(settings.StareTime, function(alpha)
 		local moved = TweenService:GetValue(math.min(alpha * 1.5, 1), Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		shadow:PivotTo(from:Lerp(stare, moved))
 		cutscene.hookPosition = cutscene.hookPosition:Lerp(rest, 0.1)
 		cutscene:shake(0.12 * alpha, 0)
+		outline.OutlineTransparency = 1 - alpha
 	end)
 
 	animate(settings.WindUpTime, function(alpha)

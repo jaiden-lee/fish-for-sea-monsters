@@ -42,9 +42,8 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Rod shop building (the same building in red) | `docs/concept_art/map/bait-shop-building.jpg` |
 | Main fishing screen | `docs/concept_art/screens/fishing.jpg` |
 | Monster pens | `docs/concept_art/pens/monster-pen.jpg` |
-| One underwater region | `docs/concept_art/regions/<number>-<region-name>.jpg`, such as `docs/concept_art/regions/4-jelly-glow.jpg` |
-| All regions in order | `docs/concept_art/regions/all-regions.jpg` |
-| One sea creature | Its sheet, linked under "New creature art" in `docs/agents/GAME_DESIGN.md`, such as `docs/concept_art/fish/01-Coral-Reef-0m/01-03.png` |
+| One region under the hole | Its fishing layer above. `docs/concept_art/regions/` shows the old six regions, which are out of the game |
+| One sea creature | Its sheet, linked under "Creature sheets" in `docs/agents/GAME_DESIGN.md`, such as `docs/concept_art/fish/01-Coral-Reef-0m/01-03.png` |
 | All sea creatures, as a list | `docs/concept_art/fish/Creature-index.csv` |
 
 - Open only what the task needs, not the whole folder.

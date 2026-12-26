@@ -9,10 +9,12 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local FishingMath = require(Shared:WaitForChild("FishingMath"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
 local UP = Vector3.yAxis
+local LINE_ABOVE = 180 -- studs of line above the hook under water, more than the camera sees
 local FEET = CFrame.new(0, -3, 0) -- from the middle of the character
 
 local settings = GameConfig.CastLaunch
@@ -71,8 +73,8 @@ local function spark(folder: Instance, position: Vector3, velocity: Vector3, gra
 end
 
 -- Long thin blocks that stand still in the world, so they streak past the camera.
--- Returns a function that moves them along with the hook.
-local function speedLines(folder: Instance): (Vector3, Vector3, number, number) -> ()
+-- Returns a function that moves them along with the hook. scale makes everything bigger, for deeper layers.
+local function speedLines(folder: Instance): (Vector3, Vector3, number, number, number) -> ()
 	local lines = {}
 	for index = 1, settings.Lines do
 		lines[index] = {
@@ -82,21 +84,22 @@ local function speedLines(folder: Instance): (Vector3, Vector3, number, number) 
 			Radius = lerp(settings.LineInner, settings.LineOuter, math.random()),
 		}
 	end
-	return function(center: Vector3, direction: Vector3, speed: number, dt: number)
+	return function(center: Vector3, direction: Vector3, speed: number, dt: number, scale: number)
 		local up = if math.abs(direction.Y) > 0.95 then Vector3.xAxis else UP
 		local frame = CFrame.lookAt(center, center + direction, up)
-		local strength = math.clamp(speed / settings.FullSpeed, 0, 1)
-		local size = Vector3.new(settings.LineWidth, settings.LineWidth, 1 + settings.LineLength * strength)
+		local scaledSpeed = speed / scale
+		local strength = math.clamp(scaledSpeed / settings.FullSpeed, 0, 1)
+		local size = Vector3.new(settings.LineWidth, settings.LineWidth, 1 + settings.LineLength * strength) * scale
 		for _, line in lines do
-			line.Along -= speed * dt
+			line.Along -= scaledSpeed * dt
 			if line.Along < -settings.LineReach then
 				line.Along = settings.LineReach - (-line.Along) % settings.LineReach
 				line.Angle = math.random() * math.pi * 2
 			end
+			local offset = Vector3.new(math.cos(line.Angle) * line.Radius, math.sin(line.Angle) * line.Radius, -line.Along)
 			line.Block.Size = size
 			line.Block.Transparency = 1 - 0.7 * strength
-			line.Block.CFrame = frame
-				* CFrame.new(math.cos(line.Angle) * line.Radius, math.sin(line.Angle) * line.Radius, -line.Along)
+			line.Block.CFrame = frame * CFrame.new(offset * scale)
 		end
 	end
 end
@@ -193,7 +196,7 @@ function CastLaunch.throw(cutscene: any)
 		local direction = moved.Unit
 		cutscene.cameraGoal = CFrame.lookAt(position - direction * 9 + UP * 2.5, position + direction * 8)
 		cutscene:shake(settings.FlightShake, 0)
-		moveLines(position, direction, moved.Magnitude / dt, dt)
+		moveLines(position, direction, moved.Magnitude / dt, dt, 1)
 		for _ = 1, math.random(1, 3) do
 			spark(folder, position, Random.new():NextUnitVector() * 7 - direction * 12, 0)
 		end
@@ -219,29 +222,56 @@ function CastLaunch.throw(cutscene: any)
 	root.CFrame = stand
 end
 
--- Shoots down from the surface to the depth. onDepth gets the current depth in meters.
+-- Every region the hook falls through, from the top of the water to where it stops.
+type Stretch = { From: Vector3, To: Vector3, FromDepth: number, ToDepth: number, FromScale: number, ToScale: number }
+
+local function stretchesTo(cutscene: any, depth: number): { Stretch }
+	local tops: { Vector3 } = cutscene.layerTops
+	local stretches = {}
+	for index, top in tops do
+		local isLast = index == #tops
+		local scale = FishingMath.layerScale(index)
+		stretches[index] = {
+			From = if index == 1 then top - UP * 6 else top,
+			To = if isLast then cutscene:depthPosition(depth) else tops[index + 1],
+			FromDepth = GameConfig.Regions[index].StartDepth,
+			ToDepth = if isLast then depth else GameConfig.Regions[index + 1].StartDepth,
+			FromScale = if index == 1 then scale else FishingMath.layerScale(index - 1),
+			ToScale = scale,
+		}
+	end
+	return stretches
+end
+
+-- Shoots down from the surface to the depth, through every region on the way.
+-- onDepth gets the current depth in meters. Call enterWater of the cutscene first.
 function CastLaunch.plunge(cutscene: any, depth: number, onDepth: (number) -> ())
 	local folder: Folder = cutscene.folder
 	local bobber: BasePart = cutscene.bobber
 	local effect = cutscene.effectAmount()
 	local normalView: number = cutscene.normalFieldOfView
-	local top: Vector3 = cutscene:_shaftPosition(0)
-	cutscene.lineTop = top + UP * 10
-	cutscene:addBubbles(top - UP * 6)
+	local stretches = stretchesTo(cutscene, depth)
+	local top = stretches[1].From
+	cutscene:addBubbles(top)
 	Sfx.loop("Underwater", folder) -- until the cutscene is destroyed
 	local bubbling = Sfx.loop("Bubbles", folder)
 
-	-- The hook jumps to the shaft, and its tail must not stretch along with it.
+	-- The hook jumps to the water below the map, and its tail must not stretch along with it.
 	local trail = bobber:FindFirstChildOfClass("Trail")
 	if trail then
 		trail.Enabled = false
 		trail:Clear()
 	end
 
-	local function placeHook(currentDepth: number): Vector3
-		local position: Vector3 = cutscene:_shaftPosition(currentDepth)
-		local hook = Vector3.new(position.X, math.min(position.Y, top.Y - 6), position.Z)
+	-- done is 0 at the surface, 1 at the bottom of the first region, and #stretches where it stops.
+	local function placeHook(done: number): Vector3
+		local index = math.clamp(math.floor(done) + 1, 1, #stretches)
+		local stretch, alpha = stretches[index], done - (index - 1)
+		local currentDepth = lerp(stretch.FromDepth, stretch.ToDepth, alpha)
+		local hook = stretch.From:Lerp(stretch.To, alpha)
+		cutscene:setScale(lerp(stretch.FromScale, stretch.ToScale, alpha))
 		cutscene.hookPosition = hook
+		cutscene.lineTop = hook + UP * LINE_ABOVE
 		cutscene:_setWaterLighting(currentDepth)
 		onDepth(currentDepth)
 		return hook
@@ -250,50 +280,54 @@ function CastLaunch.plunge(cutscene: any, depth: number, onDepth: (number) -> ()
 	-- fast is 1 at full speed and 0 when it stops. The camera looks down after the hook,
 	-- and swings level as it slows down.
 	local function placeCamera(hook: Vector3, fast: number)
+		local scale: number = cutscene.scale
 		local away = Vector3.new(0, 4, 24):Lerp(Vector3.new(0, 19, 8), fast)
-		local camera = hook + away
-		camera = Vector3.new(camera.X, math.min(camera.Y, top.Y - 2), camera.Z)
-		cutscene:_cutCamera(CFrame.lookAt(camera, hook - UP * lerp(2, 14, fast)))
+		local camera = hook + away * scale
+		camera = Vector3.new(camera.X, math.min(camera.Y, top.Y + 4), camera.Z)
+		cutscene:_cutCamera(CFrame.lookAt(camera, hook - UP * lerp(2, 14, fast) * scale))
 		cutscene.fieldOfView = normalView + settings.PlungeZoom * effect * fast
 		cutscene.fieldOfViewGoal = cutscene.fieldOfView
 	end
 
 	local moveLines = speedLines(folder)
+	local goal = stretches[#stretches].To
+	local deep = math.min((top - goal).Magnitude / settings.FullPlungeDepth, 1) -- a short way down doesn't need to look down
 	local last = placeHook(0)
-	placeCamera(last, math.min(depth / settings.FullPlungeDepth, 1))
+	placeCamera(last, deep)
 	Sfx.play("Lunge", 1.4, 0.8)
 	task.spawn(animate, settings.ClearTime, function(alpha)
 		cutscene.onFlash(1 - alpha)
 	end)
 
-	local duration = lerp(settings.MinPlungeTime, settings.MaxPlungeTime, depth / GameConfig.Fishing.MaxDepth)
-	local deep = math.min(depth / settings.FullPlungeDepth, 1) -- a short way down doesn't need to look down
+	local _, progress = FishingMath.regionProgress(depth)
+	local duration = settings.MinPlungeTime + settings.PlungeTimePerRegion * (#stretches - 1 + progress)
 	animate(duration, function(alpha, dt)
-		local hook = placeHook(depth * (1 - (1 - alpha) ^ 1.3))
+		local hook = placeHook(#stretches * (1 - (1 - alpha) ^ settings.PlungeSlowdown))
 		local speed = (last - hook).Magnitude / dt
 		last = hook
 		local fast = (1 - alpha ^ 3) * deep
 		placeCamera(hook, fast)
 		cutscene:shake(settings.FlightShake * fast, 0)
-		moveLines(hook, -UP, speed, dt)
+		moveLines(hook, -UP, speed, dt, cutscene.scale)
 		if trail and not trail.Enabled then
 			trail.Enabled = true
 		end
 		if math.random() < fast * 1.2 then
-			spark(folder, hook, Random.new():NextUnitVector() * 9 + UP * 14, 0)
+			spark(folder, hook, (Random.new():NextUnitVector() * 9 + UP * 14) * cutscene.scale, 0)
 		end
 	end)
 	removeLines(folder)
 	bubbling:Destroy()
 
 	-- It stops so hard that the line pulls it back up a bit.
+	local scale: number = cutscene.scale
 	Sfx.play("DieBoom", 1.2, 0.7)
 	cutscene:shake(settings.BrakeShake, 9)
 	cutscene:burst(last, settings.BrakeBubbles)
 	cutscene:wave(last, 30)
 	animate(settings.BrakeTime, function(alpha)
-		cutscene.hookPosition = last + UP * math.sin(alpha * math.pi) * 3 * (1 - alpha)
-		bobber.Size = Vector3.one * lerp(settings.HookSize, 0.8, alpha)
+		cutscene.hookPosition = last + UP * math.sin(alpha * math.pi) * 3 * scale * (1 - alpha)
+		bobber.Size = Vector3.one * lerp(settings.HookSize, 0.8, alpha) * scale
 	end)
 	cutscene.hookPosition = last
 	if trail then

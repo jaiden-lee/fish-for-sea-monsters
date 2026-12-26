@@ -43,13 +43,6 @@ local function animate(duration: number, onStep: (number) -> ())
 	end
 end
 
--- From a point to the closest spot on a block.
-local function distanceTo(part: BasePart, point: Vector3): number
-	local half = part.Size / 2
-	local offset = part.CFrame:PointToObjectSpace(point)
-	return (offset - offset:Max(-half):Min(half)).Magnitude
-end
-
 local function makePart(name: string, size: Vector3, color: Color3, parent: Instance): Part
 	local part = Instance.new("Part")
 	part.Name = name
@@ -82,7 +75,6 @@ end
 function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ())
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	local landing = hole:WaitForChild("Landing") :: BasePart
-	local shaft = hole:WaitForChild("Shaft")
 
 	local folder = Instance.new("Folder")
 	folder.Name = "FishingCutscene"
@@ -90,9 +82,12 @@ function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ()
 
 	local self = setmetatable({
 		root = root,
-		shaft = shaft,
 		folder = folder,
 		landing = landing.Position, -- where the hook hits the water
+		scale = 1, -- of everything around the hook. Bigger in deeper layers, see LayerView in GameConfig
+		room = GameConfig.LayerView.NormalRoom, -- studs around the hook without scenery
+		layerTops = {} :: { Vector3 }, -- middle of the top of every layer the hook falls through
+		layerHeight = 0, -- of the last one
 		stand = nil :: CFrame?, -- where the character stood before the swing
 		wasAnchored = root.Anchored,
 		rodAngle = 35,
@@ -112,7 +107,6 @@ function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ()
 		savedLighting = nil :: { [Instance]: { [string]: any } }?,
 		connections = {} :: { RBXScriptConnection },
 		bubbles = {} :: { Part },
-		scenery = {} :: { BasePart }, -- can be in the way of the reveal, so some of it is hidden
 		rod = makePart("Rod", Vector3.new(0.25, 0.25, ROD_LENGTH), Palette.World.WoodDark, folder),
 		tip = makePart("RodTip", Vector3.one * 0.2, Color3.new(1, 1, 1), folder),
 		bobber = makeBall("Bobber", 0.8, Palette.Lure, folder),
@@ -210,17 +204,16 @@ function CastCutscene._step(self: any, dt: number)
 		self.hookPosition = tip - UP * LINE_LENGTH
 	end
 	self.bobber.Position = self.hookPosition
-	self.bait.Position = self.hookPosition - UP * 1.1
+	self.bait.Position = self.hookPosition - UP * 1.1 * self.scale
 
 	-- Bubbles rise past the hook and start again from below.
 	if self.bubblesOn then
 		for _, bubble in self.bubbles do
-			local position = bubble.Position + UP * dt * (4 + bubble.Size.Y * 5)
+			local position = bubble.Position + UP * dt * (4 * self.scale + bubble.Size.Y * 5)
 			local offset = position.Y - self.hookPosition.Y
-			if offset > 22 then
-				position -= UP * 44
-			elseif offset < -22 then
-				position += UP * 44
+			local reach = 22 * self.scale
+			if math.abs(offset) > reach then
+				position = Vector3.new(position.X, self.hookPosition.Y + (offset + reach) % (2 * reach) - reach, position.Z)
 			end
 			bubble.Position = position
 		end
@@ -234,7 +227,7 @@ function CastCutscene._step(self: any, dt: number)
 	self.zoom *= math.exp(-ZOOM_FADE * dt)
 	local time = os.clock() * 22
 	camera.CFrame = self.cameraAt
-		* CFrame.new(math.noise(time, 0.5) * self.shaking * 2, math.noise(0.5, time) * self.shaking * 2, 0)
+		* CFrame.new(math.noise(time, 0.5) * self.shaking * 2 * self.scale, math.noise(0.5, time) * self.shaking * 2 * self.scale, 0)
 		* CFrame.Angles(0, 0, math.noise(time, time) * self.shaking * 0.07)
 	camera.FieldOfView = self.fieldOfView - self.zoom
 end
@@ -254,8 +247,8 @@ end
 -- Bubbles shoot out in every direction and float up.
 function CastCutscene.burst(self: any, position: Vector3, count: number)
 	for _ = 1, count do
-		local bubble = makeBall("BurstBubble", 0.3 + math.random() * 0.7, Palette.World.Foam, self.folder)
-		local velocity = Random.new():NextUnitVector() * (8 + math.random() * 16)
+		local bubble = makeBall("BurstBubble", (0.3 + math.random() * 0.7) * self.scale, Palette.World.Foam, self.folder)
+		local velocity = Random.new():NextUnitVector() * (8 + math.random() * 16) * self.scale
 		local duration = 0.6 + math.random() * 0.5
 		task.spawn(function()
 			animate(duration, function(alpha)
@@ -268,14 +261,14 @@ function CastCutscene.burst(self: any, position: Vector3, count: number)
 	end
 end
 
--- A see-through ball of water that grows from the hook and fades. size is in studs.
+-- A see-through ball of water that grows from the hook and fades. size is in studs, before the scale of the layer.
 function CastCutscene.wave(self: any, position: Vector3, size: number)
 	local wave = makeBall("Wave", 1, Palette.World.Foam, self.folder)
 	wave.Position = position
 	task.spawn(function()
 		animate(0.5, function(alpha)
 			local out = 1 - (1 - alpha) ^ 3
-			wave.Size = Vector3.one * (1 + (size - 1) * out)
+			wave.Size = Vector3.one * (1 + (size - 1) * out) * self.scale
 			wave.Transparency = 0.7 + 0.3 * alpha
 		end)
 		wave:Destroy()
@@ -287,15 +280,39 @@ function CastCutscene._cutCamera(self: any, goal: CFrame)
 	self.cameraAt = goal
 end
 
-function CastCutscene._layer(self: any, regionIndex: number): BasePart
-	return self.shaft:WaitForChild(`Layer{regionIndex}`):WaitForChild("Bounds")
+-- Makes the hook and the bubbles fit a deeper, bigger layer.
+function CastCutscene.setScale(self: any, scale: number)
+	local growth = scale / self.scale
+	self.scale = scale
+	self.bobber.Size *= growth
+	self.bait.Size *= growth
+	self.line.Width0 *= growth
+	self.line.Width1 *= growth
+	for _, bubble in self.bubbles do
+		bubble.Size *= growth
+		bubble.Position = self.hookPosition + (bubble.Position - self.hookPosition) * growth
+	end
 end
 
--- Where a depth in meters is inside the shaft.
-function CastCutscene._shaftPosition(self: any, depth: number): Vector3
+-- Call this while the screen is white, before the hook falls through the layers. tops has the middle of
+-- the top of each one, and height is of the last. Returns when they have loaded, or after a few seconds.
+function CastCutscene.enterWater(self: any, tops: { Vector3 }, height: number)
+	self.layerTops, self.layerHeight = tops, height
+	self.room = GameConfig.Regions[#tops].Room
+	local layers = Workspace:WaitForChild("Map"):WaitForChild("FishingLayers")
+	local deadline = os.clock() + GameConfig.LayerView.LoadTime
+	for index = 1, #tops do
+		local name = GameConfig.Regions[index].Layer
+		if not layers:WaitForChild(name, math.max(deadline - os.clock(), 0.1)) then
+			warn(`{name} didn't load in time`)
+		end
+	end
+end
+
+-- Where the hook stops at a depth in meters, in the last layer.
+function CastCutscene.depthPosition(self: any, depth: number): Vector3
 	local index, progress = FishingMath.regionProgress(depth)
-	local bounds = self:_layer(index)
-	return bounds.Position + UP * bounds.Size.Y * (0.5 - progress)
+	return FishingMath.hookPosition(self.layerTops[index], self.layerHeight, index, progress)
 end
 
 function CastCutscene._setWaterLighting(self: any, depth: number)
@@ -355,9 +372,9 @@ function CastCutscene.addBubbles(self: any, around: Vector3)
 	self.hookPosition = around
 	self.bubblesOn = true
 	for _ = 1, 24 do
-		local bubble = makeBall("Bubble", 0.3 + math.random() * 0.7, Palette.World.Foam, self.folder)
+		local bubble = makeBall("Bubble", (0.3 + math.random() * 0.7) * self.scale, Palette.World.Foam, self.folder)
 		bubble.Transparency = 0.35
-		bubble.Position = around + Vector3.new(math.random(-18, 18), math.random(-22, 22), math.random(-22, 10))
+		bubble.Position = around + Vector3.new(math.random(-18, 18), math.random(-22, 22), math.random(-22, 10)) * self.scale
 		table.insert(self.bubbles, bubble)
 	end
 end
@@ -367,20 +384,21 @@ end
 function CastCutscene.fight(self: any, shadow: Model)
 	-- Fish models face -Z, so the mouth is half the model's length in front.
 	local reach = shadow:GetExtentsSize().Z / 2
-	local hook: Vector3 = self.hookPosition - UP
+	local scale: number = self.scale
+	local hook: Vector3 = self.hookPosition - UP * scale
 	-- It stays on the side it bit from.
 	local forward = if shadow:GetPivot().X > hook.X then -Vector3.xAxis else Vector3.xAxis
-	local center = hook - forward * (reach + 0.5)
+	local center = hook - forward * (reach + 0.5 * scale)
 	shadow:PivotTo(CFrame.lookAt(center, center + forward))
-	local pullBack = math.clamp(reach * 3.2, 24, 40) -- the shaft is 45 studs to each side
-	self:_cutCamera(CFrame.lookAt(self.hookPosition + Vector3.new(0, 4, pullBack), self.hookPosition - UP * 2))
+	local pullBack = math.min(math.max(reach * 3.2, 24 * scale), self.room)
+	self:_cutCamera(CFrame.lookAt(self.hookPosition + Vector3.new(0, 4 * scale, pullBack), self.hookPosition - UP * 2 * scale))
 
 	local caughtAt: Vector3 = self.hookPosition
 	local grip = shadow:GetPivot()
 	Sfx.play("Reel")
 	animate(timing.FightTime, function(alpha)
 		local time = alpha * timing.FightTime
-		local shake = Vector3.new(math.sin(time * 55), math.cos(time * 48), 0) * 0.7 * (1 - alpha * 0.7)
+		local shake = Vector3.new(math.sin(time * 55), math.cos(time * 48), 0) * 0.7 * scale * (1 - alpha * 0.7)
 		self.hookPosition = caughtAt + shake
 		shadow:PivotTo(grip + shake)
 	end)
@@ -391,33 +409,6 @@ function CastCutscene.fight(self: any, shadow: Model)
 	end)
 	shadow:Destroy()
 	task.wait(timing.FlashHoldTime)
-end
-
--- Everything in the shaft that the circling camera could end up behind.
-function CastCutscene._sceneryNear(self: any, center: Vector3, radius: number): { BasePart }
-	local near = {}
-	for _, part in self.shaft:GetDescendants() do
-		if part:IsA("BasePart") and part.Transparency < 1 and distanceTo(part, center) < radius then
-			table.insert(near, part)
-		end
-	end
-	return near
-end
-
--- Fades out the scenery between the camera and the fish, only on this player's screen.
-function CastCutscene._clearView(self: any, scenery: { BasePart }, center: Vector3, camera: Vector3, width: number, dt: number)
-	for _, part in scenery do
-		local goal = 0
-		for _, along in { 0.45, 0.7, 1 } do
-			-- The view gets narrower towards the camera.
-			if distanceTo(part, center:Lerp(camera, along)) < 2 + width * (1 - along) then
-				goal = 1
-				break
-			end
-		end
-		local now = part.LocalTransparencyModifier
-		part.LocalTransparencyModifier = now + (goal - now) * (1 - math.exp(-10 * dt))
-	end
 end
 
 -- Where the dark shape was, the real fish (a new model) hangs still and the camera circles it.
@@ -431,15 +422,9 @@ function CastCutscene.reveal(self: any, fish: Model, growth: number, rayColor: C
 	local size = fish:GetExtentsSize()
 	local biggest = math.max(size.X, size.Y, size.Z)
 	local fullScale = fish:GetScale()
-	local distance = math.min(reveal.Distance.Base + reveal.Distance.PerStud * biggest, reveal.Distance.Max)
-
-	-- Keep all of it, and the camera, between the surface and the floor.
-	local top, bottom = self:_shaftPosition(0), self:_shaftPosition(timing.MaxDepth)
-	local room = size.Y / 2 + 5
-	local hook: Vector3 = self.hookPosition
-	local center = Vector3.new(hook.X, math.clamp(hook.Y, bottom.Y + room, top.Y - room), hook.Z)
-	self.hookPosition = center -- the bubbles follow it
-	self.scenery = self:_sceneryNear(center, distance + 3)
+	local scale: number = self.scale
+	local distance = math.min(reveal.Distance.Base * scale + reveal.Distance.PerStud * biggest, reveal.Distance.Max * scale)
+	local center: Vector3 = self.hookPosition
 
 	fish:PivotTo(CFrame.new(center))
 	fish.Parent = self.folder
@@ -469,22 +454,20 @@ function CastCutscene.reveal(self: any, fish: Model, growth: number, rayColor: C
 		time += dt
 		local arrived = ease(math.min(time / reveal.ArriveTime, 1), Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 		local away = distance * (reveal.StartDistance + (1 - reveal.StartDistance) * arrived)
-		away = math.min(away, 38) -- the walls are at 45
+		away = math.min(away, self.room - 2)
 		-- Fish models face -Z, so angle 0 looks at its face.
 		local angle = math.rad(reveal.StartAngle + reveal.TurnSpeed * time)
 		local direction = Vector3.new(math.sin(angle), reveal.CameraHeight, -math.cos(angle))
 		local camera = center + direction * away
 		self:_cutCamera(CFrame.lookAt(camera, center))
-		self:_clearView(self.scenery, center, camera, biggest / 2, dt)
 		raysPart.Position = center - direction.Unit * (biggest / 2 + 1)
 		image.Rotation = time * reveal.RaysSpeed
 	end
-	circle(1) -- long enough to hide what's in the way at once
-	time = 0
+	circle(0)
 	self.onStep = circle
 
 	self:burst(center, 26)
-	self:wave(center, biggest * 1.6)
+	self:wave(center, biggest * 1.6 / scale)
 	task.spawn(animate, reveal.ClearTime, function(alpha)
 		self.onFlash(1 - ease(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
 	end)
@@ -509,9 +492,6 @@ function CastCutscene.destroy(self: any)
 		connection:Disconnect()
 	end
 	self:_restoreLighting()
-	for _, part in self.scenery do
-		part.LocalTransparencyModifier = 0
-	end
 	self.folder:Destroy()
 	if self.stand then
 		self.root.CFrame = self.stand

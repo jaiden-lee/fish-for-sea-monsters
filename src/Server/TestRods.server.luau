@@ -2,6 +2,7 @@
 -- Chat commands for testing, only in Studio:
 --   /rod Reef     fishes with any rod without buying it. The names are the keys of Rods in GameConfig
 --   /money 50000  sets doubloons
+--   /depth 5000   sets how deep a perfect throw goes, in meters
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -46,5 +47,15 @@ addCommand("TestMoney", "/money", function(player, wanted)
 		PlayerData.addDoubloons(player, math.floor(amount) - data.Doubloons)
 	else
 		warn(`"{wanted}" is not an amount of doubloons`)
+	end
+end)
+
+addCommand("TestDepth", "/depth", function(player, wanted)
+	local meters = tonumber(wanted)
+	local data = PlayerData.get(player)
+	if data and meters and meters >= 1 and meters < 1e9 then
+		PlayerData.addDepth(player, math.floor(meters) - data.MaxDepth)
+	else
+		warn(`"{wanted}" is not a depth in meters`)
 	end
 end)

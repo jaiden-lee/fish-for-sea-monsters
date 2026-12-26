@@ -38,7 +38,8 @@ local function buildTool(player: Player): Tool?
 		local longest = GameConfig.Backpack.HeldSize * FishTraits.modelScale(fishSize)
 		local scale = longest / math.max(size.X, size.Y, size.Z)
 		model:ScaleTo(model:GetScale() * scale)
-		offset = CFrame.new(0, size.Y * scale / 2, -size.Z * scale / 4)
+		local spot = GameConfig.Backpack
+		offset = CFrame.new(0, size.Y * scale * spot.HeldRise, -size.Z * scale * spot.HeldForward)
 	end
 
 	local tool = Instance.new("Tool")

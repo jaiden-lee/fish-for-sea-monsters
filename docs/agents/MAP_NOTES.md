@@ -45,19 +45,19 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 
 ## Fishing layers
 
-**In Studio as full circles since December 25, 2026**, as `Workspace.Map.FishingLayers`, right under the hole of Beacon Falls. The top is at Y -250 and the bottom at -4,606. The game doesn't cast into them yet.
+**In Studio as full circles since December 25, 2026**, as `Workspace.Map.FishingLayers`, right under the hole of Beacon Falls. The top is at Y -250 and the bottom at -4,606. Every cast goes into them since December 26. `FishingLayers` has the attribute `Center`, the middle of the shaft, which the casting scripts read.
 
 - Each layer is one model, such as `3_SunkenCity`, with the attributes `Top`, `Height` and `Scale`. Everything is anchored and can't be touched.
 - `src/Client/LayerMotion.local.luau` moves plants, fish schools, jellyfish, glow and light rays, and the giant blinks. Its numbers are `LayerMotion` in `GameConfig`. A layer rests unless the camera is in it.
 - Tested in a playtest with the camera going all the way around: every layer loads whole, moves and runs at about 60 FPS on Kai's laptop. Not tested on a phone.
 - The Void and Unknown have a closed dark box around them, so no sky shows through their gaps.
-- **Loading:** Roblox doesn't load the deep layers by itself, because they're far from the player. `Player:RequestStreamAroundAsync` loads a whole layer in under 0.1 seconds in Studio, but it's unloaded again soon after. A cast has to keep its layer loaded, for example with `Player:AddReplicationFocus`.
+- **Loading:** Roblox doesn't load the deep layers by itself, because they're far from the player. `Player:RequestStreamAroundAsync` loads a whole layer in under 0.1 seconds in Studio, but it's unloaded again soon after. So `FishingService` keeps the layers of a cast loaded with `Player:AddReplicationFocus`, and lets go after it.
 - Gold and orange glow is 20% darker than in Blender, or it turns plain yellow.
 
 To do:
 
-- [ ] Cast into them. See "To decide" under [Fishing layers](GAME_DESIGN.md#fishing-layers).
-- [ ] Give each layer its own light, darker with depth. Now they all get the bright midday light until a cast sets the water color.
+- [x] Cast into them. Tested with real casts in all eight, at about 60 FPS on Kai's laptop.
+- [ ] Delete the old shaft, `Map.FishingHole.Shaft`, once nobody wants it anymore. Nothing uses it.
 - [ ] Check that the dice are easy to read in front of the stone giant's mouth, near the bottom of Sunken City.
 
 ## From the art direction, not built

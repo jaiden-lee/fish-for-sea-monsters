@@ -32,6 +32,18 @@ function FishingMath.regionProgress(depth: number): (number, number)
 	return index, math.clamp((depth - top) / math.max(bottom - top, 1), 0, 1)
 end
 
+-- How much bigger everything around the hook is in a region.
+function FishingMath.layerScale(regionIndex: number): number
+	return GameConfig.Regions[regionIndex].Room / GameConfig.LayerView.NormalRoom
+end
+
+-- Where the hook stops in a layer. top is the middle of its top, and progress is how far through
+-- the region it is. It keeps some room above and below for the fish.
+function FishingMath.hookPosition(top: Vector3, height: number, regionIndex: number, progress: number): Vector3
+	local margin = GameConfig.LayerView.EndMargin * FishingMath.layerScale(regionIndex)
+	return top - Vector3.yAxis * (margin + (height - 2 * margin) * progress)
+end
+
 -- True when a character's position is above a zone, such as the green area. margin is in studs.
 function FishingMath.isInZone(zone: BasePart, position: Vector3, margin: number): boolean
 	local offset = zone.CFrame:PointToObjectSpace(position)

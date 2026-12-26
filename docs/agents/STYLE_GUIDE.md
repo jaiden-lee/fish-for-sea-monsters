@@ -35,16 +35,18 @@ For the world and the cutscenes. Menus use [their own](#menus).
 
 The color at the top of each region. The game blends down to the next one.
 
-| Region | Hex | Text on it | Status |
-| --- | --- | --- | --- |
-| 1. Sunny Shallows | `#7FDCD0` | `Ink` | Decided |
-| 2. Kelp Tangle | `#35A7A0` | `Ink` | Decided |
-| 3. Wreck Graveyard | `#1F6F95` | `Pearl` | Decided |
-| 4. Jelly Glow | `#4B3592` | `Pearl` | Proposed |
-| 5. Bone Trench | `#2A2A6B` | `Pearl` | Decided |
-| 6. The Red Deep | `#4A1420` | `Pearl` | Proposed |
+| Region | Hex | Text on it |
+| --- | --- | --- |
+| 1. Coral Reef | `#5FE3DC` | `Ink` |
+| 2. Kelp Forest | `#2FC3CB` | `Ink` |
+| 3. Sunken City | `#17857F` | `Pearl` |
+| 4. Midnight Zone | `#1D5F93` | `Pearl` |
+| 5. The Abyss | `#3A2C86` | `Pearl` |
+| 6. Volcanic Trench | `#141B4F` | `Pearl` |
+| 7. The Void | `#4A1420` | `Pearl` |
+| 8. Unknown | `#160C33` | `Pearl` |
 
-`WreckBottom` (`#2A4B94`) is the bottom of region 3 until region 4 is built.
+All proposed. They come from the [fishing layers](GAME_DESIGN.md#fishing-layers), and replaced the old six regions on December 26, 2026. They are `Palette.Water`. `Bottom` (`#02161C`) is the very bottom of Unknown.
 
 ### Rarity (decided)
 
@@ -141,9 +143,9 @@ Also proposed:
 - A slow band of light slides over the most important buttons.
 - Coins fly to the money when fish are sold. A red amount floats up when money is spent.
 - "NEW!" shows on the Index button after a first catch, until the index is opened.
-- The throw meter has one flat band for each region, in its water color, with `SunnyShallows` at the bottom.
+- The throw meter has one flat band for each region the player's Depth reaches, in its water color, with Coral Reef at the bottom.
 - **Launch:** speed lines are `Foam`, sparks are small `Foam`, `Pearl` and `Butter` cubes, and the hook's tail goes from `Pearl` to `Lure`. The hook is bigger than normal until it stops, so it's easy to follow.
-- **Dice scene:** black bars and dark edges are `Ink`, the flash is white, and "Something bit!" is `Gold`. The fish is all `Ink`, and its eyes light up in `Glow` right before it bites, in every region.
+- **Dice scene:** black bars and dark edges are `Ink`, the flash is white, and "Something bit!" is `Gold`. The fish is all `Ink`, and its outline lights up in `Glow` right before it bites, in every region. The new models have no separate eyes to light up.
 - **Catch reveal:** the bars stay `Ink`. The name is white or its mutation color, the rarity has its text color, money is `Gold`, and the size is white. The light rays are the mutation or rarity color, mixed half with white. Keep the middle of the screen free for the fish.
 - **Flashes:** only single ones, never more than two in a second, because fast flashing can cause seizures. With Reduce Motion on, shakes and flashes are weaker, and menus don't tilt, spin or throw coins.
 - Luck text is white and turns `Gold` with more luck. From x200 the final number is a pastel rainbow. Dice are pixel art: silver dice are white and light grey, gold dice are `Gold`, and both have dark brown dots and outlines.
@@ -160,22 +162,9 @@ Also proposed:
 - **Eyes:** big and round, made of flat square blocks. White with an `Ink` pupil for friendly fish. `Butter` or `Glow` for monsters.
 - **Rarer means bigger and stranger**, not more detailed. Add one thing people remember, like Captain Kraken's hat.
 - **Scary but cute.** Big teeth and grins are fine. No blood or gore.
-- **Glow:** only regions 4 to 6, plus Mythics. In the new [fishing layers](GAME_DESIGN.md#fishing-layers), that's the Midnight Zone and deeper, and lamps above it. Use Neon on small parts like eyes, spots and lures.
+- **Glow:** only the Midnight Zone and deeper, plus Mythics, and lamps above it. Use Neon on small parts like eyes, spots and lures.
 
-Colors for the fish that exist so far. They come from the old roster and have no concept art anymore, so this table is the reference:
-
-| Fish | Body | Belly | Fins |
-| --- | --- | --- | --- |
-| Minnow | `#FF9A55` | `#FFE8D0` | `#F0703F` |
-| Baby Serpent | `#F9B548` | `#FFE8B8` | `#EE7A45` |
-| Kelp Guppy | `#7ED36B` | `#EAF7DC` | `#3FA45B` |
-| Reef Shark | `#6F86B5` | `#DDE5F0` | `#4C5F8E` |
-| Blue Tuna | `#4A90D9` | `#DCEBF2` | `#2F62A8` |
-| Captain Kraken | `#8A5BD0` | `#B48FE6` | `#5E3A9E` |
-
-On Captain Kraken, every other tentacle is halfway between body and belly, and the brows use the fin color.
-
-These are not in `Palette.luau`, because a fish's colors belong on its model.
+The colors of each creature are on its sheet and in its texture. They are not in `Palette.luau`.
 
 ## 3D models (proposed)
 
@@ -186,7 +175,7 @@ These are not in `Palette.luau`, because a fish's colors belong on its model.
 - Follow the workflow in [`.claude/skills/stud-modeling/SKILL.md`](../../.claude/skills/stud-modeling/SKILL.md) for every model.
 - Creatures swim with a flowing S-curve, and their fins and tail trail behind. Side fins row like oars, and back fins ripple. Follow [`.claude/skills/creature-animation/SKILL.md`](../../.claude/skills/creature-animation/SKILL.md).
 - Studs go on ground, docks, shops, plants, water and sea creatures. On the map, one square stud every 2 studs.
-- Studs on models are square with sharp corners, never round. They are always drawn in the texture, never raised, so models don't look like LEGO. The six fish already in the game are still smooth.
+- Studs on models are square with sharp corners, never round. They are always drawn in the texture, never raised, so models don't look like LEGO. The six old fish were still smooth.
 - The 87 creatures from the new concept art were all remade at 1,200 or fewer on December 25, 2026. The 15 Secret and Forgotten ones were then upgraded to 1,680 to 2,940. `Button.py` in `.claude/skills/creature-animation/creatures/` is the example to follow.
 - Fish models face forward (-Z), and their name matches `Fish` in `GameConfig`.
 
@@ -237,15 +226,7 @@ Decided: 300 to 800 for normal creatures, 1,200 at most for complex ones, about 
 - To go back to the first midday: Atmosphere Density 0.26, Offset 0, Haze 1.4, Color `#BDE8FF`, Decay `#8FD0F5`, and `DepthOfField` off.
 - To go back to the old late afternoon: ClockTime 15.6, GeographicLatitude 0, Brightness 3, Ambient `#7A6E80`, OutdoorAmbient `#A89AA0`, ColorShift_Top `#4A2E1C`, both Environment scales 1. Atmosphere: Color and Decay `Sky`, Density 0.24, Offset 0.25, Haze 1.2, Glare 0.4. Bloom: 1, 24, 2. No `Grade`.
 
-Inside the shaft, start from the water color at that depth (`water`) and mix in a second color:
-
-| Part | Color |
-| --- | --- |
-| Walls | `water` + 8% black |
-| Floor, ledges, rocks | `water` + 20%, 28%, 38% `Ink` |
-| Kelp | Stalks `Leaf` + 30% `Ink`, leaves player Green |
-| Coral | `CoralPink`, player Purple, Yellow and Orange |
-| Shipwreck | `WoodDark`, trims + 30% black, sail `Pearl` |
+The colors inside the fishing layers are in [`layers.json`](../../.claude/skills/build-map/maps/layers/layers.json).
 
 Above water: the green cast areas are player Green. Everything else on the map uses [its own colors](#beacon-falls-map-proposed), and post caps have the color of their station.
 
@@ -253,8 +234,8 @@ Training spot, in the style of the map (asked for by Allison): the pier is a cop
 
 ## Still to decide
 
-- [ ] Final colors for Jelly Glow and The Red Deep.
+- [ ] Final water colors for the eight regions.
 
 ## What matches so far
 
-Menus, map, lighting and the six fish models in Studio were recolored on December 24, 2026. Anything new should follow this guide from the start.
+Menus, map and lighting in Studio were recolored on December 24, 2026. Anything new should follow this guide from the start.
