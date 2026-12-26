@@ -80,15 +80,15 @@ function Inventory.add(player: Player, fish: Folder)
 	fish.Parent = folder
 end
 
--- Gives the player a new fish. Returns false when their data isn't loaded.
-function Inventory.addCatch(player: Player, fishId: string, size: number, mutation: string): boolean
+-- Gives the player a new fish. Returns its id, or nil when their data isn't loaded.
+function Inventory.addCatch(player: Player, fishId: string, size: number, mutation: string): string?
 	local data = PlayerData.get(player)
 	local id = PlayerData.addCatch(player, fishId, size, mutation)
 	if not data or not id then
-		return false
+		return nil
 	end
 	Inventory.add(player, Inventory.makeFish(id, data.Fish[id]))
-	return true
+	return id
 end
 
 -- Moves a fish to a hotbar slot, or to the backpack with slot 0.

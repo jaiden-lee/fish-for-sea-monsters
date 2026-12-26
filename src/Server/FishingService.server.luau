@@ -88,11 +88,13 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 
 	-- The fish is theirs from here on, even if they leave before the cutscene ends.
 	local size, mutation = FishTraits.rollSize(boost), FishTraits.rollMutation(boost)
-	if not Inventory.addCatch(player, fishId, size, mutation) then
+	local id = Inventory.addCatch(player, fishId, size, mutation)
+	if not id then
 		return nil
 	end
 	lastCast[player] = now
 	return {
+		Id = id,
 		FishId = fishId,
 		Size = size,
 		Mutation = mutation,
