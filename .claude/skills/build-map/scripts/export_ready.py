@@ -1,6 +1,6 @@
 """Makes files that only need importing: every underwater layer complete, at its real size and in its place in the stack.
 
-    python export_ready.py --out FOLDER [--only TheVoid,Unknown]       FOLDER is the one with a folder per layer
+    python export_ready.py --out FOLDER [--only TheVoid,Unknown]       FOLDER is the one with all the layers
 
 Makes Ready/AllLayers.fbx, Ready/<number>_<Key>.fbx for each layer alone, Ready/AllLayers.blend and Ready/ready.json.
 In a layer, still parts are joined into a few big meshes, because that draws faster than hundreds of copies. What should move later is on its own.

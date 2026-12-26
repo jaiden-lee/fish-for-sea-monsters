@@ -112,10 +112,10 @@ The shared place is live and uploads are permanent, so only do this when the use
 The eight layers under the fishing hole are not part of the island. Players only see them through the fishing camera, so they have no hitboxes. Sizes, depths and water colors are in [`maps/layers/layers.json`](maps/layers/layers.json), and [`maps/layers/coral_reef.py`](maps/layers/coral_reef.py) is the example to copy.
 
 ```powershell
-python .claude/skills/build-map/scripts/make_layer.py coral_reef --out C:\Users\kaiwe\Documents\GameModels\FishiModels\Layers\CoralReef
+python .claude/skills/build-map/scripts/make_layer.py coral_reef --out C:\Users\kaiwe\Documents\GameModels\FishiModels\Layers
 ```
 
-It takes about 15 seconds. `--only top,middle` makes just those pictures. `scripts/contact_sheet.py FOLDER` puts them all on one `sheet.jpg`.
+It takes about 15 seconds. `--only top,middle` makes just those pictures. `scripts/contact_sheet.py FOLDER CoralReef` puts them all on one `CoralReef_sheet.jpg`. All layers share one folder (asked for by Kai), so every file starts with the name of its layer. Only the files to import are in `Ready`.
 
 - **The view:** the line hangs down the middle and the camera hangs in front of it (+Z), always looking toward -Z. Nothing may be inside `layer.clear` of the line or between it and the camera. The kit checks this.
 - **Scale:** model in units of about the same size for every layer. Studio makes a layer `scale` times bigger, so deep layers have bigger rocks, studs and things.
