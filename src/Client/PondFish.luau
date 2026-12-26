@@ -22,7 +22,7 @@ PondFish.__index = PondFish
 function PondFish.setLabel(label: any, fish: Instance)
 	local fishId, size, mutation = FishTraits.of(fish)
 	label.Title.Text = FishTraits.fullName(fishId, mutation)
-	label.Title.TextColor3 = FishTraits.mutationColor(mutation) or Palette.Pearl
+	label.Title.TextColor3 = FishTraits.mutationColor(mutation) or Palette.Ui.Text
 	label.Subtitle.Text = FishTraits.details(fishId, size)
 	label.Subtitle.TextColor3 = GameConfig.RarityColors[GameConfig.Fish[fishId].Rarity]
 	CoinText.setRow(label.Money, `{CoinText.format(FishTraits.incomeOf(fish))}/s`)

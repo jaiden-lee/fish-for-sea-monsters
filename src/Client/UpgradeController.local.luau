@@ -31,7 +31,7 @@ local function isTooExpensive(button: Instance): boolean
 end
 
 local function refresh(button: any)
-	UiStyle.paint(button, if isTooExpensive(button) then "Gray" else "Gold")
+	UiStyle.paint(button, if isTooExpensive(button) then "Gray" else "Green")
 end
 
 local function refreshAll()

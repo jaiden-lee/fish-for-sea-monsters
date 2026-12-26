@@ -3,27 +3,27 @@
 
 return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local Ui = Palette.Ui
-	local gold = Ui.Fills.Gold
+	local gold = Ui.Fills.Gold.Color
 
 	-- Depth and doubloons -----------------------------------------------------
 	local stats = Kit.gui("StatsGui", 3)
 	local root = Kit.root(stats, "Root", 290, 218, 0.014, 0.975, Vector2.new(0, 1))
 
-	local index = Kit.button(root, "IndexButton", 4, 4, 88, 84, "Blue", nil, { Round = 18, Sweep = true })
+	local index = Kit.button(root, "IndexButton", 4, 4, 88, 84, "Purple", nil, { Round = 18, Sweep = true })
 	Kit.icon(index.Face, "Book", 13, -14, 62, "Book", { Rotation = -6 })
 	Kit.text(index.Face, "Label", 4, 50, 80, 30, "Index", { Stroke = 0.1 })
-	local badge = Kit.box(index, "NewBadge", 56, -12, 56, 26, "Lure", { Round = 9, Outline = 3, Rim = 2, Studs = false, Props = { Rotation = 4, ZIndex = 5, Visible = false } })
+	local badge = Kit.box(index, "NewBadge", 56, -12, 56, 26, "Red", { Round = 9, Outline = 3, Rim = 2, Studs = false, Props = { Rotation = 4, ZIndex = 5, Visible = false } })
 	Kit.text(badge, "Label", 4, 3, 48, 20, "NEW!", { Stroke = 0.1 })
 	Kit.pop(badge)
 
 	local depth = Kit.group(root, "Depth", 0, 106, 290, 52)
 	Kit.icon(depth, "Icon", 0, 0, 52, "Anchor")
-	Kit.text(depth, "Amount", 60, 4, 230, 44, "...", { Align = "Left", Fill = { Top = Palette.Pearl, Bottom = Palette.Water.SunnyShallows, Shadow = Palette.Ink }, Stroke = 0.1 })
+	Kit.text(depth, "Amount", 60, 4, 230, 44, "...", { Align = "Left", Color = Ui.Text, Stroke = 0.1 })
 
 	local money = Kit.group(root, "Money", 0, 164, 290, 52)
 	Kit.pop(Kit.icon(money, "Icon", 0, 0, 52, "Coins"))
-	Kit.text(money, "Amount", 60, 4, 230, 44, "...", { Align = "Left", Fill = gold, Stroke = 0.1 })
-	Kit.text(root, "SpentTemplate", 170, 166, 120, 40, "", { Align = "Left", Color = Ui.Fills.Red.Top, Stroke = 0.1, Props = { Visible = false, ZIndex = 6 } })
+	Kit.text(money, "Amount", 60, 4, 230, 44, "...", { Align = "Left", Color = gold, Stroke = 0.1 })
+	Kit.text(root, "SpentTemplate", 170, 166, 120, 40, "", { Align = "Left", Color = Palette.Rarity.Mythic, Stroke = 0.1, Props = { Visible = false, ZIndex = 6 } })
 
 	-- Hotbar and backpack -----------------------------------------------------
 	local backpack = Kit.gui("BackpackGui", 4)
@@ -38,21 +38,21 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	layout.Parent = hotbar
 
 	local panel = Kit.box(bag, "Panel", 0, 0, 716, 336, "Panel", {
-		Round = 20, Outline = 4, Rim = 2, RimColor = Palette.Muted, RimTransparency = 0, StudTransparency = 0.9,
-		Props = { BackgroundTransparency = 0.15, Visible = false, Active = true },
+		Round = 20, Outline = 4, Rim = 2, RimColor = Ui.Rim, RimTransparency = 0, StudTransparency = 0.9,
+		Props = { Visible = false, Active = true },
 	})
 	Kit.pop(panel)
-	Kit.text(panel, "Title", 18, 9, 220, 34, "Backpack", { Align = "Left", Fill = Kit.TITLE, Stroke = 0.1 })
+	Kit.text(panel, "Title", 18, 9, 220, 34, "Backpack", { Align = "Left", Stroke = 0.1 })
 	Kit.text(panel, "Count", 210, 16, 150, 22, "", { Align = "Left", Color = Ui.TextShade })
 	local searchBox = Kit.box(panel, "SearchBox", 430, 10, 220, 34, "Well", { Round = 12, Outline = 3, RimTransparency = 0.75, Studs = false })
 	local search = Kit.make("TextBox", searchBox, "Search", 12, 5, 196, 24, {
 		BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, Text = "", TextScaled = true, ClearTextOnFocus = false,
-		PlaceholderText = "Search...", PlaceholderColor3 = Ui.Fills.Gray.Top, TextColor3 = Ui.Text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
+		PlaceholderText = "Search...", PlaceholderColor3 = Ui.Fills.Gray.Color, TextColor3 = Ui.Text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
 	})
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 90
 	limit.Parent = search
-	local close = Kit.button(panel, "Close", 664, 8, 40, 38, "Red", nil, { Pad = 21, Round = 10, Props = { ZIndex = 5 } })
+	local close = Kit.button(panel, "Close", 664, 8, 40, 38, "Cream", nil, { Pad = 21, Round = 10, Props = { ZIndex = 5 } })
 	Kit.icon(close.Face, "Icon", 9, 8, 22, "Close")
 
 	local list = Kit.list(panel, "List", 10, 54, 696, 272, 0)
@@ -79,7 +79,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local slot = item("SlotTemplate", 64, 64, 14)
 	slot.Size = UDim2.fromScale(64 / 716, 64 / 68)
 	Kit.shape(slot)
-	Kit.border(slot.Face, "DropOutline", 5, Palette.Lure, "Outer", { ZIndex = 6, Enabled = false })
+	Kit.border(slot.Face, "DropOutline", 5, gold, "Outer", { ZIndex = 6, Enabled = false })
 	Kit.picture(slot.Face, 3, 5, 58)
 	Kit.text(slot.Face, "Number", 5, 2, 20, 20, "1", { Align = "Left", Stroke = 0.1, Props = { ZIndex = 5 } })
 

@@ -50,17 +50,15 @@ local function showDepth()
 	local index = FishingMath.regionAt(depth)
 	local nextRegion = GameConfig.Regions[index + 1]
 	if nextRegion then
-		local color = nextRegion.Water:Lerp(Palette.Pearl, 0.35) -- lighter, so deep water colors stay readable
+		local color = nextRegion.Water:Lerp(Palette.Ui.Text, 0.35) -- lighter, so deep water colors stay readable
 		gui.Title.Text = `NEXT: <font color="#{color:ToHex()}">{string.upper(nextRegion.Name)}</font>`
 		bar.Amount.Text = `{CoinText.format(depth)} / {CoinText.format(nextRegion.StartDepth)} m`
 		local top = GameConfig.Regions[index].StartDepth
 		bar.Level.Size = UDim2.fromScale((depth - top) / (nextRegion.StartDepth - top), 1)
-		UiStyle.fill(bar.Level, UiStyle.fillFrom(nextRegion.Water))
 	else
 		gui.Title.Text = "ALL REGIONS REACHED"
 		bar.Amount.Text = `{CoinText.format(depth)} m`
 		bar.Level.Size = UDim2.fromScale(1, 1)
-		UiStyle.fill(bar.Level, UiStyle.fillFrom(GameConfig.Regions[index].Water))
 	end
 end
 
@@ -165,7 +163,7 @@ end
 
 local function takeBoost()
 	if boostButton.Visible then
-		UiStyle.burst(boostButton, "Sparkle", Palette.Ui.Fills.Gold.Top, 12)
+		UiStyle.burst(boostButton, "Sparkle", Palette.Ui.Fills.Gold.Color, 12)
 		boostButton.Visible = false
 		boostRemote:FireServer()
 	end

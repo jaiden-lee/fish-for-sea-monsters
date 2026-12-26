@@ -22,18 +22,18 @@ BROWSERS = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 ]
-# The colors in src/Shared/Palette.luau.
-INK = "#14183A"
-PEARL = "#FFF6E9"
-BUTTER = "#FFD66B"
-LURE = "#FF7466"
-ORANGE = "#F59A55"
-RED = "#E85D5D"
-BLUE = "#5B9BE8"
-DEEP_BLUE = "#2A4B94"  # WreckBottom
-GREEN = "#62C07A"
-LEAF = "#1F837F"
-SAND = "#FFE3B0"
+# The menu colors: Palette.Ui in src/Shared/Palette.luau.
+INK = "#1F0E06"
+WHITE = "#FFFFFF"
+GOLD = "#FFC928"
+ORANGE = "#F28A1E"
+RED = "#D93A34"
+BLUE = "#2F63AB"
+LEATHER = "#B5713F"
+LEATHER_DARK = "#7C4726"
+GREEN = "#4DB35A"
+LEAF = "#23703A"
+SHADE = "#F0D9B5"
 
 
 def render(name, svg, width, height):
@@ -92,20 +92,21 @@ def rays():
 <path mask="url(#m)" d="{''.join(parts)}" fill="#fff"/>"""
 
 
-def gradient(name, *colors):
-    stops = "".join(f'<stop offset="{i / (len(colors) - 1)}" stop-color="{c}"/>' for i, c in enumerate(colors))
-    return f'<linearGradient id="{name}" x1="0" y1="0" x2="0" y2="1">{stops}</linearGradient>'
+def shaded(name, color, shade, step=0.62):
+    """Two flat colors with a hard edge between them. No soft fades."""
+    return (f'<linearGradient id="{name}" x1="0" y1="0" x2="0" y2="1"><stop offset="{step}" stop-color="{color}"/>'
+            f'<stop offset="{step}" stop-color="{shade}"/></linearGradient>')
 
 
-GRADIENTS = "".join([
-    gradient("gold", "#FFE7A8", BUTTER, "#FFC93C"),
-    gradient("dieGold", BUTTER, "#FFC93C", "#F4B23F"),
-    gradient("blue", "#8AB9F0", BLUE, "#4A83CC"),
-    gradient("green", "#8FE3C0", GREEN, "#4DA568"),
-    gradient("skin", "#FFFFFF", PEARL, SAND),
-    gradient("red", "#FF9C91", LURE, RED),
-    gradient("silver", "#FFFFFF", "#E4E7F2", "#BFC5DC"),
-    gradient("orange", "#FFB47F", "#FF9A55", "#F0703F"),
+SHADES = "".join([
+    shaded("gold", GOLD, "#FFB414"),
+    shaded("dieGold", GOLD, "#FFB414", 0.8),
+    shaded("leather", LEATHER, "#9C5E31"),
+    shaded("green", GREEN, "#379447"),
+    shaded("skin", WHITE, "#F3E0C4"),
+    shaded("red", RED, RED),
+    shaded("silver", WHITE, "#F3E0C4"),
+    shaded("orange", ORANGE, "#FF8412"),
 ])
 
 
@@ -117,9 +118,9 @@ def outlined(shape, width=16):
 def coin(x, y, r):
     return f"""<circle cx="{x}" cy="{y}" r="{r}" fill="{INK}"/><circle cx="{x}" cy="{y}" r="{r - 13}" fill="{ORANGE}"/>
 <circle cx="{x}" cy="{y - 4}" r="{r - 15}" fill="url(#gold)"/>
-<circle cx="{x}" cy="{y - 2}" r="{r * .58}" fill="{ORANGE}"/><circle cx="{x}" cy="{y + 3}" r="{r * .53}" fill="{BUTTER}"/>
+<circle cx="{x}" cy="{y - 2}" r="{r * .58}" fill="{ORANGE}"/><circle cx="{x}" cy="{y + 3}" r="{r * .53}" fill="{GOLD}"/>
 <path d="M{x - r * .26} {y + 3}l{r * .26} {-r * .3}l{r * .26} {r * .3}l{-r * .26} {r * .3}Z" fill="{ORANGE}"/>
-<path d="M{x - r * .68} {y - r * .12}A{r * .7} {r * .7} 0 0 1 {x - r * .1} {y - r * .7}" fill="none" stroke="{PEARL}" stroke-width="{r * .11}" stroke-linecap="round"/>"""
+<path d="M{x - r * .68} {y - r * .12}A{r * .7} {r * .7} 0 0 1 {x - r * .1} {y - r * .7}" fill="none" stroke="{WHITE}" stroke-width="{r * .11}" stroke-linecap="round"/>"""
 
 
 def die(name, edge, light):
@@ -139,7 +140,7 @@ def clover():
     veins = "".join(f'<path transform="translate(128 118) rotate({45 + 90 * i})" d="M0 -14V-56" stroke="{LEAF}" stroke-width="7" stroke-linecap="round"/>' for i in range(4))
     return (stem.format(INK, 50) + leaves.replace("{}", f'fill="{INK}" stroke="{INK}" stroke-width="32" stroke-linejoin="round"')
             + stem.format(LEAF, 20) + leaves.replace("{}", 'fill="url(#green)"') + veins
-            + '<path d="M62 74Q66 58 82 56M174 56Q186 58 190 70" fill="none" stroke="#C8FFD4" stroke-width="10" stroke-linecap="round"/>')
+            + '<path d="M62 74Q66 58 82 56M174 56Q186 58 190 70" fill="none" stroke="#D8F5C8" stroke-width="10" stroke-linecap="round"/>')
 
 
 def anchor():
@@ -147,31 +148,31 @@ def anchor():
 <circle cx="128" cy="54" r="22"/><path d="M128 78V212M84 104H172M42 150C46 192 84 214 128 214S210 192 214 150"/>
 <path d="M26 168L42 144L64 164M230 168L214 144L192 164"/></g>"""
     return line.format(INK, 56) + line.format("url(#steelLine)", 26) + \
-        '<path d="M121 92V196M90 99H112M112 46Q116 38 124 36" fill="none" stroke="#E4E7F2" stroke-width="8" stroke-linecap="round"/>'
+        '<path d="M121 92V196M90 99H112M112 46Q116 38 124 36" fill="none" stroke="#F3E0C4" stroke-width="8" stroke-linecap="round"/>'
 
 
 def book():
     a, b = outlined('<path d="M52 44Q52 28 68 28H190Q206 28 206 44V196Q206 212 190 212H76Q52 212 52 190Z"/>')
-    return a + f"""<path d="M52 44Q52 28 68 28H190Q206 28 206 44V212H76Q52 212 52 190Z" fill="{DEEP_BLUE}"/>
-<path d="M66 186Q66 176 78 176H206V204H78Q66 204 66 194Z" fill="{PEARL}"/><path d="M74 190H206" stroke="{SAND}" stroke-width="5"/>
-<path d="M52 44Q52 28 68 28H190Q206 28 206 44V172H76Q60 172 52 184Z" fill="url(#blue)"/>
-<path d="M76 28V172" stroke="{DEEP_BLUE}" stroke-width="8"/>
-<path d="M94 102C108 74 150 70 166 96L188 80V126L166 110C150 134 108 130 94 102Z" fill="{PEARL}"/><rect x="112" y="90" width="12" height="12" fill="{INK}"/>
-<path d="M92 44H176" stroke="{PEARL}" stroke-width="9" stroke-linecap="round"/>
+    return a + f"""<path d="M52 44Q52 28 68 28H190Q206 28 206 44V212H76Q52 212 52 190Z" fill="{LEATHER_DARK}"/>
+<path d="M66 186Q66 176 78 176H206V204H78Q66 204 66 194Z" fill="{WHITE}"/><path d="M74 190H206" stroke="{SHADE}" stroke-width="5"/>
+<path d="M52 44Q52 28 68 28H190Q206 28 206 44V172H76Q60 172 52 184Z" fill="url(#leather)"/>
+<path d="M76 28V172" stroke="{LEATHER_DARK}" stroke-width="8"/>
+<path d="M94 102C108 74 150 70 166 96L188 80V126L166 110C150 134 108 130 94 102Z" fill="{WHITE}"/><rect x="112" y="90" width="12" height="12" fill="{INK}"/>
+<path d="M92 44H176" stroke="{WHITE}" stroke-width="9" stroke-linecap="round"/>
 <path d="M150 172H178V236L164 222L150 236Z" fill="{RED}" stroke="{INK}" stroke-width="10" stroke-linejoin="round"/>"""
 
 
 def fish():
     a, b = outlined('<path d="M24 128C44 68 128 54 176 104L232 66V190L176 152C128 202 44 188 24 128Z"/><path d="M92 74L128 36L152 82Z"/>')
-    return a + f"""<path d="M92 80L128 36L154 88Z" fill="#F0703F"/><path d="M24 128C44 68 128 54 176 104L232 66V190L176 152C128 202 44 188 24 128Z" fill="url(#orange)"/>
-<path d="M30 138C56 156 112 164 160 160C116 196 48 180 30 138Z" fill="#FFE8D0"/><path d="M120 82Q138 128 120 172M190 104L216 90M190 150L216 166" stroke="#F0703F" stroke-width="10" fill="none" stroke-linecap="round"/>
+    return a + f"""<path d="M92 80L128 36L154 88Z" fill="#F2661B"/><path d="M24 128C44 68 128 54 176 104L232 66V190L176 152C128 202 44 188 24 128Z" fill="url(#orange)"/>
+<path d="M30 138C56 156 112 164 160 160C116 196 48 180 30 138Z" fill="#FFF1D0"/><path d="M120 82Q138 128 120 172M190 104L216 90M190 150L216 166" stroke="#F2661B" stroke-width="10" fill="none" stroke-linecap="round"/>
 <rect x="54" y="98" width="36" height="36" fill="#fff"/><rect x="56" y="106" width="20" height="24" fill="{INK}"/><rect x="62" y="108" width="8" height="8" fill="#fff"/>
-<path d="M66 82Q88 68 108 70" stroke="{PEARL}" stroke-width="9" fill="none" stroke-linecap="round"/>"""
+<path d="M66 82Q88 68 108 70" stroke="{WHITE}" stroke-width="9" fill="none" stroke-linecap="round"/>"""
 
 
 def cross():
     line = '<path d="M72 72L184 184M184 72L72 184" fill="none" stroke="{}" stroke-width="{}" stroke-linecap="round"/>'
-    return line.format(INK, 88) + line.format("#D9CDBF", 54) + '<g transform="translate(0 -5)">' + line.format(PEARL, 48) + "</g>"
+    return line.format(INK, 88) + line.format("#96231F", 54) + '<g transform="translate(0 -5)">' + line.format(RED, 48) + "</g>"
 
 
 def hand():
@@ -197,13 +198,13 @@ def glow():
 def crown():
     shape = "M36 196L24 80L82 124L128 48L174 124L232 80L220 196Q220 208 206 208H50Q36 208 36 196Z"
     a, _ = outlined(f'<path d="{shape}"/>', 14)
-    return a + f'<path d="{shape}" fill="url(#gold)"/><path d="M38 172H218" stroke="{ORANGE}" stroke-width="10"/><rect x="114" y="140" width="28" height="28" fill="{RED}"/><rect x="62" y="148" width="20" height="20" fill="{BLUE}"/><rect x="174" y="148" width="20" height="20" fill="{BLUE}"/><path d="M44 112L80 140" stroke="{PEARL}" stroke-width="9" stroke-linecap="round"/>'
+    return a + f'<path d="{shape}" fill="url(#gold)"/><path d="M38 172H218" stroke="{ORANGE}" stroke-width="10"/><rect x="114" y="140" width="28" height="28" fill="{RED}"/><rect x="62" y="148" width="20" height="20" fill="{BLUE}"/><rect x="174" y="148" width="20" height="20" fill="{BLUE}"/><path d="M44 112L80 140" stroke="{WHITE}" stroke-width="9" stroke-linecap="round"/>'
 
 
 def bobber():
     return f"""<circle cx="128" cy="140" r="92" fill="{INK}"/><rect x="104" y="14" width="48" height="60" rx="14" fill="{INK}"/>
-<rect x="118" y="28" width="20" height="50" fill="{PEARL}"/><path d="M52 140A76 76 0 0 1 204 140Z" fill="url(#red)"/><path d="M52 140A76 76 0 0 0 204 140Z" fill="url(#silver)"/>
-<path d="M50 140H206" stroke="{INK}" stroke-width="14"/><path d="M76 118Q84 88 112 80" stroke="{PEARL}" stroke-width="12" fill="none" stroke-linecap="round"/>"""
+<rect x="118" y="28" width="20" height="50" fill="{WHITE}"/><path d="M52 140A76 76 0 0 1 204 140Z" fill="url(#red)"/><path d="M52 140A76 76 0 0 0 204 140Z" fill="url(#silver)"/>
+<path d="M50 140H206" stroke="{INK}" stroke-width="14"/><path d="M76 118Q84 88 112 80" stroke="{WHITE}" stroke-width="12" fill="none" stroke-linecap="round"/>"""
 
 
 # In sheet order: left to right, top to bottom, 256 pixels each. UiStyle.luau uses the same order.
@@ -211,20 +212,20 @@ ICONS = [
     ("Coin", coin(128, 128, 114)), ("Coins", coin(80, 92, 72) + coin(176, 92, 72) + coin(128, 170, 78)),
     ("Anchor", anchor()), ("Book", book()),
     ("Fish", fish()), ("Clover", clover()), ("Close", cross()), ("Hand", hand()),
-    ("DieGold", die("dieGold", ORANGE, PEARL)), ("DieSilver", die("silver", "#8D95B8", "#FFFFFF")),
+    ("DieGold", die("dieGold", ORANGE, WHITE)), ("DieSilver", die("silver", "#CDAE82", "#FFFFFF")),
     ("Sparkle", sparkle()), ("Bubble", bubble()),
     ("Glow", glow()), ("Crown", crown()), ("Bobber", bobber()),
 ]
 
 
 def sheet():
-    steel = '<linearGradient id="steelLine" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="230"><stop offset="0" stop-color="#B4BDE8"/><stop offset=".5" stop-color="#7480BD"/><stop offset="1" stop-color="#4A5590"/></linearGradient>'
+    steel = '<linearGradient id="steelLine" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="230"><stop offset=".6" stop-color="#D3C6B8"/><stop offset=".6" stop-color="#A99888"/></linearGradient>'
     cells = "".join(
         # A little smaller than the cell, so neighbors never bleed in.
         f'<g transform="translate({i % 4 * 256 + 8} {i // 4 * 256 + 8}) scale(.9375)">{svg}</g>'
         for i, (_, svg) in enumerate(ICONS)
     )
-    return f"<defs>{GRADIENTS}{steel}</defs>{cells}"
+    return f"<defs>{SHADES}{steel}</defs>{cells}"
 
 
 if __name__ == "__main__":

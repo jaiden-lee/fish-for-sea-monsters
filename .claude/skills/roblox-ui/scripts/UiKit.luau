@@ -5,7 +5,7 @@
 -- so menus grow and shrink with the screen. x and y are the top left corner.
 -- Examples: the files in menus.
 
-export type Fill = { Top: Color3, Bottom: Color3, Shadow: Color3, IsLight: boolean? }
+export type Fill = { Color: Color3, Shadow: Color3, Text: Color3, IsLight: boolean? }
 type Props = { [string]: any }
 
 return function(Palette: any, UiStyle: any)
@@ -104,15 +104,6 @@ return function(Palette: any, UiStyle: any)
 		return stroke
 	end
 
-	function Kit.gradient(object: Instance, top: Color3, bottom: Color3): UIGradient
-		local gradient = Instance.new("UIGradient")
-		gradient.Name = "Fill"
-		gradient.Rotation = 90
-		gradient.Color = ColorSequence.new(top, bottom)
-		gradient.Parent = object
-		return gradient
-	end
-
 	local function overlay(object: any, class: string, name: string, round: number, props: Props): any
 		local size = design[object]
 		local layer = Kit.make(class, object, name, 0, 0, size.X, size.Y, { BackgroundTransparency = 1 })
@@ -182,15 +173,14 @@ return function(Palette: any, UiStyle: any)
 		local o: BoxOptions = options or {}
 		local colors = Kit.fillOf(fill)
 		local round = o.Round or 12
-		local box = Kit.make("Frame", parent, name, x, y, w, h, { BackgroundColor3 = WHITE })
-		Kit.gradient(box, colors.Top, colors.Bottom)
+		local box = Kit.make("Frame", parent, name, x, y, w, h, { BackgroundColor3 = colors.Color })
 		Kit.corner(box, round)
 		local outline = o.Outline or 4
 		if outline > 0 then
 			Kit.border(box, "Outline", outline, Ui.Outline, "Outer")
 		end
 		if (o.Rim or 2) > 0 then
-			Kit.border(box, "Rim", o.Rim or 2, o.RimColor or Palette.Pearl, "Inner", {
+			Kit.border(box, "Rim", o.Rim or 2, o.RimColor or WHITE, "Inner", {
 				Transparency = o.RimTransparency or 0.55,
 				ZIndex = 2,
 			})
@@ -208,7 +198,6 @@ return function(Palette: any, UiStyle: any)
 	type TextOptions = {
 		Align: string?, -- "Left", "Center" or "Right"
 		Color: Color3?,
-		Fill: Fill?, -- a gradient over the text
 		Max: number?, -- the biggest text size
 		Stroke: number?, -- a share of the text size, 0 for none
 		Props: Props?,
@@ -225,9 +214,6 @@ return function(Palette: any, UiStyle: any)
 			TextXAlignment = (Enum.TextXAlignment :: any)[o.Align or "Center"],
 			ZIndex = 3,
 		})
-		if o.Fill then
-			Kit.gradient(label, o.Fill.Top, o.Fill.Bottom)
-		end
 		local limit = Instance.new("UITextSizeConstraint")
 		limit.MaxTextSize = o.Max or 90
 		limit.Parent = label
@@ -245,8 +231,6 @@ return function(Palette: any, UiStyle: any)
 		apply(label, o.Props)
 		return label
 	end
-
-	Kit.TITLE = { Top = Ui.Text, Bottom = Ui.TextShade, Shadow = Ui.Outline } :: Fill
 
 	function Kit.icon(parent: Instance, name: string, x: number, y: number, size: number, icon: string, props: Props?): any
 		local image = Kit.make("ImageLabel", parent, name, x, y, size, size, { BackgroundTransparency = 1, ZIndex = 3 })
@@ -309,8 +293,7 @@ return function(Palette: any, UiStyle: any)
 	end
 
 	-- A coin and an amount, for CoinText.setRow. align is "Left", "Center" or "Right".
-	-- onButton is for Gold buttons, where the text is Ink.
-	function Kit.money(parent: Instance, name: string, x: number, y: number, w: number, h: number, align: string?, onButton: boolean?): any
+	function Kit.money(parent: Instance, name: string, x: number, y: number, w: number, h: number, align: string?): any
 		local row = Kit.group(parent, name, x, y, w, h, { ZIndex = 3 })
 		local layout = Instance.new("UIListLayout")
 		layout.FillDirection = Enum.FillDirection.Horizontal
@@ -320,14 +303,11 @@ return function(Palette: any, UiStyle: any)
 		layout.Padding = UDim.new(0.02, 0)
 		layout.Parent = row
 		Kit.icon(row, "Coin", 0, 0, h, "Coin", { LayoutOrder = 1 })
-		local gold = Ui.Fills.Gold
 		local amount = Kit.text(row, "Amount", 0, 0, w, h * 0.96, "0", {
-			Color = if onButton then Palette.Ink else nil,
-			Fill = if onButton then nil else gold,
+			Color = Ui.Fills.Gold.Color,
 			Stroke = 0.1,
 			Props = { LayoutOrder = 2 },
 		})
-		amount.Stroke.Enabled = not onButton
 		Kit.shape(amount)
 		return row
 	end
@@ -347,11 +327,10 @@ return function(Palette: any, UiStyle: any)
 		local isAcross = direction == "X"
 		local list = Kit.make("ScrollingFrame", parent, name, x, y, w, h, {
 			BackgroundTransparency = 1,
-			CanvasSize = UDim2.new(),
-			AutomaticCanvasSize = if isAcross then Enum.AutomaticSize.X else Enum.AutomaticSize.Y,
+			CanvasSize = UDim2.new(), -- UiEffects sets it, through the tag
 			ScrollingDirection = if isAcross then Enum.ScrollingDirection.X else Enum.ScrollingDirection.Y,
 			ScrollBarThickness = 8,
-			ScrollBarImageColor3 = Ui.Fills.Blue.Top,
+			ScrollBarImageColor3 = Ui.Rim,
 			ElasticBehavior = Enum.ElasticBehavior.WhenScrollable,
 			ZIndex = 3,
 		})
@@ -372,6 +351,7 @@ return function(Palette: any, UiStyle: any)
 		padding.PaddingRight = if isAcross then across else UDim.new(14 / w, 0) -- next to the scroll bar
 		padding.PaddingTop, padding.PaddingBottom = down, down
 		padding.Parent = list
+		list:AddTag("UiList")
 		return list
 	end
 
@@ -393,7 +373,7 @@ return function(Palette: any, UiStyle: any)
 		card.Visible = false
 		Kit.shape(card, Enum.DominantAxis.Width)
 		local side = h - 22
-		local square = Kit.box(card, "Square", 11, 11, side, side, Ui.Rarity.Common, { Round = 12, Outline = 3, Rim = 2, Tile = 20, Shine = true, Props = { ZIndex = 3 } })
+		local square = Kit.box(card, "Square", 11, 11, side, side, Ui.Rarity.Common, { Round = 12, Outline = 3, Rim = 2, Tile = 20, Props = { ZIndex = 3 } })
 		Kit.picture(square, 3, 3, side - 6)
 		local info = Kit.group(card, "Info", h + 2, 8, infoWidth, h - 16, { ZIndex = 3 })
 		local layout = Instance.new("UIListLayout")
@@ -434,9 +414,8 @@ return function(Palette: any, UiStyle: any)
 	function Kit.panel(gui: ScreenGui, w: number, h: number): any
 		local size = design[gui]
 		local panel = Kit.box(gui, "Panel", (size.X - w) / 2, (size.Y - h) / 2, w, h, "Panel", {
-			Round = 22, Outline = 5, Rim = 2.5, RimColor = Palette.Muted, RimTransparency = 0, Tile = 32, StudTransparency = 0.9,
+			Round = 22, Outline = 5, Rim = 2.5, RimColor = Ui.Rim, RimTransparency = 0, Tile = 32, StudTransparency = 0.9,
 		})
-		panel.BackgroundTransparency = 0.15
 		panel.Active = true -- clicks don't go through to the world
 		panel:SetAttribute("Design", Vector2.new(w, h))
 		Kit.shape(panel)
@@ -444,7 +423,7 @@ return function(Palette: any, UiStyle: any)
 		return panel
 	end
 
-	-- The colored strip at the top, with a title and maybe a red X.
+	-- The strip at the top in the accent color of the menu, with a title and maybe an X.
 	function Kit.header(panel: Instance, h: number, fill: string, title: string, hasClose: boolean): any
 		local w = design[panel].X
 		local header = Kit.box(panel, "Header", 0, 0, w, h, fill, {
@@ -459,10 +438,10 @@ return function(Palette: any, UiStyle: any)
 			end
 		end
 		Kit.make("Frame", header, "Line", 0, h - 4, w, 4, { BackgroundColor3 = Ui.Outline, ZIndex = 3 })
-		Kit.make("Frame", header, "Light", 8, 4, w - 16, 3, { BackgroundColor3 = Palette.Pearl, BackgroundTransparency = 0.5, ZIndex = 3 })
-		Kit.text(header, "Title", 22, h * 0.13, w - 110, h * 0.72, title, { Align = "Left", Fill = Kit.TITLE, Stroke = 0.1 })
+		Kit.make("Frame", header, "Light", 8, 4, w - 16, 3, { BackgroundColor3 = WHITE, BackgroundTransparency = 0.5, ZIndex = 3 })
+		Kit.text(header, "Title", 22, h * 0.13, w - 110, h * 0.72, title, { Align = "Left", Stroke = 0.1 })
 		if hasClose then
-			local close = Kit.button(header, "Close", w - 58, (h - 48) / 2 - 2, 46, 44, "Red", nil, { Pad = 21, Round = 11, Props = { ZIndex = 5 } })
+			local close = Kit.button(header, "Close", w - 58, (h - 48) / 2 - 2, 46, 44, "Cream", nil, { Pad = 21, Round = 11, Props = { ZIndex = 5 } })
 			Kit.icon(close.Face, "Icon", 10, 9, 26, "Close")
 		end
 		return header

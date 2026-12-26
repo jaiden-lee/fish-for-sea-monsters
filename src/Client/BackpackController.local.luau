@@ -127,7 +127,7 @@ local function refresh()
 			UiStyle.fill(slot.Face, Palette.Ui.Rarity[GameConfig.Fish[fishId].Rarity])
 		else
 			ItemPicture.set(slot.Face.Picture, if index == 1 then ROD else nil)
-			UiStyle.fill(slot.Face, if index == 1 then Palette.Ui.Fills.Blue else Palette.Ui.Fills.Panel)
+			UiStyle.fill(slot.Face, if index == 1 then Palette.Ui.Fills.Wood else Palette.Ui.Fills.Panel)
 		end
 		slot.Face.BackgroundTransparency = if itemId then 0.05 else SLOT_SEE_THROUGH
 		local isHeld = itemId ~= nil and held == itemId
