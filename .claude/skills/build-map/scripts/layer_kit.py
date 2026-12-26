@@ -90,7 +90,7 @@ class Layer(Kit):
         for power, node in self.fogs: power.inputs[1].default_value = -fog / far; node.inputs[0].default_value = (*water, 1)
         light = tuple(c + (1 - c) * .72 for c in water); self.sky.inputs[0].default_value = (*light, 1); self.sky.inputs[1].default_value = .85; 
         for e, c in zip(self.ramp.color_ramp.elements, (lin(self.water_at(hook.y - self.H * .6)), water, lin(self.water_at(hook.y + self.H * .3)))): e.color = (*(c if e.position else tuple(v * .6 for v in c)), 1)
-        self.sun.data.energy = 2.1; self.sun.data.color = tuple(c + (1 - c) * .85 for c in water); self.sun.rotation_euler = Vector((.3, .45, -1)).to_track_quat("-Z", "Y").to_euler()
+        self.sun.data.energy = 2.1; self.sun.data.use_shadow = False; self.sun.data.color = tuple(c + (1 - c) * .85 for c in water); self.sun.rotation_euler = Vector((.3, .45, -1)).to_track_quat("-Z", "Y").to_euler()
         self.bobber.location = TO_BLENDER @ hook; self.line.location = TO_BLENDER @ (hook + Vector((0, 200, 0)))
         a, b = TO_BLENDER @ Vector(eye), TO_BLENDER @ Vector(at); self.cam.data.type = "PERSP"; self.cam.location = a; self.cam.rotation_euler = (b - a).to_track_quat("-Z", "Y").to_euler()
         self.cam.data.sensor_fit = "VERTICAL"; self.cam.data.angle = math.radians(fov); sc = bpy.context.scene; sc.render.resolution_x, sc.render.resolution_y = size; sc.eevee.taa_render_samples = 16
@@ -134,6 +134,13 @@ class Rock:
 
     def top(self, color, deep=1, where=None): return self.paint(self.open_above(deep) & (True if where is None else where), color)
     def under(self, color, deep=1, where=None): return self.paint(self.open_below(deep) & (True if where is None else where), color)
+
+    def prune(self):
+        """Removes cubes that float free of the outer rock. Call it before you paint, and before you add things that should float."""
+        s = self.v > 0; keep = np.zeros_like(s); keep[0], keep[-1], keep[:, :, 0] = s[0], s[-1], s[:, :, 0]; count = -1
+        while keep.sum() != count:
+            count = keep.sum(); k = keep.copy(); k[1:] |= keep[:-1]; k[:-1] |= keep[1:]; k[:, 1:] |= keep[:, :-1]; k[:, :-1] |= keep[:, 1:]; k[:, :, 1:] |= keep[:, :, :-1]; k[:, :, :-1] |= keep[:, :, 1:]; keep = k & s
+        self.v[~keep] = 0; return self
 
     def spots(self, count, gap=10, where=None, seed=1, below=False):
         """Places to put things: (x, y, z) on top of rock with water above, at least gap apart. below=True: on ceilings, for things that hang."""
