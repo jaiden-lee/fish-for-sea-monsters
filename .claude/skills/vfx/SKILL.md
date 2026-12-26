@@ -42,6 +42,7 @@ If the design doc doesn't have the moment, ask before adding it.
 - **Stagger it.** Start the second ring 0.08 to 0.2 seconds later, with `At`. Never play everything at the same moment.
 - **Leave softly and soon.** Bits fade by themselves near the end of their life. Kai found effects that stay too long, or stop suddenly, worse than small ones.
 - **Change speed smoothly.** `Vfx.setPace` slows down everything thrown for a moment, right before a hit. See the [`cutscene` skill](../cutscene/SKILL.md) for whole scenes.
+- **Water never stands still (asked for by Kai).** It shoots up, curls over and falls back into the surface. One mesh that only grows and fades looks static. Use the `LiveCrown` rig for a big splash and `Steps` for a small one, let a jet rise from the middle as the crown falls, and throw drops at different speeds.
 - **Shrink to nothing.** End `Size` at 0 instead of only fading. See-through bits look muddy.
 - **Vary it.** Life, speed, size and spin are ranges, so no two bits are the same.
 - **Two or three colors:** one main color, `Pearl` or `Foam` for light, and one accent. All from `Palette.luau`.
@@ -73,6 +74,7 @@ Made for the catch animations in `CatchShow.luau`, but free to use anywhere:
 | Mesh | Looks like |
 | --- | --- |
 | `Spout`, `SpoutLace`, `SpoutTop`, `SpoutFoam` | A twisted waterspout, its foam ribbons, the water that falls over, and foam around the bottom. Turn them at different speeds and it flows |
+| `LiveCrown`, in `VfxRigs` | A splash with 9 fingers that curl over, white at their tips. Play it with `Rig`, `Size`, `Lift` and `Curl` | 1,080 |
 | `Tentacle`, in `VfxRigs` | A tentacle with 10 bones. See "A piece that bends" below |
 | `TideWave` | A ring of water that curls to the middle |
 | `OrbitRing`, `Corona`, `LightCone` | A slim ring with gems, flames around a black sun, a beam of light |
@@ -81,6 +83,8 @@ Made for the catch animations in `CatchShow.luau`, but free to use anywhere:
 | `Shell`, `Cocoon` | Half a giant clam with its hinge as the origin, and a giant crystal |
 | `ChainLink`, `BigHook` | A chain and a hook |
 | `Lion…` and `ManeLock` | A lion's head with a jaw that opens, and one lock of its mane |
+| `IsleRock`, `IsleGrass`, `IsleTrunk`, `IsleBloom` | A floating island with a cherry tree, in four colors. They share one origin |
+| `SeaArch`, `CloudBank`, `MoonMarks` | A rock arch, a long cloud, and craters for a `Globe` of the same size |
 
 These are light enough to throw many of, with a `Count`:
 
@@ -111,6 +115,10 @@ All pictures are white with smooth edges, so any color works. Their top is up.
 | `Wisp` | Ghostly flame | Ghosts, Unknown |
 | `Shard`, `Leaf` | Crystal, leaf | Small things that drift by |
 
+**Pictures that slide:** `SeaLight` (light on water), `Falling` (a waterfall) and `Aurora` repeat without a seam. Use them on a `Beam` or a `Texture`, or with `stage:sea` and `stage:ribbon` in `CatchShow.luau`. The top of a picture points along the beam. Draw a new one with `tile`, or an empty border shows as a line.
+
+**`Studs`** lies over the color of solid models. See below.
+
 ### How to model a smooth piece
 
 - **One closed surface, never a row of boxes.** The first shockwave was 20 boxes in a circle. Every corner showed, and where see-through boxes overlapped they were darker.
@@ -118,8 +126,10 @@ All pictures are white with smooth edges, so any color works. Their top is up.
 - Big rings need about 56 steps around to look round. Small thrown pieces need 6 to 10.
 - Shade it smooth. Only crystals and lightning keep flat sides (`sharp`).
 - Give it a shape that's thick in the middle and thin at the ends, so it looks like it moves.
-- **A piece that bends** needs bones. `make_vfx_meshes.py` also writes `VfxTentacle.fbx`, one mesh with bones `B1` to `B10`. It's model `72388851872286`, replaced with a `PATCH` like the kit. Insert it in `ServerStorage` as `VfxTentacle`, and `studio_vfx_kit.luau` puts it in `ReplicatedStorage.VfxRigs`.
-- No Roblox `Part`, such as a `Ball` or a block, in an effect.
+- **A piece that bends** needs bones, made with `rigged` in `make_vfx_meshes.py`. The splash is `VfxLiveCrown.fbx`, model `80588311304337`. The tentacle is `VfxTentacle.fbx`, one mesh with bones `B1` to `B10`. It's model `72388851872286`, replaced with a `PATCH` like the kit. Insert it in `ServerStorage` as `VfxTentacle`, and `studio_vfx_kit.luau` puts it in `ReplicatedStorage.VfxRigs`.
+- **Soft shapes, such as a face, a cloud or a rock,** are sculpted: melt `egg` and `rod` together with `melt`, take parts away with `cut`, and give the form to `sculpt`. Keep it inside its space, or it stops with an error.
+- **Solid things get square studs, small and the same size on every model (asked for by Kai).** One stud is `STUD` = 0.8 units, where the fish is 10 units long. Never pick a size for one model. Write in `SHOWN` how many times its own size the scene shows the mesh, and the script works out the rest. Change it when the scene's size changes. Give it a side in `FACING` if it's seen from one side, so the studs don't break up there. Then add it to `STUDDED` in `studio_vfx_kit.luau`. Water, foam, glass, light and small bits stay smooth. Neon can't have studs.
+- No Roblox `Part`, such as a `Ball` or a block, in an effect. The one exception is the flat sheet of `stage:sea`.
 
 ## 4. Add a new piece
 

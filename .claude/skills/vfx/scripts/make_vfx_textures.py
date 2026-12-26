@@ -12,10 +12,15 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 PICTURES = {}
+TILES = set()
 
 
-def picture(name, grid=1, cell=256):
-    def add(f): PICTURES[name] = (f, grid, cell); return f
+def picture(name, grid=1, cell=256, tile=""):
+    """tile is for pictures that repeat: x to the sides, y up and down."""
+    def add(f):
+        PICTURES[name] = (f, grid, cell)
+        for way in tile: TILES.add((name, way))
+        return f
     return add
 
 
@@ -114,11 +119,45 @@ def leaf(x, y, r, t, i):
     g = [.5, 1.1, .2, .8][i]; u, v = x * np.cos(g) + y * np.sin(g), -x * np.sin(g) + y * np.cos(g); v = v - .12 * (1 - u * u); w = .36 * np.clip(1 - (u / .88) ** 2, 0, 1); return np.where(abs(v) < .035 * (1 - u), .68, np.where(v > 0, 1, .84)), (abs(v) < w).astype(float)
 
 
+# ---- moving surfaces. They repeat without a seam, so a Beam or a Texture can slide them
+def lap(d): return np.mod(d + 1, 2) - 1             # the shortest way around
+
+
+@picture("SeaLight", cell=512, tile="xy")
+def sealight(x, y, r, t, i):                        # a net of light on water. Repeats both ways
+    rng = np.random.default_rng(12); x, y = x + .05 * np.sin(np.pi * 2 * y) + .02 * np.sin(np.pi * 5 * y), y + .05 * np.sin(np.pi * 2 * x + 1); near = np.full_like(r, 9); next_ = near.copy()
+    for gx in range(5):
+        for gy in range(5):
+            d = np.hypot(lap(x - (gx * .4 - .8 + rng.uniform(-.15, .15))), lap(y - (gy * .4 - .8 + rng.uniform(-.15, .15)))); next_ = np.where(d < near, near, np.minimum(next_, d)); near = np.minimum(near, d)
+    edge = next_ - near; return np.ones_like(r), np.maximum(1 - fade(edge, .012, .05), .3 * (1 - fade(edge, .02, .2)))
+
+
+@picture("Falling", cell=512, tile="y")
+def falling(x, y, r, t, i):                         # water that falls. Repeats up and down
+    rng = np.random.default_rng(7); a = np.full_like(r, .3)
+    for k in range(34):
+        cx, cy, w, long = rng.uniform(-.85, .85), rng.uniform(-1, 1), rng.uniform(.02, .07), rng.uniform(.3, .85); d = lap(y - cy) / long; a = np.maximum(a, np.where(abs(d) < 1, (abs(x - cx - .015 * np.sin(np.pi * 2 * y)) < w * np.sqrt(np.clip(1 - d * d, 0, 1))) * (.95 if k % 3 else .65), 0))
+    return np.ones_like(r), a * (1 - fade(abs(x), .82, .98))
+
+
+@picture("Aurora", cell=512, tile="y")
+def aurora(x, y, r, t, i):                          # northern lights: thin rays above a wavy edge. On its side, because the top of a picture points along a Beam
+    x, y = y, x; p = np.pi * x; low = -.62 + .13 * np.sin(p * 2 + .4) + .06 * np.sin(p * 3); tall = .62 + .2 * np.sin(p + 1) + .16 * np.sin(p * 5); beam = .5 + .2 * np.sin(p * 9 + 1) + .17 * np.sin(p * 16 + 2 * np.sin(p * 2)) + .13 * np.sin(p * 27)
+    up = y - low; return np.ones_like(r), np.clip(np.where(up < 0, 1 - fade(-up, 0, .26), np.exp(-up / tall * 1.5)) * (beam + .2 * np.exp(-abs(up) * 5)), 0, 1) * .9 * (1 - fade(y, .7, .98)) * fade(y, -.98, -.85)
+
+
+@picture("Studs", 2, 128, "xy")
+def studs(x, y, r, t, i):                           # four square studs, lit from the top left. Lies over the color of a model
+    q = np.maximum(abs(x), abs(y)); up = np.where(abs(x) > abs(y), x < 0, y > 0); rim, band = (q < .72) & (q > .64), (q <= .64) & (q > .53)      # the rim shows it on light colors too
+    return np.where(rim | (band & ~up), 0, 1), np.select([rim, band & up, band, q <= .53], [.13, .32, .2, .1], 0)
+
+
 def make(name):
     draw, g, c = PICTURES[name]; n = c * 3; a = (np.arange(n) + .5) / n * 2 - 1; x, y = np.meshgrid(a, -a); r, t = np.hypot(x, y), np.arctan2(y, x); out = np.full((g * c, g * c, 4), 255, np.uint8)
     for i in range(g * g):
         v, a = (np.asarray(k, float).reshape(c, 3, c, 3) for k in draw(x, y, r, t, i)); alpha = a.mean((1, 3)); light = np.where(alpha > .002, (v * a).mean((1, 3)) / np.maximum(alpha, .002), 1)
-        alpha[[0, 1, -2, -1]] = 0; alpha[:, [0, 1, -2, -1]] = 0      # so frames never bleed into each other
+        if (name, "y") not in TILES: alpha[[0, 1, -2, -1]] = 0      # so frames never bleed into each other
+        if (name, "x") not in TILES: alpha[:, [0, 1, -2, -1]] = 0
         k, j = divmod(i, g); at = np.s_[k * c:(k + 1) * c, j * c:(j + 1) * c]; out[at][..., :3] = (np.clip(light, 0, 1) * 255).astype(np.uint8)[..., None]; out[at][..., 3] = (np.clip(alpha, 0, 1) * 255).astype(np.uint8)
     return Image.fromarray(out)
 

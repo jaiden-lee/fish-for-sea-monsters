@@ -33,6 +33,7 @@ When asked to build a stud-style Roblox model, creature, or prop, follow this ex
 ## 3. Texture Rules
 - One shared texture per model, 512 x 512, made by the script. Each color has one tile with a **square stud** drawn on it: sharp corners, a light top-left edge and a dark bottom-right edge. No circles or rounded corners.
 - Every block face shows one whole stud, on all sides, at the same scale across the model.
+- **Studs are small and the same size on things seen together (asked for by Kai).** A bigger model gets more studs, never bigger ones. When a model is shown at another scale, work out its studs for the size it's shown at.
 - Map studs with UVs, as the script does. Blender's `Box` projection and procedural shaders don't export to Roblox.
 - Eyes and mouths are plain, with no studs.
 - Take colors from the creature's sheet. Add a slightly darker shade of a color for detail, such as `OrangeDeep`.

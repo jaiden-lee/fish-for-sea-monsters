@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Effects = require(Shared:WaitForChild("Effects"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
@@ -35,6 +36,7 @@ local GOLD = Palette.Rarity.Legendary
 
 type Piece = { Part: MeshPart, Size: Vector3, Origin: Vector3 }
 type Rig = { Model: Model, Part: MeshPart, Bones: { { Bone: Bone, In: Vector3, Side: Vector3 } }, By: number }
+type Ribbon = { Beam: Beam, From: Attachment, To: Attachment }
 type Show = {
 	Length: number, -- seconds
 	Hits: { { number } }, -- the big moments, and how strongly time bends around each. See speedAt
@@ -80,6 +82,11 @@ local function speedAt(hits: { { number } }, time: number): number
 	return math.max(speed, settings.SlowestSpeed)
 end
 
+-- How see-through a spreading ring is. It comes up softly, is never solid, and fades out as it grows.
+local function waveClear(age: number): number
+	return 1 - 0.5 * smooth(age, 0, 0.12) * (1 - age) ^ 1.3
+end
+
 local Stage = {}
 Stage.__index = Stage
 
@@ -103,6 +110,7 @@ local function newStage(cutscene: any, shape: Model, glow: Color3): any
 		unit = math.max(size.X, size.Y, size.Z) / FISH_UNITS, -- studs
 		calm = cutscene.effectAmount(), -- lower with Reduce Motion
 		pieces = {} :: { Piece },
+		ribbons = {} :: { Ribbon },
 	}, Stage)
 end
 
@@ -111,6 +119,10 @@ function Stage.piece(self: any, mesh: string, color: Color3, neon: boolean?, cle
 	local piece = { Part = part, Size = part.Size, Origin = part:GetAttribute("Origin") or Vector3.zero }
 	part.Color = color
 	part.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	local studs = part:FindFirstChild("Studs")
+	if neon and studs then
+		studs:Destroy() -- it would stop the glow
+	end
 	part.Transparency = clear or 0
 	part.Size = Vector3.one * TINY
 	part.CFrame = CFrame.new(self.center)
@@ -192,6 +204,87 @@ end
 function Stage.hideAll(self: any)
 	for _, piece in self.pieces do
 		piece.Part.LocalTransparencyModifier = 1
+	end
+	for _, ribbon in self.ribbons do
+		ribbon.Beam.Enabled = false
+	end
+end
+
+-- An invisible spot in the middle that holds ribbons and lasting effects.
+function Stage.holder(self: any): Part
+	if not self.held then
+		local held = Instance.new("Part")
+		held.Anchored, held.CanCollide, held.CanQuery, held.CanTouch = true, false, false, false
+		held.Transparency = 1
+		held.Size = Vector3.one
+		held.Parent = self.folder
+		self.held = held
+	end
+	self.held.CFrame = CFrame.new(self.center)
+	return self.held
+end
+
+-- A flat band with a picture that slides along it, for waterfalls and light. long is how many units one picture covers, and speed how many
+-- pictures pass by in a second.
+function Stage.ribbon(self: any, picture: string, color: Color3, clear: NumberSequence, long: number, speed: number): Ribbon
+	local holder = self:holder()
+	local beam, from, to = Instance.new("Beam"), Instance.new("Attachment"), Instance.new("Attachment")
+	from.Parent, to.Parent = holder, holder
+	beam.Attachment0, beam.Attachment1 = from, to
+	beam.Texture = `rbxassetid://{Effects.Pictures[picture].Id}`
+	beam.TextureMode = Enum.TextureMode.Wrap
+	beam.TextureLength = long * self.unit
+	beam.TextureSpeed = speed
+	beam.Color = ColorSequence.new(color)
+	beam.Transparency = clear
+	beam.LightInfluence = 0
+	beam.Segments = 24
+	beam.Enabled = false
+	beam.Parent = holder
+	local ribbon = { Beam = beam, From = from, To = to }
+	table.insert(self.ribbons, ribbon)
+	return ribbon
+end
+
+-- It leaves from along its X axis, arrives along that of to, and is wide along their Y axis. bend is how far it keeps to those directions.
+function Stage.putRibbon(self: any, ribbon: Ribbon, from: CFrame, to: CFrame, wide: number, wideEnd: number, bend: number, bendEnd: number)
+	local beam, unit = ribbon.Beam, self.unit
+	beam.Enabled = wide > 0.01
+	ribbon.From.WorldCFrame = CFrame.new(self.center + from.Position * unit) * from.Rotation
+	ribbon.To.WorldCFrame = CFrame.new(self.center + to.Position * unit) * to.Rotation
+	beam.Width0, beam.Width1 = wide * unit, wideEnd * unit
+	beam.CurveSize0, beam.CurveSize1 = bend * unit, bendEnd * unit
+end
+
+-- A sea up to the horizon, with two nets of light that slide over each other. Returns what moves it: its height, and how far the light went.
+function Stage.sea(self: any, color: Color3, light: Color3): (number, number) -> ()
+	local sheet = Instance.new("Part")
+	sheet.Anchored, sheet.CanCollide, sheet.CanQuery, sheet.CanTouch, sheet.CastShadow = true, false, false, false, false
+	sheet.Material = Enum.Material.SmoothPlastic
+	sheet.Color = color
+	sheet.Size = Vector3.new(2040, 1, 2040) -- the sky ball cuts off its corners, so the horizon is round
+	local nets = {}
+	for index = 1, 2 do
+		local net = Instance.new("Texture")
+		net.Texture = `rbxassetid://{Effects.Pictures.SeaLight.Id}`
+		net.Face = Enum.NormalId.Top
+		net.Color3 = light
+		net.Transparency = if index == 1 then 0.62 else 0.8
+		net.Parent = sheet
+		nets[index] = net
+	end
+	return function(level: number, far: number)
+		local unit = self.unit
+		sheet.CFrame = CFrame.new(self.center + Vector3.new(0, level * unit - 0.5, 0))
+		for index, net in nets do
+			local tile = (if index == 1 then 13 else 31) * unit
+			net.StudsPerTileU, net.StudsPerTileV = tile, tile
+			net.OffsetStudsU = (if index == 1 then far else -0.6 * far) * unit
+			net.OffsetStudsV = (if index == 1 then 0.4 * far else 0.8 * far) * unit
+		end
+		if not sheet.Parent then
+			sheet.Parent = self.folder
+		end
 	end
 end
 
@@ -392,7 +485,7 @@ end
 function SHOWS.Legendary(stage: any): Show
 	local shells = stage:pieceList(2, "Shell", stage.glow)
 	local linings = stage:pieceList(2, "Shell", PEARL)
-	local rays = { stage:piece("RayFan", BUTTER, true, 0.6), stage:piece("RayFan", PEARL, true, 0.75) }
+	local rays = { stage:piece("RayFan", BUTTER, true, 0.68), stage:piece("RayFan", PEARL, true, 0.9) }
 	local pearl = stage:piece("Globe", BUTTER, true)
 	local SHAKES, OPEN = { 1.35, 1.95, 2.5 }, 3.05
 
@@ -712,7 +805,7 @@ function SHOWS.Secret(stage: any): Show
 			for index, wave in waves do
 				local age = (t * 0.7 + index / 5) % 1
 				stage:put(wave, CFrame.new(0, 0, mix(12, -12, age)) * FACING, mix(0.4, 2.6, age) * open)
-				wave.Part.Transparency = 0.25 + 0.75 * age
+				wave.Part.Transparency = waveClear(age)
 			end
 			-- From a dot far away to right in front of you.
 			local come = smooth(t, OPEN + 0.35, HOLD, Style.Quad)
@@ -965,7 +1058,7 @@ function SHOWS.KrillLion(stage: any): Show
 				local age = math.clamp((t - ROAR - index * 0.16) / 0.9, 0, 1)
 				local grown = if age > 0 and age < 1 then mix(1, 9, smooth(age, 0, 1, Style.Quad, Direction.Out)) else 0
 				stage:put(wave, CFrame.new(0, -3, -8 - 6 * age) * turn(90, 0, 0), grown)
-				wave.Part.Transparency = 0.3 + 0.7 * age
+				wave.Part.Transparency = waveClear(age)
 			end
 			-- All that's left is a glint. Then a very small shrimp turns up.
 			stage:put(spark, turn(0, t * 260 * stage.calm, 0), 0.3 * kick(t, SMALL - 0.1, 3))
@@ -987,17 +1080,124 @@ end
 function SHOWS.TheFirstTide(stage: any): Show
 	local AQUA, SEA = Palette.Map.Shallows, Palette.Map.OpenWater
 	stage.glow = Palette.Mutation.Frozen
-	local sea, dome = stage:piece("Globe", SEA, false, 0.1), stage:piece("Globe", AQUA, false, 0.25)
+	local dome = stage:piece("Globe", AQUA, false, 0.25)
 	local drop = stage:piece("Droplet", PEARL, true)
 	local ripples = stage:pieceList(5, "RippleRing", FOAM, true)
-	local tides = { stage:piece("TideWave", AQUA), stage:piece("TideWave", SEA) }
-	local spouts, laces = stage:pieceList(6, "Spout", AQUA), stage:pieceList(6, "SpoutLace", FOAM)
-	local tops, foams = stage:pieceList(6, "SpoutTop", AQUA:Lerp(FOAM, 0.35)), stage:pieceList(6, "SpoutFoam", FOAM)
+	local tides = { stage:piece("TideWave", AQUA, false, 0.3), stage:piece("TideWave", SEA, false, 0.2) }
+	local spouts, laces = stage:pieceList(6, "Spout", AQUA, false, 0.35), stage:pieceList(6, "SpoutLace", FOAM, false, 0.2)
+	local tops, foams = stage:pieceList(6, "SpoutTop", AQUA:Lerp(FOAM, 0.35), false, 0.3), stage:pieceList(6, "SpoutFoam", FOAM, false, 0.15)
 	local sprays: { [number]: Vfx.Lasting } = {}
-	local crowns = { stage:piece("SplashCrown", AQUA), stage:piece("SplashCrown", AQUA:Lerp(FOAM, 0.45)) }
-	local moon, halo = stage:piece("Globe", PEARL, true), stage:piece("OrbitRing", BUTTER, true)
+	local crowns = { stage:piece("SplashCrown", AQUA, false, 0.3), stage:piece("SplashCrown", AQUA:Lerp(FOAM, 0.45), false, 0.3) }
+	local halo = stage:piece("OrbitRing", BUTTER, true)
 	local LEVEL = -7 -- of the water
 	local LAND, RUMBLE, RISE, STILL = 1.9, 2.9, 4, 6.5
+
+	-- The world around it: a sea up to the horizon, a big moon, clouds, rocks and northern lights. Angles go around the fish, and 0 is the
+	-- side of the moon. Everything is far enough away that the camera can go all the way around.
+	local NIGHT, HAZE = SEA:Lerp(INK, 0.42), SEA:Lerp(INK, 0.5)
+	local PINK = Palette.World.CoralPink
+	local moveSea = stage:sea(NIGHT, AQUA:Lerp(PEARL, 0.5))
+	local moon, marks, moonRing = stage:piece("Globe", PEARL:Lerp(SEA, 0.36), true), stage:piece("MoonMarks", PEARL:Lerp(SEA, 0.55), true), stage:piece("OrbitRing", BUTTER, true)
+	local random = Random.new(7) -- always the same world
+	-- Angle, how far, how high above the water, size
+	local isles, ISLES = {}, {
+		{ -36, 58, 15, 1.25 },
+		{ 30, 50, 11, 1 },
+		{ 68, 62, 21, 1.5 },
+		{ 112, 46, 12, 0.95 },
+		{ 158, 60, 18, 1.45 },
+		{ 208, 48, 12, 1 },
+		{ 262, 60, 20, 1.35 },
+	}
+	for index, spot in ISLES do
+		isles[index] = {
+			Rock = stage:piece("IsleRock", Palette.Map.Cliff:Lerp(INK, 0.15)),
+			Grass = stage:piece("IsleGrass", Palette.Map.Leaf:Lerp(Palette.Map.Grass, 0.55)),
+			Trunk = stage:piece("IsleTrunk", Palette.World.WoodDark),
+			Bloom = stage:piece("IsleBloom", PINK:Lerp(PEARL, 0.25)),
+			Foam = stage:piece("SpoutFoam", FOAM, false, 0.15),
+			Fall = stage:ribbon("Falling", FOAM:Lerp(AQUA, 0.25), NumberSequence.new(0.1, 0.25), 9, 0.55),
+			Facing = turn(0, spot[1] + random:NextNumber(-25, 25), 0),
+		}
+	end
+	local rocks, clouds, stars, lights = {}, {}, {}, {}
+	for index, spot in { { -14, 84, 2.6 }, { 48, 92, 3.4 }, { 92, 80, 2.2 }, { 135, 95, 3.6 }, { 186, 82, 2.6 }, { 235, 94, 3.3 }, { 292, 84, 2.8 } } do
+		rocks[index] = { Piece = stage:piece("SeaArch", Palette.Map.Cliff:Lerp(HAZE, 0.55)), Spot = spot, Turn = random:NextNumber(0, 360) }
+	end
+	for index = 1, 16 do
+		local low = index % 2 == 0 -- a low row at the horizon, and some that float higher
+		clouds[index] = {
+			Piece = stage:piece("CloudBank", if low then HAZE:Lerp(FOAM, 0.35) else HAZE:Lerp(PINK:Lerp(PEARL, 0.5), 0.5), false, if low then 0 else 0.12),
+			Angle = index * 22.5 + random:NextNumber(-7, 7),
+			Far = if low then 125 else 108,
+			High = if low then random:NextNumber(0, 3) else random:NextNumber(26, 48),
+			Size = Vector3.new(random:NextNumber(6, 9), if low then 3.6 else 2.4, 3) * (if low then 1.1 else 0.75),
+			Speed = if low then 0.35 else random:NextNumber(0.7, 1.2), -- degrees per second
+		}
+	end
+	for index = 1, 40 do
+		local up = math.rad(random:NextNumber(12, 68))
+		local around = math.rad(random:NextNumber(0, 360))
+		stars[index] = {
+			Piece = stage:piece("Star", if index % 3 == 0 then BUTTER else PEARL, true),
+			At = Vector3.new(math.sin(around) * math.cos(up), math.sin(up), math.cos(around) * math.cos(up)) * 150,
+			Size = random:NextNumber(0.35, 1),
+			Speed = random:NextNumber(1.5, 4),
+		}
+	end
+	for index, spot in { { -75, 5, AQUA:Lerp(Palette.Glow, 0.6) }, { 30, 118, Palette.Glow }, { 140, 215, AQUA:Lerp(PINK, 0.45) } } do
+		local clear = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.15), NumberSequenceKeypoint.new(0.75, 0.15), NumberSequenceKeypoint.new(1, 1) })
+		lights[index] = { Ribbon = stage:ribbon("Aurora", spot[3] :: Color3, clear, 95, 0.02 + 0.008 * index), From = spot[1] :: number, To = spot[2] :: number }
+	end
+	local path = stage:ribbon("SeaLight", BUTTER:Lerp(PEARL, 0.4), NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.35, 0.25), NumberSequenceKeypoint.new(1, 1) }), 22, 0.05) -- moonlight on the water
+	local petals: Vfx.Lasting? = nil
+
+	local function around(angle: number, far: number, high: number): CFrame
+		return turn(0, angle, 0) * CFrame.new(0, high, far)
+	end
+	-- risen says for every island how far it came out of the sea, and glow is how bright the northern lights are.
+	local function world(t: number, level: number, far: number, glow: number, risen: (number) -> number)
+		Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = HAZE, 40 * stage.unit, 230 * stage.unit
+		moveSea(level, far)
+		local sky = around(0, 100, 31)
+		stage:put(moon, sky, 3.4)
+		stage:put(marks, sky * turn(0, t * 1.5, 0), 3.42)
+		stage:put(moonRing, sky * turn(70, 0, 12) * turn(0, t * 6, 0), 5.4)
+		stage:putRibbon(path, around(0, 118, level + 0.15) * turn(0, 90, 0) * turn(90, 0, 0), around(0, 6, level + 0.15) * turn(0, 90, 0) * turn(90, 0, 0), 34, 8, 0, 0)
+		for _, rock in rocks do
+			stage:put(rock.Piece, around(rock.Spot[1], rock.Spot[2], level - 0.5) * turn(0, rock.Turn, 0), rock.Spot[3])
+		end
+		for _, cloud in clouds do
+			stage:put(cloud.Piece, around(cloud.Angle + t * cloud.Speed, cloud.Far, level + cloud.High), cloud.Size)
+		end
+		for _, star in stars do
+			stage:put(star.Piece, CFrame.new(star.At), star.Size * (1 + 0.35 * math.sin(t * star.Speed + star.At.X)))
+		end
+		for index, light in lights do
+			local sway = 4 * math.sin(t * 0.3 + index * 2)
+			-- It follows the round sky from one end to the other.
+			stage:putRibbon(light.Ribbon, around(light.From + sway, 138, 31), around(light.To + sway, 138, 31), 62 * glow, 62 * glow, 70, 70)
+		end
+		for index, isle in isles do
+			local spot, out = ISLES[index], risen(index)
+			local size = spot[4]
+			local high = mix(-14 * size, spot[3] + 0.6 * math.sin(t * 0.8 + index * 1.9), out)
+			local place = around(spot[1], spot[2], level + high)
+			local ground = place * isle.Facing * turn(2 * math.sin(t * 0.6 + index), 0, 2 * math.cos(t * 0.5 + index))
+			local shown = if out > 0 then size else 0
+			stage:put(isle.Rock, ground, shown)
+			stage:put(isle.Grass, ground, shown)
+			stage:put(isle.Trunk, ground, shown * 1.25)
+			-- The tree sways a little more than its island.
+			stage:put(isle.Bloom, ground * turn(1.5 * math.sin(t * 1.3 + index), 0, 1.5 * math.sin(t * 1.1)), shown * 1.25 * Vector3.new(1.1, 1 + 0.02 * math.sin(t * 1.7 + index), 1.1))
+			-- Its waterfall runs over the edge that looks at the fish.
+			local wide = 2.6 * size * smooth(out, 0.35, 0.8)
+			local edge, foot = place * CFrame.new(0, 0.95 * size, -4.4 * size), around(spot[1], spot[2] - 7.4 * size, level)
+			stage:putRibbon(isle.Fall, edge * turn(0, 90, 0) * turn(90, 0, 0), foot * turn(0, 90, 0) * turn(0, 0, -90) * turn(90, 0, 0), wide, wide * 1.35, 2.6 * size, 0.7 * high)
+			local foam = 0.55 * wide * (1 + 0.06 * math.sin(t * 5 + index))
+			stage:put(isle.Foam, foot * turn(0, t * 40, 0), Vector3.new(foam, foam * (0.8 + 0.2 * math.sin(t * 6.1 + index)), foam))
+		end
+	end
 	-- Its surface is a screw, so turning it looks like water that rushes up. Every part turns at its own speed.
 	local function fountain(index: number, level: number, far: number, wide: number, high: number, t: number, around: number?)
 		local angle = math.rad(around or index * 60 + 30)
@@ -1048,6 +1248,7 @@ function SHOWS.TheFirstTide(stage: any): Show
 			end },
 			{ At = RISE + 0.6, Run = function()
 				Sfx.play("Geyser", 1)
+				petals = petals or Vfx.start("ShowPetals", stage:holder(), { Scale = stage.unit, Color = PINK:Lerp(PEARL, 0.35) })
 				stage:shake(1.4, 0)
 				stage:effect("ShowTide", Vector3.new(0, LEVEL, 0), 1.1, FOAM)
 				Sfx.play("Splash", 1, 0.8)
@@ -1066,16 +1267,18 @@ function SHOWS.TheFirstTide(stage: any): Show
 			local swell = smooth(t, RUMBLE, RISE, Style.Quad, Direction.In)
 			local burst = smooth(t, RISE, RISE + 0.7, Style.Quint, Direction.Out)
 			local rise = smooth(t, RISE - 0.1, STILL - 0.2, Style.Quint, Direction.Out)
-			stage:put(sea, CFrame.new(0, LEVEL + 0.15 * swell * (1 - burst) * math.sin(t * 50), 0), Vector3.new(16, 0.02, 16))
-			stage:put(moon, CFrame.new(0, 26, 60), 2.2 * smooth(t, 0, 1))
-			stage:put(halo, CFrame.new(0, 26, 60) * turn(70, 0, 0), 3.2 * smooth(t, 0.2, 1.2))
+			-- The light on the water hardly moves until the drop lands, and rushes along with the wave.
+			local far = 0.25 * t + 1.6 * math.max(t - LAND, 0) + 9 * smooth(t, RISE, STILL, Style.Quad, Direction.Out)
+			world(t, LEVEL + 0.12 * swell * (1 - burst) * math.sin(t * 50), far, 0.55 + 0.45 * smooth(t, RISE, STILL), function(index)
+				return smooth(t, RISE + 0.12 * index, RISE + 1.6 + 0.14 * index, Style.Back, Direction.Out)
+			end)
 			-- One drop
 			stage:put(drop, CFrame.new(0, mix(17, LEVEL, smooth(t, 1.1, LAND, Style.Quad, Direction.In)), 0), if t > 0.9 and t < LAND then 0.5 else 0)
 			for index, ripple in ripples do
 				local age = math.clamp((t - LAND - (index - 1) * 0.22) / 2, 0, 1)
 				local grown = if age > 0 and age < 1 then mix(0.1, 7, smooth(age, 0, 1, Style.Quad, Direction.Out)) else 0
 				stage:put(ripple, CFrame.new(0, LEVEL + 0.2, 0), Vector3.new(grown, 0.5, grown))
-				ripple.Part.Transparency = age
+				ripple.Part.Transparency = waveClear(age)
 			end
 			-- The water swells, and breaks.
 			local wide = mix(1.6, 2.5, swell) + 1.2 * burst
@@ -1111,12 +1314,14 @@ function SHOWS.TheFirstTide(stage: any): Show
 		end,
 		After = function(t)
 			local LOW = -8
-			stage:put(sea, CFrame.new(0, LOW, 0), Vector3.new(16, 0.02, 16))
+			world(8 + t, LOW, 20 + 1.6 * t, 1, function()
+				return 1
+			end)
 			for index, ripple in ripples do
 				local age = (t * 0.22 + index / 5) % 1
 				local grown = mix(0.6, 6, age)
 				stage:put(ripple, CFrame.new(0, LOW + 0.2, 0), Vector3.new(grown, 0.5, grown))
-				ripple.Part.Transparency = 0.2 + 0.8 * age
+				ripple.Part.Transparency = waveClear(age)
 			end
 			-- In a half circle behind it, so none of them comes between it and the camera.
 			local ahead = stage:behind(1).Position

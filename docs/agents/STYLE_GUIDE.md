@@ -181,6 +181,7 @@ Also proposed:
 Kai asked for these on December 26, 2026. Follow the [`vfx` skill](../../.claude/skills/vfx/SKILL.md).
 
 - **Smooth Blender models (asked for by Kai):** shockwaves, splashes, drops and stars are round, clean shapes, each one single surface. No Roblox parts, and nothing round built from boxes. Only the map and the creatures are square.
+- **Solid models in cutscenes have square studs too (asked for by Kai):** the clam, tentacles, lion, chains, islands and rocks. The shapes stay smooth and the studs are drawn on them, small and the same size on every model. Water, foam, crystals, light and glow have none.
 - **Still a cartoon:** simple shapes and flat colors. No realistic smoke or water.
 - **One big clear shape first,** then rings and bits that slow down and shrink.
 - **Water** is `Foam` with a little of the water's color. **Light** is `Pearl`, and the accent `Butter`.

@@ -149,7 +149,7 @@ GameConfig.CastLine = {
 	DeepSway = 1.2, -- how fast it sways there
 
 	-- The bobber dips and pops up once before it sinks. ExtraDiveTime comes on top of DiveTime in CastLaunch.
-	ExtraDiveTime = 0.15,
+	ExtraDiveTime = 0.35,
 	BobTime = 0.4, -- seconds
 	DipDepth = 1.3, -- studs
 	PopHeight = 0.8,

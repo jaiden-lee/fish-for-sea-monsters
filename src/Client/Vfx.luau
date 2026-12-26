@@ -35,6 +35,7 @@ local TINY = 0.05 -- the smallest part that can be drawn
 local Vfx = {}
 
 local meshes = ReplicatedStorage:WaitForChild("VfxMeshes")
+local rigs = ReplicatedStorage:WaitForChild("VfxRigs") -- meshes with bones
 local warned: { [string]: boolean } = {}
 
 local function warnOnce(message: string)
@@ -160,6 +161,109 @@ local function newEmitter(layer: Layer, options: Options): ParticleEmitter?
 	return emitter
 end
 
+-- Where a list of numbers is after a share of the life.
+local function along(values: { number }, alpha: number): number
+	local spot = alpha * (#values - 1)
+	local index = math.min(math.floor(spot) + 1, math.max(#values - 1, 1))
+	local first = values[index]
+	return first + ((values[index + 1] or first) - first) * (spot - index + 1)
+end
+
+-- The same, but in one soft curve through all of them, without a kink at every number.
+local function flow(values: { number }, alpha: number): number
+	local spot = alpha * (#values - 1)
+	local index = math.min(math.floor(spot) + 1, math.max(#values - 1, 1))
+	local t = spot - index + 1
+	local b, c = values[index], values[index + 1] or values[index]
+	local a, d = values[index - 1] or 2 * b - c, values[index + 2] or 2 * c - b
+	return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+end
+
+-- Pieces that are moved every frame instead of by a tween. All of them share one connection.
+type Live = { Part: BasePart, Age: number, Time: number, Move: (alpha: number) -> () }
+local live: { Live } = {}
+local liveMoving: RBXScriptConnection? = nil
+
+local function moveLive(dt: number)
+	for index = #live, 1, -1 do
+		local piece = live[index]
+		piece.Age += dt
+		if piece.Age >= piece.Time or not piece.Part.Parent then
+			piece.Part.Transparency = 1 -- its host destroys it
+			live[index] = live[#live]
+			table.remove(live)
+		else
+			piece.Move(piece.Age / piece.Time)
+		end
+	end
+	if #live == 0 and liveMoving then
+		liveMoving:Disconnect()
+		liveMoving = nil
+	end
+end
+
+local function addLive(part: BasePart, time: number, move: (alpha: number) -> ())
+	move(0)
+	table.insert(live, { Part = part, Age = 0, Time = time, Move = move })
+	if not liveMoving then
+		liveMoving = RunService.PreRender:Connect(moveLive)
+	end
+end
+
+-- A splash with bones, F1_1 to F1_3 in its first finger and so on. It comes up out of the water, every finger curls over at its own moment,
+-- and it falls back in.
+local function playRig(layer: Layer, at: CFrame, options: Options, host: Instance)
+	local template = rigs:FindFirstChild(layer.Rig :: string) :: MeshPart?
+	if not template then
+		warnOnce(`The effect mesh {layer.Rig} isn't in ReplicatedStorage.VfxRigs`)
+		return
+	end
+	local scale = options.Scale or 1
+	local model = Instance.new("Model")
+	local part = template:Clone()
+	part.Color = colorOf(layer.Color, options.Color)
+	part.Parent = model
+	model.PrimaryPart = part
+	local pivot = part:GetPivot()
+	local bones = {}
+	for _, bone in part:GetDescendants() do
+		local finger, link = string.match(bone.Name, "^F(%d+)_(%d+)$")
+		if bone:IsA("Bone") and finger then
+			local place = bone.TransformedWorldCFrame
+			local out = pivot:PointToObjectSpace(place.Position) * Vector3.new(1, 0, 1)
+			local own = pivot:ToObjectSpace(place).Rotation:Inverse() -- which way its own axes point
+			table.insert(bones, {
+				Bone = bone,
+				Axis = own * Vector3.yAxis:Cross(out.Unit),
+				Up = own * Vector3.yAxis,
+				Finger = tonumber(finger) :: number,
+				Link = tonumber(link) :: number,
+			})
+		end
+	end
+	local late, more = {}, {}
+	for finger = 1, 20 do
+		late[finger], more[finger] = math.random() * 0.16, 0.75 + math.random() * 0.5
+	end
+	local sizes, lifts, curls = layer.Size or { 1 }, layer.Lift or { 0 }, layer.Curl or { 0 }
+	local clear = layer.Clear or { 0, 1 }
+	local spin = math.random() * 360
+	addLive(part, layer.Time or 0.5, function(alpha)
+		local by = math.max(flow(sizes, alpha) * scale, 0.01)
+		model:ScaleTo(by)
+		model:PivotTo(at * CFrame.new(0, flow(lifts, alpha) * by, 0) * CFrame.Angles(0, math.rad(spin + (layer.Turn or 0) * alpha), 0))
+		part.Transparency = along(clear, alpha)
+		for _, link in bones do
+			-- The tip follows a bit after the foot, so it whips over.
+			local own = math.clamp(alpha - late[link.Finger] * alpha - (link.Link - 1) * 0.05, 0, 1)
+			local bend = flow(curls, own) * more[link.Finger] * (0.15 + 0.2 * link.Link)
+			local stretch = if link.Link > 1 then (more[link.Finger] - 0.8) * 2.4 * math.sin(alpha * math.pi) * by else 0
+			link.Bone.Transform = CFrame.new(link.Up * stretch) * CFrame.fromAxisAngle(link.Axis, math.rad(bend))
+		end
+	end)
+	model.Parent = host
+end
+
 local function playMesh(layer: Layer, at: CFrame, options: Options, host: Instance)
 	local template = meshes:FindFirstChild(layer.Mesh :: string) :: MeshPart?
 	if not template then
@@ -182,6 +286,22 @@ local function playMesh(layer: Layer, at: CFrame, options: Options, host: Instan
 	part.Color = colorOf(layer.Color, options.Color)
 	part.Material = if layer.Neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	part.Transparency = clear[1]
+	if layer.Steps then
+		-- It goes through all its sizes, such as up and back down, and is moved every frame.
+		local steps = layer.Steps
+		local wide, high, deep = {}, {}, {}
+		for index, step in steps do
+			wide[index], high[index], deep[index] = step[1], step[2], step[3]
+		end
+		addLive(part, time, function(alpha)
+			local size = sizeOf({ flow(wide, alpha), flow(high, alpha), flow(deep, alpha) })
+			part.Size = size
+			part.CFrame = frame * CFrame.Angles(0, math.rad((layer.Turn or 0) * alpha), 0) * CFrame.new(-origin * size)
+			part.Transparency = along(clear, alpha)
+		end)
+		part.Parent = host
+		return
+	end
 	part.Size = first
 	part.CFrame = frame * CFrame.new(Vector3.yAxis * (layer.Rise or 0) * scale) * CFrame.new(-origin * first)
 	part.Parent = host
@@ -192,6 +312,12 @@ local function playMesh(layer: Layer, at: CFrame, options: Options, host: Instan
 			* CFrame.Angles(0, math.rad(layer.Turn or 0), 0)
 			* CFrame.new(-origin * last),
 	}):Play()
+	if #clear > 2 then
+		addLive(part, time, function(alpha)
+			part.Transparency = along(clear, alpha)
+		end)
+		return
+	end
 	-- Stays solid while it's fast, then goes quickly.
 	TweenService:Create(part, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = clear[2] }):Play()
 end
@@ -218,14 +344,6 @@ local function between(values: { number }?, otherwise: number): number
 		return otherwise
 	end
 	return values[1] + (values[2] - values[1]) * math.random()
-end
-
--- Where a list of numbers is after a share of the life.
-local function along(values: { number }, alpha: number): number
-	local spot = alpha * (#values - 1)
-	local index = math.min(math.floor(spot) + 1, math.max(#values - 1, 1))
-	local first = values[index]
-	return first + ((values[index + 1] or first) - first) * (spot - index + 1)
 end
 
 -- Slows down everything that is thrown, for slow motion. Call it every frame. It wears off by itself.
@@ -355,6 +473,8 @@ function Vfx.play(name: string, at: Vector3 | CFrame, given: Options?)
 			end
 			if layer.Mesh and layer.Count then
 				throwMesh(layer, frame, options, host)
+			elseif layer.Rig then
+				playRig(layer, frame, options, host)
 			elseif layer.Mesh then
 				playMesh(layer, frame, options, host)
 			elseif layer.Light then
@@ -436,6 +556,7 @@ end
 -- Loads everything ahead of time, so the first splash isn't empty.
 task.spawn(function()
 	local assets: { any } = meshes:GetChildren()
+	table.move(rigs:GetChildren(), 1, #rigs:GetChildren(), #assets + 1, assets)
 	for _, picture in Effects.Pictures do
 		if picture.Id ~= 0 then
 			local decal = Instance.new("Decal") -- a plain ID often fails to load ahead

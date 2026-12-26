@@ -78,7 +78,7 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 
 **Visual effects (proposed):** Kai asked for a bank of effects on December 26, 2026. All of them are in `src/Shared/Effects.luau`, and the [`vfx` skill](../../.claude/skills/vfx/SKILL.md) explains how to make more.
 
-- **Cast:** the rod leaves a swoosh, and the hook a trail. It hits the water with a big crown splash and spreading rings.
+- **Cast:** the rod leaves a swoosh, and the hook a trail. It hits the water with a big crown of water that curls over and falls back, a jet from the middle and spreading rings.
 - **On the way down:** a ring in the color of the water at every new region, bubbles, and small things that drift by in each region, such as leaves or embers.
 - **Bite:** a comic burst, rings and bubbles. While a Legendary or Mythic fights, the water is pulled in.
 - **Catch:** every rarity has its own effect, from one ring for a Common to a pulled-in swirl, shockwaves and lightning for a Mythic. They show after the white flash.
@@ -95,7 +95,7 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 | Legendary | A giant clam rises, and opens on golden light |
 | Mythic | Tentacles curl around a crystal with the fish inside, and crush it |
 | Secret | The water breaks like glass. The fish is in an empty place, with rings of light |
-| Forgotten | Each creature has its own, from the ideas under [Secret and Forgotten](#secret-and-forgotten-creatures-proposed): Krill Lion's golden lion, The First Tide's rising world, and Last Cast's eclipse and chains |
+| Forgotten | Each creature has its own, from the ideas under [Secret and Forgotten](#secret-and-forgotten-creatures-proposed): Krill Lion's golden lion, The First Tide's rising world, with floating islands on a moonlit sea, and Last Cast's eclipse and chains |
 
 **The reveal:** this is Allison's design, from a screenshot of Snipe For Animals. It's still part of the cutscene, with black bars and light rays behind the fish. The fish stays still, and the camera circles it. The name and rarity are above it, its earnings and size below it, and "Click to continue" is in the bottom bar. Doing it underwater, at the depth of the catch, is proposed, so the region is the backdrop. The numbers are `CatchReveal` in `src/Shared/GameConfig.luau`, and the texts are `Reveal` in `CinemaGui`.
 
@@ -601,6 +601,7 @@ Allison asked for music and sound effects like the ones in Snipe For Animals, on
 - **Throwing:** a whoosh, a boom as the hook shoots off with the reel spinning, a splash with a boom, then another whoosh and bubbles on the way down, and a boom when it stops. An underwater hum plays until the player is back at the surface.
 - **Dice:** they rattle until the last one lands. Each one sounds higher than the last, and hits harder with more [luck](#luck).
 - **Bite and reveal:** deep pulses while the fish stares, then a lunge, a bite with a boom, and the reel. A short happy tune plays for every catch, and a bigger one for Epic and rarer.
+- **Catch animations:** every movement has its own sound, such as cracks that grow until the glass breaks, a creaking clam, crunching tentacles, rushing water, a growl and roar, and chains.
 - **Training:** the anchor's chain and pulley, a soft sound for every gain, and one when the x2 button shows. Players only hear their own.
 - **Menus:** buttons, panels, buying, selling, and a small splash when a fish goes into the pond.
 - **Decided:** no walking or jumping sounds. Roblox's own are turned off for everyone, landing too.

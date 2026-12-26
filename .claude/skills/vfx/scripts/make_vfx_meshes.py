@@ -3,7 +3,7 @@
     python .claude/skills/vfx/scripts/make_vfx_meshes.py --out FOLDER [--only SplashCrown,Vortex]
 
 Makes VfxKit.fbx, _meshes.png to look at, and meshes.json with the triangles, size and Origin of each piece.
-Pieces have no texture and no color: the effect picks the color, so one mesh fits every rarity and region.
+Pieces have no color: the effect picks it, so one mesh fits every rarity and region. The solid ones in SHOWN get square studs.
 They are about 10 studs wide, Y up in Roblox. Origin is where the effect happens, as a share of the size from the middle of the mesh.
 To add one, write a function with @piece that returns closed surfaces from spin, sweep, ball or cloud. Never build a round shape from
 overlapping boxes: every corner shows, and see-through ones show their overlaps. Stay under 900 triangles. Then run studio_vfx_kit.luau again.
@@ -19,7 +19,7 @@ if "--inside" not in sys.argv:
 
 import bpy, bmesh, random
 import numpy as np
-from math import cos, exp, pi, sin, tau
+from math import atan2, cos, exp, pi, sin, tau
 from mathutils import Matrix, Vector
 out, only = sys.argv[sys.argv.index("--inside") + 1:][:2]; PIECES = {}
 def piece(f): PIECES[f.__name__] = f; return f
@@ -93,9 +93,9 @@ def cut(a, b, k): return -melt(-a, b, k)                                        
 def front(form, x, z):
     """How far forward the surface is there."""
     y = np.arange(-5, 1, .01); return float(y[np.argmax(form((abs(x) + 0 * y, y, z + 0 * y)) < 0)])
-def sculpt(form, triangles, cell=.09):
-    """Skin over a form, then simplified to about that many triangles."""
-    g = [np.arange(-3.6, 3.6 + cell, cell), np.arange(-4.4, 3.2, cell), np.arange(-3.2, 4.2, cell)]; X, Y, Z = np.meshgrid(*g, indexing="ij"); d = form((np.abs(X), Y, Z)); s = d < 0
+def sculpt(form, triangles, cell=.09, mirror=True):
+    """Skin over a form, then simplified to about that many triangles. mirror makes both halves the same."""
+    g = [np.arange(-3.6, 3.6 + cell, cell), np.arange(-4.4, 3.2, cell), np.arange(-3.2, 4.2, cell)]; X, Y, Z = np.meshgrid(*g, indexing="ij"); d = form((np.abs(X) if mirror else X, Y, Z)); s = d < 0; assert not any(s.take(e, k).any() for k in range(3) for e in (0, -1)), "the form is bigger than the space for it"
     n = tuple(k - 1 for k in d.shape); total = np.zeros(n + (3,)); count = np.zeros(n); corner = lambda o, m=d: m[o[0]:o[0] + n[0], o[1]:o[1] + n[1], o[2]:o[2] + n[2]]
     for axis in range(3):
         for j in range(4):
@@ -337,7 +337,68 @@ def SpoutTop():                                                                 
     return b
 @piece
 def SpoutFoam(): return [frill(3.4, 1.25, 1.5, 9, 45)]                                # around the bottom of Spout
+# Scenery for a far background. The four pieces of an island share one Origin, in the middle of its ground.
+def coast(a): return 1 + .13 * cos(a * 3 + .5) + .07 * cos(a * 5 + 2)
+@piece
+def IsleRock():                                                                     # hangs down to a crooked point
+    p = [(.15, -9.5), (.9, -8), (1.5, -6.6), (2.5, -5.2), (2.9, -4), (4.1, -2.7), (4.5, -1.5), (5.1, -.5), (4.9, .2)]
+    return [stack(p, 24, lambda a, r, z: (r * coast(a + z * .12) * (1 + .05 * cos(a * 7 + z * .8)), z + .12 * cos(a * 4 + z)))]
+@piece
+def IsleGrass():                                                                    # hangs over the edge a bit
+    p = [(4.7, -.5), (5.35, -.35), (5.6, .1), (5.2, .55), (4, .9), (2, 1.15), (.1, 1.2)]
+    return [stack(p, 30, lambda a, r, z: (r * coast(a), z - (.55 * abs(cos(a * 5 + 1)) + .25 * abs(cos(a * 4)) if z < 0 else 0)))]
+@piece
+def IsleTrunk():
+    b = [tube([(-.9, 0, .8), (-.6, .1, 1.7), (-.1, .1, 2.7), (0, -.1, 3.8), (.3, 0, 5)], lambda t: .3 + .55 * (1 - t) ** 2, 8)]
+    for end, start in (((2.2, .3, 5), (-.1, 0, 2.9)), ((-2, .5, 5.2), (0, 0, 3.4)), ((.3, -1.7, 5.3), (0, 0, 3.7))): a, c = Vector(start), Vector(end); m = (a + c) / 2 + Vector((0, 0, -.35)); b.append(tube([a, m, c], lambda t: .32 - .14 * t, 6))
+    for i in range(4): a = tau * i / 4 + .4; b.append(tube([(-.8 + cos(a) * .3, sin(a) * .3, 1.5), (-.8 + cos(a) * 1, sin(a) * 1, 1.05), (-.8 + cos(a) * 1.8, sin(a) * 1.8, .8)], lambda t: .3 * (1 - t) + .04, 6))
+    return b
+@piece
+def IsleBloom():                                                                    # the top of a cherry tree
+    leaves = [(0, 0, 1.3, 1.55), (-1.5, .3, .5, 1.2), (1.5, -.2, .55, 1.3), (.2, 1.3, .4, 1.15), (-.2, -1.4, .3, 1.2), (2.6, .3, -.2, .8), (-2.5, 0, -.3, .75), (.9, .5, 2.2, .85), (-.9, -.5, 2, .8)]
+    def form(q):
+        d = 9 + 0 * q[0]
+        for x, y, z, r in leaves: d = melt(d, egg(q, (x, y, z), (r, r, r * .85)), .1)
+        return d
+    return [move(sculpt(form, 860, .1, False), (.2, 0, 5.5))]
+@piece
+def CloudBank():                                                                    # long and puffy, with a flat bottom
+    puff = [(-2.6, .1, -.45, .75), (-1.75, -.1, .05, 1.05), (-.6, .1, .55, 1.35), (.65, -.05, .3, 1.2), (1.6, .1, 0, .95), (2.5, 0, -.4, .7)]
+    def form(q):
+        d = egg(q, puff[0][:3], (puff[0][3],) * 3)
+        for x, y, z, r in puff[1:]: d = melt(d, egg(q, (x, y, z), (r, r * .8, r)), .12)
+        return cut(d, q[2] + .75, .25)
+    return [sculpt(form, 560, .09, False)]
+@piece
+def SeaArch():                                                                      # rock with a hole, worn by water. Origin is on the water
+    legs = [(-2.2, 0, -2.6, 1.1), (-2, .1, -.8, .95), (-1.75, 0, .9, 1), (-.9, 0, 2.2, 1.05), (.5, .1, 2.6, .8), (1.7, 0, 1.7, .75), (2.2, 0, .2, .62), (2.35, 0, -1.4, .75), (2.4, 0, -2.6, .95)]
+    def form(q):
+        d = 9 + 0 * q[0]
+        for a, b in zip(legs, legs[1:]): d = melt(d, rod(q, a[:3], b[:3], a[3], b[3]), .25)
+        d = melt(d, egg(q, (-1.2, 0, 2.9), (1.5, 1.1, .75)), .35)
+        return cut(d + .035 * np.sin(q[2] * 6 + q[0]), q[2] + 2.8, .1)
+    return [move(sculpt(form, 760, .09, False), (0, 0, 2.6))]
+@piece
+def MoonMarks():                                                                    # flat craters all over a Globe of the same size
+    r = random.Random(5); b = []; g = pi * (3 - 5 ** .5)
+    for i in range(13):
+        z = 1 - 2 * (i + .5) / 13; k = (1 - z * z) ** .5; d = Vector((cos(g * i) * k, sin(g * i) * k, z)); s = r.uniform(.45, 1.25); b.append(move(stack([(s, -.5), (s, .03)], 16), d * (25 - s * s) ** .5, d.to_track_quat("Z", "X").to_matrix()))
+    return b
 
+
+# Solid things have the square studs of the game, small and the same size on every model (asked for by Kai). Light, water, foam and glass stay
+# smooth. One stud is STUD units in a cutscene, where the fish is 10 units long. SHOWN is how many times its own size CatchShow usually
+# shows a mesh, so change it when that changes. studio_vfx_kit.luau puts the picture Studs on them, which lies over the color.
+STUD = .8
+SHOWN = dict(Shell=1.5, Tentacle=1.55, LionHead=4.08, LionMuzzle=4.08, LionJaw=4.08, ManeLock=4.6, ManeLockLeft=4.6, ChainLink=1.13, IsleRock=1.25, IsleGrass=1.25, IsleTrunk=1.55, IsleBloom=1.6, SeaArch=2.9)
+FACING = dict(Shell=(.2, .2, 1), LionHead=(1, 2.4, .6), LionMuzzle=(.6, 4, .4), LionJaw=(.7, 1.6, 1), ManeLock=(.3, 1, .1), ManeLockLeft=(.3, 1, .1))      # the side that counts most, for a model that is seen from one side
+def lay_studs(bm, size, facing):
+    """Lays the picture flat on every side, like wrapping a box. Neighbors agree on a side first, so the seams are clean. The picture is 2 x 2 studs."""
+    uv = bm.loops.layers.uv.new("UV"); bm.faces.index_update(); n = [f.normal.copy() for f in bm.faces]; near = [{g.index for e in f.edges for g in e.link_faces} for f in bm.faces]
+    for _ in range(6): n = [sum((n[j] for j in g), Vector()).normalized() for g in near]
+    for f in bm.faces:
+        d = [abs(v) * w for v, w in zip(n[f.index], facing)]; k = d.index(max(d)); a, b = ((1, 2), (0, 2), (0, 1))[k]
+        for l in f.loops: l[uv].uv = l.vert.co[a] / size / 2, l.vert.co[b] / size / 2
 
 
 def build(name, surfaces):
@@ -345,8 +406,8 @@ def build(name, surfaces):
     for points, faces, sharp in surfaces:
         v = [bm.verts.new(p) for p in points]; new = [bm.faces.new([v[i] for i in f]) for f in faces]
         for f in new: f.smooth = not sharp
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=bm.faces)
-    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.uv_layers.new(name="UV"); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update()
+    lay_studs(bm, STUD / SHOWN.get(name, 1), FACING.get(name, (1, 1, 1))); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
 
 
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
@@ -368,19 +429,49 @@ s = bpy.context.scene; cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("C
 cam.data.type = "ORTHO"; cam.data.ortho_scale = max(wide * 16, rows * 17 * 1.25); cam.location = ((wide - 1) * 8, -100, -(rows - 1) * 8.5); cam.rotation_euler = (pi / 2, 0, 0)
 s.render.engine = "BLENDER_WORKBENCH"; s.display.shading.light = "STUDIO"; s.display.shading.color_type = "MATERIAL"; s.display.shading.show_cavity = True; s.render.resolution_x, s.render.resolution_y = 1250, 1000; s.render.filepath = os.path.join(out, "_meshes.png"); bpy.ops.render.render(write_still=True)
 
-# Things that bend have bones, and each is a file and an upload of its own. Tentacle grows up from its base, and its suckers look along +X.
-if only == "-" or "Tentacle" in only.split(","):
+# Things that bend have bones, and each is a file and an upload of its own.
+def rigged(name, surfaces, bones, weigh, limit=1200, foam=None):
+    """bones is a list of (name, head, tail, parent). weigh(point) gives {bone: share}. foam(point) is how white it is there, from 0 to 1."""
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
+    o = build(name, surfaces); n = len(o.data.polygons); assert n <= limit, n
+    if foam:                                                                        # the picture Glow is white in its middle and clear at its side
+        uv = o.data.uv_layers.active.data
+        for l in o.data.loops: uv[l.index].uv = 1 - .5 * foam(o.data.vertices[l.vertex_index].co), .5
+    arm = bpy.data.objects.new(name + "Rig", bpy.data.armatures.new(name + "Rig")); bpy.context.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
+    for b, head, tail, parent in bones: e = arm.data.edit_bones.new(b); e.head, e.tail = head, tail; e.parent = arm.data.edit_bones[parent] if parent else None
+    bpy.ops.object.mode_set(mode="OBJECT"); groups = {b[0]: o.vertex_groups.new(name=b[0]) for b in bones}
+    for v in o.data.vertices:
+        for b, share in weigh(v.co).items():
+            if share > .001: groups[b].add([v.index], share, "ADD")
+    o.parent = arm; o.modifiers.new("Rig", "ARMATURE").object = arm; bpy.ops.object.select_all(action="SELECT"); print(name, n)
+    bpy.ops.export_scene.fbx(filepath=os.path.join(out, f"Vfx{name}.fbx"), use_selection=True, object_types={"ARMATURE", "MESH"}, axis_forward="-Z", axis_up="Y", apply_unit_scale=True, apply_scale_options="FBX_SCALE_UNITS", bake_space_transform=False, mesh_smooth_type="OFF", use_mesh_modifiers=False, add_leaf_bones=False, use_armature_deform_only=False, bake_anim=False)
+def between(k, count):
+    """Shares k between the two nearest of count steps."""
+    k = max(0, min(count - 1.001, k)); i = int(k); return (i, 1 - k + i), (i + 1, k - i)
+
+# Tentacle grows up from its base, and its suckers look along +X.
+if only == "-" or "Tentacle" in only.split(","):
     LONG, BONES = 15., 10; b = [tube([(0, 0, LONG * i / 32) for i in range(33)], lambda t: 1.2 * (1 - t) ** .7 + .07, 9)]
     for i in range(1, 9):
         z = LONG * (.1 + .086 * i); r = 1.2 * (1 - z / LONG) ** .7 + .07
         for s in (-1, 1): b.append(move(ball((0, 0, 0), .44 * r + .06, 1), (r * .82, s * r * .45, z)))
-    o = build("Tentacle", b); n = len(o.data.polygons); assert n <= 1200, n
-    arm = bpy.data.objects.new("TentacleRig", bpy.data.armatures.new("TentacleRig")); bpy.context.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT"); last = None
-    for i in range(BONES):
-        e = arm.data.edit_bones.new(f"B{i + 1}"); e.head = (0, 0, LONG * i / BONES); e.tail = (0, 0, LONG * (i + 1) / BONES); e.parent = last; last = e
-    bpy.ops.object.mode_set(mode="OBJECT"); groups = [o.vertex_groups.new(name=f"B{i + 1}") for i in range(BONES)]
-    for v in o.data.vertices:
-        k = max(0, min(BONES - 1.001, v.co.z / LONG * BONES - .5)); i = int(k); groups[i].add([v.index], 1 - k + i, "REPLACE"); groups[i + 1].add([v.index], k - i, "REPLACE")
-    o.parent = arm; o.modifiers.new("Rig", "ARMATURE").object = arm; bpy.ops.object.select_all(action="SELECT"); print("Tentacle", n)
-    bpy.ops.export_scene.fbx(filepath=os.path.join(out, "VfxTentacle.fbx"), use_selection=True, object_types={"ARMATURE", "MESH"}, axis_forward="-Z", axis_up="Y", apply_unit_scale=True, apply_scale_options="FBX_SCALE_UNITS", bake_space_transform=False, mesh_smooth_type="OFF", use_mesh_modifiers=False, add_leaf_bones=False, use_armature_deform_only=False, bake_anim=False)
+    rigged("Tentacle", b, [(f"B{i + 1}", (0, 0, LONG * i / BONES), (0, 0, LONG * (i + 1) / BONES), f"B{i}" if i else None) for i in range(BONES)],
+        lambda v: {f"B{i + 1}": k for i, k in between(v.z / LONG * BONES - .5, BONES)})
+
+# LiveCrown is a splash that can curl over: a thin bowl of water with 9 long fingers, and three bones in each, from F1_1 at its foot to F1_3 at its tip.
+if only == "-" or "LiveCrown" in only.split(","):
+    HIGH, FOOT = 6.4, 2.5; reach = lambda a: (.5 + .5 * cos(a * LOBES)) ** 1.5 * (1 + .2 * sin(a * 2 + 1) + .14 * sin(a * 5))
+    def bowl(a, r, z): c = reach(a); k = z / HIGH; return r + .5 * k * c, z * (.36 + .64 * c)
+    side = [(k, FOOT + 1.9 * k ** 1.5) for k in (0, .2, .4, .6, .8, .95)]; thick = lambda k: .55 * (1 - k) ** .8 + .16
+    crown = spin([(r + thick(k) / 2, k * HIGH) for k, r in side] + [(r - thick(k) / 2, k * HIGH + .25 * k) for k, r in side[::-1] if k not in (.2,)], 54, bowl)
+    at = lambda i, k: (lambda a, r: Vector((cos(a) * r, sin(a) * r, HIGH * k * (.36 + .64 * reach(a)))))(tau * i / LOBES, FOOT + 1.9 * k ** 1.5 + .5 * k)
+    bones = [("Root", (0, 0, 0), (0, 0, 1), None)]
+    for i in range(LOBES):
+        for j in range(3): bones.append((f"F{i + 1}_{j + 1}", at(i, j / 3), at(i, (j + 1) / 3), f"F{i + 1}_{j}" if j else "Root"))
+    def weigh(v):
+        a = atan2(v.y, v.x) % tau; f = a / tau * LOBES; i = int(f); f -= i; f = f * f * (3 - 2 * f); w = {}; k = v.z / (HIGH * (.36 + .64 * reach(a))) * 3 - .5
+        if k < -.3: return {"Root": 1}
+        for lobe, share in ((i, 1 - f), ((i + 1), f)):
+            for j, part in between(k, 3): b = f"F{lobe % LOBES + 1}_{j + 1}"; w[b] = w.get(b, 0) + share * part
+        return w
+    rigged("LiveCrown", [crown], bones, weigh, foam=lambda v: max(0, min(1, (v.z / HIGH - .3) / .45)))

@@ -5,7 +5,7 @@ description: Plan, build, time and test animated scenes in this game, such as th
 
 # Cutscenes
 
-The [`vfx` skill](../vfx/SKILL.md) makes the pieces: meshes, bits and bursts. This one puts them in order, moves the camera and decides the rhythm.
+The [`vfx` skill](../vfx/SKILL.md) makes the pieces: meshes, bits and bursts. This one puts them in order, moves the camera and decides the rhythm. Always read both, and [`stud-modeling`](../stud-modeling/SKILL.md) and [`creature-animation`](../creature-animation/SKILL.md) for a new model or a creature that moves.
 
 | What | Where |
 | --- | --- |
@@ -63,14 +63,34 @@ One solid mesh that only gets bigger looks stiff. Choose one of these:
 | --- | --- | --- |
 | Flow up or down | Model it like a screw and turn it. The ridges seem to run along it. Turn the layers at different speeds | `Spout`, `SpoutLace`, `SpoutTop` |
 | Bend and curl | Bones, with a wave that runs from the base to the tip. `stage:rig` and `stage:putRig` | `Tentacle` |
-| Ripple, like hair or grass | Many copies of one small piece, each with its own delay | `ManeLock`, 51 times |
+| Ripple, like hair or grass | Many copies of one small piece, each with its own delay | `ManeLock`, 60 times |
 | Open, bite or talk | Its own mesh with the hinge as its `Origin` | `LionJaw`, `Shell` |
 | Splash | Two or three copies that start 0.2 seconds apart and turn against each other, plus thrown drops | `SplashCrown` |
 
 - Never squash round things flat to make them go away. Shrink them evenly, sink them or fade them.
 - Test a turning part in both directions. The wrong one makes the water run down.
 
-## 5. Camera
+**Studs (asked for by Kai):** every solid model has the square studs of the game: rock, trees, shells, skin and hair. Water, foam, glass, crystals, light and small bits stay smooth. They are small and the same size on every model, 0.8 units, also on a giant one. Add the mesh, and how big the scene shows it, to `SHOWN` in `make_vfx_meshes.py` and `STUDDED` in `studio_vfx_kit.luau`.
+
+### A world behind it
+
+An empty background makes a big moment feel small. The First Tide is the example:
+
+- **Three distances:** islands at 45 to 60 units, rocks at 80 to 95, and clouds, moon, stars and lights at 100 to 150. Farther things are more the color of the haze.
+- **All the way around,** because the camera circles the catch.
+- **Everything moves, slowly.** Clouds drift, islands float, and pictures slide with `stage:sea` and `stage:ribbon` (sea, waterfalls, northern lights).
+- **It takes part in the story.** The sea is still before the drop lands, and the islands rise with the creature.
+- Fog in the color of the sky (`Lighting.FogColor`) makes the horizon soft.
+- Keep the middle calm, so the fish stays the clearest thing.
+
+## 5. Sound
+
+- **Every movement you see has a sound at the same moment:** cracks, creaks, chains, splashes, wind. Use `Sfx.play(name, volume, speed)` in a cue.
+- **Each step of a build-up sounds deeper and louder** than the last. A break has three parts: a crack, the smash, and pieces that fall.
+- Skip the silence at the start of a recording with `From` in `Sounds.luau`, or it comes late. Measure how loud it is: the first glass sound was nearly silent, and nobody heard it.
+- Silence right before a hit makes it louder.
+
+## 6. Camera
 
 - `stage:look(yaw, height, half, aim, near)`: `half` is how many units fit between the middle and the top of the screen.
 - **Keep `near` at 1.5 or more when something circles the fish.** Close up, a thin ring fills half the screen.
@@ -78,7 +98,7 @@ One solid mesh that only gets bigger looks stiff. Choose one of these:
 - Put rings and wings of light **behind** the fish with `stage:behind`. Nothing thick may cross it.
 - The black bars and the text cover the top and bottom. Keep faces out of there.
 
-## 6. Transitions
+## 7. Transitions
 
 - **Never freeze.** The scene keeps moving until the screen is fully white. It once stopped 0.25 seconds before that, and it looked like lag.
 - Cut between places only behind white, or when something breaks the picture.
@@ -87,7 +107,7 @@ One solid mesh that only gets bigger looks stiff. Choose one of these:
 - Keep effects short. If you still see the last one when the next beat starts, cut its `Life`.
 - Never more than two flashes in a second. With Reduce Motion, use `stage.calm` for spins and shakes.
 
-## 7. Test it
+## 8. Test it
 
 1. **Look at still moments:** start, before the hit, hit, right after, and the reveal. Freeze the time and take a picture of each. Check them next to each other.
 2. **Then play it for real,** at full speed and never frozen, with the test commands in Studio: `/catch Mythic` or `/catch KrillLion`, then cast. Stills don't show rhythm.
@@ -97,7 +117,9 @@ One solid mesh that only gets bigger looks stiff. Choose one of these:
 6. Phone-sized screen, and Reduce Motion.
 7. If someone else is playing in Studio, wait. Freezing or stopping their playtest looks like a bug to them.
 
-## 8. Things that went wrong before
+## 9. Things that went wrong before
+
+- **Light rays showed their blunt ends.** Make them so long that they end outside the picture.
 
 - **Neon in a light color turns white.** For big things use `SmoothPlastic`, or mix the color with `Ink`.
 - **A glowing ring covered the fish.** The camera was inside it. See `near` above.

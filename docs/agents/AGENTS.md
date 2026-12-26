@@ -23,6 +23,7 @@ Colors, menus, sea creatures, 3D models and map style are in the file below. Rea
 
 - Keep every piece of work small, scoped and incremental. Build one thing, test it, then start the next.
 - Don't build ahead of the current step. If a task is too big for one small change, split it and propose the first part.
+- Before any work on a cutscene, effect, model, animation, map or menu, read every skill that fits it in `.claude/skills/`, often more than one. That keeps the style the same everywhere (asked for by Kai). Write new style rules back into the skill.
 
 ## Concept art
 

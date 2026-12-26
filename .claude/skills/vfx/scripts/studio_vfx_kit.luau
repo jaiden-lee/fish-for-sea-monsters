@@ -2,10 +2,15 @@
 -- Run it with execute_luau after inserting the kit in ServerStorage. It replaces meshes with the same name and keeps the others.
 -- ORIGIN comes from meshes.json, which make_vfx_meshes.py writes.
 local KIT = game.ServerStorage.VfxKit
-local TENTACLE = game.ServerStorage:FindFirstChild("VfxTentacle") -- optional, from VfxTentacle.fbx
+-- Optional, the meshes with bones. Each is its own model: the bone it turns around, and the picture on it if it isn't Studs.
+local RIGS = {
+	Tentacle = { Model = game.ServerStorage:FindFirstChild("VfxTentacle"), First = "B1" },
+	LiveCrown = { Model = game.ServerStorage:FindFirstChild("VfxLiveCrown"), First = "Root", Foam = "rbxassetid://134062868309167" }, -- the picture Glow
+}
 local ORIGIN = {
 	BigHook = { 0.339, 0.3817, -0 },
 	ChainLink = { 0.0049, -0.005, -0.0184 },
+	CloudBank = { -0.0141, -0.2183, -0.0429 },
 	Cocoon = { 0.0421, -0.0268, 0.027 },
 	ColumnFoam = { 0.0082, -0.5, -0 },
 	Corona = { 0, -0, -0.0235 },
@@ -15,6 +20,10 @@ local ORIGIN = {
 	FoamBall = { -0.006, -0.0041, -0.0299 },
 	Globe = { 0, -0, -0 },
 	Helix = { 0, -0.4981, -0 },
+	IsleBloom = { 0.0411, -1.67, 0.0167 },
+	IsleGrass = { 0.0356, 0.0188, -0.0143 },
+	IsleRock = { 0.0421, 0.468, -0.0074 },
+	IsleTrunk = { -0.0149, -0.6105, 0.0234 },
 	LightCone = { 0, -0.5, -0 },
 	Lightning = { 0.0095, -0.4996, -0 },
 	LionEyes = { 0, -0.8909, 1.6182 },
@@ -28,11 +37,13 @@ local ORIGIN = {
 	LionTongue = { 0, 0.1946, 0.5256 },
 	ManeLock = { 0.1097, -0.5, -0.2121 },
 	ManeLockLeft = { -0.1097, -0.5, -0.2121 },
+	MoonMarks = { -0.0035, -0.0014, -0.0111 },
 	OrbitRing = { 0, -0, -0 },
 	Pane = { -0.0357, -0.0769, -0 },
 	Puff = { -0.04, 0.0154, 0.0439 },
 	RayFan = { 0, 0, -0 },
 	RippleRing = { 0, -0, -0 },
+	SeaArch = { 0.0024, -0.4689, -0.0004 },
 	Shard = { 0, -0.2143, -0 },
 	ShardRing = { 0.0361, -0.3955, 0.0216 },
 	Shell = { 0, 0.3275, -0.5 },
@@ -50,6 +61,23 @@ local ORIGIN = {
 	Vortex = { 0.0231, 0.4604, 0.0292 },
 	WaterColumn = { 0, -0.5, -0 },
 }
+
+-- The solid ones in SHOWN of make_vfx_meshes.py. The picture is Studs of make_vfx_textures.py, and it lies over the part's own color.
+-- Neon ignores it, so CatchShow takes it off the glowing copies.
+local STUDS = "rbxassetid://114448604728842"
+local STUDDED = {
+	Shell = true, Tentacle = true, LionHead = true, LionMuzzle = true, LionJaw = true, ManeLock = true, ManeLockLeft = true,
+	ChainLink = true, IsleRock = true, IsleGrass = true, IsleTrunk = true, IsleBloom = true, SeaArch = true,
+}
+local function addStuds(mesh: MeshPart)
+	if STUDDED[mesh.Name] then
+		local look = Instance.new("SurfaceAppearance")
+		look.Name = "Studs"
+		look.AlphaMode = Enum.AlphaMode.Overlay
+		look.ColorMap = STUDS
+		look.Parent = mesh
+	end
+end
 
 local target = game.ReplicatedStorage:FindFirstChild("VfxMeshes") or Instance.new("Folder")
 target.Name = "VfxMeshes"
@@ -78,34 +106,47 @@ for _, mesh in KIT:GetDescendants() do
 	copy.Color = Color3.new(1, 1, 1)
 	copy.CFrame = CFrame.new()
 	copy:SetAttribute("Origin", Vector3.new(origin[1], origin[2], origin[3]))
+	addStuds(copy)
 	copy.Parent = target
 	count += 1
 end
 KIT:Destroy()
 
--- The tentacle keeps its bones, and turns around its first one.
-if TENTACLE then
-	local mesh = TENTACLE:FindFirstChildWhichIsA("MeshPart", true)
-	local first = mesh:FindFirstChild("B1", true)
+-- The others keep their bones.
+for name, rig in RIGS do
+	if not rig.Model then
+		continue
+	end
+	local mesh = rig.Model:FindFirstChildWhichIsA("MeshPart", true)
+	local first = mesh:FindFirstChild(rig.First, true)
 	mesh.PivotOffset = CFrame.new(mesh.CFrame:PointToObjectSpace(first.WorldPosition))
 	for _, child in mesh:GetChildren() do
 		if not child:IsA("Bone") then
 			child:Destroy()
 		end
 	end
-	mesh.Name = "Tentacle"
+	mesh.Name = name
 	mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.CastShadow = true, false, false, false, false
 	mesh.Material = Enum.Material.SmoothPlastic
+	mesh.RenderFidelity = Enum.RenderFidelity.Precise
 	mesh.Color = Color3.new(1, 1, 1)
+	addStuds(mesh)
+	if rig.Foam then
+		local look = Instance.new("SurfaceAppearance")
+		look.Name = "Foam" -- its tips are white and the rest keeps the part's own color
+		look.AlphaMode = Enum.AlphaMode.Overlay
+		look.ColorMap = rig.Foam
+		look.Parent = mesh
+	end
 	local rigs = game.ReplicatedStorage:FindFirstChild("VfxRigs") or Instance.new("Folder")
 	rigs.Name = "VfxRigs"
 	rigs.Parent = game.ReplicatedStorage
-	local old = rigs:FindFirstChild("Tentacle")
+	local old = rigs:FindFirstChild(name)
 	if old then
 		old:Destroy()
 	end
 	mesh.Parent = rigs
-	TENTACLE:Destroy()
+	rig.Model:Destroy()
 end
 game:GetService("ChangeHistoryService"):SetWaypoint("Effect meshes")
 return { count = count, problems = problems }
