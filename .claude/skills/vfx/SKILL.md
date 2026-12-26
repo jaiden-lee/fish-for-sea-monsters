@@ -1,6 +1,6 @@
 ---
 name: vfx
-description: Make visual effects for this game, such as splashes, bursts, trails, rings, sparkles, rarity reveals, auras and ambient bits, from a shared bank of pixel pictures and Blender meshes. Use for every new effect or change to one, and when adding a picture or mesh to the bank.
+description: Make visual effects for this game, such as splashes, bursts, trails, rings, sparkles, rarity reveals, auras and ambient bits, from a shared bank of smooth Blender models and pictures. Use for every new effect or change to one, and when adding a picture or mesh to the bank.
 ---
 
 # Visual effects
@@ -36,7 +36,7 @@ If the design doc doesn't have the moment, ask before adding it.
 ## 2. What makes it look good
 
 - **One main shape,** seen in the first 0.1 seconds: a crown, spikes or a ring. Bits alone look like dust.
-- **Mix meshes and pictures.** Meshes give depth and fit the block style. Pictures give speed and sparkle.
+- **Blender models carry the effect.** They catch light and look solid from every side. Pictures only add speed lines, bubbles and small sparkles.
 - **Three sizes:** one big shape, a few medium ones and many small ones.
 - **Fast, then slow.** Meshes use `Ease = Style.Quint`. Bits get a high `Speed` with `Drag = 3`.
 - **Stagger it.** Start the second ring 0.08 to 0.2 seconds later, with `At`. Never play everything at the same moment.
@@ -45,56 +45,70 @@ If the design doc doesn't have the moment, ask before adding it.
 - **Two or three colors:** one main color, `Pearl` or `Foam` for light, and one accent. All from `Palette.luau`.
 - **Glow is for rewards.** `Neon` and a high `Glow` everywhere makes nothing special.
 - **Rarer means another shape and timing,** not just more bits. See the `Catch…` effects: Common is one ring, Mythic breathes in first.
-- **Stay square.** Pixel blocks and stepped shapes, never smooth smoke or realistic water.
+- **Smooth and round, but still a cartoon.** Clean curves, simple shapes and flat colors. The map and creatures are square, and the effects are not. No realistic water or smoke.
 
 ## 3. The bank
 
-All pictures are white, so any color works. Their top is up.
-
-| Picture | Looks like | Good for |
-| --- | --- | --- |
-| `Foam` | Chunky white blocks | Splashes, spray |
-| `Drop` | Water drop | Splashes. `Along = true, Angle = { 180, 180 }` |
-| `Bubble` | Square-edged bubble | Everything under water |
-| `Mist` | Soft block cloud | Behind splashes, waterfalls |
-| `Splash` | Burst that breaks up (moves) | Small, cheap splash |
-| `Ripple` | Ring that breaks up (moves) | Small, cheap ripple. `Flat = true` |
-| `Ring` | Clean pixel ring | Shockwaves toward the camera |
-| `Impact` | Comic hit with spikes | Bites, landings |
-| `Streak` | Speed line | Speed, bursts. `Along = true` |
-| `Slash` | Crescent | Claws, tails, swings |
-| `Bolt` | Lightning | Electric creatures, Mythics |
-| `Sparkle` | Twinkling star | Rewards |
-| `Flare` | Big star with long points | One flash at a hit |
-| `Glow` | Soft round light. The only smooth one | Fireflies, auras |
-| `Rays` | Light rays | Behind a reward |
-| `Ember` | Small glowing square | Lava, gold dust |
-| `Swirl` | Spiral | Water pulled in |
-| `Wisp` | Ghostly flame | Ghosts, Unknown |
-| `Shard` | Crystal | Ice, crystals |
-| `Leaf` | Leaf | Kelp, palms |
-| `Flow`, `Tail` | Strips | Textures for a Beam or a Trail |
+**Reach for a mesh first.** Kai asked for this: effects made of Blender models look much better than flat pictures or Roblox parts. Pictures are for small, thin or see-through things.
 
 | Mesh | Looks like | Triangles |
 | --- | --- | --- |
-| `SplashCrown` and `CrownFoam` | Crown of water, and the foam on its tips | 288, 360 |
-| `WaterColumn` and `ColumnFoam` | Water shooting up, and its foam cap | 108, 216 |
-| `RippleRing` | Flat ring | 240 |
-| `ShockRing` | Ring with a wall that leans out | 480 |
-| `Vortex` | Whirlpool with three arms | 432 |
-| `Swoosh` | Flat crescent. Turn it for a swing | 192 |
-| `Helix` | Two ribbons that climb around something | 432 |
-| `SpikeBurst` | 3D comic hit | 156 |
-| `RayFan` | Flat light rays | 144 |
-| `Shard`, `ShardRing` | Crystal, and crystals shooting out of the ground | 24, 120 |
-| `Lightning` | Bolt | 96 |
-| `FoamBall`, `Droplet` | Round shapes in steps | 72, 60 |
+| `SplashCrown` and `CrownFoam` | Bowl of water with pointed fingers, and round drops on their tips. Give both the same sizes and no `Turn` | 756, 896 |
+| `WaterColumn` and `ColumnFoam` | Water shooting up, and its puffy cap | 480, 680 |
+| `RippleRing` | Soft flat ring | 448 |
+| `ShockRing` | Wave that leans out | 672 |
+| `Vortex` | Whirlpool with three arms | 600 |
+| `Swoosh` | Flat crescent. Turn it for a swing | 296 |
+| `Helix` | Two ribbons that climb around something | 656 |
+| `SpikeBurst` | 3D comic hit | 656 |
+| `RayFan` | Flat light rays | 288 |
+| `ShardRing` | Crystals shooting out of the ground | 480 |
+| `Lightning` | Bolt with two arms | 104 |
+| `FoamBall` | One big puff of foam | 320 |
+
+These are light enough to throw many of, with a `Count`:
+
+| Mesh | Looks like | Triangles |
+| --- | --- | --- |
+| `Droplet` | Water drop. `Along = true, Angle = { 180, 180 }` | 140 |
+| `Puff` | Small puff of foam | 80 |
+| `Star` | Puffy star with four points | 32 |
+| `Shard` | Crystal | 48 |
+| `SpeedLine` | Long needle | 60 |
+
+All pictures are white with smooth edges, so any color works. Their top is up.
+
+| Picture | Looks like | Good for |
+| --- | --- | --- |
+| `Ring` | Wave that fades inward | Shockwaves toward the camera |
+| `Bubble` | Round bubble with a shine | Everything under water |
+| `Mist` | Cartoon cloud | Behind splashes, waterfalls |
+| `Impact` | Comic hit with spikes | Bites, landings |
+| `Streak` | Speed line | Speed, bursts. `Along = true` |
+| `Bolt` | Lightning | Electric creatures, Mythics |
+| `Sparkle` | Twinkling star | Small ones around the 3D stars |
+| `Flare` | Big star with long points | One flash at a hit |
+| `Glow` | Soft round light | Fireflies, auras |
+| `Rays` | Light rays | Behind a reward |
+| `Ember` | Glowing dot | Lava, gold dust |
+| `Swirl` | Spiral | Water pulled in |
+| `Wisp` | Ghostly flame | Ghosts, Unknown |
+| `Shard`, `Leaf` | Crystal, leaf | Small things that drift by |
+
+### How to model a smooth piece
+
+- **One closed surface, never a row of boxes.** The first shockwave was 20 boxes in a circle. Every corner showed, and where see-through boxes overlapped they were darker.
+- Use the helpers in `make_vfx_meshes.py`: `spin` for rings and waves, `stack` for drops and columns, `sweep` for ribbons, `cloud` for foam.
+- Big rings need about 56 steps around to look round. Small thrown pieces need 6 to 10.
+- Shade it smooth. Only crystals and lightning keep flat sides (`sharp`).
+- Give it a shape that's thick in the middle and thin at the ends, so it looks like it moves.
+- No Roblox `Part`, such as a `Ball` or a block, in an effect.
 
 ## 4. Add a new piece
 
 Work in a temporary folder and delete it afterwards. The scripts can always make everything again.
 
-1. **Picture:** add a function with `@picture` to [`make_vfx_textures.py`](scripts/make_vfx_textures.py). **Mesh:** add one with `@piece` to [`make_vfx_meshes.py`](scripts/make_vfx_meshes.py), with 500 triangles at most.
+1. **Picture:** add a function with `@picture` to [`make_vfx_textures.py`](scripts/make_vfx_textures.py). **Mesh:** add one with `@piece` to [`make_vfx_meshes.py`](scripts/make_vfx_meshes.py), with 900 triangles at most, and 150 for one that is thrown.
 2. Make only the new one and look at it:
 
    ```powershell
@@ -102,8 +116,8 @@ Work in a temporary folder and delete it afterwards. The scripts can always make
    python .claude/skills/vfx/scripts/make_vfx_meshes.py --out <folder> --only Name
    ```
 
-3. Upload it with `open_cloud_invoke` to the group. Pictures need the type `Image`, not `Decal`. Uploads are permanent, so upload each piece once, and only when the user agreed. The folder must be approved in Studio under Local file access. Only the user can do that.
-4. **Picture:** put its ID in `Effects.Pictures`. **Mesh:** insert the FBX in `ServerStorage` as `VfxKit`, add its origin from `meshes.json` to [`studio_vfx_kit.luau`](scripts/studio_vfx_kit.luau), and run that.
+3. Upload it with `open_cloud_invoke` to the group. **Meshes:** always make the whole kit and replace model `130363549167818` with a `PATCH`, never a second upload. **Pictures** can't be replaced on Roblox, so look at them well before uploading. They need the type `Image`, not `Decal`. Uploads are permanent, so only do it when the user agreed. The folder must be approved in Studio under Local file access. Only the user can do that.
+4. **Picture:** put its ID in `Effects.Pictures`. **Mesh:** insert the model in `ServerStorage` as `VfxKit`, add its origin from `meshes.json` to [`studio_vfx_kit.luau`](scripts/studio_vfx_kit.luau), and run that.
 5. Add it to the tables above.
 
 ## 5. Test it
@@ -116,12 +130,17 @@ Work in a temporary folder and delete it afterwards. The scripts can always make
 
 ## 6. Keep it fast
 
-- Up to about 60 bits for a normal effect and 150 for a Mythic. Up to 6 meshes, and one light for Legendary and Mythic only.
+- Up to about 60 bits for a normal effect and 150 for a Mythic. Up to 6 big meshes, about 30 thrown ones, and one light for Legendary and Mythic only.
+- No more than `MaxThrown` meshes fly at once. They share one connection and no physics.
 - Mark layers that aren't needed far away with `Extra`, and bright flashes with `Flash`. Reduce Motion leaves those out.
 - Never more than two flashes in a second.
 - Effects run on the client only. The server sends what happened, never the effect. Rarity always comes from the server.
 
-## 7. Things that went wrong before
+## 7. Save it
+
+Commit, pull and push before a big change and again after it, and save the place with `save_place`.
+
+## 8. Things that went wrong before
 
 - **Pictures flew sideways.** `VelocityParallel` lines up the side of a picture, not its top. `Along` already turns it by -90 degrees.
 - **The first splash was empty.** Loading a plain ID ahead fails, so `Vfx` loads a Decal. A picture can still be missing for some minutes after its upload.

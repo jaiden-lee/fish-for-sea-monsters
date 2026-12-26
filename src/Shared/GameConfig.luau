@@ -110,7 +110,7 @@ GameConfig.CastLaunch = {
 	LineInner = 4, -- studs from the hook
 	LineOuter = 18,
 	LineReach = 45, -- studs in front of the hook and behind it
-	LineWidth = 0.14,
+	LineWidth = 0.24,
 	LineLength = 13,
 	FullSpeed = 110, -- studs per second for the longest lines
 }
@@ -442,6 +442,7 @@ GameConfig.RegionLightFade = 0.15
 GameConfig.Vfx = {
 	LessFrom = 60, -- without the Extra layers
 	HideFrom = 150, -- not at all
+	MaxThrown = 80, -- thrown models at once, such as drops and stars. New ones are left out above that
 	PondFishStuds = 4, -- a pond fish this long makes a splash with a Scale of 1
 }
 

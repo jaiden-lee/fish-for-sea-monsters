@@ -97,10 +97,8 @@ function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ()
 		zoom = 0,
 		onStep = nil :: ((number) -> ())?, -- runs every frame before the camera moves
 		cameraSpeed = 8,
-		bubblesOn = false,
 		savedLighting = nil :: { [Instance]: { [string]: any } }?,
 		connections = {} :: { RBXScriptConnection },
-		bubbles = {} :: { Part },
 		rod = makePart("Rod", Vector3.new(0.25, 0.25, ROD_LENGTH), Palette.World.WoodDark, folder),
 		tip = makePart("RodTip", Vector3.one * 0.2, Color3.new(1, 1, 1), folder),
 		lamp = makePart("Lamp", Vector3.one * 0.2, Color3.new(1, 1, 1), folder), -- its light follows the camera
@@ -207,19 +205,6 @@ function CastCutscene._step(self: any, dt: number)
 	self.bobber.CFrame = CFrame.new(self.hookPosition) -- not Position, or effects on it stay behind
 	self.bait.Position = self.hookPosition - UP * 1.1 * self.scale
 
-	-- Bubbles rise past the hook and start again from below.
-	if self.bubblesOn then
-		for _, bubble in self.bubbles do
-			local position = bubble.Position + UP * dt * (4 * self.scale + bubble.Size.Y * 5)
-			local offset = position.Y - self.hookPosition.Y
-			local reach = 22 * self.scale
-			if math.abs(offset) > reach then
-				position = Vector3.new(position.X, self.hookPosition.Y + (offset + reach) % (2 * reach) - reach, position.Z)
-			end
-			bubble.Position = position
-		end
-	end
-
 	-- Camera
 	local camera = Workspace.CurrentCamera
 	self.cameraAt = self.cameraAt:Lerp(self.cameraGoal, 1 - math.exp(-self.cameraSpeed * dt))
@@ -264,7 +249,7 @@ function CastCutscene._cutCamera(self: any, goal: CFrame)
 	self.cameraAt = goal
 end
 
--- Makes the hook and the bubbles fit a deeper, bigger layer.
+-- Makes the hook fit a deeper, bigger layer.
 function CastCutscene.setScale(self: any, scale: number)
 	local growth = scale / self.scale
 	self.scale = scale
@@ -272,10 +257,6 @@ function CastCutscene.setScale(self: any, scale: number)
 	self.bait.Size *= growth
 	self.line.Width0 *= growth
 	self.line.Width1 *= growth
-	for _, bubble in self.bubbles do
-		bubble.Size *= growth
-		bubble.Position = self.hookPosition + (bubble.Position - self.hookPosition) * growth
-	end
 end
 
 -- Call this while the screen is white, before the hook falls through the layers. tops has the middle of
@@ -366,18 +347,6 @@ function CastCutscene._restoreLighting(self: any)
 			end
 		end
 		self.savedLighting = nil
-	end
-end
-
--- Bubbles that rise past the hook from now on.
-function CastCutscene.addBubbles(self: any, around: Vector3)
-	self.hookPosition = around
-	self.bubblesOn = true
-	for _ = 1, 24 do
-		local bubble = makeBall("Bubble", (0.3 + math.random() * 0.7) * self.scale, Palette.World.Foam, self.folder)
-		bubble.Transparency = 0.35
-		bubble.Position = around + Vector3.new(math.random(-18, 18), math.random(-22, 22), math.random(-22, 10)) * self.scale
-		table.insert(self.bubbles, bubble)
 	end
 end
 

@@ -163,7 +163,7 @@ Also proposed:
 - Coins fly to the money when fish are sold. A red amount floats up when money is spent.
 - "NEW!" shows on the Index button after a first catch, until the index is opened.
 - The throw meter has one flat band for each region the player's Depth reaches, in its water color, with Coral Reef at the bottom.
-- **Launch:** speed lines are `Foam`, sparks are `Foam` blocks and `Butter` stars, and the hook's tail goes from `Pearl` to `Lure`. The hook is bigger than normal until it stops, so it's easy to follow.
+- **Launch:** speed lines are `Foam`, sparks are `Foam` puffs and `Butter` stars, and the hook's tail goes from `Pearl` to `Lure`. The hook is bigger than normal until it stops, so it's easy to follow.
 - **Dice scene:** black bars and dark edges are `Ink`, the flash is white, and "Something bit!" is `Gold`. The fish is all `Ink`, and its outline lights up in `Glow` right before it bites, in every region. The new models have no separate eyes to light up.
 - **Catch reveal:** the bars stay `Ink`. The name is white or its mutation color, the rarity has its text color, money is `Gold`, and the size is white. The light rays are the mutation or rarity color, mixed half with white. Keep the middle of the screen free for the fish.
 - **Flashes:** only single ones, never more than two in a second, because fast flashing can cause seizures. With Reduce Motion on, shakes and flashes are weaker, and menus don't tilt, spin or throw coins.
@@ -178,7 +178,8 @@ Also proposed:
 
 Kai asked for these on December 26, 2026. Follow the [`vfx` skill](../../.claude/skills/vfx/SKILL.md).
 
-- **Pixel blocks and stepped shapes,** like the map and the creatures. No smooth smoke, no realistic water.
+- **Smooth Blender models (asked for by Kai):** shockwaves, splashes, drops and stars are round, clean shapes, each one single surface. No Roblox parts, and nothing round built from boxes. Only the map and the creatures are square.
+- **Still a cartoon:** simple shapes and flat colors. No realistic smoke or water.
 - **One big clear shape first,** then rings and bits that slow down and shrink.
 - **Water** is `Foam` with a little of the water's color. **Light** is `Pearl`, and the accent `Butter`.
 - **Catches** use the rarity or mutation color with `Pearl`. Rarer means another shape and timing, not only more bits.

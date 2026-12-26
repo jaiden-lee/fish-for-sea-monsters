@@ -40,27 +40,23 @@ local function animate(duration: number, onStep: (number, number) -> ())
 	end
 end
 
-local function makeBlock(name: string, color: Color3, parent: Instance): Part
-	local block = Instance.new("Part")
-	block.Name = name
-	block.Color = color
-	block.Material = Enum.Material.Neon -- stays bright in dark water
-	block.Anchored = true
-	block.CanCollide = false
-	block.CanQuery = false
-	block.CanTouch = false
-	block.CastShadow = false
-	block.Parent = parent
-	return block
+local lineMesh = ReplicatedStorage:WaitForChild("VfxMeshes"):WaitForChild("SpeedLine") :: MeshPart
+
+local function makeLine(parent: Instance): MeshPart
+	local line = lineMesh:Clone()
+	line.Color = Palette.World.Foam
+	line.Material = Enum.Material.Neon -- stays bright in dark water
+	line.Parent = parent
+	return line
 end
 
--- Long thin blocks that stand still in the world, so they streak past the camera.
+-- Long thin needles that stand still in the world, so they streak past the camera.
 -- Returns a function that moves them along with the hook. scale makes everything bigger, for deeper layers.
 local function speedLines(folder: Instance): (Vector3, Vector3, number, number, number) -> ()
 	local lines = {}
 	for index = 1, settings.Lines do
 		lines[index] = {
-			Block = makeBlock("SpeedLine", Palette.World.Foam, folder),
+			Mesh = makeLine(folder),
 			Along = (math.random() * 2 - 1) * settings.LineReach,
 			Angle = math.random() * math.pi * 2,
 			Radius = lerp(settings.LineInner, settings.LineOuter, math.random()),
@@ -71,7 +67,7 @@ local function speedLines(folder: Instance): (Vector3, Vector3, number, number, 
 		local frame = CFrame.lookAt(center, center + direction, up)
 		local scaledSpeed = speed / scale
 		local strength = math.clamp(scaledSpeed / settings.FullSpeed, 0, 1)
-		local size = Vector3.new(settings.LineWidth, settings.LineWidth, 1 + settings.LineLength * strength) * scale
+		local size = Vector3.new(settings.LineWidth, 1 + settings.LineLength * strength, settings.LineWidth) * scale
 		for _, line in lines do
 			line.Along -= scaledSpeed * dt
 			if line.Along < -settings.LineReach then
@@ -79,9 +75,9 @@ local function speedLines(folder: Instance): (Vector3, Vector3, number, number, 
 				line.Angle = math.random() * math.pi * 2
 			end
 			local offset = Vector3.new(math.cos(line.Angle) * line.Radius, math.sin(line.Angle) * line.Radius, -line.Along)
-			line.Block.Size = size
-			line.Block.Transparency = 1 - 0.7 * strength
-			line.Block.CFrame = frame * CFrame.new(offset * scale)
+			line.Mesh.Size = size
+			line.Mesh.Transparency = 1 - 0.7 * strength
+			line.Mesh.CFrame = frame * CFrame.new(offset * scale) * CFrame.Angles(-math.pi / 2, 0, 0) -- its top is the front
 		end
 	end
 end
@@ -228,7 +224,7 @@ function CastLaunch.plunge(cutscene: any, depth: number, onDepth: (number) -> ()
 	local normalView: number = cutscene.normalFieldOfView
 	local stretches = stretchesTo(cutscene, depth)
 	local top = stretches[1].From
-	cutscene:addBubbles(top)
+	cutscene.hookPosition = top
 	Sfx.loop("Underwater", folder) -- until the cutscene is destroyed
 	local bubbling = Sfx.loop("Bubbles", folder)
 
@@ -311,6 +307,7 @@ function CastLaunch.plunge(cutscene: any, depth: number, onDepth: (number) -> ()
 	cutscene:effect("BubbleBurst", last, { Amount = settings.BrakeAmount })
 	-- What drifts through the water here, until the player is back at the surface. "1_CoralReef" plays CoralReef.
 	Vfx.start((GameConfig.Regions[#stretches].Layer:gsub("^%d+_", "")), bobber, { Scale = scale })
+	Vfx.start("WaterBubbles", bobber, { Scale = scale })
 	animate(settings.BrakeTime, function(alpha)
 		cutscene.hookPosition = last + UP * math.sin(alpha * math.pi) * 3 * scale * (1 - alpha)
 		bobber.Size = Vector3.one * lerp(settings.HookSize, 0.8, alpha) * scale

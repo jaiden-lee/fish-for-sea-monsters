@@ -11,6 +11,7 @@
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -148,6 +149,7 @@ local function newEmitter(layer: Layer, options: Options): ParticleEmitter?
 	emitter.EmissionDirection = Enum.NormalId.Top
 	if layer.Along then
 		emitter.Orientation = Enum.ParticleOrientation.VelocityParallel
+		emitter.Squash = NumberSequence.new(0.9) -- longer and thinner
 	elseif layer.Flat then
 		emitter.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
 	end
@@ -194,6 +196,112 @@ local function playMesh(layer: Layer, at: CFrame, options: Options, host: Instan
 	TweenService:Create(part, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = clear[2] }):Play()
 end
 
+-- Meshes that are thrown, such as drops. They follow a formula, so there's no physics. All of them share one connection.
+type Thrown = {
+	Part: MeshPart,
+	Layer: Layer,
+	From: Vector3,
+	Speed: Vector3,
+	Turn: CFrame, -- how it's turned at the start
+	Spin: Vector3,
+	Studs: Vector3, -- its size when Size is 1
+	Scale: number,
+	Life: number,
+	Age: number,
+}
+local thrown: { Thrown } = {}
+local moving: RBXScriptConnection? = nil
+
+local function between(values: { number }?, otherwise: number): number
+	if not values then
+		return otherwise
+	end
+	return values[1] + (values[2] - values[1]) * math.random()
+end
+
+-- Where a list of numbers is after a share of the life.
+local function along(values: { number }, alpha: number): number
+	local spot = alpha * (#values - 1)
+	local index = math.min(math.floor(spot) + 1, math.max(#values - 1, 1))
+	local first = values[index]
+	return first + ((values[index + 1] or first) - first) * (spot - index + 1)
+end
+
+local function moveThrown(dt: number)
+	for index = #thrown, 1, -1 do
+		local bit = thrown[index]
+		bit.Age += dt
+		if bit.Age >= bit.Life or not bit.Part.Parent then
+			bit.Part:Destroy()
+			thrown[index] = thrown[#thrown]
+			table.remove(thrown)
+			continue
+		end
+		local layer, age = bit.Layer, bit.Age
+		local drag = math.max(layer.Drag or 0, 0.01)
+		local slowed = math.exp(-drag * age)
+		local fall = Vector3.yAxis * (layer.Gravity or 0) * bit.Scale
+		local position = bit.From + bit.Speed * (1 - slowed) / drag - fall * age * age / 2
+		local alpha = age / bit.Life
+		bit.Part.Size = (bit.Studs * along(layer.Size or { 1 }, alpha)):Max(Vector3.one * TINY)
+		if layer.Clear then
+			bit.Part.Transparency = along(layer.Clear, alpha)
+		end
+		local speed = bit.Speed * slowed - fall * age
+		if layer.Along and speed.Magnitude > 0.1 then
+			-- Its top points where it flies.
+			bit.Part.CFrame = CFrame.lookAlong(position, speed) * CFrame.Angles(math.rad(between(layer.Angle, 0) - 90), 0, 0)
+		else
+			local spin = bit.Spin * age
+			bit.Part.CFrame = CFrame.new(position) * CFrame.Angles(spin.X, spin.Y, spin.Z) * bit.Turn
+		end
+	end
+	if #thrown == 0 and moving then
+		moving:Disconnect()
+		moving = nil
+	end
+end
+
+local function throwMesh(layer: Layer, at: CFrame, options: Options, host: Instance)
+	local template = meshes:FindFirstChild(layer.Mesh :: string) :: MeshPart?
+	if not template then
+		warnOnce(`The effect mesh {layer.Mesh} isn't in ReplicatedStorage.VfxMeshes`)
+		return
+	end
+	local scale = options.Scale or 1
+	local widest = math.max(template.Size.X, template.Size.Y, template.Size.Z)
+	local count = math.min(math.round((layer.Count :: number) * (options.Amount or 1)), settings.MaxThrown - #thrown)
+	for _ = 1, count do
+		local lean = math.rad(layer.Spread or 0)
+		-- Evenly over the part of a ball that Spread reaches, so they don't bunch up in the middle.
+		local up = 1 - math.random() * (1 - math.cos(lean))
+		local side, around = math.sqrt(1 - up * up), math.random() * math.pi * 2
+		local direction = at:VectorToWorldSpace(Vector3.new(math.cos(around) * side, up, math.sin(around) * side))
+		local spin = math.rad(between(layer.Spin, 0))
+		local part = template:Clone()
+		part.Color = colorOf(layer.Color, options.Color)
+		part.Material = if layer.Neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		part.Size = Vector3.one * TINY
+		part.CFrame = at
+		part.Parent = host
+		table.insert(thrown, {
+			Part = part,
+			Layer = layer,
+			From = at.Position + direction * (layer.Radius or 0) * scale,
+			Speed = direction * between(layer.Speed, 0) * scale,
+			Turn = CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6),
+			Spin = Vector3.new(spin, spin * 0.7, spin * 0.4),
+			Studs = template.Size / widest * scale * (1 + (math.random() * 2 - 1) * (layer.Vary or 0)),
+			Scale = scale,
+			Life = between(layer.Life, 1),
+			Age = 0,
+		})
+	end
+	if not moving and #thrown > 0 then
+		moving = RunService.PreRender:Connect(moveThrown)
+	end
+end
+
 local function playLight(layer: Layer, options: Options, host: Instance)
 	local light = Instance.new("PointLight")
 	light.Color = colorOf(layer.Color, options.Color)
@@ -231,12 +339,14 @@ function Vfx.play(name: string, at: Vector3 | CFrame, given: Options?)
 			continue
 		end
 		local delay = layer.At or 0
-		longest = math.max(longest, delay + (if layer.Bits then (layer.Life or { 1, 1 })[2] else layer.Time or 0.5))
+		longest = math.max(longest, delay + (if layer.Bits or layer.Count then (layer.Life or { 1, 1 })[2] else layer.Time or 0.5))
 		local function run()
 			if not host.Parent then
 				return -- cut short
 			end
-			if layer.Mesh then
+			if layer.Mesh and layer.Count then
+				throwMesh(layer, frame, options, host)
+			elseif layer.Mesh then
 				playMesh(layer, frame, options, host)
 			elseif layer.Light then
 				playLight(layer, options, host)

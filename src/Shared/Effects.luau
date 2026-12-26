@@ -4,7 +4,8 @@
 --
 -- An effect is a list of layers that play together:
 --   Bits   flat pictures that fly out. Count throws them all at once, Rate keeps them coming until the effect is stopped
---   Mesh   a 3D piece that grows From one size To another and fades. Sizes are times the size it was modeled at
+--   Mesh   a 3D piece from Blender that grows From one size To another and fades. Sizes are times the size it was modeled at.
+--          With a Count, that many are thrown instead, with the settings of Bits. Size is then the studs of its longest side
 --   Light  a lamp that flashes and goes out
 -- Sizes are studs and times are seconds, for a Scale of 1. "Main" is the color given to Vfx.play.
 
@@ -31,7 +32,7 @@ export type Layer = {
 	Drag: number?, -- how fast it slows down. 3 is quick
 	Radius: number?, -- they start anywhere in a ball this big, instead of in one spot
 	Surface: boolean?, -- only from the outside of that ball
-	Along: boolean?, -- its top points where it flies, for streaks. Drops also need an Angle of 180, so their tip is behind
+	Along: boolean?, -- its top points where it flies, for streaks. A Droplet also needs an Angle of 180, so its tip is behind
 	Flat: boolean?, -- lies on its side, like a ripple on water. Needs a Speed, a tiny one is fine
 	Angle: { number }?, -- degrees
 	Spin: { number }?, -- degrees per second
@@ -57,29 +58,21 @@ local Effects = {}
 -- Made by .claude/skills/vfx/scripts/make_vfx_textures.py. Frames is how many there are in a row.
 -- Animated ones play once. The others pick one of their looks for every bit.
 Effects.Pictures = {
-	Foam = { Id = 133039317995400, Frames = 2 },
-	Drop = { Id = 93410550609274, Frames = 1 },
-	Bubble = { Id = 115852350551372, Frames = 2 },
-	Mist = { Id = 129846187924398, Frames = 2 },
-	Splash = { Id = 104725116314705, Frames = 4, Animated = true },
-	Ripple = { Id = 99557648377927, Frames = 4, Animated = true },
-	Ring = { Id = 77410991778077, Frames = 1 },
-	Impact = { Id = 107392372084978, Frames = 2 },
-	Streak = { Id = 98454983542850, Frames = 1 },
-	Slash = { Id = 132757068831119, Frames = 1 },
-	Bolt = { Id = 112572911878744, Frames = 2 },
-	Sparkle = { Id = 96428995844938, Frames = 2, Twinkles = true },
-	Flare = { Id = 133416971864697, Frames = 1 },
+	Bubble = { Id = 122709155297804, Frames = 2 },
+	Mist = { Id = 136261157078586, Frames = 2 },
+	Ring = { Id = 73412283149481, Frames = 1 },
+	Impact = { Id = 84808744622692, Frames = 2 },
+	Streak = { Id = 83857726581891, Frames = 1 },
+	Bolt = { Id = 115446389831934, Frames = 2 },
+	Sparkle = { Id = 105191524219582, Frames = 2, Twinkles = true },
+	Flare = { Id = 104256805126046, Frames = 1 },
 	Glow = { Id = 134062868309167, Frames = 1 },
-	Rays = { Id = 107699321326698, Frames = 1 },
-	Ember = { Id = 137740072047875, Frames = 2 },
-	Swirl = { Id = 83815040393667, Frames = 1 },
-	Wisp = { Id = 105875076252910, Frames = 2 },
-	Shard = { Id = 79668171493331, Frames = 2 },
-	Leaf = { Id = 88761955532602, Frames = 2 },
-	-- For the Texture of a Beam or Trail
-	Flow = { Id = 124853137602351, Frames = 1 },
-	Tail = { Id = 103683387039932, Frames = 1 },
+	Rays = { Id = 126063737760519, Frames = 1 },
+	Ember = { Id = 117052763390043, Frames = 2 },
+	Swirl = { Id = 127840588583764, Frames = 1 },
+	Wisp = { Id = 88101254254166, Frames = 2 },
+	Shard = { Id = 115788682357232, Frames = 2 },
+	Leaf = { Id = 138965164726542, Frames = 2 },
 } :: { [string]: { Id: number, Frames: number, Animated: boolean?, Twinkles: boolean? } }
 
 local FOAM, WATER, SEA = Palette.Map.Foam, Palette.Map.Shallows, Palette.Map.OpenWater
@@ -96,26 +89,26 @@ Effects.List = {
 	-- The hook shoots off. Straight up is where it goes.
 	CastRelease = {
 		{ Bits = "Impact", Count = 1, Life = { 0.16, 0.16 }, Size = { 3, 8, 6 }, Clear = { 0, 0.2, 1 }, Color = PEARL, Glow = 0.6, Flash = true },
-		{ Bits = "Ring", Count = 1, Life = { 0.32, 0.32 }, Size = { 1, 9, 12 }, Clear = { 0, 0.4, 1 }, Color = FOAM },
+		{ Mesh = "ShockRing", From = { 0.1, 0.5, 0.1 }, To = { 1.1, 0.8, 1.1 }, Time = 0.35, Ease = Style.Quint, Color = FOAM, Clear = { 0, 1 } },
 		{ Bits = "Streak", Count = 16, Life = { 0.2, 0.4 }, Size = { 3, 2, 0 }, Speed = { 40, 95 }, Spread = 24, Drag = 3, Along = true, Color = FOAM, Glow = 0.5 },
 		{ Bits = "Sparkle", Count = 12, Life = { 0.35, 0.7 }, Size = { 1.1, 0.7, 0 }, Speed = { 12, 34 }, Spread = 60, Drag = 3, Spin = { -200, 200 }, Color = BUTTER, Glow = 0.5, Extra = true },
 	},
 	-- Follows the flying hook.
 	HookTrail = {
-		{ Bits = "Foam", Rate = 45, Life = { 0.25, 0.5 }, Size = { 0.7, 0.4, 0 }, Speed = { 1, 6 }, Spread = 180, Gravity = 14, Spin = { -180, 180 }, Color = FOAM },
+		{ Bits = "Mist", Rate = 32, Life = { 0.25, 0.5 }, Size = { 0.6, 1.1, 0 }, Speed = { 1, 5 }, Spread = 180, Gravity = 6, Spin = { -90, 90 }, Color = FOAM },
 		{ Bits = "Sparkle", Rate = 22, Life = { 0.3, 0.6 }, Size = { 0.9, 0.5, 0 }, Speed = { 1, 5 }, Spread = 180, Color = BUTTER, Glow = 0.6, Extra = true },
 	},
 	-- The hook crashes into the sea. Only on screen for half a second, so it's all fast.
 	CastSplash = {
-		{ Mesh = "SplashCrown", From = { 0.4, 0.15, 0.4 }, To = { 1.5, 2, 1.5 }, Time = 0.5, Ease = Style.Quint, Color = WATER, Clear = { 0.05, 1 } },
-		{ Mesh = "CrownFoam", From = { 0.4, 0.15, 0.4 }, To = { 1.6, 2.1, 1.6 }, Time = 0.55, Ease = Style.Quint, Color = FOAM, Clear = { 0, 1 }, Turn = 12 },
+		{ Mesh = "SplashCrown", From = { 0.4, 0.15, 0.4 }, To = { 1.2, 1.45, 1.2 }, Time = 0.55, Ease = Style.Quint, Color = WATER, Clear = { 0.05, 1 } },
+		{ Mesh = "CrownFoam", From = { 0.4, 0.15, 0.4 }, To = { 1.2, 1.45, 1.2 }, Time = 0.55, Ease = Style.Quint, Color = FOAM, Clear = { 0, 1 } },
 		{ Mesh = "WaterColumn", From = { 0.5, 0.1, 0.5 }, To = { 0.75, 1.15, 0.75 }, Time = 0.5, Ease = Style.Quint, Color = SEA, Clear = { 0.05, 1 }, Turn = 30 },
 		{ Mesh = "ColumnFoam", From = { 0.5, 0.1, 0.5 }, To = { 0.8, 1.15, 0.8 }, Time = 0.55, Ease = Style.Quint, Color = FOAM, Clear = { 0, 1 }, Turn = -30 },
 		{ Mesh = "ShockRing", From = { 0.4, 0.6, 0.4 }, To = { 4.2, 0.5, 4.2 }, Time = 0.5, Ease = Style.Quint, Color = FOAM, Clear = { 0.1, 1 } },
 		{ Mesh = "RippleRing", At = 0.08, From = { 0.5, 1, 0.5 }, To = { 5.5, 0.4, 5.5 }, Time = 0.9, Color = FOAM, Clear = { 0.2, 1 } },
 		{ Mesh = "RippleRing", At = 0.2, From = { 0.5, 1, 0.5 }, To = { 4.2, 0.4, 4.2 }, Time = 0.9, Color = FOAM, Clear = { 0.35, 1 }, Extra = true },
-		{ Bits = "Drop", Angle = { 180, 180 }, Count = 26, Life = { 0.5, 0.9 }, Size = { 1.5, 1.2, 0.3 }, Speed = { 28, 62 }, Spread = 38, Gravity = 90, Along = true, Color = FOAM, ColorEnd = WATER },
-		{ Bits = "Foam", Count = 18, Life = { 0.5, 0.9 }, Size = { 1.8, 1.3, 0 }, Speed = { 16, 44 }, Spread = 55, Gravity = 80, Spin = { -240, 240 }, Color = FOAM },
+		{ Mesh = "Droplet", Angle = { 180, 180 }, Count = 16, Life = { 0.5, 0.9 }, Size = { 1.9, 1.7, 0.2 }, Vary = 0.4, Speed = { 28, 62 }, Spread = 38, Gravity = 90, Along = true, Color = WATER },
+		{ Mesh = "Puff", Count = 12, Life = { 0.5, 0.9 }, Size = { 1.2, 1.9, 0 }, Vary = 0.4, Speed = { 16, 44 }, Spread = 55, Gravity = 80, Spin = { -240, 240 }, Color = FOAM },
 		{ Bits = "Mist", Count = 7, Life = { 0.5, 0.9 }, Size = { 3, 7, 8 }, Speed = { 6, 14 }, Spread = 80, Drag = 3, Clear = { 0.35, 0.6, 1 }, Color = FOAM, Extra = true },
 	},
 
@@ -137,6 +130,10 @@ Effects.List = {
 	PlungeTrail = {
 		{ Bits = "Bubble", Rate = 40, Life = { 0.3, 0.7 }, Size = { 0.5, 1.3, 0.8 }, Vary = 0.4, Speed = { 2, 12 }, Spread = 180, Clear = { 0, 0.2, 1 }, Color = FOAM },
 		{ Bits = "Sparkle", Rate = 18, Life = { 0.3, 0.5 }, Size = { 1.1, 0.7, 0 }, Speed = { 1, 8 }, Spread = 180, Color = BUTTER, Glow = 0.5, Extra = true },
+	},
+	-- Rise past the hook for as long as it waits.
+	WaterBubbles = {
+		{ Bits = "Bubble", Rate = 8, Life = { 2.2, 3.6 }, Size = { 0.3, 0.9, 1 }, Vary = 0.35, Radius = 17, Speed = { 0, 1 }, Gravity = -3, Clear = { 1, 0.15, 0.15, 1 }, Color = FOAM },
 	},
 	-- It stops with a jolt.
 	HookBrake = {
@@ -186,7 +183,8 @@ Effects.List = {
 		{ Mesh = "RippleRing", From = { 0.4, 1, 0.4 }, To = { 2.4, 1, 2.4 }, Time = 0.7, Ease = Style.Quint, Tilt = 12, Color = "Main", Clear = { 0, 1 }, Neon = true },
 		{ Bits = "Ring", At = 0.1, Count = 1, Life = { 0.5, 0.5 }, Size = { 3, 16, 20 }, Clear = { 0.1, 0.5, 1 }, Color = "Main", Forward = -4 },
 		{ Bits = "Streak", Count = 20, Life = { 0.3, 0.55 }, Size = { 3.4, 2.4, 0 }, Speed = { 30, 60 }, Spread = 180, Drag = 3, Along = true, Color = "Main", Glow = 0.4 },
-		{ Bits = "Sparkle", Count = 16, Life = { 0.7, 1.4 }, Size = { 1.4, 1, 0 }, Speed = { 12, 28 }, Spread = 180, Drag = 3, Spin = { -120, 120 }, Color = PEARL, Glow = 0.4 },
+		{ Mesh = "Star", Count = 6, Life = { 0.7, 1.1 }, Size = { 0.6, 2, 0 }, Vary = 0.3, Speed = { 16, 30 }, Spread = 180, Drag = 3, Spin = { -240, 240 }, Color = "Main", Neon = true },
+		{ Bits = "Sparkle", Count = 12, Life = { 0.7, 1.4 }, Size = { 1.4, 1, 0 }, Speed = { 12, 28 }, Spread = 180, Drag = 3, Spin = { -120, 120 }, Color = PEARL, Glow = 0.4 },
 	},
 	CatchEpic = {
 		{ Mesh = "RippleRing", From = { 0.4, 1.2, 0.4 }, To = { 2.6, 1, 2.6 }, Time = 0.7, Ease = Style.Quint, Tilt = 16, Color = "Main", Clear = { 0, 1 }, Neon = true },
@@ -194,7 +192,8 @@ Effects.List = {
 		{ Mesh = "Helix", From = { 1.7, 0.2, 1.7 }, To = { 2.3, 1.5, 2.3 }, Time = 1, Turn = 170, Rise = -5, Color = "Main", Clear = { 0.1, 1 }, Neon = true },
 		{ Bits = "Flare", Count = 1, Life = { 0.35, 0.35 }, Size = { 4, 22, 16 }, Clear = { 0, 0.2, 1 }, Color = PEARL, Glow = 0.7, Forward = -4, Flash = true },
 		{ Bits = "Streak", Count = 26, Life = { 0.35, 0.6 }, Size = { 4, 3, 0 }, Speed = { 35, 70 }, Spread = 180, Drag = 3, Along = true, Color = "Main", Glow = 0.4 },
-		{ Bits = "Sparkle", At = 0.1, Count = 20, Life = { 0.8, 1.6 }, Size = { 1.6, 1.1, 0 }, Speed = { 14, 30 }, Spread = 180, Drag = 3, Spin = { -120, 120 }, Color = PEARL, Glow = 0.4 },
+		{ Mesh = "Star", At = 0.05, Count = 9, Life = { 0.8, 1.4 }, Size = { 0.6, 2.3, 0 }, Vary = 0.35, Speed = { 18, 36 }, Spread = 180, Drag = 3, Spin = { -260, 260 }, Color = "Main", Neon = true },
+		{ Bits = "Sparkle", At = 0.1, Count = 14, Life = { 0.8, 1.6 }, Size = { 1.6, 1.1, 0 }, Speed = { 14, 30 }, Spread = 180, Drag = 3, Spin = { -120, 120 }, Color = PEARL, Glow = 0.4 },
 	},
 	CatchLegendary = {
 		{ Mesh = "SpikeBurst", From = { 0.6, 0.6, 0.6 }, To = { 3.4, 3.4, 3.4 }, Time = 0.35, Ease = Style.Quint, Turn = 35, Color = PEARL, Clear = { 0.1, 1 }, Neon = true, Flash = true },
@@ -203,7 +202,8 @@ Effects.List = {
 		{ Mesh = "ColumnFoam", At = 0.05, From = { 1.6, 0.2, 1.6 }, To = { 3, 1.6, 3 }, Time = 0.8, Rise = -8, Color = "Main", Clear = { 0.1, 1 }, Turn = 60, Extra = true },
 		{ Bits = "Rays", Count = 2, Life = { 2.2, 2.8 }, Size = { 8, 40, 44 }, Clear = { 0.3, 0.5, 1 }, Angle = { 0, 360 }, Spin = { -24, 24 }, Color = "Main", Glow = 0.8, Forward = -8 },
 		{ Bits = "Streak", Count = 34, Life = { 0.4, 0.7 }, Size = { 5, 3.6, 0 }, Speed = { 40, 85 }, Spread = 180, Drag = 3, Along = true, Color = "Main", Glow = 0.4 },
-		{ Bits = "Sparkle", At = 0.1, Count = 32, Life = { 1.2, 2.4 }, Size = { 2, 1.3, 0 }, Speed = { 18, 38 }, Spread = 180, Drag = 2.5, Gravity = 5, Spin = { -120, 120 }, Color = "Main", ColorEnd = PEARL, Glow = 0.5 },
+		{ Mesh = "Star", At = 0.05, Count = 14, Life = { 1.1, 1.9 }, Size = { 0.8, 2.8, 0 }, Vary = 0.35, Speed = { 22, 44 }, Spread = 180, Drag = 2.5, Gravity = 4, Spin = { -260, 260 }, Color = "Main", Neon = true },
+		{ Bits = "Sparkle", At = 0.1, Count = 20, Life = { 1.2, 2.4 }, Size = { 2, 1.3, 0 }, Speed = { 18, 38 }, Spread = 180, Drag = 2.5, Gravity = 5, Spin = { -120, 120 }, Color = "Main", ColorEnd = PEARL, Glow = 0.5 },
 		{ Light = 50, Power = 5, Time = 0.8, Color = "Main" },
 	},
 	-- Breathes in first, then everything at once, then a slow second wave.
@@ -218,7 +218,9 @@ Effects.List = {
 		{ Bits = "Rays", At = 0.4, Count = 3, Life = { 2.6, 3.4 }, Size = { 8, 52, 58 }, Clear = { 0.2, 0.45, 1 }, Angle = { 0, 360 }, Spin = { -30, 30 }, Color = "Main", Glow = 0.8, Forward = -8 },
 		{ Bits = "Bolt", At = 0.42, Count = 9, Life = { 0.12, 0.4 }, Size = { 9, 7 }, Radius = 9, Surface = true, Speed = { 1, 6 }, Angle = { 0, 360 }, Color = PEARL, Glow = 0.8, Flash = true },
 		{ Bits = "Streak", At = 0.4, Count = 44, Life = { 0.45, 0.8 }, Size = { 6, 4, 0 }, Speed = { 45, 100 }, Spread = 180, Drag = 3, Along = true, Color = "Main", Glow = 0.4 },
-		{ Bits = "Ember", At = 0.45, Count = 36, Life = { 1.4, 3 }, Size = { 1.3, 1, 0 }, Vary = 0.5, Speed = { 14, 40 }, Spread = 180, Drag = 2, Gravity = -4, Spin = { -180, 180 }, Color = "Main", ColorEnd = BUTTER, Glow = 0.5 },
+		{ Mesh = "Star", At = 0.42, Count = 18, Life = { 1.3, 2.4 }, Size = { 0.8, 3.2, 0 }, Vary = 0.4, Speed = { 26, 56 }, Spread = 180, Drag = 2.2, Spin = { -280, 280 }, Color = PEARL, Neon = true },
+		{ Mesh = "Shard", At = 0.42, Count = 10, Life = { 0.8, 1.3 }, Size = { 1, 3.4, 0 }, Vary = 0.3, Speed = { 30, 62 }, Spread = 180, Drag = 2.5, Along = true, Color = "Main", Neon = true, Extra = true },
+		{ Bits = "Ember", At = 0.45, Count = 28, Life = { 1.4, 3 }, Size = { 1.3, 1, 0 }, Vary = 0.5, Speed = { 14, 40 }, Spread = 180, Drag = 2, Gravity = -4, Spin = { -180, 180 }, Color = "Main", ColorEnd = BUTTER, Glow = 0.5 },
 		{ Mesh = "RippleRing", At = 1, From = { 0.6, 1.4, 0.6 }, To = { 4.5, 1, 4.5 }, Time = 1.4, Color = "Main", Clear = { 0.2, 1 }, Neon = true, Extra = true },
 		{ Light = 60, At = 0.4, Power = 7, Time = 1.1, Color = "Main" },
 	},
@@ -262,9 +264,9 @@ Effects.List = {
 	-- Ponds. Scale is 1 for a fish of 4 studs. ------------------------------------
 
 	PondSplash = {
-		{ Mesh = "SplashCrown", From = { 0.15, 0.05, 0.15 }, To = { 0.42, 0.34, 0.42 }, Time = 0.4, Ease = Style.Quint, Color = Palette.World.PondWater, Clear = { 0.1, 1 } },
+		{ Mesh = "SplashCrown", From = { 0.15, 0.05, 0.15 }, To = { 0.42, 0.3, 0.42 }, Time = 0.4, Ease = Style.Quint, Color = Palette.World.PondWater, Clear = { 0.1, 1 } },
 		{ Mesh = "RippleRing", From = { 0.15, 0.4, 0.15 }, To = { 0.85, 0.3, 0.85 }, Time = 0.7, Color = FOAM, Clear = { 0.3, 1 } },
-		{ Bits = "Drop", Angle = { 180, 180 }, Count = 8, Life = { 0.35, 0.6 }, Size = { 0.6, 0.5, 0.1 }, Speed = { 9, 17 }, Spread = 32, Gravity = 45, Along = true, Color = FOAM, Extra = true },
+		{ Mesh = "Droplet", Angle = { 180, 180 }, Count = 5, Life = { 0.35, 0.6 }, Size = { 0.7, 0.6, 0.1 }, Vary = 0.3, Speed = { 9, 17 }, Spread = 32, Gravity = 45, Along = true, Color = FOAM, Extra = true },
 	},
 } :: { [string]: { Layer } }
 
