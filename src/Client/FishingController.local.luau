@@ -16,6 +16,7 @@ local FishModel = require(Shared:WaitForChild("FishModel"))
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
 local CoinText = require(Shared:WaitForChild("CoinText"))
 local CastCutscene = require(script.Parent:WaitForChild("CastCutscene"))
+local CastLaunch = require(script.Parent:WaitForChild("CastLaunch"))
 local LuckScene = require(script.Parent:WaitForChild("LuckScene"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
@@ -32,7 +33,7 @@ local luckRoll = gui:WaitForChild("LuckRoll")
 local cinema = player.PlayerGui:WaitForChild("CinemaGui") :: any
 local hud = gui:WaitForChild("DepthHud")
 local reveal = cinema:WaitForChild("Reveal")
-local flash = gui:WaitForChild("Flash")
+local flash = player.PlayerGui:WaitForChild("FlashGui"):WaitForChild("Flash") :: Frame -- its own gui, to cover notches too
 
 local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("FishingContext") :: InputContext
 local throwAction = inputContext:WaitForChild("Throw") :: InputAction
@@ -154,7 +155,7 @@ local function throwLine()
 
 		task.wait(0.35) -- let the player see where the marker stopped
 		minigame.Visible = false
-		cutscene:throw()
+		CastLaunch.throw(cutscene)
 
 		while not answered do
 			task.wait()
@@ -170,7 +171,7 @@ local function throwLine()
 
 		showDepth(0)
 		hud.Visible = true
-		cutscene:sink(result.Depth, showDepth)
+		CastLaunch.plunge(cutscene, result.Depth, showDepth)
 		hud.Visible = false
 
 		skipped = false
