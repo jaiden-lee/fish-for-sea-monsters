@@ -13,8 +13,17 @@ local SHEETS = { -- from "water" in report.json: the middle of each sheet, and t
 	{ name = "PenWater", size = Vector3.new(57, 0.3, 57), clear = 0.25, at = {} },
 }
 for i = 0, 5 do table.insert(SHEETS[5].at, Vector3.new(135 * math.cos(math.rad(60 * i)), 6.3, 135 * math.sin(math.rad(60 * i)))) end
-local SCALE = 1.4 -- how much bigger than the file. MapMotion reads it from the model
+local SCALE = 1.35 -- how much bigger than the file. MapMotion reads it from the model
 local ORIGIN = CFrame.new(700, 25, 0) -- where 0, 0, 0 of the map goes. High enough that the floor of the hole stays above the Baseplate. No turning: the hitboxes are checked unturned
+local SHRINK = { -- things that should be smaller than in the file, with their hitboxes. at: the spot on the ground they shrink towards. near: how far around it their parts are. Use {} for none
+	{ name = "RodStall", at = Vector3.new(-19.5, 8, 99.5), near = 20, by = 0.78 },
+	{ name = "BlueStall", at = Vector3.new(19.5, 8, 99.5), near = 20, by = 0.78 },
+	{ name = "Arch", at = Vector3.new(0, 8, 111), near = 20, by = 0.82 },
+	{ name = "Crate", at = Vector3.new(-12.8, 8, 87.4), near = 3.5, by = 0.82 },
+	{ name = "Crate", at = Vector3.new(12.5, 8, 87.6), near = 3.5, by = 0.82 },
+	{ name = "Crate", at = Vector3.new(14.2, 8, 110.2), near = 3.5, by = 0.82 },
+	{ name = "Crate", at = Vector3.new(-15.8, 8, 110.2), near = 6, by = 0.82 },
+}
 
 local AssetService = game:GetService("AssetService")
 local turn = CFrame.Angles(0, math.rad(MESH_TURN), 0)
@@ -131,6 +140,17 @@ for _, part in map:GetDescendants() do
 		if moves or tiny or part:IsA("TrussPart") then part.CastShadow = false end
 		part.CanTouch = false
 	end
+end
+for _, item in SHRINK do
+	local at, found = ORIGIN * item.at, 0
+	for _, part in map:GetDescendants() do
+		if part:IsA("BasePart") and part.Name == item.name and ((part.Position - at) * Vector3.new(1, 0, 1)).Magnitude < item.near then
+			part.Size *= item.by
+			part.CFrame = part.CFrame.Rotation + at + (part.Position - at) * item.by
+			found += 1
+		end
+	end
+	if found == 0 then table.insert(report.problems, "nothing to shrink for " .. item.name) end
 end
 map.WorldPivot = ORIGIN
 map:ScaleTo(SCALE)

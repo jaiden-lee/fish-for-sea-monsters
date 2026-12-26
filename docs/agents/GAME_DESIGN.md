@@ -297,7 +297,7 @@ What players see in each one. The landmarks are proposed, and only scenery:
 - They fit on top of each other with no gaps. A script checks this.
 - Each has 28,000 to 34,600 triangles. Lag in Studio and on phones isn't tested.
 - **Height follows the meters.** It's 20 x the square root of the meters a layer covers. With the same number of studs for every meter, the last layer would be 60 times as tall as the first.
-- **It fits the new map.** The opening at the top is 168 studs wide, like the hole of Beacon Falls at its current size. Together the layers are 4,356 studs tall.
+- **It fits the new map.** The opening at the top is 168 studs wide, and the hole of Beacon Falls is 162. Together the layers are 4,356 studs tall.
 - The end of Unknown at 8,000 m is proposed. The sheets only say where it starts.
 - Sizes and water colors are in [`layers.json`](../../.claude/skills/build-map/maps/layers/layers.json). How to build one is in section 7 of the [build-map skill](../../.claude/skills/build-map/SKILL.md).
 
@@ -425,7 +425,7 @@ Kai's art direction for Layout A, from December 25, 2026: a sunny lagoon with tw
 - Players spawn in the south, between two stalls, and look over the hole at the waterfalls. The red stall is the rod shop. The blue one has no use yet, because [there is no bait shop](#decided).
 - A dark shape crosses the hole now and then, and a school of tiny fish flees from it. Only for looks.
 - Players wade in the water. Every dock has a ladder, steps lead out of the sea, and a step leads out of each pen.
-- In Studio it's 40% bigger than these sizes, because Kai wanted more room. The hole is 168 studs wide and the island 280.
+- In Studio it's 35% bigger than these sizes, because Kai wanted more room. The hole is 162 studs wide and the island 270. The stalls, arch and crates grew less, because Kai found the shops too big.
 - Palms and flowers lean in a wind that rolls over the island, and the water flows calmly.
 - It's built by the [build-map skill](../../.claude/skills/build-map/SKILL.md). To change it, edit [`beacon_falls.py`](../../.claude/skills/build-map/maps/beacon_falls.py).
 

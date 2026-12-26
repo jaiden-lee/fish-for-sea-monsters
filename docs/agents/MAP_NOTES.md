@@ -7,7 +7,8 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 ## Status
 
 - **In Studio since December 25, 2026**, as `Workspace.Map.BeaconFalls`. The middle of the hole is at (700, 25, 0), next to the old test map, which is unchanged and still the one the game uses.
-- It's scaled to 1.4, because Kai asked for it bigger three times. `MapMotion` reads the scale from the model, so `BeaconFalls:ScaleTo()` is all it takes to change it.
+- It's scaled to 1.35. Kai asked for it bigger three times, then found 1.4 a tiny bit too big. `MapMotion` reads the scale from the model, so `BeaconFalls:ScaleTo()` is all it takes to change it.
+- The stalls are 22% smaller than in `beacon_falls.py`, and the arch and crates 18%, because Kai found the shops too big. Their hitboxes shrank with them. The numbers are `SHRINK` in [`studio_assemble.luau`](../../.claude/skills/build-map/scripts/studio_assemble.luau), so a new build does the same.
 - `src/Client/MapMotion.local.luau` moves it, and `src/Client/MapCamera.local.luau` keeps the camera out of rocks. Their numbers are `MapMotion` in `GameConfig`.
 - Invisible parts named `Ramp` lie over both stairs and the step in each pen, so walking there is smooth.
 - The files are on Kai's computer, in `Documents/GameModels/FishiModels/BeaconFalls`. `make_map.py` makes them again anywhere.
@@ -29,7 +30,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 - [ ] Waterfall: soft mist where it lands, with a `ParticleEmitter`, and sound.
 - [ ] Shore: a thin line of foam blocks where the sea meets the rocks.
 - [ ] Clouds: on the lowest graphics level, most of them disappear, because Roblox doesn't draw parts more than about 500 studs away there.
-- [ ] Edge of the sea: the floor players wade on ends 448 studs from the middle of the hole, and past it they fall. Now that the sea looks endless, more of them will walk there. An invisible wall would stop them.
+- [ ] Edge of the sea: the floor players wade on ends 432 studs from the middle of the hole, and past it they fall. Now that the sea looks endless, more of them will walk there. An invisible wall would stop them.
 - [ ] A crab under a dock, and birds. The block clouds could drift slowly.
 - [ ] Players stand on an invisible floor in the hole, even where it looks deep. Swimming would fit better.
 
