@@ -42,4 +42,14 @@ function FishingMath.isInZone(zone: BasePart, position: Vector3, margin: number)
 		and offset.Y <= 8 + margin
 end
 
+-- zones is a model or folder with only zones in it.
+function FishingMath.isInAnyZone(zones: Instance, position: Vector3, margin: number): boolean
+	for _, zone in zones:GetChildren() do
+		if FishingMath.isInZone(zone :: BasePart, position, margin) then
+			return true
+		end
+	end
+	return false
+end
+
 return FishingMath

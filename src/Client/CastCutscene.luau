@@ -79,9 +79,9 @@ local function waterColorAt(depth: number): Color3
 end
 
 -- onFlash(alpha) covers the screen: 0 is clear and 1 is fully covered.
-function CastCutscene.new(character: Model, zone: BasePart, hole: Model, onFlash: (number) -> ())
+function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ())
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
-	local water = hole:WaitForChild("Water") :: BasePart
+	local landing = hole:WaitForChild("Landing") :: BasePart
 	local shaft = hole:WaitForChild("Shaft")
 
 	local folder = Instance.new("Folder")
@@ -92,7 +92,7 @@ function CastCutscene.new(character: Model, zone: BasePart, hole: Model, onFlash
 		root = root,
 		shaft = shaft,
 		folder = folder,
-		landing = water.Position + UP * 0.2, -- where the hook hits the water
+		landing = landing.Position, -- where the hook hits the water
 		stand = nil :: CFrame?, -- where the character stood before the swing
 		wasAnchored = root.Anchored,
 		rodAngle = 35,
@@ -147,7 +147,7 @@ function CastCutscene.new(character: Model, zone: BasePart, hole: Model, onFlash
 	self.line = line
 
 	-- Face the hole and hold still.
-	local target = Vector3.new(water.Position.X, root.Position.Y, water.Position.Z)
+	local target = Vector3.new(landing.Position.X, root.Position.Y, landing.Position.Z)
 	root.Anchored = true
 	root.CFrame = CFrame.lookAt(root.Position, target)
 

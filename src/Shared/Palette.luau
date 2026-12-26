@@ -63,6 +63,12 @@ Palette.Map = {
 	Cliff = hex("#4C80AB"),
 	Sand = hex("#FFDC82"),
 	Planks = hex("#E48F43"),
+	Beam = hex("#C06E2E"),
+	BeamDark = hex("#8E4A24"),
+	Rope = hex("#F5D084"),
+	Stone = hex("#A2C0D4"),
+	Iron = hex("#4A5590"),
+	IronLight = hex("#7480BD"), -- only on training anchors
 	Beacon = hex("#FFCE38"),
 	Lantern = hex("#FFAA2B"),
 }

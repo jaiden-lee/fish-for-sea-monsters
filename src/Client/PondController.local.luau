@@ -70,7 +70,7 @@ end
 
 local function watchPond(pond: Instance)
 	local size = pond:GetAttribute("Size") :: Vector3
-	local above = CFrame.new(0, GameConfig.Pond.OwnerSignHeight, -size.Z / 2) -- over the entrance
+	local above = CFrame.new(-GameConfig.Pond.OwnerSignSide, GameConfig.Pond.OwnerSignHeight, -size.Z / 2) -- next to the entrance
 	local anchor = newAnchor("SignAnchor", (pond:GetAttribute("Frame") :: CFrame * above).Position)
 
 	local sign = ownerSign:Clone() :: any
@@ -155,7 +155,7 @@ local function spotAt(pond: Instance, position: Vector2): (number?, number?)
 		return nil, nil -- looking up or level
 	end
 	local offset = frame:PointToObjectSpace(ray.Origin + ray.Direction * distance)
-	if math.abs(offset.X) > size.X / 2 or math.abs(offset.Z) > size.Z / 2 then
+	if not PondMath.isInWater(size, offset.X, offset.Z) then
 		return nil, nil
 	end
 	return PondMath.clampSpot(size, offset.X, offset.Z)

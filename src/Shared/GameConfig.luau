@@ -260,6 +260,7 @@ GameConfig.Pond = {
 	PlaceReach = 15, -- studs outside the pond where its owner can still place fish
 	EdgeMargin = 6, -- studs a fish keeps from the fence
 	OwnerSignHeight = 17, -- studs from the water to the middle of the owner display
+	OwnerSignSide = 12, -- studs to the right of the entrance, so the buttons at the top don't cover it
 	MarkerTransparency = 0.25, -- of the circle that shows where a fish will go
 
 	-- Server checks
@@ -360,6 +361,16 @@ GameConfig.Shops = {
 	-- Server checks
 	MinSecondsBetweenActions = 0.1,
 	ZoneTolerance = 6, -- studs a player may be outside the shop, to allow for lag
+}
+
+-- The buttons at the top of the screen that bring players to their pond and to the shops.
+GameConfig.Travel = {
+	MinSecondsBetween = 1, -- checked on the server
+	LoadTime = 3, -- seconds to wait at most for the map around the new place
+	ArriveTime = 1, -- seconds the camera waits at most for the player to be there
+	ArriveDistance = 10, -- studs from the place that count as being there
+	FullSizeScreenHeight = 800, -- pixels, smaller screens get smaller buttons
+	MinScale = 0.6,
 }
 
 -- The My Creatures panel.

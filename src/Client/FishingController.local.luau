@@ -24,7 +24,7 @@ local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 local player = Players.LocalPlayer
 local castRemote = ReplicatedStorage:WaitForChild("CastLine") :: RemoteFunction
 local hole = Workspace:WaitForChild("Map"):WaitForChild("FishingHole") :: Model
-local zone = hole:WaitForChild("CastZone") :: BasePart
+local zones = hole:WaitForChild("CastZones") -- the green area on every dock
 
 local gui = player:WaitForChild("PlayerGui"):WaitForChild("FishingGui") :: any
 local minigame = gui:WaitForChild("Minigame")
@@ -92,7 +92,7 @@ local function startAiming()
 	if cutscene then
 		cutscene:destroy()
 	end
-	cutscene = CastCutscene.new(character, zone, hole, setFlash)
+	cutscene = CastCutscene.new(character, hole, setFlash)
 	hud.Visible = false
 	minigame.Visible = true
 	inputContext.Enabled = true
@@ -255,7 +255,7 @@ RunService.PreRender:Connect(function()
 		if not player:GetAttribute("Doubloons") then
 			return -- their save is still loading, and the server refuses casts until then
 		end
-		local inZone = FishingMath.isInZone(zone, (root :: BasePart).Position, 0)
+		local inZone = FishingMath.isInAnyZone(zones, (root :: BasePart).Position, 0)
 		if not inZone then
 			mustStepOff = false
 		elseif not mustStepOff and humanoid.FloorMaterial ~= Enum.Material.Air then
