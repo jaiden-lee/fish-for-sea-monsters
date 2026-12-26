@@ -360,7 +360,6 @@ GameConfig.MapMotion = {
 	Wind = { Length = 130, Mix = 0.12 }, -- a gust rolls over the island in waves this long. Mix makes plants differ a little
 	Palm = { Sway = 3.5, Time = 4.5 },
 	Flowers = { Sway = 6, Time = 3.2 },
-	Vine = { Sway = 4, Time = 3.8 },
 	Float = { Rise = 0.25, Time = 3.2 },
 	Foam = { Rise = 0.35, Time = 0.9 },
 	River = { Speed = 6 }, -- the slabs of both rivers and waterfalls

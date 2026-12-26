@@ -21,7 +21,7 @@ Before modeling, list everything in the map and give each thing one row of this 
 | --- | --- | --- |
 | Land, cliffs, stairs, paths | Blender, `Ground` | One box per group of columns with the same height |
 | Docks, shops, props, rocks, tree trunks | Blender, `kit.piece` with solid blocks | One box per block |
-| Leaves, flowers, rope, vines | Blender, blocks with `solid=False` | None. Players walk through |
+| Leaves, flowers, rope | Blender, blocks with `solid=False` | None. Players walk through |
 | Seas, ponds | Flat sheets with bones, `water.sheet` | None. One invisible floor below, so players wade |
 | Rivers, waterfalls | Rows of stud slabs that follow a path, `MapWaterRow` | None. The river bed below is solid |
 | Foam | Studio parts, `kit.native` | None |
@@ -64,7 +64,7 @@ It takes about 20 seconds. `--fast` skips the pictures, and `--only spawn,aerial
 | `MapPalm` | Sways around its middle, so center the crown on the trunk |
 | `MapFloat`, `MapFoam` | Bobs up and down |
 | `MapWaterRow` | Follows `Path`, then starts over. Needs `Row`, `Rows` and `X` |
-| `MapFlowers`, `MapVine` | Plants that lean in the wind, held at the bottom or the top |
+| `MapFlowers` | Plants that lean in the wind, held at the bottom |
 | `MapWater` | A sheet of water. Its `Flow` bones sway and rise |
 | `MapBeam` | Turns around the lens |
 | `MapFish`, `MapShadow` | Swims in the hole |

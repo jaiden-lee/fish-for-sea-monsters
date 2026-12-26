@@ -19,9 +19,9 @@ local scale = map:GetScale() -- all sizes in the config and in attributes are fo
 type Row = { river: River, start: number, side: Vector3, turn: CFrame }
 type Moving = { part: BasePart, home: CFrame, offset: number, small: boolean, slow: boolean, pivot: CFrame?, row: Row?, move: (Moving, number) -> CFrame }
 local moving: { [BasePart]: Moving } = {}
-local SMALL = { MapFloat = true, MapFoam = true, MapFlowers = true, MapVine = true } -- these rest when the camera is far away
+local SMALL = { MapFloat = true, MapFoam = true, MapFlowers = true } -- these rest when the camera is far away
 
-local SLOW = { MapPalm = true, MapFlowers = true, MapVine = true, MapFloat = true, MapFoam = true } -- these move every second frame, which nobody can see
+local SLOW = { MapPalm = true, MapFlowers = true, MapFloat = true, MapFoam = true } -- these move every second frame, which nobody can see
 
 local shadowAt: Vector3? = nil -- where the dark shape is, from the middle of the hole
 local shadowTurn = 0
@@ -93,7 +93,6 @@ local moves: { [string]: (Moving, number) -> CFrame } = {
 
 	MapPalm = lean(config.Palm, 0),
 	MapFlowers = lean(config.Flowers, -1),
-	MapVine = lean(config.Vine, 1),
 
 	-- The slabs of a river follow its path one after another. The last one starts over inside the rock, so the water never ends.
 	MapWaterRow = function(item, time)
@@ -166,7 +165,7 @@ local dirty = true -- the lists below need to be made again
 local function add(tag: string, part: Instance)
 	if part:IsA("BasePart") and part:IsDescendantOf(map) then
 		local offset = math.random()
-		if tag == "MapPalm" or tag == "MapFlowers" or tag == "MapVine" then -- the wind reaches plants one after another
+		if tag == "MapPalm" or tag == "MapFlowers" then -- the wind reaches plants one after another
 			local at = origin:PointToObjectSpace(part.Position)
 			offset = (at.X * 0.8 + at.Z * 0.6) / (config.Wind.Length * scale) + offset * config.Wind.Mix
 		end

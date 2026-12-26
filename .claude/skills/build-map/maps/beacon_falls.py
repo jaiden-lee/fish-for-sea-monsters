@@ -188,9 +188,6 @@ p = kit.piece("Flowers")
 for i in range(5): a = i * 72; p.block("Leaf" if i % 2 else "LeafDark", turn(a) @ Vector((1.3, .5, 0)), (2.4, .4, 1.4), yaw=a, roll=24, solid=False)
 for x, y, z, c in ((0, 2, 0, "Pink"), (1.7, 1.5, 1, "PinkDeep"), (-1.2, 1.3, 1.4, "Pink")):
     p.block("LeafDark", (x, y / 2, z), (.35, y, .35), solid=False).block(c, (x, y, z), (1.9, .4, .8), yaw=20, solid=False).block(c, (x, y + .02, z), (.8, .4, 1.9), yaw=20, solid=False).block("Butter", (x, y + .35, z), (.5, .5, .5), solid=False)
-p = kit.piece("Vine")                      # hangs on a cliff that faces +Z
-for x, l in ((-.55, 9), (.5, 6)): p.block("Leaf" if x > 0 else "LeafDark", (x, -l / 2, .25), (1, l, .5), solid=False)
-for x, y in ((-.4, -1.6), (.5, -3.4), (-.5, -5.4), (.4, -.6)): p.block("PinkDeep" if x > 0 else "Pink", (x, y, .6), (.9, .9, .5), solid=False)
 
 for a, r, lean in ((18, 93, -30), (41, 94, 60), (138, 94, 100), (162, 93, 210), (200, 93, 160), (222, 94, 250), (318, 94, 30), (340, 93, 20)): x, _, z = polar(r, a); palm(x, TOP, z, lean)
 palm(-29, TOP, 109.5, 160); palm(29, TOP, 109.5, 20)
@@ -198,8 +195,6 @@ palm(-29, 22, -108, 200); palm(-9, 30, -113, 120); palm(24, 30, -98.5, 330)
 for a, r, yaw in ((22, 95, 0), (45, 66, 40), (134, 96, 90), (158, 66, 130), (196, 95, 200), (322, 95, 60), (344, 66, 300)): x, _, z = polar(r, a); kit.place("Rocks", (x, TOP - .2, z), yaw, "Plants")
 for a, r, yaw in ((15, 92.5, 0), (25, 91.5, 70), (47, 69, 20), (75, 66, 10), (105, 66, 200), (132, 92, 80), (155, 68, 0), (165, 91, 50), (203, 91, 120), (225, 90.5, 0), (315, 91, 30), (336, 91, 300)): x, _, z = polar(r, a); kit.place("Flowers", (x, TOP, z), yaw, "Plants", tag="MapFlowers")
 for x, z, yaw in ((-28.6, 108.6, 0), (28.6, 108.8, 90), (-30, 90, 40), (30, 90, 10)): kit.place("Flowers", (x, TOP, z), yaw, "Plants", tag="MapFlowers")
-
-for x in (-24, -13, 13, 24): kit.place("Vine", (x, 25, -87), 0, "Plants", tag="MapVine")
 
 # invisible ramps over the stairs, so walking up is smooth. A wedge is high at +Z, so these are turned around
 kit.native("Ramp", (6, 21.6, 30), (30, 19.2, -99), "#A2C0D4", turn(180), shape="Wedge", transparency=1., collide=True, group="Island", shadow=False)

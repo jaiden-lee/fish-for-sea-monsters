@@ -378,7 +378,7 @@ Kai's art direction for Layout A, from December 25, 2026: a sunny lagoon with tw
 - A dark shape crosses the hole now and then, and a school of tiny fish flees from it. Only for looks.
 - Players wade in the water. Every dock has a ladder, steps lead out of the sea, and a step leads out of each pen.
 - In Studio it's 25% bigger than these sizes, because Kai wanted more room. The hole is about 150 studs wide and the island 250.
-- Palms, flowers and vines lean in a wind that rolls over the island, and the water flows calmly.
+- Palms and flowers lean in a wind that rolls over the island, and the water flows calmly.
 - It's built by the [build-map skill](../../.claude/skills/build-map/SKILL.md). To change it, edit [`beacon_falls.py`](../../.claude/skills/build-map/maps/beacon_falls.py).
 
 ### Sizes
