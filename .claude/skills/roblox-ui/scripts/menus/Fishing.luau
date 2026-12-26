@@ -59,7 +59,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	Kit.text(marker, "DepthLabel", 156, -18, 190, 60, "0 m", { Align = "Left", Max = 100, Stroke = 0.1 })
 	local tap = Kit.text(minigame, "TapLabel", 757, 552, 400, 56, "TAP TO THROW!", { Max = 90, Stroke = 0.1 })
 	Kit.pop(tap):AddTag("UiPulse")
-	button(minigame, "Leave", 545, 612, 190, 66, "Wood", "LEAVE", { Pad = 10 })
+	button(minigame, "Leave", 545, 612, 190, 66, "Red", "LEAVE", { Pad = 10 })
 
 	local hud = Kit.group(fishing, "DepthHud", 320, 40, 640, 160, { Visible = false })
 	Kit.text(hud, "Depth", 0, 0, 640, 100, "0 m", { Max = 100, Stroke = 0.09 })
@@ -73,7 +73,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	Kit.shape(details)
 	Kit.text(details, "Label", 14, 8, 432, 30, "Common", { Stroke = 0.1 })
 	text(catch, "Added", 242, 600, 32, "Added to your backpack", { Color = Ui.TextShade, Stroke = 0.1 })
-	button(catch, "Leave", 392, 592, 220, 80, "Wood", "LEAVE", { Pad = 4 })
+	button(catch, "Leave", 392, 592, 220, 80, "Red", "LEAVE", { Pad = 4 })
 	button(catch, "FishAgain", 640, 588, 280, 88, "Green", "FISH AGAIN", { Pulse = true, Sweep = true })
 
 	-- The luck dice ------------------------------------------------------------
@@ -147,7 +147,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	Kit.shape(gain)
 	Kit.icon(gain, "Icon", 0, 0, 64, "Anchor")
 	Kit.text(gain, "Label", 74, 4, 166, 56, "+1", { Align = "Left", Max = 90, Stroke = 0.1 })
-	button(training, "Leave", 545, 612, 190, 66, "Wood", "LEAVE", { Pad = 10 })
+	button(training, "Leave", 545, 612, 190, 66, "Red", "LEAVE", { Pad = 10 })
 
 	local boost = button(training, "Boost", 130, 270, 170, 160, "Blue", nil, { Round = 34, Outline = 5, Pulse = true, Sweep = true, Props = { Visible = false } })
 	Kit.icon(boost.Face, "Hand", 32, 2, 112, "Hand", { Rotation = -8 })

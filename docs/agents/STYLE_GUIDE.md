@@ -102,8 +102,8 @@ Decided:
 - **Font:** Fredoka One for everything.
 - **Wood:** every panel and card is dark brown, in every menu.
 - **One color per menu**, on its header and its own buttons. Selling is always red.
-- **Deep colors, not bright ones.** No aqua on the wood, no purple for the index, and no cream or porcelain boxes and buttons. Allison didn't like them.
-- The x2 button is `Blue`.
+- **Deep colors, not bright ones.** No aqua on the wood, no purple or brown for the index, and no cream or porcelain boxes and buttons. Allison didn't like them.
+- The x2 button is `Blue`, and Leave is always `Red`.
 - **Flat:** one color per box and per text, no gradients. The only exceptions are the rainbow luck number and the shine that slides over headers and buttons.
 - **Outlines:** every panel, card, button and bar has a thick, almost black brown outline (`#1F0E06`), and a thin lighter line inside it.
 - **Studs:** the same square studs as the map and the creatures, on every panel, header, card and button. They are faint, so text stays easy to read.
@@ -116,11 +116,11 @@ Which shade each menu has, and everything below, is proposed. The code for these
 | `Panel` | `#4A2713` | Every panel |
 | `Card` | `#6B3C20` | Cards on a panel |
 | `Well` | `#2A1409` | Sunk-in parts: empty bars, the search box, "Best for" |
-| `Wood` | `#A9652F` | The quiet buttons of any menu: X, Leave, Equipped. Also the rod's hotbar slot |
-| `Red` | `#C2302B` | Sell shop: header, Sell, Sell all. Also "NEW!" and the throw marker |
+| `Wood` | `#A9652F` | X buttons, Equipped, and the rod's hotbar slot |
+| `Red` | `#C2302B` | Sell shop: header, Sell, Sell all. Also Leave, "NEW!" and the throw marker |
 | `Green` | `#2E8B45` | Rod shop header, every button that costs doubloons, Equip, Fish again |
 | `Orange` | `#D06A1C` | My Creatures: tab, header, Pick up, Equip best. Also the fish limit sign |
-| `Brass` | `#B37A14` | Index: button, header, regions, progress bars |
+| `Navy` | `#24508F` | Index: button, header, regions, progress bars |
 | `Blue` | `#2F63AB` | Training: sign, depth bar and x2 |
 | `Gold` | `#FFC928` | Money and rewards: Welcome Back |
 | `Gray` | `#8A7565` | Can't be used now. It shakes "no" when tapped |

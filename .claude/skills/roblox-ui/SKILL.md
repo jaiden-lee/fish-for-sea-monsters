@@ -27,7 +27,7 @@ To change a menu, change its script in `scripts/menus/` and install it again. A 
 - **Studs:** a tiled `StudOverlay` on every panel, header, card and button. It's our own square stud, because models here never have round ones. Keep it faint: 0.8 to 0.9 transparent.
 - **Hard shadow:** a button's `Shadow` is a darker copy of its face, a little lower. Never a soft, blurry shadow.
 - **Fills:** use a name from `Palette.Ui.Fills`, or `Palette.Ui.Rarity[...]`. They are flat. Don't add gradients.
-- **One color per menu:** give its header and its own buttons the same fill, and the quiet buttons `Wood`. Selling is `Red`, buying is `Green`.
+- **One color per menu:** give its header and its own buttons the same fill, and its X `Wood`. Selling and Leave are `Red`, buying is `Green`.
 - **Font:** Fredoka One.
 - Tilt small things a little, such as icons and "NEW!", by 14 degrees at most.
 - Icons come from the sheet with `UiStyle.setIcon`. No emoji.

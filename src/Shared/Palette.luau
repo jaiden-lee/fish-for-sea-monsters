@@ -106,12 +106,12 @@ Palette.Ui = {
 		Panel = fill(hex("#4A2713")),
 		Card = fill(hex("#6B3C20")),
 		Well = fill(hex("#2A1409")), -- sunk in: bars and boxes
-		Wood = fill(hex("#A9652F")), -- the quiet buttons of any menu: close, leave. Also the rod's slot
+		Wood = fill(hex("#A9652F")), -- close buttons, the equipped rod, and the slot of the rod
 		-- Accents
-		Red = fill(hex("#C2302B")), -- selling, and "NEW!"
+		Red = fill(hex("#C2302B")), -- selling, leaving, and "NEW!"
 		Green = fill(hex("#2E8B45")), -- the rod shop, everything that buys, equip, and Fish again
 		Orange = fill(hex("#D06A1C")), -- My Creatures and the fish limit
-		Brass = fill(hex("#B37A14")), -- the index
+		Navy = fill(hex("#24508F")), -- the index
 		Blue = fill(hex("#2F63AB")), -- training and its x2
 		-- Any menu
 		Gold = fill(hex("#FFC928"), true), -- money and rewards
