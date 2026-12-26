@@ -554,7 +554,7 @@ Allison asked for music and sound effects like the ones in Snipe For Animals, on
 - **Don't copy audio from other games.** Ours comes from Roblox's Creator Store: music from APM, and effects from Pro Sound Effects and Roblox.
 - **To swap a sound,** change its `Id` in `src/Shared/Sounds.luau`, which lists every sound, its volume and when it plays. To play one, use `src/Client/Sfx.luau`.
 - They were picked by name, description and measured loudness. Nobody has listened to them all yet.
-- **Music:** three sunny island songs in a row, over and over. It gets quieter while fishing.
+- **Music (Allison's pick):** "Classic Easter" by AXS Music, over and over. It gets quieter while fishing.
 - **Throwing:** a whoosh, the reel spinning, a splash, then bubbles and an underwater hum until the player is back at the surface.
 - **Dice:** they rattle until the last one lands. Each one sounds higher than the last, and hits harder with more [luck](#luck).
 - **Bite and reveal:** deep pulses while the fish stares, then a lunge, a bite with a boom, and the reel. A short happy tune plays for every catch, and a bigger one for Epic and rarer.

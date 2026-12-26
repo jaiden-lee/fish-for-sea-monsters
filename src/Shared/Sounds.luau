@@ -1,7 +1,7 @@
 --!strict
 -- Every sound in the game. To swap one, change its Id, and listen if its Volume still fits.
 -- They all come from Roblox's Creator Store: music from APM, and effects from Pro Sound Effects
--- and Roblox. All of them were picked by name, description and loudness, not by ear.
+-- and Roblox. The effects were picked by name, description and loudness, not by ear.
 -- docs/agents/GAME_DESIGN.md says when each one plays. src/Client/Sfx.luau plays them.
 
 export type Sound = {
@@ -21,9 +21,7 @@ Sounds.Music = {
 	FadeTime = 0.8, -- seconds
 	-- They play in this order, over and over.
 	Tracks = {
-		{ Id = 1837464924, Volume = 0.5 }, -- Calypso Honey: steel drums and guitar, playful
-		{ Id = 1837465295, Volume = 0.55 }, -- Marimba Paradise: relaxed and summery
-		{ Id = 9047134822, Volume = 0.2 }, -- Tropical Breeze: Hawaiian
+		{ Id = 1836009208, Volume = 0.27 }, -- Classic Easter by AXS Music. Allison's pick
 	} :: { Sound },
 }
 
