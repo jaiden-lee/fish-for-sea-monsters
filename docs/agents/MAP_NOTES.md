@@ -6,18 +6,20 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 
 ## Status
 
-- **In Studio since December 25, 2026**, as `Workspace.Map.BeaconFalls`. The middle of the hole is at (700, 22, 0), next to the old test map, which is unchanged and still the one the game uses.
-- It's scaled to 1.25, because Kai asked for it bigger twice. `MapMotion` reads the scale from the model, so `BeaconFalls:ScaleTo()` is all it takes to change it.
+- **In Studio since December 25, 2026**, as `Workspace.Map.BeaconFalls`. The middle of the hole is at (700, 25, 0), next to the old test map, which is unchanged and still the one the game uses.
+- It's scaled to 1.4, because Kai asked for it bigger three times. `MapMotion` reads the scale from the model, so `BeaconFalls:ScaleTo()` is all it takes to change it.
 - `src/Client/MapMotion.local.luau` moves it, and `src/Client/MapCamera.local.luau` keeps the camera out of rocks. Their numbers are `MapMotion` in `GameConfig`.
 - Invisible parts named `Ramp` lie over both stairs and the step in each pen, so walking there is smooth.
 - The files are on Kai's computer, in `Documents/GameModels/FishiModels/BeaconFalls`. `make_map.py` makes them again anywhere.
-- Tested in Studio: hitboxes match what you see, except the ramps and the rope wraps on posts, which stick out a little on purpose. The path, both stairs and all six pens can be walked without getting stuck or jumping. The movement script takes about 1 ms per frame on Kai's laptop, at 60 FPS.
+- Tested in Studio: hitboxes match what you see, except the ramps and the rope wraps on posts, which stick out a little on purpose. The path, both stairs and all six pens can be walked without getting stuck or jumping. The movement script takes about 0.8 ms per frame on Kai's laptop, at 60 FPS.
+- The map is light to draw: about 52,000 triangles and 76 draw calls from above, all in view. Shadows used to cost more than twice that, and they are off in the whole game for now (`GlobalShadows` in Lighting).
+- Movement skips what's behind the camera. Plants, floats and foam move every frame near the camera, and every second frame farther away.
 
 ## Check first
 
 - [ ] **See-through water.** It's the `Transparency` of each part in `WaterSheets`: the hole is 0.12, the sea 0.15 and the pens 0.25. Higher is clearer.
 - [ ] **Bobber.** Is it easy to see in the hole? Try it when casting works on this map.
-- [ ] **Speed on a phone.** Not tested. The map moves about 230 parts and 140 bones, the slow ones every second frame. If it's too much, lower `SmallDistance` first.
+- [ ] **Speed on a phone.** Not tested. The map moves about 230 parts and 140 bones, minus what's behind the camera. If it's too much, lower `SmoothDistance` and `SmallDistance` first.
 
 ## Could be better
 
