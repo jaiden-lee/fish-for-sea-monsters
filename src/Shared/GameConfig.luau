@@ -283,8 +283,6 @@ GameConfig.NewPlayer = {
 GameConfig.Offline = {
 	MaxSeconds = 8 * 60 * 60,
 	MinSecondsToShow = 60, -- a shorter time away still pays, but without the message
-	FullSizeScreenHeight = 600, -- pixels, smaller screens get a smaller message
-	MinScale = 0.75,
 }
 
 -- Doubloons per second for a fish in a pond. Each region deeper earns more.
@@ -303,8 +301,6 @@ GameConfig.Stats = {
 -- The sell shop and the rod shop. Each is a model in Workspace.Map.Shops.
 GameConfig.Shops = {
 	SellSeconds = 60, -- a fish sells for this many seconds of its income
-	ScreenMargin = 12, -- pixels
-	MaxScale = 1.2, -- how much big screens may enlarge the panels
 
 	-- Server checks
 	MinSecondsBetweenActions = 0.1,
@@ -326,7 +322,6 @@ GameConfig.Creatures = {
 -- The Creature Index.
 GameConfig.Index = {
 	ShowRarity = true, -- false hides the rarity names and colors
-	ScreenMargin = 12, -- pixels
 }
 
 -- Top to bottom. Each region uses the layer with the same number in

@@ -41,24 +41,24 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	end
 	local marker = Kit.box(meter, "Marker", -20, 418, 144, 24, "Lure", { Round = 10, Outline = 4, Studs = false, Props = { ZIndex = 4 } })
 	Kit.icon(marker, "Icon", -34, -20, 64, "Bobber", { Rotation = 14, ZIndex = 5 })
-	Kit.text(marker, "DepthLabel", 156, -18, 190, 60, "0 m", { Align = "Left", Max = 64, Stroke = 0.1 })
-	local tap = Kit.text(minigame, "TapLabel", 757, 552, 400, 56, "TAP TO THROW!", { Fill = Kit.TITLE, Max = 60, Stroke = 0.1 })
+	Kit.text(marker, "DepthLabel", 156, -18, 190, 60, "0 m", { Align = "Left", Max = 100, Stroke = 0.1 })
+	local tap = Kit.text(minigame, "TapLabel", 757, 552, 400, 56, "TAP TO THROW!", { Fill = Kit.TITLE, Max = 90, Stroke = 0.1 })
 	Kit.pop(tap):AddTag("UiPulse")
-	button(minigame, "Leave", 545, 612, 190, 66, "Cream", "LEAVE", nil)
+	button(minigame, "Leave", 545, 612, 190, 66, "Cream", "LEAVE", { Pad = 10 })
 
 	local hud = Kit.group(fishing, "DepthHud", 320, 40, 640, 160, { Visible = false })
-	Kit.text(hud, "Depth", 0, 0, 640, 100, "0 m", { Max = 90, Fill = Kit.TITLE, Stroke = 0.09 })
+	Kit.text(hud, "Depth", 0, 0, 640, 100, "0 m", { Max = 100, Fill = Kit.TITLE, Stroke = 0.09 })
 	Kit.text(hud, "Region", 0, 102, 640, 50, "", { Color = Palette.Glow, Stroke = 0.1 })
 	layer(fishing, "Frame", "Flash", { BackgroundColor3 = Palette.Pearl, Visible = false, ZIndex = 9 })
 
 	local catch = layer(fishing, "Frame", "CatchCard", { Visible = false })
 	text(catch, "Title", 34, 600, 46, "You caught a", { Fill = Kit.TITLE, Stroke = 0.1 })
-	Kit.pop(text(catch, "FishName", 82, 1000, 96, "Minnow", { Max = 92, Stroke = 0.09 }))
+	Kit.pop(text(catch, "FishName", 82, 1000, 96, "Minnow", { Max = 100, Stroke = 0.09 }))
 	local details = Kit.box(catch, "Details", 410, 186, 460, 46, Ui.Rarity.Common, { Round = 16, Outline = 4, Shine = true, Props = { ZIndex = 5 } })
 	Kit.shape(details)
 	Kit.text(details, "Label", 14, 8, 432, 30, "Common", { Stroke = 0.1 })
 	text(catch, "Added", 242, 600, 32, "Added to your backpack", { Color = Palette.Glow, Stroke = 0.1 })
-	button(catch, "Leave", 392, 592, 220, 80, "Cream", "LEAVE", nil)
+	button(catch, "Leave", 392, 592, 220, 80, "Cream", "LEAVE", { Pad = 4 })
 	button(catch, "FishAgain", 640, 588, 280, 88, "Lure", "FISH AGAIN", { Pulse = true, Sweep = true })
 
 	-- The luck dice ------------------------------------------------------------
@@ -68,7 +68,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 		BackgroundTransparency = 1, Image = UiStyle.Images.Rays, ImageColor3 = Palette.Butter, ImageTransparency = 0.35, Visible = false,
 	})
 	Kit.shape(rays)
-	local amount = text(luck, "Amount", 112, 1024, 96, "Luck x1", { Max = 92, Stroke = 0.09 })
+	local amount = text(luck, "Amount", 112, 1024, 96, "Luck x1", { Max = 100, Stroke = 0.09 })
 	Kit.pop(amount)
 	local rainbow = Instance.new("UIGradient")
 	rainbow.Name = "Rainbow"
@@ -108,7 +108,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 		Kit.make("Frame", face, `Dot{dot}`, 29 + column * 25, 24 + row * 24, 16, 16, { BackgroundColor3 = Ui.Outline, ZIndex = 4 })
 	end
 	Kit.corner(Kit.make("Frame", face, "White", 8, 8, 108, 108, { BackgroundColor3 = WHITE, BackgroundTransparency = 1, ZIndex = 5 }), 14)
-	Kit.text(die, "Multiplier", -20, -66, 164, 58, "x6", { Max = 64, Fill = Ui.Fills.Gold, Stroke = 0.1 })
+	Kit.text(die, "Multiplier", -20, -66, 164, 58, "x6", { Max = 100, Fill = Ui.Fills.Gold, Stroke = 0.1 })
 
 	local spark = Kit.make("Frame", luck, "SparkTemplate", 0, 0, 16, 16, { Visible = false, ZIndex = 7 })
 	Kit.shape(spark)
@@ -118,7 +118,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local cinema = (StarterGui :: any).CinemaGui:Clone()
 	Kit.setDesign(cinema, 1280, 720)
 	cinema.BiteText:Destroy()
-	Kit.pop(text(cinema, "BiteText", 494, 1000, 116, "SOMETHING BIT!", { Max = 110, Color = Palette.Lure, Stroke = 0.09, Props = { Visible = false } }))
+	Kit.pop(text(cinema, "BiteText", 494, 1000, 116, "SOMETHING BIT!", { Max = 100, Color = Palette.Lure, Stroke = 0.09, Props = { Visible = false } }))
 
 	-- Training -----------------------------------------------------------------
 	local training = Kit.gui("TrainingGui", 5, "DeviceSafeInsets")
@@ -128,15 +128,15 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	Kit.shape(bar)
 	Kit.icon(bar, "Icon", -38, -12, 70, "Anchor", { Rotation = -10, ZIndex = 6 })
 	text(training, "BoostTime", 134, 400, 44, "", { Fill = Ui.Fills.Gold, Stroke = 0.1, Props = { Visible = false } })
-	local gain = Kit.group(training, "GainTemplate", 300, 300, 240, 64, { Visible = false })
+	local gain = Kit.group(training, "GainTemplate", 350, 300, 240, 64, { Visible = false })
 	Kit.shape(gain)
 	Kit.icon(gain, "Icon", 0, 0, 64, "Anchor")
-	Kit.text(gain, "Label", 74, 4, 166, 56, "+1", { Align = "Left", Max = 60, Stroke = 0.1 })
-	button(training, "Leave", 545, 612, 190, 66, "Cream", "LEAVE", nil)
+	Kit.text(gain, "Label", 74, 4, 166, 56, "+1", { Align = "Left", Max = 90, Stroke = 0.1 })
+	button(training, "Leave", 545, 612, 190, 66, "Cream", "LEAVE", { Pad = 10 })
 
 	local boost = button(training, "Boost", 130, 270, 170, 160, "Lure", nil, { Round = 34, Outline = 5, Pulse = true, Sweep = true, Props = { Visible = false } })
 	Kit.icon(boost.Face, "Hand", 32, 2, 112, "Hand", { Rotation = -8 })
-	Kit.text(boost.Face, "Multiplier", 78, 88, 100, 74, "x2", { Max = 80, Fill = Ui.Fills.Gold, Stroke = 0.1, Props = { Rotation = 6, ZIndex = 5 } })
+	Kit.text(boost.Face, "Multiplier", 78, 88, 100, 74, "x2", { Max = 100, Fill = Ui.Fills.Gold, Stroke = 0.1, Props = { Rotation = 6, ZIndex = 5 } })
 	-- Where the x2 button can show up.
 	local spots = Instance.new("Folder")
 	spots.Name = "BoostSpots"

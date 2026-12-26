@@ -13,7 +13,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local value = Kit.box(panel, "Value", 16, 78, 508, 86, "Card", { Round = 16, Outline = 3, Shine = true, StudTransparency = 0.88, Props = { ZIndex = 3 } })
 	Kit.text(value, "Heading", 16, 10, 220, 24, "Backpack value", { Align = "Left" })
 	Kit.money(value, "Money", 16, 38, 230, 38, "Left")
-	Kit.button(value, "SellAll", 262, 12, 232, 58, "Green", "Sell all", { Sweep = true, Props = { ZIndex = 4 } })
+	Kit.button(value, "SellAll", 262, 12, 232, 58, "Green", "Sell all", { Pad = 8, Sweep = true, Props = { ZIndex = 4 } })
 	Kit.text(panel, "Heading", 20, 172, 96, 24, "Backpack", { Align = "Left" })
 	Kit.text(panel, "Count", 124, 172, 100, 24, "0", { Align = "Left", Color = Ui.TextShade })
 	Kit.list(panel, "List", 8, 198, 524, 294, 10)
@@ -21,7 +21,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 
 	local fishCard = Kit.fishCard(sell, 512, 112, 220)
 	Kit.money(fishCard, "Price", 366, 10, 134, 34)
-	Kit.button(fishCard, "Sell", 368, 48, 130, 50, "Red", "Sell", { Pad = 6, Props = { ZIndex = 4 } })
+	Kit.button(fishCard, "Sell", 368, 48, 130, 50, "Red", "Sell", { Pad = 13, Props = { ZIndex = 4 } })
 
 	-- Rod shop -----------------------------------------------------------------
 	local rods = Kit.gui("RodShopGui", 8)
@@ -55,7 +55,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0.03, 0)
 	layout.Parent = dice
-	local buy = Kit.button(card, "Buy", 14, 292, 212, 50, "Gold", "Equip", { Pad = 5, Props = { ZIndex = 4 } })
+	local buy = Kit.button(card, "Buy", 14, 292, 212, 50, "Gold", "Equip", { Pad = 13, Props = { ZIndex = 4 } })
 	Kit.money(buy.Face, "Money", 10, 8, 192, 34, "Center", true)
 
 	-- A die that shows a 6.

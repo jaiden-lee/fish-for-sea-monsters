@@ -50,9 +50,9 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 		PlaceholderText = "Search...", PlaceholderColor3 = Ui.Fills.Gray.Top, TextColor3 = Ui.Text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
 	})
 	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 48
+	limit.MaxTextSize = 90
 	limit.Parent = search
-	local close = Kit.button(panel, "Close", 664, 8, 40, 38, "Red", nil, { Pad = 14, Round = 10, Props = { ZIndex = 5 } })
+	local close = Kit.button(panel, "Close", 664, 8, 40, 38, "Red", nil, { Pad = 21, Round = 10, Props = { ZIndex = 5 } })
 	Kit.icon(close.Face, "Icon", 9, 8, 22, "Close")
 
 	local list = Kit.list(panel, "List", 10, 54, 696, 272, 0)
@@ -84,9 +84,9 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	Kit.text(slot.Face, "Number", 5, 2, 20, 20, "1", { Align = "Left", Stroke = 0.1, Props = { ZIndex = 5 } })
 
 	local card = item("CardTemplate", 106, 108, 16)
-	Kit.picture(card.Face, 16, 2, 74)
-	Kit.text(card.Face, "FishName", 4, 68, 98, 20, "", { Stroke = 0.1, Props = { ZIndex = 4 } })
-	Kit.text(card.Face, "Info", 4, 87, 98, 16, "", { Stroke = 0.1, Color = Ui.TextShade, Props = { ZIndex = 4 } })
+	Kit.picture(card.Face, 19, 0, 68)
+	Kit.text(card.Face, "FishName", 3, 61, 100, 25, "", { Stroke = 0.1, Props = { ZIndex = 4 } })
+	Kit.text(card.Face, "Info", 3, 85, 100, 19, "", { Stroke = 0.1, Color = Ui.TextShade, Props = { ZIndex = 4 } })
 
 	-- Coins that fly to the doubloons -----------------------------------------
 	local effects = Kit.gui("EffectsGui", 20)

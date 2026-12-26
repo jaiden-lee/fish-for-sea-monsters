@@ -36,7 +36,7 @@ To change a menu, change its script in `scripts/menus/` and install it again. A 
 
 - Give places and sizes in design pixels. The kit writes them as Scale, and only stud tiles are in pixels.
 - Anchor everything in the middle, and give anything that must keep its shape a `UIAspectRatioConstraint` (`Kit.shape`).
-- Every text is `TextScaled` with a `UITextSizeConstraint`. The limit is 48, or more for big numbers such as luck.
+- Every text is `TextScaled` with a `UITextSizeConstraint`. The limit is 90, or 100 for big numbers such as luck. It counts real pixels, so with 48 the text looks tiny inside its button on a 1080p screen.
 - Big panels use `Kit.panel` and `UiStyle.setOpen`, which makes them fill small screens and stay moderate on big ones.
 - `CoreUISafeInsets` for menus. Fishing and training use `DeviceSafeInsets`, because they cover the whole screen.
 - Anything to tap is at least 44 pixels tall on a phone. `Pad` makes the part to tap bigger than the button looks.
