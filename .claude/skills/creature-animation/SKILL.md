@@ -129,6 +129,15 @@ The settings match the stud-modeling skill, except that `ARMATURE` and Bake Anim
 4. For the next creature of the same kind, import only its model and use the same ID.
 5. A creature has no Humanoid, so it needs an `AnimationController` with an `Animator` inside to play it.
 
+**Don't import many files at once.** On December 25, 2026, 87 files gave 58 models or fewer, and 60 gave 21. The importer uploads everything, then Roblox refuses its permission requests with "429 Too Many Requests", and those models never appear. Every retry uploads new copies. Import about 5 at a time.
+
+**If models went missing, rebuild them instead of importing again.** Studio's log in `%LOCALAPPDATA%/Roblox/logs` lists the animation, mesh and texture ID of each one after "Failed to grant experience access". The mesh keeps its skeleton:
+1. Make the part with `AssetService:CreateMeshPartAsync`, and read its bones from `CreateEditableMeshAsync` with `GetBones`, `GetBoneName`, `GetBoneParent` and `GetBoneCFrame`. The bone CFrames are relative to the mesh, so convert each one to its parent.
+2. Put the texture in a `SurfaceAppearance`, and add an `AnimationController` with an `Animator`.
+3. The mesh's head points to +Z, so turn the part's `PivotOffset` by 180 degrees. Then the model faces -Z.
+
+All 87 creatures in `Workspace.Creatures` were made this way. Their `MeshId` and `TextureId` are in the CSV below, so they never need importing again unless the model changes.
+
 **Uploaded animations.** An animation only plays in the live game once it's uploaded. All IDs are in [`docs/agents/creature-animations.csv`](../../../docs/agents/creature-animations.csv).
 
 **One animation per creature, never a duplicate:**
