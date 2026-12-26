@@ -61,6 +61,7 @@ result = m.export()          # only for things that don't move: writes the FBX a
 - After the initial block-out, look at the renders from the front, side, top, back and 3/4 angles, next to the concept art.
 - Critique proportions, part intersections, silhouette, stray blocks and symmetry. Check that every stud is square and whole. Check that nothing pokes through the eyes.
 - Run at least 2–3 polish passes before finishing.
+- **Leave no pictures behind (Kai's rule):** test pictures and videos are only for checking. Render to a temp folder and delete them when the model is done. Keep textures.
 
 ## 6. Export for Roblox
 **Creatures:** don't use `m.export()`. Save the `.blend`, then follow the [creature-animation skill](../creature-animation/SKILL.md), which writes one `<name>.fbx` with the animation inside. The rest of this section is for things that don't move.

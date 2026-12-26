@@ -54,6 +54,7 @@ It takes about 20 seconds. `--fast` skips the pictures, and `--only spawn,aerial
 - Check the colors under both lights, `midday` and `afternoon`. Set `light` in `VIEWS`. It's only a rough guess of Roblox's light, so check again in Studio.
 - Look at every picture next to the concept art. Fix, rebuild and look again, 2 or 3 times.
 - `problems` in `report.json` must be empty.
+- **Leave no pictures behind (Kai's rule):** test pictures and videos are only for checking. Delete them from the output folder when the work is done, for maps and layers. Keep `*_Texture.png` and, for a map, `<Name>_*.png`: those are the real textures. Pictures in `docs/concept_art/` stay.
 
 ## 4. Moving parts
 
