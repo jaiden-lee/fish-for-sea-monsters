@@ -14,7 +14,7 @@ end
 local meshes, line = {}, nil
 for _, part in ROOT:GetDescendants() do
 	if part:IsA("MeshPart") then
-		if part.Name == "RodLine" then
+		if string.match(part.Name, "^RodLine") then -- an upload may call it RodLine.001
 			line = part
 		else
 			meshes[part.Name] = part

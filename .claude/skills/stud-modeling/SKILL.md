@@ -98,5 +98,7 @@ python .claude/skills/stud-modeling/rods/make_rods.py --out <folder> --pictures 
 - A rod is a `Body` that stays still, a `Reel` that turns with the crank, and extra pieces such as `Halo1`. Each has its own pivot. A color that starts with `*` glows and becomes its own Neon mesh.
 - **All rods share one string and bobber.** The string bends with a chain of 7 bones, and `RodLineSway` is its looping animation. Upload that animation once and replace it when it changes.
 - The string hangs straight down when the rod leans 40 degrees forward, as in the hand. If that angle changes in `BackpackService`, change `LEAN` too.
-- After importing both files into Workspace, run [`rods/studio_rods.luau`](rods/studio_rods.luau). It sorts the pieces into `ReplicatedStorage.ToolModels.Rods`.
+- **In Studio now:** `AllRods` is asset 107109999767686, `RodLine` 119751006165084 and the sway animation 126663549186674. They belong to the group.
+- Uploading an FBX file with `open_cloud_invoke` works once the user has approved its folder, even if `get_permissions` lists none. It leaves out the animation, so [`rods/studio_rod_sway.luau`](rods/studio_rod_sway.luau) makes the sway again.
+- With both files in Workspace, run [`rods/studio_rods.luau`](rods/studio_rods.luau). It sorts the pieces into `ReplicatedStorage.ToolModels.Rods`.
 - In the game, `src/Shared/RodModel.luau` makes a rod and `src/Client/RodMotion.local.luau` turns the reel and moves the glow.
