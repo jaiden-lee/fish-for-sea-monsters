@@ -83,9 +83,9 @@ local function xAlong(direction: Vector3): CFrame
 	return CFrame.lookAlong(Vector3.zero, direction, up) * CFrame.Angles(0, math.pi / 2, 0)
 end
 
--- The bobber of the rods, on its own. See "Fishing rods" in the stud-modeling skill. Its pivot is the middle of its ball.
+-- The bobber of the player's own rod.
 local function makeFloat(parent: Instance): Model
-	local float = (ReplicatedStorage:WaitForChild("ToolModels"):WaitForChild("Bobber") :: Model):Clone()
+	local float = RodModel.makeBobber(Players.LocalPlayer:GetAttribute("EquippedRod") :: string?)
 	float.Parent = parent
 	return float
 end
@@ -148,6 +148,7 @@ function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ()
 		bobber = makePart("Hook", Vector3.one * 0.8, Color3.new(1, 1, 1), folder), -- invisible. Effects follow it, and its size is the size of the float
 		float = makeFloat(folder), -- the bobber you see
 		floatUp = UP, -- where its top points
+		floatTurn = 0, -- radians around the line
 		destroyed = false,
 	}, CastCutscene) :: any
 
@@ -297,6 +298,7 @@ function CastCutscene._moveFloat(self: any, dt: number)
 		local sway = math.rad(lineSettings.FloatSway) * CastCutscene.effectAmount()
 		local time = os.clock() * lineSettings.DeepSway
 		goal = Vector3.new(math.sin(time) * sway, 1, math.cos(time * 0.7) * sway).Unit
+		self.floatTurn += dt * lineSettings.FloatSpin * 2 * math.pi
 	end
 	local up = self.floatUp:Lerp(goal, 1 - math.exp(-lineSettings.FloatTurnSpeed * dt))
 	up = if up.Magnitude > 0.05 then up.Unit else goal -- it can't turn through its own middle
@@ -310,8 +312,8 @@ function CastCutscene._moveFloat(self: any, dt: number)
 	local side = self.root.CFrame.RightVector
 	side = side - up * side:Dot(up)
 	local right = if side.Magnitude > 0.05 then side.Unit else self.root.CFrame.LookVector
-	self.float:PivotTo(CFrame.fromMatrix(self.hookPosition, right, up))
-	self.hookAttachment.Position = up * RodModel.FLOAT_TOP * size
+	self.float:PivotTo(CFrame.fromMatrix(self.hookPosition, right, up) * CFrame.Angles(0, self.floatTurn, 0))
+	self.hookAttachment.Position = up * self.float:GetAttribute("Top") * size
 end
 
 -- Hides the bobber and the line, before the fish shows.

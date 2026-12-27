@@ -96,13 +96,18 @@ All 15 rods come from [`rods/rods.py`](rods/rods.py), one short block of code pe
 python .claude/skills/stud-modeling/rods/make_rods.py --out <folder> --pictures <temp folder>
 ```
 
-- It writes `AllRods.fbx` with every rod, `RodLine.fbx` with the string, `Bobber.fbx` with the bobber alone, and `rods.json`. `problems` must be empty. Try one rod with `--only Surge`.
+- It writes `AllRods.fbx` with every rod, `Bobbers.fbx` with the bobber of each one, `RodLine.fbx` with the string, and `rods.json`. `problems` must be empty. Try one rod with `--only Surge`.
 - A rod is a `Body` that stays still, a `Reel` that turns with the crank, and extra pieces such as `Halo1`. Each has its own pivot. A color that starts with `*` glows and becomes its own Neon mesh.
-- **All rods share one string and bobber.** The string bends with a chain of 7 bones, and `RodLineSway` is its looping animation. Upload that animation once and replace it when it changes.
-- **The bobber** is [`rods/bobber.py`](rods/bobber.py). The same one hangs on the rod and sinks after a throw, as `ReplicatedStorage.ToolModels.Bobber`. Its tip is Neon, so it shows in dark water. `CastCutscene` moves it, and `CastLine.FloatScale` in `GameConfig` sets its size.
+- **All rods share one string.** It bends with a chain of 7 bones, and `RodLineSway` is its looping animation. Upload that animation once and replace it when it changes.
+- **Every rod has its own bobber, and they get cooler in shop order (asked for by Kai).** They are in [`rods/bobbers.py`](rods/bobbers.py), one short block of code each. Every one takes the idea and colors of its rod, such as an acorn for Canopy and a black hole for Event Horizon.
+  - All of them keep the glowing coral `*Tip`, so players always find their hook.
+  - Simple ones come first, then more shapes, then glow, and from Afterglow up pieces that turn (`Spin1` and `Spin2`).
+  - Limit 1,200 triangles. Paint glowing spots only on blocks at the outside, or the hidden ones leave holes inside.
+  - The same model hangs on the rod and sinks after a throw. `RodMotion` keeps it on the last bone of the string and turns its pieces (`BobberMoves`). `CastCutscene` moves it in a throw, and `CastLine.FloatScale` sets its size there.
+- A bone that moves no part of the mesh is dropped by the importer. That's why the bobber follows `Line7`.
 - The string hangs straight down when the rod leans 40 degrees forward, as in the hand. If that angle changes in `BackpackService`, change `LEAN` too.
-- **In Studio now:** `AllRods` is asset 107109999767686, `RodLine` 119751006165084, `Bobber` 130007238499599 and the sway animation 126663549186674. They belong to the group.
+- **In Studio now:** `AllRods` is asset 107109999767686, `RodLine` 119751006165084, `Bobbers` 130007238499599 and the sway animation 126663549186674. They belong to the group.
 - Uploading an FBX file with `open_cloud_invoke` works once the user has approved its folder, even if `get_permissions` lists none. It leaves out the animation, so [`rods/studio_rod_sway.luau`](rods/studio_rod_sway.luau) makes the sway again.
 - To change an uploaded model, send the new file with PATCH to `/assets/v1/assets/<ID>` instead of uploading a second one, then insert it again. If the bones stay the same, the sway animation still fits.
-- With all three files in Workspace, run [`rods/studio_rods.luau`](rods/studio_rods.luau). It sorts the pieces into `ReplicatedStorage.ToolModels.Rods`, and makes `ToolModels.Bobber`.
+- With all three files in Workspace, run [`rods/studio_rods.luau`](rods/studio_rods.luau). It sorts the pieces into `ReplicatedStorage.ToolModels.Rods`, each with its `Line` and `Bobber`. Without `AllRods` in Workspace it only replaces the strings and bobbers.
 - In the game, `src/Shared/RodModel.luau` makes a rod and `src/Client/RodMotion.local.luau` turns the reel and moves the glow.

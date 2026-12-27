@@ -152,6 +152,7 @@ GameConfig.CastLine = {
 	FloatScale = 1.4, -- how big the bobber is next to HookSize
 	FloatTurnSpeed = 12, -- how fast it turns after the line
 	FloatSway = 9, -- degrees it rocks under water
+	FloatSpin = 0.1, -- turns a second under water, so you see all its sides
 
 	-- The bobber dips and pops up once before it sinks. ExtraDiveTime comes on top of DiveTime in CastLaunch.
 	ExtraDiveTime = 0.35,
@@ -318,6 +319,11 @@ GameConfig.RodMotion = {
 			Halo2 = { Axis = Vector3.yAxis, Speed = -0.15 },
 		},
 	} :: { [string]: { [string]: RodMove } },
+	-- The turning pieces of a bobber, the same for all rods. See bobbers.py in the stud-modeling skill.
+	BobberMoves = {
+		Spin1 = { Axis = Vector3.yAxis, Speed = 0.35 },
+		Spin2 = { Axis = Vector3.yAxis, Speed = -0.25 },
+	} :: { [string]: RodMove },
 	Glow = {
 		Eclipse = { Speed = 0.25, Dim = 0.25 },
 		Afterglow = { Speed = 0.6, Dim = 0.5, Late = 0.35 },
