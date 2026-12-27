@@ -23,6 +23,7 @@ export type Region = {
 	Room: number, -- studs around the fishing line without scenery
 	Water: Color3, -- water color at the top of the region
 	LuckNeeded: number, -- the luck that gives the normal chances here. Less makes everything good rarer
+	TrainingNeeded: number, -- training to get from its top to its bottom, see Anchors
 }
 
 export type Fish = {
@@ -354,13 +355,12 @@ GameConfig.CatchChance = {
 
 -- Standing at the training spot raises Depth by itself.
 GameConfig.Training = {
-	DepthPerGain = 1, -- meters for every anchor level. The starter anchor is level 1
-	GainEvery = 1, -- seconds
+	GainEvery = 3, -- seconds
 
 	-- The x2 button that pops up while training.
 	Boost = {
 		Multiplier = 2,
-		LastsFor = 5, -- seconds of faster training after a tap
+		LastsFor = 6, -- seconds of faster training after a tap. A multiple of GainEvery, so every tap doubles as many gains
 		StaysFor = 4, -- seconds the button waits for a tap
 		MinGap = 3, -- seconds without a button, picked at random between these two
 		MaxGap = 7,
@@ -384,6 +384,32 @@ GameConfig.Training = {
 	CameraLean = 3, -- studs it moves closer at the same time
 	GainFloatTime = 0.9, -- seconds a "+1" floats up
 }
+
+-- Every anchor in order. Gain is the training it gives every GainEvery seconds. How much training a region
+-- needs is TrainingNeeded in Regions. That grows faster than Gain, so every region takes longer than the last.
+-- Saves use the position in this list, so only add new ones at the end.
+GameConfig.Anchors = {
+	{ Name = "Rusty", Gain = 1, Price = 0 },
+	{ Name = "Coral", Gain = 2, Price = 250 },
+	{ Name = "Kelp", Gain = 3, Price = 700 },
+	{ Name = "Driftwood", Gain = 5, Price = 2000 },
+	{ Name = "Bronze", Gain = 8, Price = 6000 },
+	{ Name = "Marble", Gain = 13, Price = 16e3 },
+	{ Name = "Sunken Gold", Gain = 20, Price = 45e3 },
+	{ Name = "Moonlit", Gain = 32, Price = 120e3 },
+	{ Name = "Jellyglow", Gain = 50, Price = 350e3 },
+	{ Name = "Bone", Gain = 80, Price = 1e6 },
+	{ Name = "Crystal", Gain = 130, Price = 2.7e6 },
+	{ Name = "Deepsteel", Gain = 200, Price = 7.5e6 },
+	{ Name = "Ember", Gain = 320, Price = 20e6 },
+	{ Name = "Magma", Gain = 500, Price = 60e6 },
+	{ Name = "Obsidian", Gain = 800, Price = 160e6 },
+	{ Name = "Stardust", Gain = 1300, Price = 450e6 },
+	{ Name = "Nebula", Gain = 2000, Price = 1.3e9 },
+	{ Name = "Titan", Gain = 3200, Price = 3.5e9 },
+	{ Name = "Leviathan", Gain = 5000, Price = 10e9 },
+	{ Name = "World", Gain = 8000, Price = 28e9 },
+} :: { { Name: string, Gain: number, Price: number } }
 
 GameConfig.Backpack = {
 	HotbarSlots = 10, -- slot 1 is always the rod
@@ -424,11 +450,9 @@ GameConfig.Pond = {
 	DropHeight = 12,
 }
 
--- The signs in front of each pond. Every purchase gives one more, and the next one
--- costs PriceGrowth times as much. Without a Max it never ends.
+-- The signs in front of each pond. The training sign sells Anchors.
 GameConfig.Upgrades = {
-	FishLimit = { FirstPrice = 500, PriceGrowth = 2.5, Max = 20 }, -- fish slots in the pond
-	Training = { FirstPrice = 250, PriceGrowth = 2 } :: { FirstPrice: number, PriceGrowth: number, Max: number? }, -- anchor levels
+	FishLimit = { FirstPrice = 500, PriceGrowth = 2.5, Max = 20 }, -- fish slots in the pond. Every next one costs PriceGrowth times as much
 
 	-- Server checks
 	Reach = 40, -- studs from the sign
@@ -563,14 +587,14 @@ GameConfig.Index = {
 
 -- Top to bottom. Every region has a layer with its own scenery in Workspace.Map.FishingLayers.
 GameConfig.Regions = {
-	{ Name = "Coral Reef", Layer = "1_CoralReef", StartDepth = 0, Room = 40, Water = Palette.Water.CoralReef, LuckNeeded = 1 },
-	{ Name = "Kelp Forest", Layer = "2_KelpForest", StartDepth = 50, Room = 42, Water = Palette.Water.KelpForest, LuckNeeded = 3 },
-	{ Name = "Sunken City", Layer = "3_SunkenCity", StartDepth = 150, Room = 46, Water = Palette.Water.SunkenCity, LuckNeeded = 9 },
-	{ Name = "Midnight Zone", Layer = "4_MidnightZone", StartDepth = 400, Room = 50, Water = Palette.Water.MidnightZone, LuckNeeded = 27 },
-	{ Name = "The Abyss", Layer = "5_TheAbyss", StartDepth = 800, Room = 56, Water = Palette.Water.TheAbyss, LuckNeeded = 81 },
-	{ Name = "Volcanic Trench", Layer = "6_VolcanicTrench", StartDepth = 1500, Room = 64, Water = Palette.Water.VolcanicTrench, LuckNeeded = 243 },
-	{ Name = "The Void", Layer = "7_TheVoid", StartDepth = 3000, Room = 72, Water = Palette.Water.TheVoid, LuckNeeded = 729 },
-	{ Name = "Unknown", Layer = "8_Unknown", StartDepth = 5000, Room = 84, Water = Palette.Water.Unknown, LuckNeeded = 2187 },
+	{ Name = "Coral Reef", Layer = "1_CoralReef", StartDepth = 0, Room = 40, Water = Palette.Water.CoralReef, LuckNeeded = 1, TrainingNeeded = 60 },
+	{ Name = "Kelp Forest", Layer = "2_KelpForest", StartDepth = 50, Room = 42, Water = Palette.Water.KelpForest, LuckNeeded = 3, TrainingNeeded = 200 },
+	{ Name = "Sunken City", Layer = "3_SunkenCity", StartDepth = 150, Room = 46, Water = Palette.Water.SunkenCity, LuckNeeded = 9, TrainingNeeded = 1000 },
+	{ Name = "Midnight Zone", Layer = "4_MidnightZone", StartDepth = 400, Room = 50, Water = Palette.Water.MidnightZone, LuckNeeded = 27, TrainingNeeded = 7000 },
+	{ Name = "The Abyss", Layer = "5_TheAbyss", StartDepth = 800, Room = 56, Water = Palette.Water.TheAbyss, LuckNeeded = 81, TrainingNeeded = 50e3 },
+	{ Name = "Volcanic Trench", Layer = "6_VolcanicTrench", StartDepth = 1500, Room = 64, Water = Palette.Water.VolcanicTrench, LuckNeeded = 243, TrainingNeeded = 300e3 },
+	{ Name = "The Void", Layer = "7_TheVoid", StartDepth = 3000, Room = 72, Water = Palette.Water.TheVoid, LuckNeeded = 729, TrainingNeeded = 1.6e6 },
+	{ Name = "Unknown", Layer = "8_Unknown", StartDepth = 5000, Room = 84, Water = Palette.Water.Unknown, LuckNeeded = 2187, TrainingNeeded = 9e6 },
 } :: { Region }
 
 -- The light and mood of each region, in the same order as Regions. Only for looks.

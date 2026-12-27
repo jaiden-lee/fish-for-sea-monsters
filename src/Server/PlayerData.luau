@@ -28,6 +28,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
+local FishingMath = require(Shared.FishingMath)
 local FishTraits = require(Shared.FishTraits)
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore")) :: any
 
@@ -99,8 +100,15 @@ end
 function PlayerData.addDepth(player: Player, meters: number)
 	local data = PlayerData.get(player)
 	if data then
-		data.MaxDepth += meters
+		data.MaxDepth = math.min(data.MaxDepth + meters, GameConfig.Fishing.MaxDepth)
 		player:SetAttribute("MaxDepth", data.MaxDepth)
+	end
+end
+
+function PlayerData.train(player: Player, training: number)
+	local data = PlayerData.get(player)
+	if data then
+		PlayerData.addDepth(player, FishingMath.depthAfterTraining(data.MaxDepth, training) - data.MaxDepth)
 	end
 end
 
@@ -226,6 +234,12 @@ local function updateOldRods(data: Data)
 	data.OwnedRods[start.Rod] = true
 end
 
+-- Depth and anchors had no end before.
+local function applyLimits(data: Data)
+	data.MaxDepth = math.min(data.MaxDepth, GameConfig.Fishing.MaxDepth)
+	data.AnchorLevel = math.min(data.AnchorLevel, #GameConfig.Anchors)
+end
+
 -- Pays for the time since the player was last here.
 local function payOffline(player: Player, data: Data)
 	local now = os.time()
@@ -274,6 +288,7 @@ local function load(player: Player)
 	local data = profile.Data :: Data
 	updateOldFish(data)
 	updateOldRods(data)
+	applyLimits(data)
 	payOffline(player, data)
 
 	local discovered = Instance.new("Folder")

@@ -79,8 +79,8 @@ local function gainLoop(player: Player, session: {})
 			return
 		end
 		local isBoosted = Workspace:GetServerTimeNow() < boostEnds(player)
-		local gain = settings.DepthPerGain * data.AnchorLevel
-		PlayerData.addDepth(player, gain * (if isBoosted then boost.Multiplier else 1))
+		local gain = GameConfig.Anchors[data.AnchorLevel].Gain
+		PlayerData.train(player, gain * (if isBoosted then boost.Multiplier else 1))
 	end
 end
 
@@ -89,6 +89,10 @@ local function boostLoop(player: Player, session: {})
 		task.wait(random:NextNumber(boost.MinGap, boost.MaxGap))
 		if sessions[player] ~= session then
 			return
+		end
+		local data = PlayerData.get(player)
+		if data and data.MaxDepth >= GameConfig.Fishing.MaxDepth then
+			return -- there is nothing left to gain
 		end
 		player:SetAttribute("BoostOffered", true)
 		task.wait(boost.StaysFor)

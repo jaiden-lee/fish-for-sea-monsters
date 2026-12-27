@@ -25,38 +25,45 @@ local lastAction: { [Player]: number } = {}
 type Upgrade = {
 	Sign: string,
 	Saved: "PondFishLimit" | "AnchorLevel", -- in PlayerData, and what new players start with in NewPlayer
-	Prices: { FirstPrice: number, PriceGrowth: number, Max: number? },
+	PriceAfter: (number) -> number?, -- of the next one, or nil at the maximum
 	Describe: (number) -> string,
+	Title: ((number) -> string)?, -- instead of what the sign says in Studio
 }
+
+-- Every slot costs more than the last. Rounded to two digits, like 7,800.
+local function slotPrice(limit: number): number?
+	local prices = settings.FishLimit
+	if limit >= prices.Max then
+		return nil
+	end
+	local exact = prices.FirstPrice * prices.PriceGrowth ^ (limit - GameConfig.NewPlayer.PondFishLimit)
+	local step = 10 ^ (math.floor(math.log10(exact)) - 1)
+	return math.round(exact / step) * step
+end
 
 local UPGRADES: { [string]: Upgrade } = {
 	FishLimit = {
 		Sign = "FishLimitSign",
 		Saved = "PondFishLimit",
-		Prices = settings.FishLimit,
+		PriceAfter = slotPrice,
 		Describe = tostring,
 	},
 	Training = {
 		Sign = "TrainingSign",
 		Saved = "AnchorLevel",
-		Prices = settings.Training,
+		PriceAfter = function(level)
+			local anchor = GameConfig.Anchors[level + 1]
+			return if anchor then anchor.Price else nil
+		end,
 		Describe = function(level)
-			return `+{level * GameConfig.Training.DepthPerGain}`
+			local anchor = GameConfig.Anchors[level]
+			return if anchor then `+{CoinText.format(anchor.Gain)}` else ""
+		end,
+		Title = function(level) -- the anchor it sells, or the last one
+			return `{GameConfig.Anchors[math.min(level + 1, #GameConfig.Anchors)].Name} Anchor`
 		end,
 	},
 }
-
--- The price of the next one, or nil at the maximum. Rounded to two digits, like 7,800.
-local function nextPrice(upgrade: Upgrade, level: number): number?
-	local prices = upgrade.Prices
-	if prices.Max and level >= prices.Max then
-		return nil
-	end
-	local bought = level - GameConfig.NewPlayer[upgrade.Saved]
-	local exact = prices.FirstPrice * prices.PriceGrowth ^ bought
-	local step = 10 ^ (math.floor(math.log10(exact)) - 1)
-	return math.round(exact / step) * step
-end
 
 -- A free pond shows what a new player would get.
 local function refreshSigns(pond: Instance)
@@ -64,8 +71,11 @@ local function refreshSigns(pond: Instance)
 	local data = owner and PlayerData.get(owner)
 	for _, upgrade in UPGRADES do
 		local level = if data then data[upgrade.Saved] else GameConfig.NewPlayer[upgrade.Saved]
-		local price = nextPrice(upgrade, level)
+		local price = upgrade.PriceAfter(level)
 		local gui = (pondModels :: any)[pond.Name][upgrade.Sign].Board.Gui
+		if upgrade.Title then
+			gui.Title.Text = upgrade.Title(level)
+		end
 		gui.Button.Visible = price ~= nil
 		gui.Button:SetAttribute("Price", price)
 		local offer = `{upgrade.Describe(level)} > {upgrade.Describe(level + 1)}`
@@ -118,7 +128,7 @@ buyRemote.OnServerInvoke = function(player: Player, name: unknown): boolean
 	if not data or not pond or not isAtSign(player, pond, upgrade) then
 		return false
 	end
-	local price = nextPrice(upgrade, data[upgrade.Saved])
+	local price = upgrade.PriceAfter(data[upgrade.Saved])
 	if not price or not PlayerData.buyUpgrade(player, upgrade.Saved, price) then
 		return false
 	end

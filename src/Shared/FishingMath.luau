@@ -32,6 +32,37 @@ function FishingMath.regionProgress(depth: number): (number, number)
 	return index, math.clamp((depth - top) / math.max(bottom - top, 1), 0, 1)
 end
 
+local function bottomOf(index: number): number
+	local nextRegion = GameConfig.Regions[index + 1]
+	return if nextRegion then nextRegion.StartDepth else GameConfig.Fishing.MaxDepth
+end
+
+-- The Depth after some training. Every region needs its own amount, and what's left over counts for the next one.
+function FishingMath.depthAfterTraining(depth: number, training: number): number
+	for index = FishingMath.regionAt(depth), #GameConfig.Regions do
+		local region = GameConfig.Regions[index]
+		local bottom = bottomOf(index)
+		local perMeter = region.TrainingNeeded / (bottom - region.StartDepth)
+		local left = (bottom - depth) * perMeter
+		if training < left then
+			return depth + training / perMeter
+		end
+		training -= left
+		depth = bottom
+	end
+	return GameConfig.Fishing.MaxDepth
+end
+
+-- All the training it takes to get from 0 m to a depth.
+function FishingMath.trainingAt(depth: number): number
+	local index, progress = FishingMath.regionProgress(depth)
+	local total = progress * GameConfig.Regions[index].TrainingNeeded
+	for i = 1, index - 1 do
+		total += GameConfig.Regions[i].TrainingNeeded
+	end
+	return total
+end
+
 -- The light at a depth, faded into the light of the region above or below when it's close to the border.
 function FishingMath.lightAt(depth: number): GameConfig.RegionLight
 	local lights = GameConfig.RegionLights

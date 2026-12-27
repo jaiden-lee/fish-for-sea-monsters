@@ -112,7 +112,7 @@ local function show(kind: Kind)
 		if not pond or not price or not canTrain() then
 			return
 		end
-		fill(kind, "Better training!", "Blue", `{pond:GetAttribute("TrainingOffer")} depth`, price)
+		fill(kind, "Better training!", "Blue", `{pond:GetAttribute("TrainingOffer")} training`, price)
 		UiStyle.fill(panel.Square, Palette.Ui.Fills.Blue)
 	end
 	shown = kind

@@ -46,27 +46,30 @@ local function depthNow(): number
 	return player:GetAttribute("MaxDepth") :: number? or 0
 end
 
+-- The bar counts training, not meters, because every region needs much more of it.
 local function showDepth()
-	local depth = depthNow()
-	local index = FishingMath.regionAt(depth)
+	local index, progress = FishingMath.regionProgress(depthNow())
+	local needed = GameConfig.Regions[index].TrainingNeeded
 	local nextRegion = GameConfig.Regions[index + 1]
+	-- The last region ends at the deepest anyone can go.
+	local isDone = not nextRegion and progress >= 1
 	if nextRegion then
 		local color = nextRegion.Water:Lerp(Palette.Ui.Text, 0.35) -- lighter, so deep water colors stay readable
 		gui.Title.Text = `NEXT: <font color="#{color:ToHex()}">{string.upper(nextRegion.Name)}</font>`
-		bar.Amount.Text = `{CoinText.format(depth)} / {CoinText.format(nextRegion.StartDepth)} m`
-		local top = GameConfig.Regions[index].StartDepth
-		bar.Level.Size = UDim2.fromScale((depth - top) / (nextRegion.StartDepth - top), 1)
 	else
-		gui.Title.Text = "ALL REGIONS REACHED"
-		bar.Amount.Text = `{CoinText.format(depth)} m`
-		bar.Level.Size = UDim2.fromScale(1, 1)
+		gui.Title.Text = if isDone then "MAX DEPTH" else "NEXT: THE BOTTOM"
 	end
+	-- The tiny extra makes up for rounding, or 13 could show as 12.
+	bar.Amount.Text = if isDone
+		then `{CoinText.format(GameConfig.Fishing.MaxDepth)} m`
+		else `{CoinText.format(progress * needed + 0.001)} / {CoinText.format(needed)}`
+	bar.Level.Size = UDim2.fromScale(progress, 1)
 end
 
-local function floatGain(meters: number)
+local function floatGain(training: number)
 	local gain = gui.GainTemplate:Clone()
 	gain.Name = "Gain"
-	gain.Label.Text = `+{CoinText.format(meters)}`
+	gain.Label.Text = `+{CoinText.format(training)}`
 	gain.Visible = true
 	gain.Parent = gui
 	local info = TweenInfo.new(settings.GainFloatTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -190,7 +193,7 @@ player:GetAttributeChangedSignal("MaxDepth"):Connect(function()
 	local depth = depthNow()
 	if isTraining and depth > shownDepth then
 		Sfx.play("Gain")
-		floatGain(depth - shownDepth)
+		floatGain(math.round(FishingMath.trainingAt(depth) - FishingMath.trainingAt(shownDepth)))
 		showDepth()
 	end
 	shownDepth = depth

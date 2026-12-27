@@ -167,9 +167,9 @@ The first version is built (see [How it works now](#how-it-works-now-prototype))
 
 **Decided:**
 
-- Training is idle, so players can leave it running. An animation plays, and Depth goes up by a set amount (+1, +2, +3 and so on) every few moments.
+- Training is idle, so players can leave it running. An animation plays, and Depth goes up by a set amount every few moments.
 - Players buy better anchors on the training billboard in front of their pond. There is no anchor shop. A better anchor gives more Depth each time. See [Anchors](#anchors).
-- An x2 button pops up often. Tapping it doubles the Depth gained for 5 seconds, and the animation plays twice as fast. This rewards players who are paying attention. Other sizes, such as x1.5 and x3, can come later.
+- An x2 button pops up often. Tapping it doubles the training for 6 seconds (5 in the first design, but gains come every 3 seconds), and the animation plays twice as fast. This rewards players who are paying attention. Other sizes, such as x1.5 and x3, can come later.
 - Training starts when a player steps on the platform, with no prompt. The camera is fixed on the anchor until they press Leave.
 
 **How it looks (Allison's pick):** the player stands on land and pulls a rope over a wooden frame. The anchor drops into a round black hole in the ground, goes out of sight, then comes back out, over and over. The hole is flat black, so nobody can see inside. It needs no water, and it isn't the fishing hole.
@@ -180,7 +180,14 @@ Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), 
 
 **Proposed details:**
 
-- Depth goes up once per second.
+- Training counts once every 3 seconds, and the [anchor](#anchors) decides how much.
+- **Training isn't the same as meters (asked for by Kai).** Every region needs much more of it than the last, and always takes longer, even with better anchors. Depth goes up evenly while a region's bar fills. The numbers are proposed:
+
+| Region | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Training to get through it | 60 | 200 | 1,000 | 7,000 | 50K | 300K | 1.6M | 9M |
+
+- **Depth stops at 8,000 m,** the bottom of Unknown (asked for by Kai). After that the x2 button doesn't show.
 - The x2 button shows after a gap of 3 to 7 seconds and waits 4 seconds for a tap.
 - Players have to stay at the training spot, so they can't train and fish at the same time.
 - Roblox disconnects players after about 20 minutes with no input, so idle training stops there.
@@ -191,9 +198,9 @@ Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), 
 - Everyone sees the anchors of the others move. The camera, screen and x2 button are each player's own, and an x2 only speeds up that player's anchor.
 - The black hole is a flat black shape on the platform. The anchor passes through it into the ground. To make it feel deep, the rope keeps running for 54 studs, and the camera tilts down after the anchor.
 - To change the view, move the invisible `CameraSpot` part in the model. `StandSpot` is where the player stands, and `Grip` is where they hold the rope.
-- The screen shows the next region, a bar with the player's Depth, the "+1" gains, the x2 button and Leave.
+- The screen shows the next region, a bar with the training for it, such as "36 / 200", the gains, the x2 button and Leave.
 - The server raises Depth, picks when the x2 button shows and checks that the player is at the spot.
-- New players start at 25 m. All numbers are `Training` and `NewPlayer` in `src/Shared/GameConfig.luau`.
+- New players start at 25 m, halfway through region 1. The numbers are `Training`, `Anchors`, `NewPlayer` and `TrainingNeeded` in `Regions`, all in `src/Shared/GameConfig.luau`. Only Depth is saved, and `FishingMath` turns training into it.
 
 ## Bait
 
@@ -372,13 +379,32 @@ Example: Whisker is Epic in region 2, so it earns $75 per second.
 
 **Decided:** they're sold on the training billboard, and each one costs a lot more than the last.
 
-**Proposed:** every anchor gives +1 more Depth per second. The first costs $250, and each one after that costs 2 times as much. There is no last anchor. They all look the same for now.
+**Asked for by Kai on December 27, 2026:** there are 20 anchors, and each one feels like a big upgrade. The names and numbers are proposed. Each gives about 1.6 times as much training as the last and costs about 2.8 times as much. All look the same for now.
 
-| Depth per second | +1 | +2 | +3 | +4 | +5 | +6 | +11 | +21 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Price | Free | $250 | $500 | $1K | $2K | $4K | $130K | $130M |
+| | Anchor | Training every 3 seconds | Price |
+| --- | --- | --- | --- |
+| 1 | Rusty | 1 | Free |
+| 2 | Coral | 2 | $250 |
+| 3 | Kelp | 3 | $700 |
+| 4 | Driftwood | 5 | $2K |
+| 5 | Bronze | 8 | $6K |
+| 6 | Marble | 13 | $16K |
+| 7 | Sunken Gold | 20 | $45K |
+| 8 | Moonlit | 32 | $120K |
+| 9 | Jellyglow | 50 | $350K |
+| 10 | Bone | 80 | $1M |
+| 11 | Crystal | 130 | $2.7M |
+| 12 | Deepsteel | 200 | $7.5M |
+| 13 | Ember | 320 | $20M |
+| 14 | Magma | 500 | $60M |
+| 15 | Obsidian | 800 | $160M |
+| 16 | Stardust | 1,300 | $450M |
+| 17 | Nebula | 2,000 | $1.3B |
+| 18 | Titan | 3,200 | $3.5B |
+| 19 | Leviathan | 5,000 | $10B |
+| 20 | World | 8,000 | $28B |
 
-The numbers are `Upgrades.Training` in `src/Shared/GameConfig.luau`.
+The numbers are `Anchors` in `src/Shared/GameConfig.luau`. Saves use the place in that list, so add new ones only at the end.
 
 ### Rods
 
@@ -425,21 +451,18 @@ The numbers are `Upgrades.FishLimit` in `src/Shared/GameConfig.luau`.
 
 ### Expected pace
 
-**Out of date:** this was worked out with the old rods, bait shop and six regions. Redo it before relying on it.
+From a simple simulation on December 27, 2026, not real players. It assumes half the time is spent training and half fishing, 25 seconds for each cast, x2 now and then, and always buying the cheapest upgrade. It leaves out offline income.
 
-From a simple simulation, not real players. It assumes half the time is spent training, each cast takes 9 seconds, and money is spent as soon as possible. It leaves out offline income.
-
-| Milestone | Typical time |
-| --- | --- |
-| Region 2 | 2 minutes |
-| Region 3 | 8 minutes |
-| First Epic | 10 minutes |
-| First Legendary | 22 minutes |
-| Region 4 | 24 minutes |
-| First Mythic | 1 hour |
-| Region 5 | 1 hour 10 minutes |
-| Region 6 | 3 hours 45 minutes |
-
+| End of region | Time played | Anchor | Rod |
+| --- | --- | --- | --- |
+| 1. Coral Reef | 3 minutes | 2 | 2 |
+| 2. Kelp Forest | 8 minutes | 4 | 4 |
+| 3. Sunken City | 15 minutes | 7 | 6 |
+| 4. Midnight Zone | 32 minutes | 9 | 9 |
+| 5. The Abyss | 1 hour 10 minutes | 12 | 12 |
+| 6. Volcanic Trench | 2 hours 15 minutes | 14 | 14 |
+| 7. The Void | 4 hours | 17 | 15 |
+| 8. Unknown, 8,000 m | 7 hours | 19 | 15 |
 
 ## Map (Layout A)
 
@@ -641,11 +664,11 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 | Saved | Notes |
 | --- | --- |
 | Doubloons | |
-| Max depth | Starts at 25 m and goes up by training |
+| Max depth | Starts at 25 m and goes up by training, to 8,000 m at most |
 | Every fish a player owns | Its own ID, type, size, mutation, and whether it's in the pond or the bag |
 | Fish caught | How many of each type, size name and mutation. The [index](#creature-index-prototype) uses it |
 | Pond fish limit | |
-| Anchor level | Everyone starts at 1 |
+| Anchor level | Everyone starts at 1, and 20 is the last |
 | Rods owned and equipped | Everyone starts with Dockside |
 | Baits owned and equipped | Left over from the old bait shop. Everyone has Worm. The new [bait](#bait) is only for looks and can come from "Fish caught" instead |
 | Tutorial finished | Always no for now |
