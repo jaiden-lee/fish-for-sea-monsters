@@ -120,7 +120,13 @@ def inside(out, only, pictures):
     g = {}
     for path in (os.path.join(HERE, "..", "scripts", "stud_blocks.py"),): exec(compile(open(path, encoding="utf-8").read(), path, "exec"), g)
     d = {"Station": Station}; path = os.path.join(HERE, "stations.py"); exec(compile(open(path, encoding="utf-8").read(), path, "exec"), d)
-    everything = d["stations"](); [s.trim() for s in everything]; colors = sorted({c for s in everything for fs in s.parts.values() for _, _, c, _ in fs}); assert len(colors) <= 256; index = {c: i for i, c in enumerate(colors)}
+    sys.path.insert(0, os.path.join(HERE, "..", "scripts")); from no_flicker import lift
+    everything = d["stations"](); [s.trim() for s in everything]
+    for s in everything:                                                # nothing flickers: one of two faces in the same place is lifted
+        for part in {key.split("_")[0] for key in s.parts}:
+            where = [(fs, i, key) for key, fs in s.parts.items() if key.split("_")[0] == part for i in range(len(fs))]; new = lift([(fs[i][0], ("*" if key.endswith("_Glow") else "") + fs[i][2]) for fs, i, key in where], .05); s.lifted = getattr(s, "lifted", 0) + len(new)
+            for n, c in new.items(): fs, i, _ = where[n]; fs[i] = (c, *fs[i][1:])
+    colors = sorted({c for s in everything for fs in s.parts.values() for _, _, c, _ in fs}); assert len(colors) <= 256; index = {c: i for i, c in enumerate(colors)}
     im = np.zeros((SIZE, SIZE, 3))
     for c, i in index.items():
         tile = g["stud_tile"](c, True); tile = (tile[::2, ::2] + tile[1::2, ::2] + tile[::2, 1::2] + tile[1::2, 1::2]) / 4; y, x = divmod(i, 16)
@@ -139,7 +145,7 @@ def inside(out, only, pictures):
     objects = {}
     for n, s in enumerate(everything):
         if only and s.name not in only: continue
-        entry = info[s.name] = dict(at=n * SPACING, triangles=0, parts={}, spins=s.spins); objects[s.name] = []
+        entry = info[s.name] = dict(lifted=s.lifted, at=n * SPACING, triangles=0, parts={}, spins=s.spins); objects[s.name] = []
         for key, faces in s.parts.items():
             verts, polys, uvs, ids = [], [], [], {}
             for corners, stud, color, _ in faces:

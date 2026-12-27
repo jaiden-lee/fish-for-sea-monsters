@@ -266,6 +266,8 @@ local function runSpot(pond: Instance)
 		local isNew = station ~= nil
 		if station then
 			-- A new model takes a moment to show, so the old one stays until then.
+			-- Moved a little, or the two would flicker.
+			station.Model:TranslateBy(Vector3.one * -0.05)
 			task.delay(settings.SwapTime, station.Model.Destroy, station.Model)
 		end
 		local id = string.gsub(GameConfig.Anchors[level].Name, " ", "")

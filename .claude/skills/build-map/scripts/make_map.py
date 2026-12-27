@@ -30,7 +30,7 @@ elif __name__ == "__main__":
     def lap(what): global last; log[what] = round(time.time() - last, 1); last = time.time()
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
     scratch = os.path.join(out, job); os.makedirs(scratch, exist_ok=True)          # each Blender writes its own texture file
-    g = {"OUT": out if job == "build" else scratch, "__name__": "map"}
+    g = {"OUT": out if job == "build" else scratch, "__name__": "map", "HERE": HERE}
     for path in (os.path.join(HERE, "map_kit.py"), os.path.join(HERE, "water_kit.py"), os.path.join(HERE, "..", "maps", name + ".py")):
         with open(path, encoding="utf-8") as f: exec(compile(f.read(), path, "exec"), g)
     lap("map file"); kit = g["kit"]; kit.finish(); lap("faces"); kit.meshes(); lap("meshes")

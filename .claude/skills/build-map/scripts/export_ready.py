@@ -21,6 +21,7 @@ if __name__ == "__main__" and "--inside" not in sys.argv:
     os.remove(log); r = json.load(open(os.path.join(out, "ready.json"), encoding="utf-8")); print(json.dumps({k: {a: b for a, b in v.items() if a not in ("rays", "boxes")} for k, v in r["layers"].items()}, indent=1)); print("problems:", r["problems"])
 elif __name__ == "__main__":
     import re
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "stud-modeling", "scripts")); from no_flicker import lift
     from collections import defaultdict
     import bpy
     from mathutils import Vector, Matrix
@@ -41,7 +42,7 @@ elif __name__ == "__main__":
             if n["color"] not in layer.index: layer.palette.append((n["color"], n["color"], "plain")); layer.index[n["color"]] = len(layer.palette) - 1
         if len(layer.palette) > 36: result["problems"].append(f"{key}: {len(layer.palette)} colors, the texture has room for 36")
         # every thing as (faces, middle, tag, what it moves with, glow color)
-        things = []
+        things, lifted = [], 0
         for p in layer.placed:
             f = [([p["pos"] + p["rot"] @ v for v in q], st, color) for q, st, color in layer.pieces[p["piece"]]["faces"]]; things.append([f, p["tag"], p["attributes"].get("Together", p["attributes"].get("School")), None])
         for n in natives:
@@ -50,6 +51,12 @@ elif __name__ == "__main__":
             things.append([f, n["tag"], n["attributes"].get("Together", n["attributes"].get("School")), n["color"][1:].upper() if n["material"] == "Neon" else None])
         size = lambda t: max(max(v[i] for q, _, _ in t[0] for v in q) - min(v[i] for q, _, _ in t[0] for v in q) for i in range(3)); mid = lambda t: sum((q[0] + q[2] for q, _, _ in t[0]), Vector()) / (2 * len(t[0]))
         plants = sorted((t for t in things if t[1] in ("LayerSway", "LayerHang") and t[2] is None), key=lambda t: -size(t)); loose = {id(t) for t in plants[:PLANTS]}
+        # nothing flickers: one of two faces in the same place is lifted by 0.15 studs. What moves is only compared with what moves along
+        along = defaultdict(list)
+        for t in things: along[0 if t[1] in (None, "LayerPulse") or t[1] in ("LayerSway", "LayerHang") and id(t) not in loose else (t[1], str(t[2])) if t[2] is not None else id(t)].append(t)
+        for ts in along.values():
+            where = [(t, i) for t in ts for i in range(len(t[0]))]; t = None
+            for n, q in lift([(t[0][i][0], "*" + t[3] if t[3] else t[0][i][2]) for t, i in where], .15 / k).items(): t, i = where[n]; t[0][i] = (q, *t[0][i][1:]); lifted += 1
         groups = defaultdict(list); single = 0
         for t in things:
             tag, glow = t[1], t[3]; small = -mid(t).y / layer.H
@@ -83,7 +90,7 @@ elif __name__ == "__main__":
             if max(hi - lo) > 2048: result["problems"].append(f"{name} is bigger than Roblox's 2,048 studs")
             boxes[name] = [[round(x, 2) for x in c], [round(x, 2) for x in hi - lo]]
         made[number, key] = objects
-        result["layers"][f"{number}_{key}"] = dict(top=top, bottom=top - H, meshes=len(objects), triangles=triangles, colors=len(layer.palette), boxes=boxes,
+        result["layers"][f"{number}_{key}"] = dict(top=top, bottom=top - H, meshes=len(objects), triangles=triangles, lifted=lifted, colors=len(layer.palette), boxes=boxes,
             rays=[dict(name=n["name"], tag=n["tag"], size=[round(x * k, 3) for x in n["size"]], color=n["color"], clear=n["transparency"], neon=n["material"] == "Neon", together=n["attributes"].get("Together"),
                        at=[round(x, 3) for x in base + n["pos"] * k] + [round(n["rot"][i][j], 5) for i in range(3) for j in range(3)]) for n in rays])
     def save(file, objects):

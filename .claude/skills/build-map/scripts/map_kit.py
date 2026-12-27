@@ -213,7 +213,7 @@ class Kit:
         bpy.context.view_layer.objects.active = self.kit_objects[0]
         bpy.ops.export_scene.fbx(filepath=os.path.join(self.out, self.name + "_Kit.fbx"), use_selection=True, object_types={"MESH"}, axis_forward="-Z", axis_up="Y",
             apply_unit_scale=True, apply_scale_options="FBX_SCALE_UNITS", bake_space_transform=True, mesh_smooth_type="FACE", use_triangles=True, path_mode="COPY", embed_textures=True, bake_anim=False)
-        self._layout()
+        if not getattr(self, "far", False): self._layout()
 
     def _layout(self):
         import base64, struct, rbxm
@@ -245,6 +245,10 @@ class Kit:
         with open(os.path.join(self.out, self.name + "_Layout.rbxm"), "wb") as f: f.write(rbxm.convert(f'<roblox version="4">{folder("Model", self.name, body)}</roblox>'))
 
     def report(self):
+        if getattr(self, "far", False):                                                         # scenery nobody can reach: no hitboxes, and one mesh for all of it
+            size = {n: i["size"] for n, i in self.info.items()}; per = {n: i["triangles"] for n, i in self.info.items()}
+            return dict(problems=[f"{n}: {t} triangles, Roblox allows 20,000" for n, t in per.items() if t > 20000] + [f"{n} is wider than 2,048 studs" for n, s in size.items() if max(s) > 2048],
+                        triangles=per, sizes={n: [round(x, 2) for x in s] for n, s in size.items()}, centers={n: [round(x, 3) for x in i["center"]] for n, i in self.info.items()})
         per = {n: i["triangles"] for n, i in self.info.items()}; problems = [f"{n}: {t} triangles, the limit is {MAX_TRIANGLES}" for n, t in per.items() if t > MAX_TRIANGLES]
         fit = self.compare_hitboxes()
         if fit["different"]: problems.append(f"hitboxes differ from the picture in {fit['different']} of {fit['rays']} rays")
