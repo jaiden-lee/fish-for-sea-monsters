@@ -1,9 +1,9 @@
 -- Puts the imported rods in ReplicatedStorage.ToolModels.Rods, ready for src/Shared/RodModel.luau.
--- Run it with execute_luau in Edit, after AllRods.fbx and RodLine.fbx are imported into Workspace. It replaces rods with the same name.
+-- Run it with execute_luau in Edit, after AllRods.fbx, RodLine.fbx and Bobber.fbx are imported into Workspace. It replaces rods with the same name.
 -- Set DATA to the text of rods.json, and ANIMATION to the ID of RodLineSway. Rods work without the string, so LINE may be nil.
 local DATA = [==[ ]==]
 local ANIMATION = ""
-local ROOT = workspace -- where the two files are
+local ROOT = workspace -- where the files are
 local TURN = CFrame.Angles(0, math.rad(180), 0) -- Studio's importer turns every mesh of our FBX files half around
 
 local data = game:GetService("HttpService"):JSONDecode(DATA)
@@ -64,7 +64,13 @@ for id, rod in data.rods do
 	end
 	if line then
 		local string = line:Clone()
+		for _, child in string:GetChildren() do
+			if not child:IsA("Bone") then
+				child:Destroy() -- poses the importer leaves
+			end
+		end
 		string.Name = "Line"
+		string.Material = Enum.Material.SmoothPlastic
 		string.CFrame = CFrame.new(toStudio({ (data.line.low[1] + data.line.high[1]) / 2, (data.line.low[2] + data.line.high[2]) / 2, (data.line.low[3] + data.line.high[3]) / 2 })) * TURN
 		string.CastShadow = false
 		string.Parent = model
@@ -95,6 +101,33 @@ for id, rod in data.rods do
 	end
 	model.Parent = folder
 end
+
+-- The bobber alone, for the throw. Its pivot is the middle of its ball.
+local bobber
+if meshes.Bobber and meshes.BobberGlow then
+	bobber = Instance.new("Model")
+	bobber.Name = "Bobber"
+	for source, name in { Bobber = "Body", BobberGlow = "Glow" } do
+		local part = meshes[source]:Clone()
+		part:ClearAllChildren()
+		part.Name = name
+		part.CFrame = CFrame.new(toStudio(data.bobber[source].middle)) * TURN
+		part.Anchored = true
+		part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
+		part.CollisionFidelity = Enum.CollisionFidelity.Box
+		part.Material = Enum.Material.SmoothPlastic
+		if name == "Glow" then
+			part.TextureID = ""
+			part.Color = Color3.fromHex("#FF7466") -- Lure
+			part.Material = Enum.Material.Neon
+		else
+			bobber.PrimaryPart = part
+			part.PivotOffset = part.CFrame:Inverse()
+		end
+		part.Parent = bobber
+	end
+end
+
 if #problems == 0 then
 	local tools = game.ReplicatedStorage.ToolModels
 	local old = tools:FindFirstChild("Rods")
@@ -102,6 +135,13 @@ if #problems == 0 then
 		old:Destroy()
 	end
 	folder.Parent = tools
+	if bobber then
+		local oldBobber = tools:FindFirstChild("Bobber")
+		if oldBobber then
+			oldBobber:Destroy()
+		end
+		bobber.Parent = tools
+	end
 	game:GetService("ChangeHistoryService"):SetWaypoint("Fishing rods")
 end
 return { meshes = count, line = line ~= nil, problems = problems }

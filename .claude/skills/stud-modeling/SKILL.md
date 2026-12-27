@@ -67,6 +67,8 @@ result = m.export()          # only for things that don't move: writes the FBX a
 ## 6. Export for Roblox
 **Creatures:** don't use `m.export()`. Save the `.blend`, then follow the [creature-animation skill](../creature-animation/SKILL.md), which writes one `<name>.fbx` with the animation inside. The rest of this section is for things that don't move.
 
+**No inside-out faces, unless on purpose (Kai's rule).** Roblox only draws the front of a face, so an inside-out piece has holes or disappears. An upload can't use Kai's importer preset, so the file itself has to be right. Check every separate piece, not the whole mesh: one flipped piece hides in the total. `inside_out()` in [`rods/make_rods.py`](rods/make_rods.py) does this on the finished FBX. Be extra careful with faces typed in by hand, such as tubes.
+
 Use `.fbx`. Roblox recommends it, and it can carry the texture inside the file. `m.export()` uses these settings:
 
 | Blender FBX setting | Value |
@@ -81,7 +83,7 @@ Use `.fbx`. Roblox recommends it, and it can carry the texture inside the file. 
 
 It also checks our triangle limit and Roblox's rules: watertight, one material per mesh, UVs between 0 and 1, flat shading and no modifiers. Then it imports the FBX back into Blender and compares it. Fix everything listed in `problems` before handing it over.
 
-In Studio's 3D importer, keep the defaults: Scale Unit `Studs`, World Forward `Front`, World Up `Top`. In the preview, check the size, that the texture shows and that the model faces forward. Leave each part's Color white, and don't put a stud material on it, because the texture already has both.
+In Studio's 3D importer, keep the defaults: Scale Unit `Studs`, World Forward `Front`, World Up `Top`. In the preview, check the size, that the texture shows and that the model faces forward. If Kai imports by hand, the preset is "mainimport", which also flips inside-out faces. Leave each part's Color white, and don't put a stud material on it, because the texture already has both.
 
 The creature-animation skill needs the part names listed there, so use them while modeling.
 
@@ -94,11 +96,13 @@ All 15 rods come from [`rods/rods.py`](rods/rods.py), one short block of code pe
 python .claude/skills/stud-modeling/rods/make_rods.py --out <folder> --pictures <temp folder>
 ```
 
-- It writes `AllRods.fbx` with every rod, `RodLine.fbx` with the string, and `rods.json`. `problems` must be empty. Try one rod with `--only Surge`.
+- It writes `AllRods.fbx` with every rod, `RodLine.fbx` with the string, `Bobber.fbx` with the bobber alone, and `rods.json`. `problems` must be empty. Try one rod with `--only Surge`.
 - A rod is a `Body` that stays still, a `Reel` that turns with the crank, and extra pieces such as `Halo1`. Each has its own pivot. A color that starts with `*` glows and becomes its own Neon mesh.
 - **All rods share one string and bobber.** The string bends with a chain of 7 bones, and `RodLineSway` is its looping animation. Upload that animation once and replace it when it changes.
+- **The bobber** is [`rods/bobber.py`](rods/bobber.py). The same one hangs on the rod and sinks after a throw, as `ReplicatedStorage.ToolModels.Bobber`. Its tip is Neon, so it shows in dark water. `CastCutscene` moves it, and `CastLine.FloatScale` in `GameConfig` sets its size.
 - The string hangs straight down when the rod leans 40 degrees forward, as in the hand. If that angle changes in `BackpackService`, change `LEAN` too.
-- **In Studio now:** `AllRods` is asset 107109999767686, `RodLine` 119751006165084 and the sway animation 126663549186674. They belong to the group.
+- **In Studio now:** `AllRods` is asset 107109999767686, `RodLine` 119751006165084, `Bobber` 130007238499599 and the sway animation 126663549186674. They belong to the group.
 - Uploading an FBX file with `open_cloud_invoke` works once the user has approved its folder, even if `get_permissions` lists none. It leaves out the animation, so [`rods/studio_rod_sway.luau`](rods/studio_rod_sway.luau) makes the sway again.
-- With both files in Workspace, run [`rods/studio_rods.luau`](rods/studio_rods.luau). It sorts the pieces into `ReplicatedStorage.ToolModels.Rods`.
+- To change an uploaded model, send the new file with PATCH to `/assets/v1/assets/<ID>` instead of uploading a second one, then insert it again. If the bones stay the same, the sway animation still fits.
+- With all three files in Workspace, run [`rods/studio_rods.luau`](rods/studio_rods.luau). It sorts the pieces into `ReplicatedStorage.ToolModels.Rods`, and makes `ToolModels.Bobber`.
 - In the game, `src/Shared/RodModel.luau` makes a rod and `src/Client/RodMotion.local.luau` turns the reel and moves the glow.

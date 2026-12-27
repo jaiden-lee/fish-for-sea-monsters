@@ -25,7 +25,7 @@ For the world and the cutscenes. Menus use [their own](#menus).
 
 | Name | Hex | Use |
 | --- | --- | --- |
-| `Lure` | `#FF7466` | Bobber |
+| `Lure` | `#FF7466` | Bobber: its top and glowing tip |
 | `Pearl` | `#FFF6E9` | Fishing line, light details |
 | `Butter` | `#FFD66B` | Warm lights, monster eyes |
 | `Glow` | `#C8FFD4` | Glowing lights and glowing monster eyes |
@@ -205,14 +205,14 @@ The colors of each creature are on its sheet and in its texture. They are not in
 
 - **Triangle limit (decided):** see [Triangle limits](#triangle-limits). Nothing ever goes over 3,000, because more would lag. The whole creature counts, with fins and eyes.
 - Build from flat, square blocks with sharp edges. Make curves in steps, with as few blocks as still read well. No thin, fragile details, since most players are on phones.
-- Material is Plastic or SmoothPlastic. Neon only for glow, and for the bobber so it stays bright in dark water.
+- Material is Plastic or SmoothPlastic. Neon only for glow, and for the tip of the bobber so it stays bright in dark water.
 - Models made in Blender use flat colors with square studs drawn on them, in one shared texture per model. No other image textures.
 - Follow the workflow in [`.claude/skills/stud-modeling/SKILL.md`](../../.claude/skills/stud-modeling/SKILL.md) for every model.
 - Creatures swim with a flowing S-curve, and their fins and tail trail behind. Side fins row like oars, and back fins ripple. Follow [`.claude/skills/creature-animation/SKILL.md`](../../.claude/skills/creature-animation/SKILL.md).
 - Studs go on ground, docks, shops, plants, water and sea creatures. On the map, one square stud every 2 studs.
 - Studs on models are square with sharp corners, never round. They are always drawn in the texture, never raised, so models don't look like LEGO. The six old fish were still smooth.
 - The 87 creatures from the new concept art were all remade at 1,200 or fewer on December 25, 2026. The 15 Secret and Forgotten ones were then upgraded to 1,680 to 2,940. `Button.py` in `.claude/skills/creature-animation/creatures/` is the example to follow.
-- **Fishing rods (proposed):** the 15 rods are 936 to 1,188 triangles, plus 284 for the string and bobber they all share. The reel turns, the string sways on bones, and rarer rods have a glowing part that pulses. Follow section 7 of the stud-modeling skill.
+- **Fishing rods (proposed):** the 15 rods are 936 to 1,188 triangles, plus 528 for the string and bobber they all share. The bobber is chunky and round in steps, `Lure` on top and `Pearl` below, with a dark belt, a glowing tip and a hook. The reel turns, the string sways on bones, and rarer rods have a glowing part that pulses. Follow section 7 of the stud-modeling skill.
 - Fish models face forward (-Z), and their name matches `Fish` in `GameConfig`.
 
 ### Triangle limits

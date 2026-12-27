@@ -554,7 +554,7 @@ Allison asked for both on December 25, 2026, with screenshots of the sell and gu
 - **Sell shop:** lists the fish in the hotbar and backpack, most valuable first. Players sell one, or everything with Sell all. "Equipped" covers both fish in the pond, which aren't in the list, and the fish in the player's hand, which shows "In hand".
 - **Rod shop:** one card per rod with its dice, cheapest first. A new rod is equipped right away.
 - **Best for:** the deepest region where the rod's average [luck](#luck) is at least what the region needs. It's worked out from the dice, so it follows any change to them.
-- A rod's rarity is only for looks. Every rod has its own model, and the string and bobber are the same on all of them.
+- A rod's rarity is only for looks. Every rod has its own model, and the string and bobber are the same on all of them. That bobber is also the one that flies and sinks in a cast (asked for by Kai).
 - **Rod models:** they come from the [`stud-modeling` skill](../../.claude/skills/stud-modeling/SKILL.md) and are in `ReplicatedStorage.ToolModels.Rods`. `src/Shared/RodModel.luau` makes a rod, and `src/Client/RodMotion.local.luau` turns its reel and moves its glowing parts. The numbers are `RodMotion` and, for the line in a cast, `CastLine` in `GameConfig`.
 - The server checks that the player is in the shop. The code is `ShopService` and `ShopController`, and the numbers are `Shops` and `Rods` in `src/Shared/GameConfig.luau`.
 - The shops are at the two stalls of the map, and their signs and pads are in `Workspace.Map.Shops`. The invisible `Zone` part is where the panel opens.

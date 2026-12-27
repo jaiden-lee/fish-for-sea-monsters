@@ -1550,9 +1550,7 @@ function CatchShow.play(
 		shape:Destroy()
 		return nil
 	end
-	cutscene.bobber.Transparency = 1
-	cutscene.bait.Transparency = 1
-	cutscene.line.Enabled = false
+	cutscene:hideHook()
 
 	local stage = newStage(cutscene, shape, glow)
 	stage.onCaption = onCaption

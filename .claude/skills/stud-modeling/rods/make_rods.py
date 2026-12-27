@@ -5,6 +5,7 @@
 Writes to --out:
     AllRods.fbx     every rod, standing in a row. Meshes are named <Rod>-<part>, or <Rod>-<part>_<glow name> for glowing pieces
     RodLine.fbx     the string and bobber on a chain of bones, with the looping RodLineSway inside
+    Bobber.fbx      the same bobber alone, for the throw. BobberGlow is its tip, for Neon
     Rods.blend      both
     rods.json       glow colors and pivots for studio_rods.luau, triangles, and problems, which must be empty
 --pictures also draws each rod from the side and from 3/4. Delete them when you're done (Kai's rule).
@@ -15,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); STUDS = os.path.join(HERE, ".
 BLENDER = os.environ.get("BLENDER", r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe")
 SPACING = 5                                   # studs between two rods in the row
 FPS, SECONDS, LINKS, LENGTH = 30, 4, 7, 2.4    # the sway: one loop, how many bones, and how long the string hangs
+BOB_SCALE = .8                                # the bobber on the rod, next to Bobber.fbx
 LEAN = 40                                     # degrees the rod leans forward in the hand (BackpackService), so the string hangs straight down there
 
 
@@ -47,22 +49,35 @@ def rod_meshes(g, only, out, pictures):
     return objects, info, problems
 
 
+def inside_out(meshes):
+    """Every separate piece of every mesh has to face outward. One flipped piece doesn't show in the volume of the whole mesh."""
+    import bmesh
+    bad = []
+    for o in meshes:
+        b = bmesh.new(); b.from_mesh(o.data); left = set(b.faces); n = 0; flip = o.matrix_world.determinant() < 0
+        while left:
+            piece, todo = set(), [left.pop()]
+            while todo:
+                f = todo.pop(); piece.add(f)
+                for v in f.verts:
+                    for h in v.link_faces:
+                        if h in left: left.discard(h); todo.append(h)
+            mid = next(iter(piece)).verts[0].co.copy()
+            volume = sum((f.verts[0].co - mid).dot((f.verts[i].co - mid).cross(f.verts[i + 1].co - mid)) for f in piece for i in range(1, len(f.verts) - 1))
+            n += (volume <= 0) != flip
+        b.free()
+        if n: bad.append(f"{o.name}: {n} pieces are inside out")
+    return bad
+
+
 def string(g):
     """The string leaves the tip a little forward, curves and hangs down with the bobber at its end. The bones follow that curve."""
     import bpy; from mathutils import Vector, Matrix, Quaternion
     lean = math.radians(LEAN); down = Vector((0, math.sin(lean), -math.cos(lean))); out = Vector((0, math.cos(lean), math.sin(lean))); start = Vector((0, .1, g["TIP"]))
     at = lambda t: start + down * (LENGTH * t) + out * (.42 * math.sin(math.pi * min(t, 1)) * (1 - .35 * t))
-    name = "RodLine"; m = g["StudModel"](name, [("Line", "#FFF6E9", False), ("Lure", "#FF7466", True), ("Pearl", "#FFF6E9", True), ("Ink", "#14183A", False)], g["OUT"]); m.part("Bob", (0, 0, 0)); c = .16; cells = {}
-    for k in range(-2, 2):
-        for i in range(-2, 2):
-            for j in range(-2, 2):
-                if k in (-2, 1) and (i in (-2, 1) or j in (-2, 1)): continue
-                if (i in (-2, 1)) and (j in (-2, 1)): continue
-                cells[i, j, k] = "Lure" if k >= 0 else "Pearl"
-    m.grid("Bob", cells, (c, c, c)); m.grid("Bob", {(0, 0, 0): "Ink"}, (.1, .1, .2), Matrix.Translation(Vector((-.05, -.05, .31)))); m.grid("Bob", {(0, 0, 0): "Ink"}, (.1, .1, .16), Matrix.Translation(Vector((-.05, -.05, -.47))))
-    m.build(); bob = m.objects[0]; mat = bob.data.materials[0]; low = m.lo.z; hang = Quaternion((1, 0, 0), lean)      # the bobber hangs straight down in the hand
+    name = "RodLine"; m = g["bobber"](name, g["OUT"]); m.build(); bob = m.objects[0]; mat = bob.data.materials[0]; hang = Quaternion((1, 0, 0), lean)      # the bobber hangs straight down in the hand
     end = at(1); verts, faces, uvs, weights = [], [], [], []; RINGS = 14; half = .03
-    uv_line = ((32 + 32) / 512, 1 - 64 / 512)
+    row, col = divmod([c[0] for c in g["COLORS"]].index("Stem"), 4); uv_line = ((col * 128 + 64) / 512, 1 - (row * 128 + 64) / 512)
     for i in range(RINGS + 1):
         t = i / RINGS; p = at(t); d = (at(min(1, t + .01)) - at(max(0, t - .01))).normalized(); side = Vector((1, 0, 0)); up = side.cross(d)
         for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)): verts.append(p + side * a * half + up * b * half)
@@ -70,10 +85,9 @@ def string(g):
         low_w = {j: 1.} if f <= .5 and j == 0 or f >= .5 and j == LINKS - 1 else ({j - 1: .5 - f, j: .5 + f} if f < .5 else {j: 1.5 - f, j + 1: f - .5})
         weights += [low_w] * 4
     for i in range(RINGS):
-        for q in range(4): a = i * 4; faces.append((a + q, a + (q + 1) % 4, a + 4 + (q + 1) % 4, a + 4 + q))
-    faces += [(3, 2, 1, 0), tuple(RINGS * 4 + q for q in range(4))]; uvs = [[uv_line] * 4 for _ in faces]; first = len(verts)
-    middle = Vector((0, 0, .47)); lift = -(m.lo.z + (m.hi.z - m.lo.z) / 2)
-    for v in bob.data.vertices: verts.append(end + hang @ (v.co + bob.location + Vector((0, 0, lift)) - middle)); weights.append({LINKS: 1.})
+        for q in range(4): a = i * 4; faces.append((a + q, a + 4 + q, a + 4 + (q + 1) % 4, a + (q + 1) % 4))
+    faces += [(0, 1, 2, 3), tuple(RINGS * 4 + q for q in (3, 2, 1, 0))]; uvs = [[uv_line] * 4 for _ in faces]; first = len(verts)
+    for v in bob.data.vertices: verts.append(end + hang @ ((v.co - Vector((0, 0, g["BOB_TOP"]))) * BOB_SCALE)); weights.append({LINKS: 1.})
     for p in bob.data.polygons: faces.append(tuple(first + v for v in p.vertices)); uvs.append([tuple(bob.data.uv_layers.active.data[l].uv) for l in p.loop_indices])
     me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); layer = me.uv_layers.new(name="UVMap")
     for poly, u in zip(me.polygons, uvs):
@@ -114,7 +128,7 @@ def inside(out, only, pictures):
     import bpy; from mathutils import Matrix, Vector
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
     g = {"OUT": out + os.sep}
-    for path in (STUDS, os.path.join(HERE, "rods.py")):
+    for path in (STUDS, os.path.join(HERE, "rods.py"), os.path.join(HERE, "bobber.py")):
         with open(path, encoding="utf-8") as f: exec(compile(f.read(), path, "exec"), g)
     objects, info, problems = rod_meshes(g, only, out + os.sep, pictures); win = bpy.context.window_manager.windows[0]
     sc = bpy.data.scenes.new("AllRods"); win.scene = sc
@@ -125,11 +139,23 @@ def inside(out, only, pictures):
     for o in line.objects: o.select_set(True)
     bpy.ops.export_scene.fbx(filepath=os.path.join(out, "RodLine.fbx"), object_types={"ARMATURE", "MESH"}, bake_space_transform=False, use_mesh_modifiers=False, use_armature_deform_only=False, bake_anim=True, bake_anim_use_all_bones=True,
         bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_step=1, bake_anim_simplify_factor=0, **common)
-    pose = lambda f: (line.frame_set(f), [v.co.copy() for v in mesh.evaluated_get(line.view_layers[0].depsgraph).to_mesh().vertices])[1]
+    float_ = g["bobber"]("Bobber", out + os.sep, glow=True); float_.build(); problems += float_.check(); win.scene = float_.scene      # the same bobber without string, for the throw
+    float_.objects[0].parent.name = "BobberRoot"; float_.objects[0].name = "Bobber"
+    for o in float_.objects: o.parent = None; o.location = (0, 0, 0)
+    for o in float_.scene.objects: o.select_set(o in float_.objects)
+    float_.scene.view_layers[0].objects.active = float_.objects[0]; float_.scene.view_layers[0].update()
+    bpy.ops.export_scene.fbx(filepath=os.path.join(out, "Bobber.fbx"), object_types={"MESH"}, bake_space_transform=True, bake_anim=False, **common)
+    # Roblox shows only the front of a face, so check the files the way they come in.
+    for file in ("AllRods", "RodLine", "Bobber"):
+        old = set(bpy.data.objects); check = bpy.data.scenes.new("Check"); win.scene = check; bpy.ops.import_scene.fbx(filepath=os.path.join(out, file + ".fbx")); check.view_layers[0].update()
+        new = [o for o in bpy.data.objects if o not in old]; problems += inside_out([o for o in new if o.type == "MESH"])
+        for o in new: bpy.data.objects.remove(o, do_unlink=True)
+        bpy.data.scenes.remove(check)
+    win.scene = line; pose = lambda f: (line.frame_set(f), [v.co.copy() for v in mesh.evaluated_get(line.view_layers[0].depsgraph).to_mesh().vertices])[1]
     a, b = pose(0), pose(FPS * SECONDS); jump = max((x - y).length for x, y in zip(a, b)); reach = max((x - y).length for f in range(0, 120, 12) for x, y in zip(a, pose(f)))
     if jump > .001: problems.append("the sway jumps where it starts over")
     lo = [min(v.co[k] for v in mesh.data.vertices) for k in range(3)]; hi = [max(v.co[k] for v in mesh.data.vertices) for k in range(3)]
-    result = dict(rods=info, line=dict(triangles=2 * len(mesh.data.polygons), low=lo, high=hi, farthest_move=round(reach, 2)), problems=problems); json.dump(result, open(os.path.join(out, "rods.json"), "w"), indent=1)
+    boxes = {o.name: box(o, Vector()) for o in float_.objects}; result = dict(rods=info, bobber=boxes, line=dict(triangles=2 * len(mesh.data.polygons), low=lo, high=hi, farthest_move=round(reach, 2)), problems=problems); json.dump(result, open(os.path.join(out, "rods.json"), "w"), indent=1)
     if pictures:
         src = next(s for s in bpy.data.scenes if s.camera and s.name != "RodLine"); line.world = src.world; line.view_settings.view_transform = "Standard"; line.render.engine = src.render.engine; line.collection.objects.link(src.camera); line.collection.objects.link(next(o for o in src.objects if o.type == "LIGHT")); line.camera = src.camera
         body = [o for o in objects if o.name.startswith(objects[0].name.split("-")[0])]

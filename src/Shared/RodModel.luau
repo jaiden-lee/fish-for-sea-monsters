@@ -16,6 +16,7 @@ local RodModel = {}
 
 RodModel.TAG = "FishingRod"
 RodModel.TIP = Vector3.new(0, 6.4, -0.1) -- where the string starts, from the pivot
+RodModel.FLOAT_TOP = 0.84 -- where the string ties to ToolModels.Bobber, above its pivot. BOB_TOP in bobber.py
 
 -- The plain rod from before, when a model is missing.
 local function makePlain(withLine: boolean): Model

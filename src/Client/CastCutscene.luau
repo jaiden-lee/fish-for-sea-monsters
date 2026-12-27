@@ -60,12 +60,6 @@ local function makePart(name: string, size: Vector3, color: Color3, parent: Inst
 	return part
 end
 
-local function makeBall(name: string, size: number, color: Color3, parent: Instance): Part
-	local ball = makePart(name, Vector3.one * size, color, parent)
-	ball.Shape = Enum.PartType.Ball
-	return ball
-end
-
 -- Moves an offset like a weight on a spring. Exact for any frame time, so it's the same at every frame rate.
 -- damping has to be below 1. Returns the new offset and velocity.
 local function spring(offset: Vector3, velocity: Vector3, goal: Vector3, damping: number, dt: number): (Vector3, Vector3)
@@ -87,6 +81,13 @@ end
 local function xAlong(direction: Vector3): CFrame
 	local up = if math.abs(direction.Unit.Y) > 0.95 then Vector3.zAxis else UP
 	return CFrame.lookAlong(Vector3.zero, direction, up) * CFrame.Angles(0, math.pi / 2, 0)
+end
+
+-- The bobber of the rods, on its own. See "Fishing rods" in the stud-modeling skill. Its pivot is the middle of its ball.
+local function makeFloat(parent: Instance): Model
+	local float = (ReplicatedStorage:WaitForChild("ToolModels"):WaitForChild("Bobber") :: Model):Clone()
+	float.Parent = parent
+	return float
 end
 
 -- The player's own rod, without its hanging line. The second value is its main part, seen from the grip.
@@ -144,8 +145,9 @@ function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ()
 		bowVelocity = Vector3.zero,
 		tip = makePart("RodTip", Vector3.one * 0.2, Color3.new(1, 1, 1), folder),
 		lamp = makePart("Lamp", Vector3.one * 0.2, Color3.new(1, 1, 1), folder), -- its light follows the camera
-		bobber = makeBall("Bobber", 0.8, Palette.Lure, folder),
-		bait = makeBall("Bait", 0.6, Palette.World.CoralPink, folder),
+		bobber = makePart("Hook", Vector3.one * 0.8, Color3.new(1, 1, 1), folder), -- invisible. Effects follow it, and its size is the size of the float
+		float = makeFloat(folder), -- the bobber you see
+		floatUp = UP, -- where its top points
 		destroyed = false,
 	}, CastCutscene) :: any
 
@@ -163,7 +165,7 @@ function CastCutscene.new(character: Model, hole: Model, onFlash: (number) -> ()
 	lampLight.Brightness = 0 -- until it's under water
 	lampLight.Parent = self.lamp
 	self.lampLight = lampLight
-	self.bobber.Material = Enum.Material.Neon -- keeps its color in dark water
+	self.bobber.Transparency = 1
 
 	local tipAttachment = Instance.new("Attachment")
 	tipAttachment.Parent = self.tip
@@ -250,7 +252,7 @@ function CastCutscene._step(self: any, dt: number)
 		self:_swingHook(tip, dt)
 	end
 	self.bobber.CFrame = CFrame.new(self.hookPosition) -- not Position, or effects on it stay behind
-	self.bait.Position = self.hookPosition - UP * 1.1 * self.scale
+	self:_moveFloat(dt)
 	self:_bendLine(dt)
 
 	-- Camera
@@ -287,9 +289,44 @@ function CastCutscene._swingHook(self: any, tip: Vector3, dt: number)
 	self.hookPosition = tip + swing - UP * down
 end
 
+-- The bobber hangs from the line, and rights itself in the water.
+function CastCutscene._moveFloat(self: any, dt: number)
+	local toRod: Vector3 = self.tip.Position - self.hookPosition
+	local goal = if self.landed or toRod.Magnitude < 0.01 then UP else toRod.Unit
+	if self.lineTop then
+		local sway = math.rad(lineSettings.FloatSway) * CastCutscene.effectAmount()
+		local time = os.clock() * lineSettings.DeepSway
+		goal = Vector3.new(math.sin(time) * sway, 1, math.cos(time * 0.7) * sway).Unit
+	end
+	local up = self.floatUp:Lerp(goal, 1 - math.exp(-lineSettings.FloatTurnSpeed * dt))
+	up = if up.Magnitude > 0.05 then up.Unit else goal -- it can't turn through its own middle
+	self.floatUp = up
+
+	local size = self.bobber.Size.X * lineSettings.FloatScale
+	if math.abs(self.float:GetScale() - size) > 0.001 then
+		self.float:ScaleTo(size)
+	end
+	-- Its front looks away from the player, so the hook shows from the side.
+	local side = self.root.CFrame.RightVector
+	side = side - up * side:Dot(up)
+	local right = if side.Magnitude > 0.05 then side.Unit else self.root.CFrame.LookVector
+	self.float:PivotTo(CFrame.fromMatrix(self.hookPosition, right, up))
+	self.hookAttachment.Position = up * RodModel.FLOAT_TOP * size
+end
+
+-- Hides the bobber and the line, before the fish shows.
+function CastCutscene.hideHook(self: any)
+	for _, part in self.float:GetChildren() do
+		if part:IsA("BasePart") then
+			part.Transparency = 1
+		end
+	end
+	self.line.Enabled = false
+end
+
 -- Bends the line between the tip and the hook. Its middle is on a spring and stays behind when the line moves.
 function CastCutscene._bendLine(self: any, dt: number)
-	local from: Vector3, to: Vector3 = self.tip.Position, self.hookPosition
+	local from: Vector3, to: Vector3 = self.tip.Position, self.hookPosition + self.hookAttachment.Position
 	local straight = to - from
 	local length = straight.Magnitude
 	if length < 0.01 then
@@ -326,7 +363,7 @@ function CastCutscene._bendLine(self: any, dt: number)
 	local push = self.bow / 0.75
 	local first, second = straight / 3 + push, straight / 3 - push
 	self.tipAttachment.CFrame = xAlong(first)
-	self.hookAttachment.CFrame = xAlong(second)
+	self.hookAttachment.CFrame = xAlong(second) + self.hookAttachment.Position
 	self.line.CurveSize0 = first.Magnitude
 	self.line.CurveSize1 = second.Magnitude
 end
@@ -374,7 +411,6 @@ function CastCutscene.setScale(self: any, scale: number)
 	local growth = scale / self.scale
 	self.scale = scale
 	self.bobber.Size *= growth
-	self.bait.Size *= growth
 	self.line.Width0 *= growth
 	self.line.Width1 *= growth
 end
@@ -516,9 +552,7 @@ end
 -- glow is its mutation or rarity color. The screen is still white from the fight or from CatchShow.
 -- around, if there is one, runs every frame and moves what CatchShow left around the fish.
 function CastCutscene.reveal(self: any, fish: Model, growth: number, rarity: string, glow: Color3, around: ((number) -> ())?)
-	self.bobber.Transparency = 1
-	self.bait.Transparency = 1
-	self.line.Enabled = false
+	self:hideHook()
 
 	local size = fish:GetExtentsSize()
 	local biggest = math.max(size.X, size.Y, size.Z)

@@ -325,7 +325,7 @@ function CastLaunch.plunge(cutscene: any, depth: number, onDepth: (number) -> ()
 	Vfx.start("WaterBubbles", bobber, { Scale = scale })
 	animate(settings.BrakeTime, function(alpha)
 		cutscene.hookPosition = last + UP * math.sin(alpha * math.pi) * 3 * scale * (1 - alpha)
-		bobber.Size = Vector3.one * lerp(settings.HookSize, 0.8, alpha) * scale
+		bobber.Size = Vector3.one * lerp(settings.HookSize, settings.HookRestSize, alpha) * scale
 	end)
 	cutscene.hookPosition = last
 	cutscene:setReelSpeed(0) -- until the fish fights

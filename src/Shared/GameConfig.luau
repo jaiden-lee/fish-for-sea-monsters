@@ -105,6 +105,7 @@ GameConfig.CastLaunch = {
 	ArcHeight = 20, -- studs
 	ChaseSpeed = 9, -- how fast the camera catches up with the hook
 	HookSize = 1.5, -- the bobber, so it's easy to follow
+	HookRestSize = 1.2, -- after it stops, for the dice
 	TrailTime = 0.3,
 
 	SplashShake = 2,
@@ -147,6 +148,10 @@ GameConfig.CastLine = {
 	WaterSag = 0.05, -- down, when the hook is in the water
 	DeepBow = 0.015, -- to the side, under water
 	DeepSway = 1.2, -- how fast it sways there
+
+	FloatScale = 1.4, -- how big the bobber is next to HookSize
+	FloatTurnSpeed = 12, -- how fast it turns after the line
+	FloatSway = 9, -- degrees it rocks under water
 
 	-- The bobber dips and pops up once before it sinks. ExtraDiveTime comes on top of DiveTime in CastLaunch.
 	ExtraDiveTime = 0.35,
