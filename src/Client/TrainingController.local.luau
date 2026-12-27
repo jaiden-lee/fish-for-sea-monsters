@@ -124,7 +124,6 @@ local function startTraining()
 	isTraining = true
 	local standSpot: BasePart = spot.StandSpot
 	local cameraSpot: BasePart = spot.CameraSpot -- move this part to change the view
-	local anchor: Model = spot.Anchor
 
 	-- Face the anchor and hold still.
 	root.CFrame = standSpot.CFrame.Rotation
@@ -143,7 +142,7 @@ local function startTraining()
 	camera.CameraType = Enum.CameraType.Scriptable
 	RunService:BindToRenderStep(CAMERA_STEP, Enum.RenderPriority.Camera.Value + 1, function(dt)
 		-- Look down after the anchor.
-		local deep = (anchor:GetAttribute("Down") :: number? or 0) / settings.Travel
+		local deep = (spot:GetAttribute("Down") :: number? or 0) / settings.Travel
 		local goal = cameraSpot.CFrame
 			* CFrame.new(0, 0, -settings.CameraLean * deep)
 			* CFrame.Angles(-math.rad(settings.CameraDip) * deep, 0, 0)

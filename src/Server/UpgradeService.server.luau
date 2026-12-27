@@ -7,6 +7,7 @@
 --   Price    what the next one costs its owner, nil when there is nothing left to buy
 -- Each pond in ReplicatedStorage.Ponds has the same for the training upgrade, for players who are
 -- too far from the sign to have it loaded: TrainingPrice, and TrainingOffer, such as "+2 > +3".
+-- Its Station is the position of the owner's anchor in Anchors. TrainingAnchor shows that model.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -60,7 +61,7 @@ local UPGRADES: { [string]: Upgrade } = {
 			return if anchor then `+{CoinText.format(anchor.Gain)}` else ""
 		end,
 		Title = function(level) -- the anchor it sells, or the last one
-			return `{GameConfig.Anchors[math.min(level + 1, #GameConfig.Anchors)].Name} Anchor`
+			return GameConfig.Anchors[math.min(level + 1, #GameConfig.Anchors)].Name
 		end,
 	},
 }
@@ -82,6 +83,7 @@ local function refreshSigns(pond: Instance)
 		if upgrade == UPGRADES.Training then
 			pond:SetAttribute("TrainingOffer", offer)
 			pond:SetAttribute("TrainingPrice", price)
+			pond:SetAttribute("Station", level)
 		end
 		if price then
 			gui.Amount.Text = offer

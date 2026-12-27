@@ -1,10 +1,12 @@
 --!strict
--- Moves the anchor and rope of every pond's training spot, and the arms of its owner
--- while they pull it. A boost speeds up only that owner's anchor. An anchor waits at
+-- Shows the anchor station of every pond's owner, and moves its anchor, drum and rope, and the arms of the owner
+-- while they pull it. The stations are ReplicatedStorage.AnchorStations, one for each of Anchors in GameConfig.
+-- A boost speeds up only that owner's anchor. An anchor waits at
 -- the top while its owner isn't training.
 --
 -- The hole is only a flat black shape. The anchor passes through it into the ground.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,16 +17,17 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local Vfx = require(script.Parent:WaitForChild("Vfx"))
 
 local settings = GameConfig.Training
 local ROUND_TIME = settings.DropTime + settings.DeepTime + settings.PullTime + settings.TopTime
 -- The rope is made of pieces in two colors so you can see it move. Shorter pieces
 -- would seem to run backwards when it's fast.
 local PIECE = 3 -- studs
-local ROPE_WIDTH = 0.35
 local UP = Vector3.yAxis
 
 local ponds = ReplicatedStorage:WaitForChild("Ponds")
+local stations = ReplicatedStorage:WaitForChild("AnchorStations")
 local pondModels = Workspace:WaitForChild("Map"):WaitForChild("Ponds")
 
 local folder = Instance.new("Folder")
@@ -38,8 +41,6 @@ local function newRope(length: number): { Part }
 	for index = 1, math.ceil(length / PIECE) + 2 do
 		local piece = Instance.new("Part")
 		piece.Name = "Rope"
-		piece.Color = if index % 2 == 0 then Palette.Map.Rope else Palette.Map.Beam
-		piece.Material = Enum.Material.SmoothPlastic
 		piece.Anchored = true
 		piece.CanCollide = false
 		piece.CanQuery = false
@@ -51,22 +52,101 @@ local function newRope(length: number): { Part }
 	return pieces
 end
 
+-- A better anchor has a thicker rope with fancier colors. amount is 0 for the first and 1 for the last.
+local function styleRope(pieces: { Part }, colors: any, amount: number)
+	local width = settings.RopeWidth[1] + (settings.RopeWidth[2] - settings.RopeWidth[1]) * amount
+	for index, piece in pieces do
+		local isFirst = index % 2 == 0
+		local size = width * (if isFirst then 1 else 1 + (settings.RopeBeads - 1) * amount)
+		piece.Color = if isFirst then colors.Rope else colors.Rope2
+		piece.Material = if isFirst and colors.Glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		piece.Size = Vector3.new(size, size, PIECE)
+	end
+end
+
 -- Lays the pieces from one point to another. shift slides them toward the end.
 local function layRope(pieces: { Part }, from: Vector3, to: Vector3, shift: number)
 	local length = (to - from).Magnitude
-	local direction = (to - from).Unit
+	local direction = if length > 0 then (to - from).Unit else UP
 	local start = shift % (PIECE * 2) - PIECE * 2
 	for index, piece in pieces do
 		local first = math.max(start + (index - 1) * PIECE, 0)
 		local last = math.min(start + index * PIECE, length)
 		if last - first > 0.01 then
-			piece.Size = Vector3.new(ROPE_WIDTH, ROPE_WIDTH, last - first)
+			piece.Size = Vector3.new(piece.Size.X, piece.Size.Y, last - first)
 			local middle = from + direction * (first + last) / 2
 			piece.CFrame = CFrame.lookAt(middle, middle + direction, Vector3.xAxis)
 			piece.Transparency = 0
 		else
 			piece.Transparency = 1
 		end
+	end
+end
+
+-- Stations ------------------------------------------------------------------
+
+type Piece = { Part: BasePart, Kind: string, Pivot: CFrame, Offset: CFrame, Axis: Vector3?, Speed: number }
+type Lamp = { Part: BasePart, Color: Color3 }
+type Station = { Model: Model, Pieces: { Piece }, Lamps: { Lamp } }
+
+local function newStation(id: string, spot: Model): Station
+	local model = stations:WaitForChild(id):Clone() :: Model
+	model.Name = "Station"
+	local stand = (spot:FindFirstChild("StandSpot") :: BasePart).CFrame
+	local pieces: { Piece }, lamps: { Lamp } = {}, {}
+	for _, part in model:GetChildren() do
+		if not part:IsA("BasePart") then
+			continue
+		end
+		local kind = part:GetAttribute("Kind") :: string
+		if part.Material == Enum.Material.Neon then
+			table.insert(lamps, { Part = part, Color = part.Color })
+		end
+		if kind == "Body" then
+			part.CFrame = stand * part.CFrame
+			continue
+		end
+		local pivot = CFrame.new(part:GetAttribute("Pivot") :: Vector3)
+		table.insert(pieces, {
+			Part = part,
+			Kind = kind,
+			Pivot = pivot,
+			Offset = pivot:Inverse() * part.CFrame,
+			Axis = part:GetAttribute("Axis") :: Vector3?,
+			Speed = math.rad(part:GetAttribute("Speed") :: number? or 0),
+		})
+	end
+	model.Parent = spot
+	return { Model = model, Pieces = pieces, Lamps = lamps }
+end
+
+-- top is where the anchor hangs, seen from stand, and down is how far it is below that. Everything else follows from it, or from the time.
+local function moveStation(station: Station, stand: CFrame, top: Vector3, down: number)
+	local now = os.clock()
+	local sway = math.rad(settings.Sway)
+	local swing = CFrame.Angles(math.sin(now * settings.SwaySpeed) * sway * 0.6, 0, math.sin(now * settings.SwaySpeed * 0.8 + 1) * sway)
+	local hang = CFrame.new(top - UP * down) * swing
+	local parts, frames = {}, {}
+	for _, piece in station.Pieces do
+		local pivot = piece.Pivot
+		if piece.Kind == "Drum" then
+			pivot *= CFrame.Angles(0, 0, -down * settings.DrumTurn)
+		elseif piece.Kind == "Wheel" then
+			pivot *= CFrame.Angles(-down * settings.WheelTurn, 0, 0)
+		elseif string.find(piece.Kind, "^Anchor") then
+			pivot = hang * CFrame.new(pivot.Position - top)
+		end
+		if piece.Axis then
+			pivot *= CFrame.fromAxisAngle(piece.Axis, now * piece.Speed)
+		end
+		table.insert(parts, piece.Part)
+		table.insert(frames, stand * pivot * piece.Offset)
+	end
+	Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	local dim = 1 - settings.GlowDim * (0.5 + 0.5 * math.sin(now * settings.GlowSpeed))
+	for _, lamp in station.Lamps do
+		local color = lamp.Color
+		lamp.Part.Color = Color3.new(color.R * dim, color.G * dim, color.B * dim)
 	end
 end
 
@@ -165,23 +245,45 @@ local function trainingOwner(pond: Instance): (Player?, Model?)
 end
 
 local function runSpot(pond: Instance)
-	local spot = pondModels:WaitForChild(pond.Name):WaitForChild("TrainingSpot")
-	local anchor = spot:WaitForChild("Anchor") :: Model
+	local spot = pondModels:WaitForChild(pond.Name):WaitForChild("TrainingSpot") :: Model
 	local pulley = spot:WaitForChild("Pulley") :: BasePart -- the rope goes over this
-	local coil = spot:WaitForChild("Coil") :: BasePart -- the loose end lies here
+	local coil = spot:WaitForChild("Coil") :: BasePart -- the top of the drum, where the rope ends
 	local grip = spot:WaitForChild("Grip") :: BasePart -- where the player holds the rope
+	local zone = spot:WaitForChild("Zone") :: BasePart
+	local top = (spot:WaitForChild("AnchorTop") :: BasePart).Position -- where the anchor hangs
+	local stand = (spot:WaitForChild("StandSpot") :: BasePart).CFrame
 
-	local topPivot = anchor:GetPivot()
+	local hangsAt = stand:PointToObjectSpace(top)
 	local anchorSide = pulley.Position + pulley.CFrame.LookVector * pulley.Size.Z / 2
 	local playerSide = pulley.Position - pulley.CFrame.LookVector * pulley.Size.Z / 2
-	local anchorRope = newRope((anchorSide - topPivot.Position).Magnitude + settings.Travel + PIECE * 2)
-	local handRope = newRope((playerSide - coil.Position).Magnitude + PIECE * 2)
+	local anchorRope = newRope((anchorSide - top).Magnitude + settings.Travel + PIECE * 2)
+	local handRope = newRope(math.max((playerSide - coil.Position).Magnitude, (playerSide - grip.Position).Magnitude) + PIECE * 2)
 	local looseRope = newRope((grip.Position - coil.Position).Magnitude + PIECE * 2)
+
+	local station: Station? = nil
+	local function showStation()
+		local level = pond:GetAttribute("Station") :: number? or 1
+		local isNew = station ~= nil
+		if station then
+			station.Model:Destroy()
+		end
+		local id = string.gsub(GameConfig.Anchors[level].Name, " ", "")
+		station = newStation(id, spot)
+		local colors = Palette.Stations[id]
+		zone.Color = colors.Pad
+		for _, rope in { anchorRope, handRope, looseRope } do
+			styleRope(rope, colors, (level - 1) / (#GameConfig.Anchors - 1))
+		end
+		if isNew and pond:GetAttribute("OwnerId") == Players.LocalPlayer.UserId then
+			Vfx.play("CatchRare", stand * Vector3.new(-6, 2, -3), { Scale = settings.NewScale, Color = colors.Rope })
+		end
+	end
+	showStation()
+	pond:GetAttributeChangedSignal("Station"):Connect(showStation)
 
 	local puller: Model? = nil -- the character that holds the rope
 	local arms: { Arm } = {}
 	local clock = 0 -- seconds of animation played since they started
-	local isResting = false
 	local lastPart = "" -- of the round, to play each sound once
 
 	RunService.PreRender:Connect(function(dt)
@@ -196,43 +298,43 @@ local function runSpot(pond: Instance)
 			end
 		end
 
-		if not owner or not character then
-			if not isResting then
-				isResting = true
-				anchor:PivotTo(topPivot)
-				anchor:SetAttribute("Down", 0)
-				layRope(anchorRope, topPivot.Position, anchorSide, 0)
-				layRope(handRope, playerSide, coil.Position, 0)
-				for _, piece in looseRope do
-					piece.Transparency = 1
+		local down, pulled = 0, 0
+		if owner and character then
+			local isBoosted = Workspace:GetServerTimeNow() < (owner:GetAttribute("BoostEnds") :: number? or 0)
+			clock += dt * (if isBoosted then settings.Boost.Multiplier else 1)
+			if owner == Players.LocalPlayer then
+				local part = partAt(clock)
+				if part ~= lastPart then
+					lastPart = part
+					if part ~= "" then
+						Sfx.play(part)
+					end
 				end
 			end
+			down, pulled = anchorAt(clock)
+		elseif (Workspace.CurrentCamera.CFrame.Position - top).Magnitude > settings.IdleDistance then
 			return
 		end
-		isResting = false
 
-		local isBoosted = Workspace:GetServerTimeNow() < (owner:GetAttribute("BoostEnds") :: number? or 0)
-		clock += dt * (if isBoosted then settings.Boost.Multiplier else 1)
-		if owner == Players.LocalPlayer then
-			local part = partAt(clock)
-			if part ~= lastPart then
-				lastPart = part
-				if part ~= "" then
-					Sfx.play(part)
-				end
-			end
+		spot:SetAttribute("Down", down) -- studs, for the camera
+		local hang = top - UP * down
+		moveStation(station :: Station, stand, hangsAt, down)
+		layRope(anchorRope, hang, anchorSide, 0)
+		if character then
+			layRope(handRope, playerSide, grip.Position, -down)
+			layRope(looseRope, grip.Position, coil.Position, -down)
+			moveHands(arms, grip, playerSide, pulled)
+		else
+			layRope(handRope, playerSide, coil.Position, 0)
+			layRope(looseRope, grip.Position, grip.Position, 0)
 		end
-		local down, pulled = anchorAt(clock)
-		local pivot = topPivot - UP * down
-		anchor:PivotTo(pivot)
-		anchor:SetAttribute("Down", down) -- studs, for the camera
-		layRope(anchorRope, pivot.Position, anchorSide, 0)
-		layRope(handRope, playerSide, grip.Position, -down)
-		layRope(looseRope, grip.Position, coil.Position, -down)
-		moveHands(arms, grip, playerSide, pulled)
 	end)
 end
 
 for _, pond in ponds:GetChildren() do
 	task.spawn(runSpot, pond)
 end
+-- Load every station ahead, or a new one stays invisible for a moment.
+task.spawn(function()
+	ContentProvider:PreloadAsync({ stations })
+end)

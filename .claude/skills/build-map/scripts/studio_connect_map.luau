@@ -130,9 +130,7 @@ local function makeSign(pond, name, frame, color, postPiece)
 	sign.Parent = pond
 end
 
-local IRON = { ["4a5590"] = Colors.Iron, ["7480bd"] = Colors.IronLight }
-
-local function makeTraining(pond, deckFrame, cameraSide, color, station)
+local function makeTraining(pond, deckFrame, color, station)
 	local from = template.TrainingSpot
 	local fromDeck = from.Deck.CFrame
 	local spot = Instance.new("Model")
@@ -154,9 +152,13 @@ local function makeTraining(pond, deckFrame, cameraSide, color, station)
 	end
 	spot.Zone.Color, spot.Zone.TopSurface = color, Enum.SurfaceType.Smooth
 	studs(spot.Zone, 1.5)
-	moved(from.Coil, spot).Color = Colors.Rope
-	moved(from.CoilTop, spot).Color = Colors.Beam
-	part(spot, "CameraSpot", Vector3.one, deckFrame * CFrame.new(cameraSide * 5.6, 8.5, 18.5) * CFrame.fromOrientation(math.rad(-5.6), math.rad(cameraSide * 15.8), 0), nil, "Hidden")
+	-- The markers and hitboxes of the anchor station. TrainingAnchor.local.luau adds the station itself.
+	for _, source in from:GetChildren() do
+		if table.find({ "Pulley", "Coil", "AnchorTop", "StationHitbox" }, source.Name) then
+			moved(source, spot)
+		end
+	end
+	part(spot, "CameraSpot", Vector3.one, deckFrame * CFrame.new(5.6, 8.7, 20.8) * CFrame.fromOrientation(math.rad(-2), math.rad(15.8), 0), nil, "Hidden")
 
 	local holeFolder = Instance.new("Folder")
 	holeFolder.Name = "Hole"
@@ -169,32 +171,6 @@ local function makeTraining(pond, deckFrame, cameraSide, color, station)
 		end
 	end
 
-	-- The frame is the arch between the stalls, made smaller.
-	local frame = Instance.new("Folder")
-	frame.Name = "Frame"
-	frame.Parent = spot
-	piece(beacon.Market.Arch, frame, "Arch", Vector3.new(18.7, 13.6, 2.9), deckFrame * CFrame.new(0, 7.3, -3))
-	for _, x in { -7, 7 } do
-		part(frame, "PostHitbox", Vector3.new(1.6, 13, 1.6), deckFrame * CFrame.new(x, 7, -3)).Transparency = 1
-		part(frame, "Cap", Vector3.new(2.6, 1, 2.6), deckFrame * CFrame.new(x, 14.6, -3), color)
-	end
-	for _, source in from.Frame:GetChildren() do
-		if source.Name == "PulleyRim" or source.Name == "PulleyPin" then
-			moved(source, frame).Color = if source.Name == "PulleyRim" then Colors.Beacon else Colors.Iron
-		end
-	end
-	moved(from.Pulley, spot).Color = Colors.Beacon
-
-	local anchor = from.Anchor:Clone()
-	anchor:PivotTo(deckFrame * fromDeck:ToObjectSpace(from.Anchor:GetPivot()))
-	for _, block in anchor:GetDescendants() do
-		if block:IsA("BasePart") then
-			block.Color = IRON[block.Color:ToHex()] or block.Color
-			block.TopSurface = Enum.SurfaceType.Smooth
-			studs(block, 1)
-		end
-	end
-	anchor.Parent = spot
 	spot.Parent = pond
 end
 
@@ -237,7 +213,7 @@ for index, place in TRAINING_PLACES do
 		end
 	end
 	local deck = at(TRAINING.Out, place.Side, TRAINING.Up)
-	makeTraining(pond, CFrame.lookAt(deck, deck + out), place.Camera, color, station)
+	makeTraining(pond, CFrame.lookAt(deck, deck + out), color, station)
 	table.insert(ponds, pond)
 
 	local dock = at(DOCK_OUT, 0, DECK + 0.1)

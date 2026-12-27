@@ -266,7 +266,7 @@ The colors inside the fishing layers are in [`layers.json`](../../.claude/skills
 
 Above water: the green cast areas are player Green. Everything else on the map uses [its own colors](#beacon-falls-map-proposed), and post caps have the color of their station.
 
-Training spot, in the style of the map (asked for by Allison): the pier is a copy of the map's dock and the frame a copy of its arch. The pad you step on and the post caps have the color of the station. The hole is pure black with a `Stone` rim. The anchor is `Iron` with `IronLight` details, and the pulley `Beacon`. The rope is `Rope` and `Beam` stripes, so you can see it move. Plain blocks get the same square studs as the map.
+Training spot, in the style of the map (asked for by Allison): the pier is a copy of the map's dock, and the hole is pure black with a `Stone` rim. The 20 anchor stations have their own colors from [Kai's picture](../concept_art/training/anchor-stations.png). The rope and the pad are `Palette.Stations`, and the rest is in the models. The rope has two colors that take turns, so you can see it move. Glow starts at Afterglow, the ninth. Use deep colors for Neon, because light ones turn white.
 
 ## Still to decide
 

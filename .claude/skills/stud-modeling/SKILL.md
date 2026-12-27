@@ -111,3 +111,19 @@ python .claude/skills/stud-modeling/rods/make_rods.py --out <folder> --pictures 
 - To change an uploaded model, send the new file with PATCH to `/assets/v1/assets/<ID>` instead of uploading a second one, then insert it again. If the bones stay the same, the sway animation still fits.
 - With all three files in Workspace, run [`rods/studio_rods.luau`](rods/studio_rods.luau). It sorts the pieces into `ReplicatedStorage.ToolModels.Rods`, each with its `Line` and `Bobber`. Without `AllRods` in Workspace it only replaces the strings and bobbers.
 - In the game, `src/Shared/RodModel.luau` makes a rod and `src/Client/RodMotion.local.luau` turns the reel and moves the glow.
+
+## 8. Anchor Stations
+The 20 stations come from [`stations/stations.py`](stations/stations.py), one short block of code each, after [Kai's picture](../../../docs/concept_art/training/anchor-stations.png).
+
+```powershell
+python .claude/skills/stud-modeling/stations/make_stations.py --out <folder> --pictures <temp folder>
+```
+
+- It takes about 20 seconds. `--only Dockside` does one, and `VIEW=game` as an environment variable draws them from the real training camera. `problems` must be empty.
+- Shared pieces, such as `base`, `drum`, `arm` and `anchor`, keep all of them the same size, so ropes, hitboxes and the animation always fit. Only colors and the crane itself change.
+- **Better means a stronger shape, then glow, then parts that spin.** You should know each one from its outline: a moon, a clock, a lightning bolt.
+- Every station uses the same texture. Glowing pieces are their own mesh, because Neon can't come from the texture. Light Neon colors turn white in the game, so use deep ones.
+- Limit 1,200 triangles. The script leaves out faces that are hidden inside other pieces, which saves about 10%.
+- **In Studio now:** the FBX is asset 91334795490141 of the group. To change it, send the new file with PATCH, insert it as `AnchorStationsImport`, and run [`stations/studio_stations.luau`](stations/studio_stations.luau).
+- A new station needs an entry in `Anchors` in `GameConfig` and in `Palette.Stations`, both with the name of its model.
+- Load models ahead with `ContentProvider:PreloadAsync`, or a new one stays invisible for about a second.

@@ -172,7 +172,7 @@ The first version is built (see [How it works now](#how-it-works-now-prototype))
 - An x2 button pops up often. Tapping it doubles the training for 6 seconds (5 in the first design, but gains come every 3 seconds), and the animation plays twice as fast. This rewards players who are paying attention. Other sizes, such as x1.5 and x3, can come later.
 - Training starts when a player steps on the platform, with no prompt. The camera is fixed on the anchor until they press Leave.
 
-**How it looks (Allison's pick):** the player stands on land and pulls a rope over a wooden frame. The anchor drops into a round black hole in the ground, goes out of sight, then comes back out, over and over. The hole is flat black, so nobody can see inside. It needs no water, and it isn't the fishing hole.
+**How it looks (Allison's pick):** the player stands on land and pulls a rope over a wheel. Since December 27, 2026 the wheel hangs on a crane, and every anchor has its own (Kai's design). The anchor drops into a round black hole in the ground, goes out of sight, then comes back out, over and over. The hole is flat black, so nobody can see inside. It needs no water, and it isn't the fishing hole.
 
 **Look at**, for the idea and layout only: [`black-hole-1-down.png`](../concept_art/training/black-hole-1-down.png) and [`black-hole-2-up.png`](../concept_art/training/black-hole-2-up.png).
 
@@ -194,10 +194,12 @@ Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), 
 
 ### How it works now (prototype)
 
-- Every pond has its own `TrainingSpot` inside its model in `Workspace.Map.Ponds`: a small pier next to the pond, made from copies of the map's own dock and arch. Only the pond's owner can train there, and players without a pond can't train yet.
+- Every pond has its own `TrainingSpot` inside its model in `Workspace.Map.Ponds`: a small pier next to the pond, made from a copy of the map's own dock.
+- **Stations:** the crane next to the player shows the owner's anchor, and everyone sees it. The drum and crank turn with the rope, the anchor swings, and later ones glow and have parts that spin. Better ones have a thicker, fancier rope, and the pad has their color. The models are `ReplicatedStorage.AnchorStations`, and `src/Client/TrainingAnchor.local.luau` shows and moves them. How they are made is in section 8 of the [stud-modeling skill](../../.claude/skills/stud-modeling/SKILL.md).
+- Only the pond's owner can train there, and players without a pond can't train yet.
 - Everyone sees the anchors of the others move. The camera, screen and x2 button are each player's own, and an x2 only speeds up that player's anchor.
 - The black hole is a flat black shape on the platform. The anchor passes through it into the ground. To make it feel deep, the rope keeps running for 54 studs, and the camera tilts down after the anchor.
-- To change the view, move the invisible `CameraSpot` part in the model. `StandSpot` is where the player stands, and `Grip` is where they hold the rope.
+- To change the view, move the invisible `CameraSpot` part in the model. `StandSpot` is where the player stands, `Grip` is where they hold the rope, and `AnchorTop` is where the anchor hangs.
 - The screen shows the next region, a bar with the training for it, such as "36 / 200", the gains, the x2 button and Leave.
 - The server raises Depth, picks when the x2 button shows and checks that the player is at the spot.
 - New players start at 25 m, halfway through region 1. The numbers are `Training`, `Anchors`, `NewPlayer` and `TrainingNeeded` in `Regions`, all in `src/Shared/GameConfig.luau`. Only Depth is saved, and `FishingMath` turns training into it.
@@ -379,30 +381,32 @@ Example: Whisker is Epic in region 2, so it earns $75 per second.
 
 **Decided:** they're sold on the training billboard, and each one costs a lot more than the last.
 
-**Asked for by Kai on December 27, 2026:** there are 20 anchors, and each one feels like a big upgrade. The names and numbers are proposed. Each gives about 1.6 times as much training as the last and costs about 2.8 times as much. All look the same for now.
+**Asked for by Kai on December 27, 2026:** there are 20 anchors, and each one feels like a big upgrade. The numbers are proposed. Each gives about 1.6 times as much training as the last and costs about 2.8 times as much.
+
+**Every anchor is a whole [station](#how-it-works-now-prototype)** with its own crane, anchor and rope. Names and looks are Kai's: [`anchor-stations.png`](../concept_art/training/anchor-stations.png).
 
 | | Anchor | Training every 3 seconds | Price |
 | --- | --- | --- | --- |
-| 1 | Rusty | 1 | Free |
-| 2 | Coral | 2 | $250 |
-| 3 | Kelp | 3 | $700 |
-| 4 | Driftwood | 5 | $2K |
-| 5 | Bronze | 8 | $6K |
-| 6 | Marble | 13 | $16K |
-| 7 | Sunken Gold | 20 | $45K |
-| 8 | Moonlit | 32 | $120K |
-| 9 | Jellyglow | 50 | $350K |
-| 10 | Bone | 80 | $1M |
-| 11 | Crystal | 130 | $2.7M |
-| 12 | Deepsteel | 200 | $7.5M |
-| 13 | Ember | 320 | $20M |
-| 14 | Magma | 500 | $60M |
-| 15 | Obsidian | 800 | $160M |
-| 16 | Stardust | 1,300 | $450M |
-| 17 | Nebula | 2,000 | $1.3B |
-| 18 | Titan | 3,200 | $3.5B |
-| 19 | Leviathan | 5,000 | $10B |
-| 20 | World | 8,000 | $28B |
+| 1 | Dockside | 1 | Free |
+| 2 | Bamboo | 2 | $250 |
+| 3 | Lifeguard | 3 | $700 |
+| 4 | Marina | 5 | $2K |
+| 5 | Canopy | 8 | $6K |
+| 6 | Driftglass | 13 | $16K |
+| 7 | Salvage | 20 | $45K |
+| 8 | Regalia | 32 | $120K |
+| 9 | Afterglow | 50 | $350K |
+| 10 | Moonrise | 80 | $1M |
+| 11 | Pressure | 130 | $2.7M |
+| 12 | Rift | 200 | $7.5M |
+| 13 | Foundry | 320 | $20M |
+| 14 | Glacier | 500 | $60M |
+| 15 | Tempest | 800 | $160M |
+| 16 | Magma | 1,300 | $450M |
+| 17 | Supernova | 2,000 | $1.3B |
+| 18 | Void | 3,200 | $3.5B |
+| 19 | Event Horizon | 5,000 | $10B |
+| 20 | First Light | 8,000 | $28B |
 
 The numbers are `Anchors` in `src/Shared/GameConfig.luau`. Saves use the place in that list, so add new ones only at the end.
 

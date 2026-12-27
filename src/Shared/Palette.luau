@@ -150,4 +150,29 @@ for name, color in Palette.Rarity do
 end
 Palette.Ui.Rarity.Common = fill(hex("#5C7482")) -- slate, so every fish stands out on it
 
+-- The anchor stations: two colors of rope that take turns, and the pad the player stands on. With Glow the first color of the rope glows.
+-- Every other color is in the models, see the stud-modeling skill.
+Palette.Stations = {
+	Dockside = { Rope = hex("#EBC98A"), Rope2 = hex("#B98A4E"), Pad = hex("#F0808A"), Glow = false },
+	Bamboo = { Rope = hex("#E8D28C"), Rope2 = hex("#6E9A22"), Pad = hex("#A6E06A"), Glow = false },
+	Lifeguard = { Rope = hex("#FFF6E9"), Rope2 = hex("#E0333A"), Pad = hex("#E85D5D"), Glow = false },
+	Marina = { Rope = hex("#FFF6E9"), Rope2 = hex("#2467D6"), Pad = hex("#4C8DF0"), Glow = false },
+	Canopy = { Rope = hex("#EBC98A"), Rope2 = hex("#5E9A3C"), Pad = hex("#9BD98A"), Glow = false },
+	Driftglass = { Rope = hex("#7DF0F0"), Rope2 = hex("#B9C3D1"), Pad = hex("#4FE0E6"), Glow = false },
+	Salvage = { Rope = hex("#C4622D"), Rope2 = hex("#6B5A55"), Pad = hex("#E8693A"), Glow = false },
+	Regalia = { Rope = hex("#F2C23A"), Rope2 = hex("#137A54"), Pad = hex("#1FA873"), Glow = false },
+	Afterglow = { Rope = hex("#FF3FA4"), Rope2 = hex("#2E2A66"), Pad = hex("#FF5DB4"), Glow = true },
+	Moonrise = { Rope = hex("#FFB93D"), Rope2 = hex("#7C82D9"), Pad = hex("#B49CF0"), Glow = true },
+	Pressure = { Rope = hex("#F5B731"), Rope2 = hex("#3B5A9A"), Pad = hex("#F5C731"), Glow = false },
+	Rift = { Rope = hex("#4DF5C0"), Rope2 = hex("#30343F"), Pad = hex("#4DF5C0"), Glow = true },
+	Foundry = { Rope = hex("#FFA51F"), Rope2 = hex("#8E4822"), Pad = hex("#E8743A"), Glow = true },
+	Glacier = { Rope = hex("#7AD4FA"), Rope2 = hex("#4FA6E0"), Pad = hex("#A9E2FA"), Glow = true },
+	Tempest = { Rope = hex("#FFD91F"), Rope2 = hex("#2A2C36"), Pad = hex("#FFD91F"), Glow = true },
+	Magma = { Rope = hex("#FF6A1A"), Rope2 = hex("#3B2B2E"), Pad = hex("#E8503A"), Glow = true },
+	Supernova = { Rope = hex("#FFB52E"), Rope2 = hex("#C92A2F"), Pad = hex("#D9343A"), Glow = true },
+	Void = { Rope = hex("#B565FF"), Rope2 = hex("#33254F"), Pad = hex("#9A4FE8"), Glow = true },
+	EventHorizon = { Rope = hex("#C06BFF"), Rope2 = hex("#1D1638"), Pad = hex("#A65BF0"), Glow = true },
+	FirstLight = { Rope = hex("#FFC23D"), Rope2 = hex("#E9C8FF"), Pad = hex("#F6D9FF"), Glow = true },
+} :: { [string]: { Rope: Color3, Rope2: Color3, Pad: Color3, Glow: boolean } }
+
 return Palette

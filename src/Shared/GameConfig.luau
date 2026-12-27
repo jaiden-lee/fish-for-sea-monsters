@@ -383,32 +383,45 @@ GameConfig.Training = {
 	CameraDip = 7, -- degrees the camera tilts down into the hole while the anchor is deep
 	CameraLean = 3, -- studs it moves closer at the same time
 	GainFloatTime = 0.9, -- seconds a "+1" floats up
+
+	-- How the anchor stations move
+	RopeWidth = { 0.34, 0.5 }, -- studs, for the first and the last anchor
+	RopeBeads = 1.5, -- how much thicker every second piece of rope is for the last anchor. 1 is a plain rope
+	DrumTurn = 0.45, -- radians the drum turns for every stud of rope, and the wheel at the tip
+	WheelTurn = 0.7,
+	Sway = 4, -- degrees the anchor swings
+	SwaySpeed = 1.6,
+	GlowSpeed = 2.2, -- the glowing parts get darker and lighter
+	GlowDim = 0.3, -- how much darker, from 0 to 1
+	IdleDistance = 200, -- studs from the camera. Stations nobody uses stand still when they're farther away
+	NewScale = 0.7, -- size of the effect when a new station shows
 }
 
 -- Every anchor in order. Gain is the training it gives every GainEvery seconds. How much training a region
 -- needs is TrainingNeeded in Regions. That grows faster than Gain, so every region takes longer than the last.
 -- Saves use the position in this list, so only add new ones at the end.
+-- Each has a model with its name, without spaces, in ReplicatedStorage.AnchorStations, and colors in Palette.Stations.
 GameConfig.Anchors = {
-	{ Name = "Rusty", Gain = 1, Price = 0 },
-	{ Name = "Coral", Gain = 2, Price = 250 },
-	{ Name = "Kelp", Gain = 3, Price = 700 },
-	{ Name = "Driftwood", Gain = 5, Price = 2000 },
-	{ Name = "Bronze", Gain = 8, Price = 6000 },
-	{ Name = "Marble", Gain = 13, Price = 16e3 },
-	{ Name = "Sunken Gold", Gain = 20, Price = 45e3 },
-	{ Name = "Moonlit", Gain = 32, Price = 120e3 },
-	{ Name = "Jellyglow", Gain = 50, Price = 350e3 },
-	{ Name = "Bone", Gain = 80, Price = 1e6 },
-	{ Name = "Crystal", Gain = 130, Price = 2.7e6 },
-	{ Name = "Deepsteel", Gain = 200, Price = 7.5e6 },
-	{ Name = "Ember", Gain = 320, Price = 20e6 },
-	{ Name = "Magma", Gain = 500, Price = 60e6 },
-	{ Name = "Obsidian", Gain = 800, Price = 160e6 },
-	{ Name = "Stardust", Gain = 1300, Price = 450e6 },
-	{ Name = "Nebula", Gain = 2000, Price = 1.3e9 },
-	{ Name = "Titan", Gain = 3200, Price = 3.5e9 },
-	{ Name = "Leviathan", Gain = 5000, Price = 10e9 },
-	{ Name = "World", Gain = 8000, Price = 28e9 },
+	{ Name = "Dockside", Gain = 1, Price = 0 },
+	{ Name = "Bamboo", Gain = 2, Price = 250 },
+	{ Name = "Lifeguard", Gain = 3, Price = 700 },
+	{ Name = "Marina", Gain = 5, Price = 2000 },
+	{ Name = "Canopy", Gain = 8, Price = 6000 },
+	{ Name = "Driftglass", Gain = 13, Price = 16e3 },
+	{ Name = "Salvage", Gain = 20, Price = 45e3 },
+	{ Name = "Regalia", Gain = 32, Price = 120e3 },
+	{ Name = "Afterglow", Gain = 50, Price = 350e3 },
+	{ Name = "Moonrise", Gain = 80, Price = 1e6 },
+	{ Name = "Pressure", Gain = 130, Price = 2.7e6 },
+	{ Name = "Rift", Gain = 200, Price = 7.5e6 },
+	{ Name = "Foundry", Gain = 320, Price = 20e6 },
+	{ Name = "Glacier", Gain = 500, Price = 60e6 },
+	{ Name = "Tempest", Gain = 800, Price = 160e6 },
+	{ Name = "Magma", Gain = 1300, Price = 450e6 },
+	{ Name = "Supernova", Gain = 2000, Price = 1.3e9 },
+	{ Name = "Void", Gain = 3200, Price = 3.5e9 },
+	{ Name = "Event Horizon", Gain = 5000, Price = 10e9 },
+	{ Name = "First Light", Gain = 8000, Price = 28e9 },
 } :: { { Name: string, Gain: number, Price: number } }
 
 GameConfig.Backpack = {
