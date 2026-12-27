@@ -128,6 +128,7 @@ GameConfig.CastLaunch = {
 	Lines = 40, -- speed lines around the hook
 	LineInner = 4, -- studs from the hook
 	LineOuter = 18,
+	LineGap = 3.5, -- lines closer to the camera than this don't show. At twice as far they are at full strength
 	LineReach = 45, -- studs in front of the hook and behind it
 	LineWidth = 0.24,
 	LineLength = 13,

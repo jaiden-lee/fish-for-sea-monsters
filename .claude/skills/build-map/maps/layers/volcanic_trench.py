@@ -76,7 +76,7 @@ for way, count, seed in ((0, 24, 5), (1, 13, 6), (-1, 13, 7), (2, 16, 8)):      
     for d in (1, 2, 3): flat[:, d:-d] &= face[:, 2 * d:] & face[:, :-2 * d]
     if abs(way) == 1: flat[:, :, :-1] &= face[:, :, 1:]
     else: flat[:-1] &= face[1:]
-    ok = np.argwhere(flat & (near > 14) & ((z < 10) | (way == 2)) & (r < R(y) + 14) & ~((far < wide + 12) & (y < TOP + 24))); np.random.default_rng(seed).shuffle(ok)
+    ok = np.argwhere(flat & (near > 14) & ((z < 10) | (way == 2)) & (r < R(y) + 14) & (y > -H + 18) & (y < -18) & ~((far < wide + 12) & (y < TOP + 24))); np.random.default_rng(seed).shuffle(ok)
     for i, j, k in ok:
         q = Vector((x[i, j, k], y[i, j, k], z[i, j, k])) + (Vector((2, 0, -2.1)) if way == 2 else Vector((2.1 * way, 0, 2)) if way else Vector((2, 0, 2.1)))
         if count and all((q - o).length > 25 for o in cracks): layer.place("CrackA" if len(cracks) % 2 else "CrackB", q, 90 * way, "Lava"); cracks.append(q); count -= 1
@@ -110,7 +110,8 @@ def put(names, count, gap, where, seed, tag=None):
     for i, q in enumerate(rock.spots(count * 3, gap, where, seed)):
         if all((q - o).length > g * .5 + gap * .5 for o, g in taken) and count: taken.append((q, gap)); count -= 1; layer.place(names[i % len(names)], q, 360 * noise(seed, i), "Things", tag=tag); yield names[i % len(names)], q
 for name, q in list(put(["ChimneyTall", "ChimneyWide", "ChimneySmall"], 13, 24, shelf & ~cone & back, 4)) + list(put(["ChimneyWide", "ChimneyTall", "ChimneySmall"], 6, 26, shelf & (z > 44) & (near > 18), 5)):
-    up = dict(ChimneyTall=32, ChimneyWide=20, ChimneySmall=13)[name]; layer.place("SmokeTall" if up > 18 else "SmokeSmall", q + Vector((0, up + 1, 0)), 90 * noise("sm", q.x), "Smoke", tag="LayerFloat")
+    up = dict(ChimneyTall=32, ChimneyWide=20, ChimneySmall=13)[name]
+    if q.y + up + (50 if up > 18 else 28) < 0: layer.place("SmokeTall" if up > 18 else "SmokeSmall", q + Vector((0, up + 1, 0)), 90 * noise("sm", q.x), "Smoke", tag="LayerFloat")
 for half, some in ((back, 1), (~back, .45)): list(put(["WormsTall", "WormsSmall", "WormsTall"], int(20 * some), 12, shelf & half, 9, "LayerSway")); list(put(["WormsSmall", "Boulder"], int(22 * some), 9, seen & half, 15))
 list(put(["WormsTall", "WormsSmall"], 9, 12, shelf & (z > 44), 21, "LayerSway"))      # in sight on the front shelves
 layer.place("Plume", (10, TOP + 6, CZ + 2), 0, "Smoke", tag="LayerFloat")

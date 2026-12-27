@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -69,6 +70,7 @@ local function speedLines(folder: Instance): (Vector3, Vector3, number, number, 
 		local scaledSpeed = speed / scale
 		local strength = math.clamp(scaledSpeed / settings.FullSpeed, 0, 1)
 		local size = Vector3.new(settings.LineWidth, 1 + settings.LineLength * strength, settings.LineWidth) * scale
+		local eye = frame:PointToObjectSpace((Workspace.CurrentCamera :: Camera).CFrame.Position) / scale
 		for _, line in lines do
 			line.Along -= scaledSpeed * dt
 			if line.Along < -settings.LineReach then
@@ -77,7 +79,10 @@ local function speedLines(folder: Instance): (Vector3, Vector3, number, number, 
 			end
 			local offset = Vector3.new(math.cos(line.Angle) * line.Radius, math.sin(line.Angle) * line.Radius, -line.Along)
 			line.Mesh.Size = size
-			line.Mesh.Transparency = 1 - 0.7 * strength
+			-- One that would pass right by the camera is left out, or it fills half the screen.
+			local gap = Vector2.new(offset.X - eye.X, offset.Y - eye.Y).Magnitude
+			local shown = math.clamp((gap - settings.LineGap) / settings.LineGap, 0, 1)
+			line.Mesh.Transparency = 1 - 0.7 * strength * shown
 			line.Mesh.CFrame = frame * CFrame.new(offset * scale) * CFrame.Angles(-math.pi / 2, 0, 0) -- its top is the front
 		end
 	end
@@ -296,7 +301,8 @@ function CastLaunch.plunge(cutscene: any, depth: number, onDepth: (number) -> ()
 		local entered = math.min(math.floor(done) + 1, #stretches)
 		if entered > region then
 			region = entered
-			cutscene:effect("RegionGate", hook, { Color = GameConfig.Regions[region].Water:Lerp(Palette.World.Foam, 0.35) })
+			-- It falls along with the hook. If it stayed behind, the camera would fly through it.
+			cutscene:effect("RegionGate", bobber.Position, { Color = GameConfig.Regions[region].Water:Lerp(Palette.World.Foam, 0.35), On = bobber })
 			tail.stop()
 			tail = Vfx.start("PlungeTrail", bobber, { Scale = cutscene.scale })
 		end

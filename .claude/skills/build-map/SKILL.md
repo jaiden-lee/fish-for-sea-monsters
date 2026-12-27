@@ -129,6 +129,7 @@ It takes about 15 seconds. `--only top,middle` makes just those pictures. `scrip
 - **Limits per layer:** aim for under 60,000 triangles, and fewer at the front than at the back. A camera looks at one half at a time, so the kit also stops you at 45,000 in one half. All limits are `LIMITS` in `layer_kit.py`.
 - **Save triangles:** `rock.prune()` drops loose cubes. Rock steps in multiples of 8 units are the cheapest.
 - **Openings:** keep solid rock all around in the top and bottom 10%, so nobody sees past the join.
+- **Nothing leaves its layer.** Plants, smoke, chains and cracks end below the top and above the bottom, or they stick through the next layer's floor and walls. A chain starts behind the rock at the top, not above it.
 - **Save the biggest surprise for the end.** Only the giant in Unknown opens an eye.
 
 After changing any layer, test how they fit together. Build all eight into the same temp folder first:

@@ -399,6 +399,7 @@ function CastCutscene.effect(self: any, name: string, at: Vector3 | CFrame, opti
 		Scale = (given.Scale or 1) * self.scale,
 		Amount = given.Amount,
 		Color = given.Color,
+		On = given.On,
 		Parent = self.folder,
 	})
 end

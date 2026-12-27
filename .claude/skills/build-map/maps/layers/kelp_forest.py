@@ -47,7 +47,7 @@ def kelp(name, tall, thick, seed, leaf=12, bend=5, step=8):
         y = tall * .16 + j * step; yaw = 137 * j + 40 * noise(seed, j); s = .8 + .4 * noise(seed, j, 1); q = at(y) + turn(yaw) @ Vector((thick * .3, 0, 0)); c = ("Leaf", "LeafLight") if j % 3 else ("LeafDark", "Leaf"); blade(p, q, yaw, 30 + 14 * noise(seed, j, 2), leaf * s, min(8, leaf * .5), *c)
         if j % 3 == 0: p.block("Bulb", at(y - 2) + turn(yaw + 90) @ Vector((thick * .3 + 1.3, 0, 0)), (2.2, 2.8, 2.2), yaw=yaw, solid=False)
     for j in range(5): blade(p, at(tall - 1), j * 72 + 30, 48 - 14 * (j % 2), leaf * 1.1, min(8, leaf * .5), "Leaf", "LeafLight")
-kelp("KelpGiant", 152, 6, 1, 18, 6, 11.5); kelp("KelpTall", 112, 4.6, 2, 16, 5, 10); kelp("KelpMid", 64, 3.6, 3, 12, 4, 8.5); kelp("KelpYoung", 30, 2.6, 4, 8, 2, 5)
+kelp("KelpGiant", 124, 6, 1, 18, 6, 11.5); kelp("KelpTall", 112, 4.6, 2, 16, 5, 10); kelp("KelpMid", 64, 3.6, 3, 12, 4, 8.5); kelp("KelpYoung", 30, 2.6, 4, 8, 2, 5)
 def vine(name, long, seed):
     p = layer.piece(name)
     for i in range(int(long / 7)): p.block("Vine" if i % 2 else "LeafDark", (1.2 * math.sin(i * 1.3 + seed), -3.5 - 7 * i, .6 * math.cos(i + seed)), (2.2, 7.2, 1.4), yaw=20 * i, solid=False).block("LeafLight" if i % 3 == 0 else "Leaf", (1.2 * math.sin(i * 1.3 + seed) + (1.7 if i % 2 else -1.7), -4.4 - 7 * i, .8), (3, 3.4, 1), yaw=20 * i, solid=False)
@@ -66,7 +66,8 @@ for name, a, b in (("GoldFish", "Bulb", "Cream"), ("BlueFish", "Blue", "BulbLigh
     p = layer.piece(name); p.block(a, (0, 0, 0), (1.1, 2.2, 3.4), solid=False).block(b, (0, 0, 2.3), (.7, 2.4, 1.4), solid=False).block(b, (0, 0, .2), (1.2, 2.3, .7), solid=False).block("Ink", (0, .4, -1.1), (1.2, .6, .6), solid=False)
 
 def stand(piece, x, z, top=0, **k):
-    y = ground(x, z, top)
+    y = ground(x, z, top); sizes = (("KelpGiant", 124), ("KelpTall", 112), ("KelpMid", 64), ("KelpYoung", 30))
+    while y is not None and piece != "KelpYoung" and y + dict(sizes)[piece] + 12 > 0: piece = sizes[[n for n, _ in sizes].index(piece) + 1][0]      # a smaller one, or it grows through the floor of the Coral Reef
     if y is not None: layer.place(piece, (x, y - 1, z), 360 * noise(piece, x, z), "Kelp", tag="LayerSway", **k)
 for a in (("KelpGiant", -62, -34, -140), ("KelpGiant", 66, -44, -110), ("KelpTall", -74, -52, -90), ("KelpTall", 58, -66, -140), ("KelpTall", 78, -30, -100), ("KelpTall", -72, -14, -90), ("KelpGiant", 64, -24, -110),
           ("KelpMid", -80, -42, -60), ("KelpMid", 74, -58, -40), ("KelpMid", -52, -46, -140), ("KelpMid", 86, -46, -50), ("KelpTall", -88, -26, -20), ("KelpMid", 68, -52, -168), ("KelpYoung", 54, -50, -168), ("KelpYoung", -58, -54, -160), ("KelpMid", -66, -66, -80)): stand(*a)

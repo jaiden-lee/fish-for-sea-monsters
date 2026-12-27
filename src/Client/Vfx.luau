@@ -25,6 +25,7 @@ export type Options = {
 	Amount: number?, -- times as many bits
 	Color: Color3?, -- for layers with the color "Main"
 	Parent: Instance?, -- the effect goes away with it
+	On: BasePart?, -- a Mesh that grows moves along with this part
 }
 export type Lasting = { stop: () -> () }
 
@@ -306,6 +307,19 @@ local function playMesh(layer: Layer, at: CFrame, options: Options, host: Instan
 			local size = sizeOf({ flow(wide, alpha), flow(high, alpha), flow(deep, alpha) })
 			part.Size = size
 			part.CFrame = frame * CFrame.Angles(0, math.rad((layer.Turn or 0) * alpha), 0) * CFrame.new(-origin * size)
+			part.Transparency = along(clear, alpha)
+		end)
+		part.Parent = host
+		return
+	end
+	local on = options.On
+	if on then
+		local offset = frame.Position - on.Position
+		addLive(part, time, function(alpha)
+			local grown = TweenService:GetValue(alpha, layer.Ease or Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			local size = first:Lerp(last, grown)
+			part.Size = size
+			part.CFrame = CFrame.new(on.Position + offset) * frame.Rotation * CFrame.new(-origin * size)
 			part.Transparency = along(clear, alpha)
 		end)
 		part.Parent = host

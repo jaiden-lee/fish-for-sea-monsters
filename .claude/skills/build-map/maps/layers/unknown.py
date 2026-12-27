@@ -123,7 +123,7 @@ for a in (-1, 1): layer.place("Tusk", (a * 35, -333, -45), 0 if a > 0 else 180, 
 for a in (-22, -12, 12, 22): layer.place("Tooth", (a, -326 + abs(a) * .1, -44 - abs(a) * .1), group="Giant")
 layer.place("Seal", (0, -H, 0), group="Giant")
 
-# ---- chains
+# ---- chains. They start behind the rock at the top. Above 0 they would stick out into The Void
 def chain(points, group="Chains", **kw):
     """Links along a line through these points."""
     pts = [Vector(q) for q in points]; walk = 0; n = 0
@@ -131,9 +131,9 @@ def chain(points, group="Chains", **kw):
         d = (b - a).normalized(); rot = d.to_track_quat("Y", "X").to_matrix(); L = (b - a).length
         while walk <= L: layer.place("Link", a + d * walk, group=group, rot=rot @ turn(90 * (n % 2) + 20)); walk += 14; n += 1
         walk -= L
-chain(((-46, 8, -52), (-46, -98, -52))); chain(((68, 6, -64), (70, -60, -62)))
+chain(((-46, -12, -52), (-46, -98, -52))); chain(((68, -12, -64), (70, -60, -62)))
 chain(((84, -110, -50), (76, -140, -50), (62, -164, -50))); chain(((-47, -200, -15), (-47, -262, -15)))
-chain(((-30, 8, 66), (-38, -70, 62), (-34, -150, 64))); chain(((44, -40, 58), (40, -130, 62)))      # behind the camera
+chain(((-30, -12, 66), (-38, -70, 62), (-34, -150, 64))); chain(((44, -40, 58), (40, -130, 62)))      # behind the camera
 layer.place("Cuff", (61, -168, -51.5), group="Giant", rot=turn(0, 90) @ turn(0, 0, 0)); layer.place("BigRing", (70, -94, -60), group="Chains", rot=turn(-22, 0, 12))
 
 # ---- scattered over the ledges

@@ -144,9 +144,9 @@ Effects.List = {
 	WaterPulse = {
 		{ Bits = "Ring", Count = 1, Life = { 0.45, 0.45 }, Size = { 1, 8, 10 }, Clear = { 0.1, 0.45, 1 }, Color = FOAM },
 	},
-	-- The hook falls into the next region, in the color of its water.
+	-- The hook falls into the next region, in the color of its water. The ring moves along with it.
 	RegionGate = {
-		{ Mesh = "ShockRing", From = { 0.6, 1.5, 0.6 }, To = { 3.6, 0.5, 3.6 }, Time = 0.45, Ease = Style.Quint, Color = "Main", Clear = WAVE, Neon = true },
+		{ Mesh = "ShockRing", From = { 0.4, 1.5, 0.4 }, To = { 2.3, 0.5, 2.3 }, Time = 0.45, Ease = Style.Quint, Color = "Main", Clear = WAVE, Neon = true },
 		{ Bits = "Bubble", Count = 14, Life = { 0.4, 0.8 }, Size = { 0.5, 1.6, 1.4 }, Vary = 0.5, Speed = { 14, 34 }, Spread = 100, Drag = 2, Clear = { 0, 0.2, 1 }, Color = FOAM },
 	},
 	-- Behind the hook on the way down.

@@ -181,5 +181,6 @@ Commit, pull and push before a big change and again after it, and save the place
 - **The first splash was empty.** Loading a plain ID ahead fails, so `Vfx` loads a Decal. A picture can still be missing for some minutes after its upload.
 - **The preview camera jumped back.** `execute_luau` resets the camera when it ends, so the preview script holds it with `BindToRenderStep`.
 - **A reveal was invisible** behind the white flash. Wait for it with `EffectDelay` in `CatchReveal`.
+- **A ring covered the whole screen in every new region.** It stood still, and the camera fell through it. Give a mesh `On`, the part it should move along with, whenever the camera moves past. Leave out thin lines right next to the camera too (`LineGap`).
 - **Bits stayed behind a moving part.** Move it with `CFrame`. Changing `Position` doesn't take welded parts along.
 - **A wrong name stopped the whole cast.** `Vfx` now only warns, so read the console after a test.
