@@ -51,6 +51,21 @@ Two faces in exactly the same place take turns being in front, and flicker. Kai 
 
 [`maps/far_isles.py`](maps/far_isles.py) makes them with `make_map.py far_isles`. They are one mesh around the whole map, so low graphics never hides it. Their studs are 4 times as big, so they still show from far away. The back sides are left out, and nobody can reach them, so there are no hitboxes.
 
+- In Studio it's `Workspace.Map.FarIsles`, at (700, 25, 0) + (-5.355, 94, -7.391), turned by 180°.
+- After changing it, or a fishing layer, cast in a playtest with `/catch Epic`, `Legendary`, `Mythic`, `Secret` and the three Forgotten ones, at `/depth 45` and `/depth 8000`. The map must never show in a cutscene (asked for by Kai).
+
+**Uploaded models:** replace these with a `PATCH`, never a second upload.
+
+| Model | ID | Model | ID |
+| --- | --- | --- | --- |
+| `FarIsles` | 89055647167655 | `5_TheAbyss` | 97299360381514 |
+| `1_CoralReef` | 130339313256536 | `6_VolcanicTrench` | 81511794017435 |
+| `2_KelpForest` | 131532168439015 | `7_TheVoid` | 86104942497819 |
+| `3_SunkenCity` | 102449082903391 | `8_Unknown` | 73827156492884 |
+| `4_MidnightZone` | 80069867724824 | | |
+
+`insert_asset` turns a model toward the camera. Turn it back first: `model:PivotTo(mesh.CFrame.Rotation:Inverse() * model:GetPivot())`.
+
 ## 3. Build it
 
 ```powershell

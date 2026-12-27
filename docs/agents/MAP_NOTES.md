@@ -1,6 +1,6 @@
 # Beacon Falls: what to improve in Studio
 
-Last updated: December 26, 2026
+Last updated: December 27, 2026
 
 The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md). Change shapes in [`beacon_falls.py`](../../.claude/skills/build-map/maps/beacon_falls.py), and movement in `MapMotion` in `src/Shared/GameConfig.luau`. If you change a shape by hand in Studio, write it here, or the next build will undo it.
 
@@ -17,6 +17,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 - The light is bright midday, see the values in [`STYLE_GUIDE.md`](STYLE_GUIDE.md). Checked at the lowest graphics level in Studio, not on a real phone.
 - `Workspace.Map.BlockClouds` has 25 clouds from 72 copies of one white block (`PenFloat`), in a ring around the island. They were made in Studio, not by the build script.
 - **The sea runs to the horizon.** `src/Client/FarSea.local.luau` makes 35 still parts around the moving water, only while the camera is within 440 studs of the hole, so it never floods the old test map. You only see it in a playtest. Its numbers are `MapMotion.FarSea`. On the lowest graphics level, the far water is plain blue without studs. Once the old map is gone, `ShowDistance` can go.
+- **Mountains and islands on the horizon** since December 27, 2026: `Workspace.Map.FarIsles`, one mesh of 19,888 triangles in a ring 560 to 840 studs from the hole, made by [`far_isles.py`](../../.claude/skills/build-map/maps/far_isles.py). It costs less than 1 FPS on Kai's laptop. If the scale of the map changes, scale it too.
 - The lighthouse has a glowing lamp but no turning light beam. Kai didn't like it, so it was removed.
 - Movement skips what's behind the camera. Plants, floats and foam move every frame near the camera, and every second frame farther away.
 
@@ -48,6 +49,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 
 **In Studio as full circles since December 25, 2026**, as `Workspace.Map.FishingLayers`, right under the hole of Beacon Falls. The top is at Y -250 and the bottom at -4,606. Every cast goes into them since December 26. `FishingLayers` has the attribute `Center`, the middle of the shaft, which the casting scripts read.
 
+- Replaced on December 27, 2026 with versions without flickering surfaces.
 - Each layer is one model, such as `3_SunkenCity`, with the attributes `Top`, `Height` and `Scale`. Everything is anchored and can't be touched.
 - `src/Client/LayerMotion.local.luau` moves plants, fish schools, jellyfish, glow and light rays, and the giant blinks. Its numbers are `LayerMotion` in `GameConfig`. A layer rests unless the camera is in it.
 - Tested in a playtest with the camera going all the way around: every layer loads whole, moves and runs at about 60 FPS on Kai's laptop. Not tested on a phone.

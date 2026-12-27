@@ -493,6 +493,7 @@ How the game uses it. Which stall is which shop, and where things stand, is prop
 - Six stations, one every 60 degrees, starting in the east and going clockwise. Each has an 18 x 12 dock, a round 84-stud pen, a number and a color: orange, pink, yellow, blue, purple, red.
 - A 14-stud sand path goes all the way around, over two bridges. Stairs lead up to the lighthouse.
 - Players spawn in the south, between two stalls, and look over the hole at the waterfalls. The red stall is the rod shop and the blue one the sell shop.
+- Mountains and islands stand all around on the horizon (asked for by Kai on December 27, 2026). Only for looks, and nobody can reach them.
 - A dark shape crosses the hole now and then, and a school of tiny fish flees from it. Only for looks.
 - Players wade in the water. Every dock has a ladder, steps lead out of the sea, and a step leads out of each pen.
 - The hole is 120 studs wide and the island 200. Kai went back to this size on December 26, 2026, after trying it 35% bigger, but wanted to keep the pens at least as big as they were then. They are now 11% wider than that.
