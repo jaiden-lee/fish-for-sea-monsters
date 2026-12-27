@@ -395,6 +395,7 @@ GameConfig.Training = {
 	GlowDim = 0.3, -- how much darker, from 0 to 1
 	IdleDistance = 200, -- studs from the camera. Stations nobody uses stand still when they're farther away
 	NewScale = 0.7, -- size of the effect when a new station shows
+	SwapTime = 0.3, -- seconds the old station stays after that
 }
 
 -- Every anchor in order. Gain is the training it gives every GainEvery seconds. How much training a region

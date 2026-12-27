@@ -265,7 +265,8 @@ local function runSpot(pond: Instance)
 		local level = pond:GetAttribute("Station") :: number? or 1
 		local isNew = station ~= nil
 		if station then
-			station.Model:Destroy()
+			-- A new model takes a moment to show, so the old one stays until then.
+			task.delay(settings.SwapTime, station.Model.Destroy, station.Model)
 		end
 		local id = string.gsub(GameConfig.Anchors[level].Name, " ", "")
 		station = newStation(id, spot)
