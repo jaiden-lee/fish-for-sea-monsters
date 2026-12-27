@@ -264,6 +264,16 @@ local function playRig(layer: Layer, at: CFrame, options: Options, host: Instanc
 	model.Parent = host
 end
 
+-- Neon can't have a picture, so the glowing ones lose theirs.
+local function dress(part: MeshPart, layer: Layer, options: Options)
+	part.Color = colorOf(layer.Color, options.Color)
+	part.Material = if layer.Neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	local look = part:FindFirstChildWhichIsA("SurfaceAppearance")
+	if layer.Neon and look then
+		look:Destroy()
+	end
+end
+
 local function playMesh(layer: Layer, at: CFrame, options: Options, host: Instance)
 	local template = meshes:FindFirstChild(layer.Mesh :: string) :: MeshPart?
 	if not template then
@@ -283,8 +293,7 @@ local function playMesh(layer: Layer, at: CFrame, options: Options, host: Instan
 	local time = layer.Time or 0.5
 
 	local part = template:Clone()
-	part.Color = colorOf(layer.Color, options.Color)
-	part.Material = if layer.Neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	dress(part, layer, options)
 	part.Transparency = clear[1]
 	if layer.Steps then
 		-- It goes through all its sizes, such as up and back down, and is moved every frame.
@@ -406,8 +415,7 @@ local function throwMesh(layer: Layer, at: CFrame, options: Options, host: Insta
 		local direction = at:VectorToWorldSpace(Vector3.new(math.cos(around) * side, up, math.sin(around) * side))
 		local spin = math.rad(between(layer.Spin, 0))
 		local part = template:Clone()
-		part.Color = colorOf(layer.Color, options.Color)
-		part.Material = if layer.Neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		dress(part, layer, options)
 		part.Size = Vector3.one * TINY
 		part.CFrame = at
 		part.Parent = host

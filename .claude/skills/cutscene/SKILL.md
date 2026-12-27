@@ -67,10 +67,12 @@ One solid mesh that only gets bigger looks stiff. Choose one of these:
 | Open, bite or talk | Its own mesh with the hinge as its `Origin` | `LionJaw`, `Shell` |
 | Splash | Two or three copies that start 0.2 seconds apart and turn against each other, plus thrown drops | `SplashCrown` |
 
+- **Water looks like the map's water (asked for by Kai),** with its studs and colors, in every scene. `stage:sea(tint)` makes a sea and returns what moves it: a height, and `wave(distance, angle)`, how high the water stands there. Use that for swells and rings that roll away, so the sea itself moves. A plain ball looked like it hadn't loaded.
+- Something that breaks out of a swell starts on top of it, not at the flat sea below, or its points poke through too early.
 - Never squash round things flat to make them go away. Shrink them evenly, sink them or fade them.
 - Test a turning part in both directions. The wrong one makes the water run down.
 
-**Studs (asked for by Kai):** every solid model has the square studs of the game: rock, trees, shells, skin and hair. Water, foam, glass, crystals, light and small bits stay smooth. They are small and the same size on every model, 0.8 units, also on a giant one. Add the mesh, and how big the scene shows it, to `SHOWN` in `make_vfx_meshes.py` and `STUDDED` in `studio_vfx_kit.luau`.
+**Studs (asked for by Kai):** every solid model has the square studs of the game: rock, trees, shells, skin and hair. Glass, crystals, light and small bits stay smooth. Studs are small and the same size on every model, 0.8 units, also on a giant one. Add the mesh, and how big the scene shows it, to `SHOWN` in `make_vfx_meshes.py` and `STUDDED` in `studio_vfx_kit.luau`.
 
 ### A world behind it
 

@@ -152,7 +152,29 @@ def studs(x, y, r, t, i):                           # four square studs, lit fro
     return np.where(rim | (band & ~up), 0, 1), np.select([rim, band & up, band, q <= .53], [.13, .32, .2, .1], 0)
 
 
+# ---- water in color. It has the square studs and the patches of blue, white and grey of the map's water (stud_water in the build-map skill)
+SHADES = ["#0F74CC", "#1795E0", "#26B8EE", "#4EDBF6", "#A6CBE6", "#F1FBFD"]                    # dark to light, then grey and white
+def stud_picture(shade, px=48, clear=.88):
+    """shade: for every stud, a number in SHADES. The first row is the top."""
+    rgb = np.array([[int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)] for h in SHADES])[shade]; h, w = shade.shape; img = rgb.repeat(px, 0).repeat(px, 1); y, x = np.mgrid[0:h * px, 0:w * px]
+    X, Y = ((x % px + .5) / px * 2 - 1), ((y % px + .5) / px * 2 - 1); d = np.maximum(abs(X), abs(Y)); k = np.where(d < .57, .06, 0.); edge = (d >= .45) & (d < .57); k[edge] = np.where(X + Y < 0, .26, -.16)[edge]; k = k[..., None]
+    img = np.where(k > 0, img + (1 - img) * k, img * (1 + k)); a = np.where(shade > 3, .98, clear).repeat(px, 0).repeat(px, 1)[..., None]; return Image.fromarray((np.concatenate([img, a], 2) * 255).round().astype(np.uint8))
+
+def stud_wave():
+    """12 x 12 studs of water that stands up: dark at its foot and white at its top. Repeats to the sides."""
+    rng = np.random.default_rng(11); j, i = np.mgrid[0:12, 0:12]; a = i / 12 * np.pi * 2; v = 3.3 * (1 - j / 11) + .55 * np.sin(a * 2 + j * .8) + .45 * np.sin(a * 3 - j * .5 + 1) + rng.uniform(-.5, .5, (12, 12)); s = np.clip(np.round(v), 0, 3).astype(int)
+    foam = 2 + np.array([1, 2, 0, 1, 0, 2, 3, 1, 0, 0, 2, 1]); s[j < foam] = 5; s[(j == foam - 1) & (i % 3 == 0)] = 4; s[7, 2] = s[8, 9] = 5; s[9, 5] = 4; return stud_picture(s)
+
+def stud_fall():
+    """4 x 8 studs of water that falls, in long streaks. Repeats up and down."""
+    rng = np.random.default_rng(4); s = np.zeros((8, 4), int)
+    for c in range(4): s[:, c] = np.roll([5, 5, 3, 3, 2, 1, 2, 3], c * 3 + rng.integers(0, 2))
+    s[6, 1] = 4; return stud_picture(s, 64, .92)
+COLORED = dict(StudWave=stud_wave, StudFall=stud_fall)
+
+
 def make(name):
+    if name in COLORED: return COLORED[name]()
     draw, g, c = PICTURES[name]; n = c * 3; a = (np.arange(n) + .5) / n * 2 - 1; x, y = np.meshgrid(a, -a); r, t = np.hypot(x, y), np.arctan2(y, x); out = np.full((g * c, g * c, 4), 255, np.uint8)
     for i in range(g * g):
         v, a = (np.asarray(k, float).reshape(c, 3, c, 3) for k in draw(x, y, r, t, i)); alpha = a.mean((1, 3)); light = np.where(alpha > .002, (v * a).mean((1, 3)) / np.maximum(alpha, .002), 1)
@@ -164,7 +186,7 @@ def make(name):
 
 if __name__ == "__main__":
     q = argparse.ArgumentParser(); q.add_argument("--out", required=True); q.add_argument("--only"); q.add_argument("--sheet", action="store_true"); o = q.parse_args(); os.makedirs(o.out, exist_ok=True)
-    names = o.only.split(",") if o.only else list(PICTURES); s = 230; wide = 5; sheet = Image.new("RGB", (wide * s, (len(names) + wide - 1) // wide * (s + 18)), "#17646C"); d = ImageDraw.Draw(sheet)
+    names = o.only.split(",") if o.only else list(PICTURES) + list(COLORED); s = 230; wide = 5; sheet = Image.new("RGB", (wide * s, (len(names) + wide - 1) // wide * (s + 18)), "#17646C"); d = ImageDraw.Draw(sheet)
     for i, n in enumerate(names):
         im = make(n); im.save(os.path.join(o.out, n + ".png"), optimize=True); t = im.resize((s - 10, s - 10), Image.LANCZOS); at = (i % wide * s + 5, i // wide * (s + 18) + 18); sheet.paste(t, at, t); d.text((at[0], at[1] - 14), n, fill="white")
     if o.sheet: sheet.save(os.path.join(o.out, "_sheet.png"))

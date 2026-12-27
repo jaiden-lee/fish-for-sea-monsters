@@ -5,7 +5,8 @@ local KIT = game.ServerStorage.VfxKit
 -- Optional, the meshes with bones. Each is its own model: the bone it turns around, and the picture on it if it isn't Studs.
 local RIGS = {
 	Tentacle = { Model = game.ServerStorage:FindFirstChild("VfxTentacle"), First = "B1" },
-	LiveCrown = { Model = game.ServerStorage:FindFirstChild("VfxLiveCrown"), First = "Root", Foam = "rbxassetid://134062868309167" }, -- the picture Glow
+	LiveCrown = { Model = game.ServerStorage:FindFirstChild("VfxLiveCrown"), First = "Root", Look = "rbxassetid://135269506681566" }, -- StudWave
+	Swell = { Model = game.ServerStorage:FindFirstChild("VfxSwell"), First = "W0", Look = "rbxassetid://129480189277705" }, -- the sea of the map
 }
 local ORIGIN = {
 	BigHook = { 0.339, 0.3817, -0 },
@@ -57,6 +58,7 @@ local ORIGIN = {
 	SpoutTop = { -0.0484, 0.0318, -0.0282 },
 	Star = { 0, -0, -0 },
 	Swoosh = { -0.0079, -0, -0.2041 },
+	TideCrown = { 0.0128, -0.5, -0.0049 },
 	TideWave = { 0, -0.5, -0 },
 	Vortex = { 0.0231, 0.4604, 0.0292 },
 	WaterColumn = { 0, -0.5, -0 },
@@ -69,7 +71,20 @@ local STUDDED = {
 	Shell = true, Tentacle = true, LionHead = true, LionMuzzle = true, LionJaw = true, ManeLock = true, ManeLockLeft = true,
 	ChainLink = true, IsleRock = true, IsleGrass = true, IsleTrunk = true, IsleBloom = true, SeaArch = true,
 }
+-- WATER of make_vfx_meshes.py. Its picture has the studs and colors of the map's water, and white at the top.
+local WAVE = "rbxassetid://135269506681566"
+local WATER = {
+	SplashCrown = true, TideCrown = true, CrownFoam = true, WaterColumn = true, ColumnFoam = true, RippleRing = true, ShockRing = true,
+	Spout = true, SpoutLace = true, SpoutTop = true, SpoutFoam = true, TideWave = true,
+}
 local function addStuds(mesh: MeshPart)
+	if WATER[mesh.Name] then
+		local look = Instance.new("SurfaceAppearance")
+		look.Name = "Water"
+		look.AlphaMode = Enum.AlphaMode.Overlay
+		look.ColorMap = WAVE
+		look.Parent = mesh
+	end
 	if STUDDED[mesh.Name] then
 		local look = Instance.new("SurfaceAppearance")
 		look.Name = "Studs"
@@ -131,11 +146,11 @@ for name, rig in RIGS do
 	mesh.RenderFidelity = Enum.RenderFidelity.Precise
 	mesh.Color = Color3.new(1, 1, 1)
 	addStuds(mesh)
-	if rig.Foam then
+	if rig.Look then
 		local look = Instance.new("SurfaceAppearance")
-		look.Name = "Foam" -- its tips are white and the rest keeps the part's own color
+		look.Name = "Water"
 		look.AlphaMode = Enum.AlphaMode.Overlay
-		look.ColorMap = rig.Foam
+		look.ColorMap = rig.Look
 		look.Parent = mesh
 	end
 	local rigs = game.ReplicatedStorage:FindFirstChild("VfxRigs") or Instance.new("Folder")

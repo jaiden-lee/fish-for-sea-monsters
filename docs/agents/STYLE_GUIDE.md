@@ -181,10 +181,10 @@ Also proposed:
 Kai asked for these on December 26, 2026. Follow the [`vfx` skill](../../.claude/skills/vfx/SKILL.md).
 
 - **Smooth Blender models (asked for by Kai):** shockwaves, splashes, drops and stars are round, clean shapes, each one single surface. No Roblox parts, and nothing round built from boxes. Only the map and the creatures are square.
-- **Solid models in cutscenes have square studs too (asked for by Kai):** the clam, tentacles, lion, chains, islands and rocks. The shapes stay smooth and the studs are drawn on them, small and the same size on every model. Water, foam, crystals, light and glow have none.
+- **Solid models in cutscenes have square studs too (asked for by Kai):** the clam, tentacles, lion, chains, islands and rocks. The shapes stay smooth and the studs are drawn on them, small and the same size on every model. Crystals, light and glow have none.
 - **Still a cartoon:** simple shapes and flat colors. No realistic smoke or water.
 - **One big clear shape first,** then rings and bits that slow down and shrink.
-- **Water** is `Foam` with a little of the water's color. **Light** is `Pearl`, and the accent `Butter`.
+- **Water looks like the map's water (asked for by Kai):** square studs in patches of blue, white and grey, with white tips and foam, and a bit see-through. This goes for splashes, spouts, waves and the sea in cutscenes. Thin rings and mist are `Foam`. **Light** is `Pearl`, and the accent `Butter`.
 - **Catches** use the rarity or mutation color with `Pearl`. Rarer means another shape and timing, not only more bits.
 - **Catch animations** go from Epic to Forgotten, each with its own idea. Movement is slow before a hit and fast through it, nothing freezes, and everything fades or shrinks away softly. Follow the [`cutscene` skill](../../.claude/skills/cutscene/SKILL.md).
 - **Glow and lights** are for bites and rewards, and for small things in dark regions.

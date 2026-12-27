@@ -31,6 +31,7 @@ local rigs = ReplicatedStorage:WaitForChild("VfxRigs") :: any -- meshes with bon
 local Style, Direction = Enum.EasingStyle, Enum.EasingDirection
 local TINY = 0.05
 local FISH_UNITS = 10
+local SEA_TILE = 50.4 -- units that the picture of the sea covers. Swell in make_vfx_meshes.py has the same: 36 studs of 1.4
 local INK, PEARL, BUTTER, FOAM = Palette.Ink, Palette.Pearl, Palette.Butter, Palette.Map.Foam
 local GOLD = Palette.Rarity.Legendary
 
@@ -119,9 +120,9 @@ function Stage.piece(self: any, mesh: string, color: Color3, neon: boolean?, cle
 	local piece = { Part = part, Size = part.Size, Origin = part:GetAttribute("Origin") or Vector3.zero }
 	part.Color = color
 	part.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
-	local studs = part:FindFirstChild("Studs")
-	if neon and studs then
-		studs:Destroy() -- it would stop the glow
+	local look = part:FindFirstChildWhichIsA("SurfaceAppearance")
+	if neon and look then
+		look:Destroy() -- it would stop the glow
 	end
 	part.Transparency = clear or 0
 	part.Size = Vector3.one * TINY
@@ -256,34 +257,58 @@ function Stage.putRibbon(self: any, ribbon: Ribbon, from: CFrame, to: CFrame, wi
 	beam.CurveSize0, beam.CurveSize1 = bend * unit, bendEnd * unit
 end
 
--- A sea up to the horizon, with two nets of light that slide over each other. Returns what moves it: its height, and how far the light went.
-function Stage.sea(self: any, color: Color3, light: Color3): (number, number) -> ()
+-- A sea up to the horizon with the same stud picture as the sea of the map, darker by tint. The part around the fish is a mesh with bones, so
+-- the water itself can swell and roll. Returns what moves it: its height, and wave(distance, angle), how high the water stands there in units.
+-- wave has to be 0 or more, and 0 from 58 units on.
+function Stage.sea(self: any, tint: Color3): (number, (number, number) -> number) -> ()
 	local sheet = Instance.new("Part")
 	sheet.Anchored, sheet.CanCollide, sheet.CanQuery, sheet.CanTouch, sheet.CastShadow = true, false, false, false, false
 	sheet.Material = Enum.Material.SmoothPlastic
-	sheet.Color = color
+	sheet.Color = Palette.Map.OpenWater:Lerp(INK, 0.42)
 	sheet.Size = Vector3.new(2040, 1, 2040) -- the sky ball cuts off its corners, so the horizon is round
-	local nets = {}
-	for index = 1, 2 do
-		local net = Instance.new("Texture")
-		net.Texture = `rbxassetid://{Effects.Pictures.SeaLight.Id}`
-		net.Face = Enum.NormalId.Top
-		net.Color3 = light
-		net.Transparency = if index == 1 then 0.62 else 0.8
-		net.Parent = sheet
-		nets[index] = net
+	local picture = Instance.new("Texture")
+	picture.Texture = `rbxassetid://{Effects.Pictures.StudSea.Id}`
+	picture.Face = Enum.NormalId.Top
+	picture.Color3 = tint
+	local tile = SEA_TILE * self.unit
+	picture.StudsPerTileU, picture.StudsPerTileV = tile, tile
+	picture.OffsetStudsU, picture.OffsetStudsV = -1020 % tile, -1020 % tile -- a corner of the picture is under the fish, like on the mesh
+	picture.Parent = sheet
+
+	local model = Instance.new("Model")
+	local part = rigs.Swell:Clone() :: MeshPart
+	part.Color = sheet.Color
+	local look = part:FindFirstChildWhichIsA("SurfaceAppearance")
+	if look then
+		look.Color = tint
 	end
-	return function(level: number, far: number)
+	part.Parent = model
+	model.PrimaryPart = part
+	local pivot = part:GetPivot()
+	local bones = {}
+	for _, bone in part:GetDescendants() do
+		if bone:IsA("Bone") and string.match(bone.Name, "^W") then
+			local place = pivot:ToObjectSpace(bone.TransformedWorldCFrame)
+			local out = place.Position * Vector3.new(1, 0, 1)
+			local own = place.Rotation:Inverse() -- which way its own axes point
+			local side = if out.Magnitude > 0.5 then out.Unit:Cross(Vector3.yAxis) else Vector3.xAxis
+			table.insert(bones, { Bone = bone, Far = out.Magnitude, Angle = math.atan2(out.Z, out.X), Up = own * Vector3.yAxis, Side = own * side })
+		end
+	end
+	model:ScaleTo(self.unit)
+	table.insert(self.pieces, { Part = part })
+	return function(level: number, wave: (number, number) -> number)
 		local unit = self.unit
 		sheet.CFrame = CFrame.new(self.center + Vector3.new(0, level * unit - 0.5, 0))
-		for index, net in nets do
-			local tile = (if index == 1 then 13 else 31) * unit
-			net.StudsPerTileU, net.StudsPerTileV = tile, tile
-			net.OffsetStudsU = (if index == 1 then far else -0.6 * far) * unit
-			net.OffsetStudsV = (if index == 1 then 0.4 * far else 0.8 * far) * unit
+		model:PivotTo(CFrame.new(self.center + Vector3.new(0, (level + 0.05) * unit, 0)))
+		part.LocalTransparencyModifier = 0
+		for _, link in bones do
+			local slope = if link.Far > 0.5 then (wave(link.Far + 1, link.Angle) - wave(link.Far - 1, link.Angle)) / 2 else 0
+			link.Bone.Transform = CFrame.new(link.Up * wave(link.Far, link.Angle) * unit) * CFrame.fromAxisAngle(link.Side, math.atan(slope))
 		end
 		if not sheet.Parent then
 			sheet.Parent = self.folder
+			model.Parent = self.folder
 		end
 	end
 end
@@ -1080,23 +1105,22 @@ end
 function SHOWS.TheFirstTide(stage: any): Show
 	local AQUA, SEA = Palette.Map.Shallows, Palette.Map.OpenWater
 	stage.glow = Palette.Mutation.Frozen
-	local dome = stage:piece("Globe", AQUA, false, 0.25)
 	local drop = stage:piece("Droplet", PEARL, true)
 	local ripples = stage:pieceList(5, "RippleRing", FOAM, true)
-	local tides = { stage:piece("TideWave", AQUA, false, 0.3), stage:piece("TideWave", SEA, false, 0.2) }
-	local spouts, laces = stage:pieceList(6, "Spout", AQUA, false, 0.35), stage:pieceList(6, "SpoutLace", FOAM, false, 0.2)
-	local tops, foams = stage:pieceList(6, "SpoutTop", AQUA:Lerp(FOAM, 0.35), false, 0.3), stage:pieceList(6, "SpoutFoam", FOAM, false, 0.15)
+	local tides = { stage:piece("TideWave", AQUA, false, 0.08), stage:piece("TideWave", SEA, false, 0.14) }
+	local spouts, laces = stage:pieceList(6, "Spout", AQUA, false, 0.12), stage:pieceList(6, "SpoutLace", FOAM, false, 0.08)
+	local tops, foams = stage:pieceList(6, "SpoutTop", AQUA:Lerp(FOAM, 0.35), false, 0.12), stage:pieceList(6, "SpoutFoam", FOAM, false, 0.06)
 	local sprays: { [number]: Vfx.Lasting } = {}
-	local crowns = { stage:piece("SplashCrown", AQUA, false, 0.3), stage:piece("SplashCrown", AQUA:Lerp(FOAM, 0.45), false, 0.3) }
+	local crowns = { stage:piece("TideCrown", AQUA, false, 0.08), stage:piece("TideCrown", AQUA:Lerp(FOAM, 0.45), false, 0.16) }
 	local halo = stage:piece("OrbitRing", BUTTER, true)
 	local LEVEL = -7 -- of the water
 	local LAND, RUMBLE, RISE, STILL = 1.9, 2.9, 4, 6.5
 
 	-- The world around it: a sea up to the horizon, a big moon, clouds, rocks and northern lights. Angles go around the fish, and 0 is the
 	-- side of the moon. Everything is far enough away that the camera can go all the way around.
-	local NIGHT, HAZE = SEA:Lerp(INK, 0.42), SEA:Lerp(INK, 0.5)
+	local HAZE = SEA:Lerp(INK, 0.5)
 	local PINK = Palette.World.CoralPink
-	local moveSea = stage:sea(NIGHT, AQUA:Lerp(PEARL, 0.5))
+	local moveSea = stage:sea(FOAM:Lerp(INK, 0.32))
 	local moon, marks, moonRing = stage:piece("Globe", PEARL:Lerp(SEA, 0.36), true), stage:piece("MoonMarks", PEARL:Lerp(SEA, 0.55), true), stage:piece("OrbitRing", BUTTER, true)
 	local random = Random.new(7) -- always the same world
 	-- Angle, how far, how high above the water, size
@@ -1115,8 +1139,8 @@ function SHOWS.TheFirstTide(stage: any): Show
 			Grass = stage:piece("IsleGrass", Palette.Map.Leaf:Lerp(Palette.Map.Grass, 0.55)),
 			Trunk = stage:piece("IsleTrunk", Palette.World.WoodDark),
 			Bloom = stage:piece("IsleBloom", PINK:Lerp(PEARL, 0.25)),
-			Foam = stage:piece("SpoutFoam", FOAM, false, 0.15),
-			Fall = stage:ribbon("Falling", FOAM:Lerp(AQUA, 0.25), NumberSequence.new(0.1, 0.25), 9, 0.55),
+			Foam = stage:piece("SpoutFoam", FOAM, false, 0.06),
+			Fall = stage:ribbon("StudFall", FOAM:Lerp(INK, 0.12), NumberSequence.new(0.05, 0.12), 6, 0.85),
 			Facing = turn(0, spot[1] + random:NextNumber(-25, 25), 0),
 		}
 	end
@@ -1155,15 +1179,23 @@ function SHOWS.TheFirstTide(stage: any): Show
 	local function around(angle: number, far: number, high: number): CFrame
 		return turn(0, angle, 0) * CFrame.new(0, high, far)
 	end
+	-- Low rolling waves. They lie down before the end of the mesh.
+	local function rolling(far: number, angle: number, t: number): number
+		return 0.32 * (1 + math.sin(0.42 * far - 2.4 * t + 1.2 * math.sin(3 * angle + 0.6 * t))) * (1 - smooth(far, 34, 52))
+	end
+	-- One ring of water that stands high at a distance from the middle.
+	local function roller(far: number, at: number, wide: number): number
+		return math.exp(-((far - at) / wide) ^ 2) * (1 - smooth(far, 44, 56))
+	end
 	-- risen says for every island how far it came out of the sea, and glow is how bright the northern lights are.
-	local function world(t: number, level: number, far: number, glow: number, risen: (number) -> number)
+	local function world(t: number, level: number, wave: (number, number) -> number, glow: number, risen: (number) -> number)
 		Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = HAZE, 40 * stage.unit, 230 * stage.unit
-		moveSea(level, far)
+		moveSea(level, wave)
 		local sky = around(0, 100, 31)
 		stage:put(moon, sky, 3.4)
 		stage:put(marks, sky * turn(0, t * 1.5, 0), 3.42)
 		stage:put(moonRing, sky * turn(70, 0, 12) * turn(0, t * 6, 0), 5.4)
-		stage:putRibbon(path, around(0, 118, level + 0.15) * turn(0, 90, 0) * turn(90, 0, 0), around(0, 6, level + 0.15) * turn(0, 90, 0) * turn(90, 0, 0), 34, 8, 0, 0)
+		stage:putRibbon(path, around(0, 118, level + 0.7) * turn(0, 90, 0) * turn(90, 0, 0), around(0, 6, level + 0.7) * turn(0, 90, 0) * turn(90, 0, 0), 34, 8, 0, 0)
 		for _, rock in rocks do
 			stage:put(rock.Piece, around(rock.Spot[1], rock.Spot[2], level - 0.5) * turn(0, rock.Turn, 0), rock.Spot[3])
 		end
@@ -1267,9 +1299,27 @@ function SHOWS.TheFirstTide(stage: any): Show
 			local swell = smooth(t, RUMBLE, RISE, Style.Quad, Direction.In)
 			local burst = smooth(t, RISE, RISE + 0.7, Style.Quint, Direction.Out)
 			local rise = smooth(t, RISE - 0.1, STILL - 0.2, Style.Quint, Direction.Out)
-			-- The light on the water hardly moves until the drop lands, and rushes along with the wave.
-			local far = 0.25 * t + 1.6 * math.max(t - LAND, 0) + 9 * smooth(t, RISE, STILL, Style.Quad, Direction.Out)
-			world(t, LEVEL + 0.12 * swell * (1 - burst) * math.sin(t * 50), far, 0.55 + 0.45 * smooth(t, RISE, STILL), function(index)
+			-- The sea is a mirror until the drop lands. Then it swells into a hill that trembles, which breaks and rolls away as two rings.
+			local awake = smooth(t, LAND, RUMBLE + 0.6)
+			local fallen = math.max(t - LAND, 0)
+			local tremble = swell * (1 - burst)
+			local runs = { smooth(t, RISE + 0.05, STILL + 0.4, Style.Quad, Direction.Out), smooth(t, RISE + 0.45, STILL + 0.9, Style.Quad, Direction.Out) }
+			local function wave(from: number, angle: number): number
+				local high = awake * rolling(from, angle, t)
+				if t > LAND then
+					high += 0.9 * math.exp(-1.1 * fallen) * roller(from, 11 * fallen, 3.5)
+				end
+				if tremble > 0 then
+					high += tremble * (9.5 * math.exp(-(from / 11) ^ 2) + 0.5 * math.exp(-(from / 18) ^ 2) * (1 + math.sin(t * 34 - from * 0.9 + 2 * math.sin(angle * 3))))
+				end
+				for index, run in runs do
+					if run > 0 and run < 1 then
+						high += (7 - 2 * index) * math.sin(math.pi * run ^ 0.55) * roller(from, mix(8, 50, run), 5 + 3 * run)
+					end
+				end
+				return high
+			end
+			world(t, LEVEL, wave, 0.55 + 0.45 * smooth(t, RISE, STILL), function(index)
 				return smooth(t, RISE + 0.12 * index, RISE + 1.6 + 0.14 * index, Style.Back, Direction.Out)
 			end)
 			-- One drop
@@ -1277,19 +1327,16 @@ function SHOWS.TheFirstTide(stage: any): Show
 			for index, ripple in ripples do
 				local age = math.clamp((t - LAND - (index - 1) * 0.22) / 2, 0, 1)
 				local grown = if age > 0 and age < 1 then mix(0.1, 7, smooth(age, 0, 1, Style.Quad, Direction.Out)) else 0
-				stage:put(ripple, CFrame.new(0, LEVEL + 0.2, 0), Vector3.new(grown, 0.5, grown))
+				stage:put(ripple, CFrame.new(0, LEVEL + 0.7, 0), Vector3.new(grown, 0.5, grown))
 				ripple.Part.Transparency = waveClear(age)
 			end
-			-- The water swells, and breaks.
-			local wide = mix(1.6, 2.5, swell) + 1.2 * burst
-			stage:put(dome, CFrame.new(0, LEVEL, 0), if t > RUMBLE and burst < 1 then Vector3.new(wide, 0.05 + 1.5 * swell * (1 - burst), wide) else 0)
 			-- Two crowns, one after the other. They keep opening while they fall, and turn against each other.
 			for index, crown in crowns do
 				local late = 0.22 * (index - 1)
 				local open = smooth(t, RISE + late, STILL - 0.3 + late, Style.Quint, Direction.Out)
 				local high = smooth(t, RISE + late, RISE + 0.55 + late, Style.Back, Direction.Out) * (1 - smooth(t, RISE + 0.45 + late, STILL - 0.4 + late, Style.Sine))
 				local across = mix(1.6, 4.6 - 1.2 * index, open) * (1 + 0.02 * math.sin(t * 7 + index))
-				stage:put(crown, CFrame.new(0, LEVEL, 0) * turn(0, (if index == 1 then 26 else -34) * t, 0), Vector3.new(across, (4.2 - 0.9 * index) * high, across))
+				stage:put(crown, CFrame.new(0, LEVEL + 5.5 * tremble, 0) * turn(0, (if index == 1 then 26 else -34) * t, 0), Vector3.new(across, (4.2 - 0.9 * index) * high, across))
 			end
 			for index, tide in tides do
 				local run = smooth(t, RISE + 0.1 * index, STILL + 0.4, Style.Quad, Direction.Out)
@@ -1314,13 +1361,15 @@ function SHOWS.TheFirstTide(stage: any): Show
 		end,
 		After = function(t)
 			local LOW = -8
-			world(8 + t, LOW, 20 + 1.6 * t, 1, function()
+			world(8 + t, LOW, function(from, angle)
+				return rolling(from, angle, 8 + t)
+			end, 1, function()
 				return 1
 			end)
 			for index, ripple in ripples do
 				local age = (t * 0.22 + index / 5) % 1
 				local grown = mix(0.6, 6, age)
-				stage:put(ripple, CFrame.new(0, LOW + 0.2, 0), Vector3.new(grown, 0.5, grown))
+				stage:put(ripple, CFrame.new(0, LOW + 0.7, 0), Vector3.new(grown, 0.5, grown))
 				ripple.Part.Transparency = waveClear(age)
 			end
 			-- In a half circle behind it, so none of them comes between it and the camera.

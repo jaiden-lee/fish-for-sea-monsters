@@ -48,8 +48,9 @@ If the design doc doesn't have the moment, ask before adding it.
 - **Two or three colors:** one main color, `Pearl` or `Foam` for light, and one accent. All from `Palette.luau`.
 - **Glow is for rewards.** `Neon` and a high `Glow` everywhere makes nothing special.
 - **Rarer means another shape and timing,** not just more bits. See the `Catch…` effects: Common is one ring, Mythic breathes in first.
-- **Water and white rings are see-through.** They come up softly and fade out, and are never fully solid. Use `WAVE`, `FAINT`, `WET` and `FOAMY` in `Effects.luau`.
-- **Smooth and round, but still a cartoon.** Clean curves, simple shapes and flat colors. The map and creatures are square, and the effects are not. No realistic water or smoke.
+- **Water looks like the map's water (asked for by Kai).** Water and foam meshes have its square studs and its blue, white and grey patches. Never plain and smooth, because that looks like the texture didn't load. See "How to give water its studs" below.
+- **Water and white rings are a bit see-through.** They come up softly and fade out, and are never fully solid. Use `WAVE`, `FAINT`, `WET` and `FOAMY` in `Effects.luau`.
+- **Smooth and round, but still a cartoon.** Clean curves, simple shapes and flat colors. The shapes of effects are round, and studs are only drawn on them. No realistic water or smoke.
 
 ## 3. The bank
 
@@ -78,6 +79,8 @@ Made for the catch animations in `CatchShow.luau`, but free to use anywhere:
 | `LiveCrown`, in `VfxRigs` | A splash with 9 fingers that curl over, white at their tips. Play it with `Rig`, `Size`, `Lift` and `Curl` | 1,080 |
 | `Tentacle`, in `VfxRigs` | A tentacle with 10 bones. See "A piece that bends" below |
 | `TideWave` | A ring of water that curls to the middle |
+| `TideCrown` | `SplashCrown` with small studs, for a giant splash. Origin and size are the same |
+| `Swell`, in `VfxRigs` | A round piece of sea with 73 bones, which `stage:sea` in `CatchShow.luau` bends into hills and rolling waves |
 | `OrbitRing`, `Corona`, `LightCone` | A slim ring with gems, flames around a black sun, a beam of light |
 | `Globe` | A smooth ball. It also shows from the inside, as a sky |
 | `Crack`, `Pane` | Breaking glass and its splinters |
@@ -118,6 +121,8 @@ All pictures are white with smooth edges, so any color works. Their top is up.
 
 **Pictures that slide:** `SeaLight` (light on water), `Falling` (a waterfall) and `Aurora` repeat without a seam. Use them on a `Beam` or a `Texture`, or with `stage:sea` and `stage:ribbon` in `CatchShow.luau`. The top of a picture points along the beam. Draw a new one with `tile`, or an empty border shows as a line.
 
+**Water of the map:** `StudSea` is the same picture as the sea on the map. `StudWave` is for pieces that stand up: dark at the bottom, white at the top. `StudFall` is for falling water and slides on a `Beam`.
+
 **`Studs`** lies over the color of solid models. See below.
 
 ### How to model a smooth piece
@@ -129,7 +134,9 @@ All pictures are white with smooth edges, so any color works. Their top is up.
 - Give it a shape that's thick in the middle and thin at the ends, so it looks like it moves.
 - **A piece that bends** needs bones, made with `rigged` in `make_vfx_meshes.py`. The splash is `VfxLiveCrown.fbx`, model `80588311304337`. The tentacle is `VfxTentacle.fbx`, one mesh with bones `B1` to `B10`. It's model `72388851872286`, replaced with a `PATCH` like the kit. Insert it in `ServerStorage` as `VfxTentacle`, and `studio_vfx_kit.luau` puts it in `ReplicatedStorage.VfxRigs`.
 - **Soft shapes, such as a face, a cloud or a rock,** are sculpted: melt `egg` and `rod` together with `melt`, take parts away with `cut`, and give the form to `sculpt`. Keep it inside its space, or it stops with an error.
-- **Solid things get square studs, small and the same size on every model (asked for by Kai).** One stud is `STUD` = 0.8 units, where the fish is 10 units long. Never pick a size for one model. Write in `SHOWN` how many times its own size the scene shows the mesh, and the script works out the rest. Change it when the scene's size changes. Give it a side in `FACING` if it's seen from one side, so the studs don't break up there. Then add it to `STUDDED` in `studio_vfx_kit.luau`. Water, foam, glass, light and small bits stay smooth. Neon can't have studs.
+- **Solid things get square studs, small and the same size on every model (asked for by Kai).** One stud is `STUD` = 0.8 units, where the fish is 10 units long. Never pick a size for one model. Write in `SHOWN` how many times its own size the scene shows the mesh, and the script works out the rest. Change it when the scene's size changes. Give it a side in `FACING` if it's seen from one side, so the studs don't break up there. Then add it to `STUDDED` in `studio_vfx_kit.luau`. Glass, crystals, light and small bits stay smooth, and water has its own rule below. Neon can't have studs.
+- **How to give water its studs:** add the mesh to `WATER` in `make_vfx_meshes.py` and in `studio_vfx_kit.luau`. The numbers are how many studs go around, and which part of `StudWave`'s height it shows: about 0.05 to 0.95 for water, 0.84 to 0.99 for foam. Pick as many studs as it takes to match the size of those next to it. Keep white for the tips, or the studs disappear. A wave that lies flat counts from its outer edge to its lip, not by height, or its studs get stretched.
+- **A sea that swells** is one mesh with bones, never a ball that grows out of a flat sheet. Copy `Swell`. Its model is `109645162668813`.
 - No Roblox `Part`, such as a `Ball` or a block, in an effect. The one exception is the flat sheet of `stage:sea`.
 
 ## 4. Add a new piece

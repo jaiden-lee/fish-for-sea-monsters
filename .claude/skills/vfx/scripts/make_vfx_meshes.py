@@ -3,7 +3,7 @@
     python .claude/skills/vfx/scripts/make_vfx_meshes.py --out FOLDER [--only SplashCrown,Vortex]
 
 Makes VfxKit.fbx, _meshes.png to look at, and meshes.json with the triangles, size and Origin of each piece.
-Pieces have no color: the effect picks it, so one mesh fits every rarity and region. The solid ones in SHOWN get square studs.
+Pieces have no color: the effect picks it, so one mesh fits every rarity and region. The solid ones in SHOWN and the water in WATER get square studs.
 They are about 10 studs wide, Y up in Roblox. Origin is where the effect happens, as a share of the size from the middle of the mesh.
 To add one, write a function with @piece that returns closed surfaces from spin, sweep, ball or cloud. Never build a round shape from
 overlapping boxes: every corner shows, and see-through ones show their overlaps. Stay under 900 triangles. Then run studio_vfx_kit.luau again.
@@ -134,6 +134,8 @@ def tip(i): a = tau * i / LOBES; return a, crest(a)
 def SplashCrown():                                                                  # a bowl of water that ends in round fingers
     def warp(a, r, z): k = z / 5; h = z * (.42 + .62 * crest(a)); return r + (.35 * k * crest(a)), h
     return [spin([(3.1, 0), (3.35, 1.7), (3.95, 3.6), (4.75, 5), (3.6, 3.6), (2.8, 1.5), (2.5, 0)], 54, warp)]
+@piece
+def TideCrown(): return SplashCrown()                                               # the same with small studs, for a giant one
 @piece
 def CrownFoam():                                                                    # goes on SplashCrown, same Origin
     b = []
@@ -386,8 +388,8 @@ def MoonMarks():                                                                
     return b
 
 
-# Solid things have the square studs of the game, small and the same size on every model (asked for by Kai). Light, water, foam and glass stay
-# smooth. One stud is STUD units in a cutscene, where the fish is 10 units long. SHOWN is how many times its own size CatchShow usually
+# Solid things have the square studs of the game, small and the same size on every model (asked for by Kai). Light and glass stay
+# smooth, and water is in WATER below. One stud is STUD units in a cutscene, where the fish is 10 units long. SHOWN is how many times its own size CatchShow usually
 # shows a mesh, so change it when that changes. studio_vfx_kit.luau puts the picture Studs on them, which lies over the color.
 STUD = .8
 SHOWN = dict(Shell=1.5, Tentacle=1.55, LionHead=4.08, LionMuzzle=4.08, LionJaw=4.08, ManeLock=4.6, ManeLockLeft=4.6, ChainLink=1.13, IsleRock=1.25, IsleGrass=1.25, IsleTrunk=1.55, IsleBloom=1.6, SeaArch=2.9)
@@ -401,13 +403,32 @@ def lay_studs(bm, size, facing):
         for l in f.loops: l[uv].uv = l.vert.co[a] / size / 2, l.vert.co[b] / size / 2
 
 
+# Water has the studs of the map's water too (asked for by Kai), from the picture StudWave: 12 x 12 studs, dark at the bottom and white at the
+# top. It wraps around the piece: how many studs go around, and which part of the picture's height it shows. Pick the number of studs so
+# they end up about as big as those next to it in the scene. Never smooth, or it looks like the texture didn't load.
+def share(v, lo, hi): return (v.z - lo.z) / (hi.z - lo.z)
+WATER = dict(SplashCrown=(24, .05, .95), WaterColumn=(9, 0, 1), CrownFoam=(28, .84, .99), ColumnFoam=(12, .84, .99), RippleRing=(90, .84, .99), ShockRing=(90, .76, 1), Spout=(9, .05, .9), SpoutLace=(9, .84, .99), SpoutTop=(12, .4, 1), SpoutFoam=(20, .8, 1), TideWave=(168, 0, .97), TideCrown=(96, 0, 1), LiveCrown=(24, .05, .95))
+TALL = dict(SplashCrown=lambda a: 5 * (.42 + .62 * crest(a)), TideCrown=lambda a: 5 * (.42 + .62 * crest(a)), LiveCrown=lambda a: 6.4 * (.36 + .64 * (.5 + .5 * cos(a * LOBES)) ** 1.5 * (1 + .2 * sin(a * 2 + 1) + .14 * sin(a * 5))))      # how high it is there, so every finger has a white tip
+def lay_water(bm, name):
+    uv = bm.loops.layers.uv.active; around, low, high = WATER[name]; vs = [v.co for v in bm.verts]; lo, hi = [Vector([g(v[i] for v in vs) for i in range(3)]) for g in (min, max)]; far = max(v.xy.length for v in vs); near = min(v.xy.length for v in vs) if name == "TideWave" else 0      # lying waves count from the outside to the lip
+    for f in bm.faces:
+        m = f.calc_center_median(); a0 = atan2(m.y, m.x)
+        for l in f.loops:
+            v = l.vert.co; a = atan2(v.y, v.x) if v.xy.length > .05 else a0; a = a0 + (a - a0 + pi) % tau - pi
+            k = min(1, v.z / TALL[name](a)) if name in TALL else (far - v.xy.length) / (far - near) if name in ("SpoutTop", "TideWave") else share(v, lo, hi)
+            if name == "Spout": a += .283 * v.z                                       # along its ridges
+            l[uv].uv = a / tau * around / 12, low + (high - low) * k
+
+
 def build(name, surfaces):
     bm = bmesh.new()
     for points, faces, sharp in surfaces:
         v = [bm.verts.new(p) for p in points]; new = [bm.faces.new([v[i] for i in f]) for f in faces]
         for f in new: f.smooth = not sharp
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update()
-    lay_studs(bm, STUD / SHOWN.get(name, 1), FACING.get(name, (1, 1, 1))); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
+    lay_studs(bm, STUD / SHOWN.get(name, 1), FACING.get(name, (1, 1, 1)))
+    if name in WATER: lay_water(bm, name)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
 
 
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
@@ -430,13 +451,13 @@ cam.data.type = "ORTHO"; cam.data.ortho_scale = max(wide * 16, rows * 17 * 1.25)
 s.render.engine = "BLENDER_WORKBENCH"; s.display.shading.light = "STUDIO"; s.display.shading.color_type = "MATERIAL"; s.display.shading.show_cavity = True; s.render.resolution_x, s.render.resolution_y = 1250, 1000; s.render.filepath = os.path.join(out, "_meshes.png"); bpy.ops.render.render(write_still=True)
 
 # Things that bend have bones, and each is a file and an upload of its own.
-def rigged(name, surfaces, bones, weigh, limit=1200, foam=None):
-    """bones is a list of (name, head, tail, parent). weigh(point) gives {bone: share}. foam(point) is how white it is there, from 0 to 1."""
+def rigged(name, surfaces, bones, weigh, limit=1200):
+    """bones is a list of (name, head, tail, parent). weigh(point) gives {bone: share}."""
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
     o = build(name, surfaces); n = len(o.data.polygons); assert n <= limit, n
-    if foam:                                                                        # the picture Glow is white in its middle and clear at its side
+    if name == "Swell":                                                             # flat, with 36 studs for the whole picture, like the sea of the map
         uv = o.data.uv_layers.active.data
-        for l in o.data.loops: uv[l.index].uv = 1 - .5 * foam(o.data.vertices[l.vertex_index].co), .5
+        for l in o.data.loops: p = o.data.vertices[l.vertex_index].co; uv[l.index].uv = p.x / SEA_STUD / 36, p.y / SEA_STUD / 36
     arm = bpy.data.objects.new(name + "Rig", bpy.data.armatures.new(name + "Rig")); bpy.context.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
     for b, head, tail, parent in bones: e = arm.data.edit_bones.new(b); e.head, e.tail = head, tail; e.parent = arm.data.edit_bones[parent] if parent else None
     bpy.ops.object.mode_set(mode="OBJECT"); groups = {b[0]: o.vertex_groups.new(name=b[0]) for b in bones}
@@ -474,4 +495,22 @@ if only == "-" or "LiveCrown" in only.split(","):
         for lobe, share in ((i, 1 - f), ((i + 1), f)):
             for j, part in between(k, 3): b = f"F{lobe % LOBES + 1}_{j + 1}"; w[b] = w.get(b, 0) + share * part
         return w
-    rigged("LiveCrown", [crown], bones, weigh, foam=lambda v: max(0, min(1, (v.z / HIGH - .3) / .45)))
+    rigged("LiveCrown", [crown], bones, weigh)
+
+# Swell is a round piece of sea. stage:sea in CatchShow lifts and tilts its bones, W0 in the middle and then W1_1 to W9_8 in rings, so the
+# water itself swells and rolls. Its side is held by Root and goes down a bit, under the flat sea around it.
+SEA_STUD, SEA_RINGS = 1.4, [0, 4, 8, 12, 16, 21, 27, 34, 42, 52]
+if only == "-" or "Swell" in only.split(","):
+    far = [.1, 2, 4, 6, 8, 10, 12, 14, 16, 18.5, 21, 24, 27, 30.5, 34, 38, 42, 47, 52, 58, 64]
+    sheet = [[(cos(tau * i / 40) * r, sin(tau * i / 40) * r, -.6 if r == 64 else 0) for i in range(40)] for r in far]; points, faces, _ = loft(sheet); faces = [f for f in faces if len(f) == 4 or len(points) - 2 in f]
+    bones = [("Root", (0, 0, -3), (0, 0, -2), None), ("W0", (0, 0, 0), (0, 0, 1), "Root")] + [(f"W{k}_{i + 1}", (cos(tau * i / 8) * r, sin(tau * i / 8) * r, 0), (cos(tau * i / 8) * r, sin(tau * i / 8) * r, 1), "Root") for k, r in enumerate(SEA_RINGS) if k for i in range(8)]
+    def weigh(v):
+        r = v.xy.length; w = {}; a = atan2(v.y, v.x) % tau / tau * 8; i = int(a); a -= i
+        if r > 52: return {"Root": min(1, (r - 52) / 12), **{b: q * (1 - min(1, (r - 52) / 12)) for b, q in ((f"W9_{i % 8 + 1}", 1 - a), (f"W9_{(i + 1) % 8 + 1}", a))}}
+        k = max(j for j, x in enumerate(SEA_RINGS) if x <= r + 1e-4); up = 0 if k == 9 else (r - SEA_RINGS[k]) / (SEA_RINGS[k + 1] - SEA_RINGS[k])
+        for ring, q in ((k, 1 - up), (k + 1, up)):
+            if q <= 0: continue
+            if not ring: w["W0"] = q; continue
+            for b, z in ((i, 1 - a), (i + 1, a)): n = f"W{ring}_{b % 8 + 1}"; w[n] = w.get(n, 0) + q * z
+        return w
+    rigged("Swell", [(points, faces, False)], bones, weigh, 1700)

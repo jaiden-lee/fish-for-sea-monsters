@@ -84,6 +84,9 @@ Effects.Pictures = {
 	SeaLight = { Id = 73012024362805, Frames = 1 },
 	Falling = { Id = 73662399632680, Frames = 1 },
 	Aurora = { Id = 77680925598836, Frames = 1 },
+	-- Water with the studs and colors of the map's water. StudWave is already on the water meshes.
+	StudSea = { Id = 129480189277705, Frames = 1 }, -- the same picture as the sea of the map
+	StudFall = { Id = 71571840253538, Frames = 1 },
 } :: { [string]: { Id: number, Frames: number, Animated: boolean?, Twinkles: boolean? } }
 
 local FOAM, WATER, SEA = Palette.Map.Foam, Palette.Map.Shallows, Palette.Map.OpenWater
@@ -93,8 +96,8 @@ local Style = Enum.EasingStyle
 -- How see-through water is over its life. Rings are never solid: they come up softly, and are gone before they stop growing.
 local WAVE = { 0.85, 0.52, 0.65, 0.85, 1 }
 local FAINT = { 0.95, 0.68, 0.8, 0.92, 1 } -- a second ring
-local WET = { 0.3, 0.22, 0.28, 0.6, 1 } -- a body of water
-local FOAMY = { 0.35, 0.2, 0.3, 0.65, 1 }
+local WET = { 0.2, 0.1, 0.14, 0.45, 1 } -- a body of water, about as clear as the water of the map
+local FOAMY = { 0.2, 0.06, 0.12, 0.5, 1 }
 
 Effects.List = {
 	-- Casting ---------------------------------------------------------------
@@ -119,6 +122,7 @@ Effects.List = {
 	-- Only on screen for less than a second, so it's all fast.
 	CastSplash = {
 		{ Rig = "LiveCrown", Time = 0.9, Size = { 0.5, 1.15, 1.35, 1.45, 1.55 }, Lift = { -6, 0.3, 0.6, -1, -4.5 }, Curl = { -45, -10, 25, 75, 120 }, Turn = 25, Color = WATER, Clear = WET },
+		{ Rig = "LiveCrown", At = 0.1, Time = 0.8, Size = { 0.3, 0.75, 0.95, 1.05, 1.1 }, Lift = { -6, 0.6, 1.5, -0.6, -5 }, Curl = { -50, -25, 5, 55, 110 }, Turn = -35, Color = WATER, Clear = WET, Extra = true },
 		{ Mesh = "WaterColumn", At = 0.2, Steps = { { 0.6, 0.02, 0.6 }, { 0.95, 0.5, 0.95 }, { 0.75, 0.8, 0.75 }, { 0.8, 0.65, 0.8 }, { 1.3, 0.02, 1.3 } }, Time = 0.7, Turn = 90, Color = SEA, Clear = WET },
 		{ Mesh = "ColumnFoam", At = 0.2, Steps = { { 0.6, 0.02, 0.6 }, { 0.95, 0.5, 0.95 }, { 0.85, 0.8, 0.85 }, { 0.95, 0.65, 0.95 }, { 1.4, 0.02, 1.4 } }, Time = 0.7, Turn = -90, Color = FOAM, Clear = FOAMY },
 		{ Mesh = "ShockRing", From = { 0.4, 0.6, 0.4 }, To = { 4.2, 0.5, 4.2 }, Time = 0.5, Ease = Style.Quint, Color = FOAM, Clear = WAVE },
