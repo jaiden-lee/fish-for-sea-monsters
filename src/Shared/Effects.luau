@@ -96,8 +96,8 @@ local Style = Enum.EasingStyle
 -- How see-through water is over its life. Rings are never solid: they come up softly, and are gone before they stop growing.
 local WAVE = { 0.85, 0.52, 0.65, 0.85, 1 }
 local FAINT = { 0.95, 0.68, 0.8, 0.92, 1 } -- a second ring
-local WET = { 0.2, 0.1, 0.14, 0.45, 1 } -- a body of water, about as clear as the water of the map
-local FOAMY = { 0.2, 0.06, 0.12, 0.5, 1 }
+local WET = { 0.35, 0.28, 0.33, 0.6, 1 } -- a body of water. Kai wants to see through it a bit
+local FOAMY = { 0.32, 0.22, 0.28, 0.6, 1 }
 
 Effects.List = {
 	-- Casting ---------------------------------------------------------------

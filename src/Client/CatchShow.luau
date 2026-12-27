@@ -1107,11 +1107,11 @@ function SHOWS.TheFirstTide(stage: any): Show
 	stage.glow = Palette.Mutation.Frozen
 	local drop = stage:piece("Droplet", PEARL, true)
 	local ripples = stage:pieceList(5, "RippleRing", FOAM, true)
-	local tides = { stage:piece("TideWave", AQUA, false, 0.08), stage:piece("TideWave", SEA, false, 0.14) }
+	local tides = { stage:piece("TideWave", AQUA, false, 0.2), stage:piece("TideWave", SEA, false, 0.26) }
 	local spouts, laces = stage:pieceList(6, "Spout", AQUA, false, 0.12), stage:pieceList(6, "SpoutLace", FOAM, false, 0.08)
 	local tops, foams = stage:pieceList(6, "SpoutTop", AQUA:Lerp(FOAM, 0.35), false, 0.12), stage:pieceList(6, "SpoutFoam", FOAM, false, 0.06)
 	local sprays: { [number]: Vfx.Lasting } = {}
-	local crowns = { stage:piece("TideCrown", AQUA, false, 0.08), stage:piece("TideCrown", AQUA:Lerp(FOAM, 0.45), false, 0.16) }
+	local crowns = { stage:piece("TideCrown", AQUA, false, 0.25), stage:piece("TideCrown", AQUA:Lerp(FOAM, 0.45), false, 0.32) }
 	local halo = stage:piece("OrbitRing", BUTTER, true)
 	local LEVEL = -7 -- of the water
 	local LAND, RUMBLE, RISE, STILL = 1.9, 2.9, 4, 6.5
