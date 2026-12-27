@@ -18,15 +18,17 @@ local Colors = Palette.Map
 local STUD = "rbxassetid://97827022018809" -- Stud in src/Client/UiStyle.luau
 
 -- Where there is room for the training spot of each pond. The camera stands on side Camera, away from palms.
+-- At ponds 3 and 6 the crane is on the side of the training sign. Sign moves that sign away, or tall cranes touch it.
 local TRAINING_PLACES = {
 	{ Side = -34, Camera = 1 },
 	{ Side = -34, Camera = 1 },
-	{ Side = 34, Camera = -1 },
+	{ Side = 35, Camera = -1, Sign = 13 },
 	{ Side = -34, Camera = 1 },
 	{ Side = -34, Camera = 1 },
-	{ Side = 34, Camera = -1 },
+	{ Side = 35, Camera = -1, Sign = 13 },
 }
-local TRAINING = { Out = 100, Length = 24.3, Width = 16.2, Up = 8.22 } -- Up is from the sea to the middle of the deck
+-- Up is from the sea to the middle of the deck. The deck is wider on the side of the crane, by twice Shift, so all of the crane stands on it.
+local TRAINING = { Out = 100, Length = 24.3, Width = 19.2, Shift = -1.5, Up = 8.22 }
 local SIGN = { Out = 94, Side = 14.5, Turn = 0 }
 local SIGN_BY_STAIRS = { Out = 98.5, Side = 13.6, Turn = -28 } -- the fish limit sign of pond 6 is turned, so the lighthouse stairs stay free
 local ARRIVE_OUT = 90 -- where the teleport drops players, looking at their pond
@@ -132,17 +134,25 @@ end
 
 local function makeTraining(pond, deckFrame, color, station)
 	local from = template.TrainingSpot
-	local fromDeck = from.Deck.CFrame
+	local fromStand = from.StandSpot.CFrame
+	local stand = deckFrame * CFrame.new(-1, 3.5, 6)
 	local spot = Instance.new("Model")
 	spot.Name = "TrainingSpot"
 	local function moved(source, parent)
-		return copy(source, parent, deckFrame * fromDeck:ToObjectSpace(source.CFrame))
+		return copy(source, parent, stand * fromStand:ToObjectSpace(source.CFrame))
 	end
 
-	-- The pier is one of the map's docks, turned around so its posts are at the sea side.
-	local dock = station.CastDeck
-	part(spot, "Deck", Vector3.new(TRAINING.Width, 1, TRAINING.Length), deckFrame).Transparency = 1
-	piece(dock, spot, "DeckLook", dock.Size * 1.35 / k, CFrame.new(deckFrame.Position + Vector3.yAxis * (0.5 - 6.5)) * CFrame.Angles(0, math.pi, 0) * dock.CFrame.Rotation)
+	-- The pier is two of the map's decks without posts on top, because a post would stick through the crane.
+	local pierFrame = deckFrame * CFrame.new(TRAINING.Shift, 0, 0)
+	part(spot, "Deck", Vector3.new(TRAINING.Width, 1, TRAINING.Length), pierFrame).Transparency = 1
+	local half, height = TRAINING.Length / 2, 14.8
+	for _, side in { -1, 1 } do
+		local frame = pierFrame * CFrame.new(0, 0.5 - height / 2, side * half / 2) * CFrame.Angles(0, math.pi / 2, 0)
+		piece(station.LinkDeck, spot, "DeckLook", Vector3.new(half, height, TRAINING.Width), frame)
+	end
+	for _, at in { Vector3.new(-8.6, 1.3, -11.1), Vector3.new(8.6, 1.3, -11.1), Vector3.new(8.6, 1.3, 11.1) } do
+		studs(part(spot, "Bollard", Vector3.new(1.6, 1.6, 1.6), pierFrame * CFrame.new(at), Colors.BeamDark), 1.6)
+	end
 	-- The anchor drops down inside this, so nobody sees it in the sea.
 	local wellHeight = deckFrame.Position.Y - 0.9 - (beacon.WaterSheets.SeaFloor.Position.Y - 1)
 	studs(part(spot, "Well", Vector3.new(11.6, wellHeight, 11.6), deckFrame * CFrame.new(0, -0.9 - wellHeight / 2, -3), Colors.Cliff), 2.7)
@@ -150,6 +160,8 @@ local function makeTraining(pond, deckFrame, color, station)
 	for _, name in { "StandSpot", "Grip", "Zone" } do
 		moved(from[name], spot)
 	end
+	-- The pad ends before the feet of the crane.
+	spot.Zone.Size, spot.Zone.CFrame = Vector3.new(8.4, 0.2, 6), stand * CFrame.new(1.3, -2.9, 0.5)
 	spot.Zone.Color, spot.Zone.TopSurface = color, Enum.SurfaceType.Smooth
 	studs(spot.Zone, 1.5)
 	-- The markers and hitboxes of the anchor station. TrainingAnchor.local.luau adds the station itself.
@@ -168,6 +180,10 @@ local function makeTraining(pond, deckFrame, color, station)
 		new.TopSurface = Enum.SurfaceType.Smooth
 		if new.Name == "Rim" then
 			new.Color = Colors.Stone
+			-- One corner of the rim makes room for a foot of the crane.
+			if (stand:PointToObjectSpace(new.Position) - Vector3.new(-3.5, -2.75, -5.5)).Magnitude < 0.1 then
+				new.Size, new.CFrame = Vector3.new(1, 0.5, 0.55), stand * CFrame.new(-3.5, -2.75, -5.725)
+			end
 		end
 	end
 
@@ -204,7 +220,8 @@ for index, place in TRAINING_PLACES do
 
 	for name, side in { TrainingSign = trainingSide, FishLimitSign = -trainingSide } do
 		local spot = if index == 6 and name == "FishLimitSign" then SIGN_BY_STAIRS else SIGN
-		local ground = at(spot.Out, side * spot.Side, GRASS)
+		local aside = if name == "TrainingSign" then place.Sign or spot.Side else spot.Side
+		local ground = at(spot.Out, side * aside, GRASS)
 		local frame = CFrame.lookAt(ground, ground - out) * CFrame.Angles(0, math.rad(spot.Turn), 0)
 		makeSign(pond, name, frame, color, station.PenPost)
 		if spot.Turn ~= 0 then -- one post stands in the sea

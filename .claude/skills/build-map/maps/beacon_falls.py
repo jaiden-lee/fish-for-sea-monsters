@@ -190,7 +190,7 @@ for i in range(5): a = i * 72; p.block("Leaf" if i % 2 else "LeafDark", turn(a) 
 for x, y, z, c in ((0, 2, 0, "Pink"), (1.7, 1.5, 1, "PinkDeep"), (-1.2, 1.3, 1.4, "Pink")):
     p.block("LeafDark", (x, y / 2, z), (.35, y, .35), solid=False).block(c, (x, y, z), (1.9, .4, .8), yaw=20, solid=False).block(c, (x, y + .02, z), (.8, .4, 1.9), yaw=20, solid=False).block("Butter", (x, y + .35, z), (.5, .5, .5), solid=False)
 
-for a, r, lean in ((18, 93, -30), (31.5, 94, 60), (147.5, 91, 100), (152.5, 95, 210), (200, 93, 160), (211.5, 94, 250), (328, 94, 30), (332, 90, 20)): x, _, z = polar(r, a); palm(x, TOP, z, lean)
+for a, r, lean in ((18, 93, -30), (31.5, 94, 60), (147.5, 91, 100), (152.5, 95, 280), (200, 93, 160), (211.5, 94, 250), (328, 94, 30), (332, 90, 20)): x, _, z = polar(r, a); palm(x, TOP, z, lean)
 palm(-29, TOP, 109.5, 160); palm(29, TOP, 109.5, 20)
 palm(-29, 22, -108, 200); palm(-9, 30, -113, 120); palm(24, 30, -98.5, 330)
 for a, r, yaw in ((22, 95, 0), (45, 66, 40), (150, 98, 90), (158, 66, 130), (196, 95, 200), (330, 98, 60), (344, 66, 300)): x, _, z = polar(r, a); kit.place("Rocks", (x, TOP - .2, z), yaw, "Plants")

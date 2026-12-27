@@ -125,5 +125,6 @@ python .claude/skills/stud-modeling/stations/make_stations.py --out <folder> --p
 - Every station uses the same texture. Glowing pieces are their own mesh, because Neon can't come from the texture. Light Neon colors turn white in the game, so use deep ones.
 - Limit 1,200 triangles. The script leaves out faces that are hidden inside other pieces, which saves about 10%.
 - **In Studio now:** the FBX is asset 91334795490141 of the group. To change it, send the new file with PATCH, insert it as `AnchorStationsImport`, and run [`stations/studio_stations.luau`](stations/studio_stations.luau).
+- **Nothing may cut into anything else (asked for by Kai).** Keep a station inside X -12 to 2.8 and below Y 12.4, seen from `StandSpot`. That space is free at all six ponds. The pier, pad, rim and signs are fitted around it by `studio_connect_map.luau`. Overlap queries skip the map's meshes, so look at every pond from the back too.
 - A new station needs an entry in `Anchors` in `GameConfig` and in `Palette.Stations`, both with the name of its model.
 - Load models ahead with `ContentProvider:PreloadAsync`, or a new one stays invisible for about a second.
