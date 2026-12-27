@@ -35,7 +35,7 @@ local function buildTool(player: Player): Tool?
 		end
 		model = made
 		local size = model:GetExtentsSize()
-		local longest = GameConfig.Backpack.HeldSize * FishTraits.modelScale(fishSize)
+		local longest = FishModel.heldLength(fishId, fishSize)
 		local scale = longest / math.max(size.X, size.Y, size.Z)
 		model:ScaleTo(model:GetScale() * scale)
 		local spot = GameConfig.Backpack

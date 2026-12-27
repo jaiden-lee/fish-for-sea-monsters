@@ -73,7 +73,7 @@ Kai asked on December 25, 2026 for lighting that fits the mood of each region.
 | --- | --- | --- | --- | --- | --- |
 | `#D5DEE3` | `#6CC45A` | `#4FA3E8` | `#B884F5` | `#FFC233` | `#FF5F57` |
 
-Proposed for the two tiers that aren't in the game yet: Secret `#2EF2D0` and Forgotten `#FF4FA8`.
+Proposed, for the two rarest tiers: Secret `#2EF2D0` and Forgotten `#FF4FA8`.
 
 These are for text. Cards and pictures use a deeper version, `Palette.Ui.Rarity`. For Common that's slate, `#5C7482`. Always write the rarity name too, so it never depends on color alone.
 

@@ -264,7 +264,7 @@ Effects.List = {
 		{ Mesh = "ShockRing", From = { 0.4, 2.5, 0.4 }, To = { 7, 1, 7 }, Time = 1.2, Ease = Style.Quint, Color = "Main", Clear = WAVE, Neon = true },
 		{ Mesh = "ShockRing", At = 0.18, From = { 0.4, 2.5, 0.4 }, To = { 5.5, 1, 5.5 }, Time = 1.2, Ease = Style.Quint, Tilt = 35, Color = BUTTER, Clear = FAINT, Neon = true },
 		{ Mesh = "ShockRing", At = 0.36, From = { 0.4, 2.5, 0.4 }, To = { 4.5, 1, 4.5 }, Time = 1.2, Ease = Style.Quint, Tilt = -35, Color = PEARL, Clear = FAINT, Neon = true },
-		{ Mesh = "Helix", At = 0.1, From = { 2, 0.2, 2 }, To = { 3.4, 2.8, 3.4 }, Time = 1.6, Turn = 175, Rise = -12, Color = "Main", Clear = { 0, 1 }, Neon = true },
+		{ Mesh = "Helix", At = 0.1, From = { 1.2, 0.2, 1.2 }, To = { 1.7, 2.6, 1.7 }, Time = 1.2, Turn = 175, Rise = -12, Color = "Main", Clear = { 0.35, 1 }, Neon = true },
 		{ Bits = "Rays", Count = 4, Life = { 2.45, 3.5 }, Size = { 8, 62, 70 }, Clear = { 0.1, 0.4, 1 }, Angle = { 0, 360 }, Spin = { -30, 30 }, Color = "Main", Glow = 0.8, Forward = -8 },
 		{ Mesh = "Star", At = 0.05, Count = 34, Life = { 1.12, 2.38 }, Size = { 0.8, 3.4, 0 }, Vary = 0.4, Speed = { 28, 70 }, Spread = 180, Drag = 1.8, Spin = { -280, 280 }, Color = BUTTER, Neon = true },
 		{ Mesh = "Pane", Count = 18, Life = { 0.84, 1.68 }, Size = { 1, 3, 0 }, Vary = 0.5, Speed = { 30, 70 }, Spread = 180, Drag = 2, Spin = { -360, 360 }, Color = "Main", Clear = { 0.2, 0.6 }, Neon = true, Extra = true },

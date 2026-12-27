@@ -45,7 +45,7 @@ Palette.Rarity = {
 	Epic = hex("#B884F5"),
 	Legendary = hex("#FFC233"),
 	Mythic = hex("#FF5F57"),
-	-- Proposed. These two aren't in the game yet
+	-- Proposed
 	Secret = hex("#2EF2D0"),
 	Forgotten = hex("#FF4FA8"),
 } :: { [string]: Color3 }

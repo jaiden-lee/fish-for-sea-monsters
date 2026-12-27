@@ -20,6 +20,7 @@ local CARDS_PER_ROW = 4
 local CARD_SIZE = Vector2.new(118, 128)
 local CARD_GAP = 12
 local BAR_HEIGHT = 28
+local ANY_DEPTH = "Any depth" -- the last section, for fish without a region
 
 local player = Players.LocalPlayer
 -- PlayerData on the server sets an attribute here for every kind of fish they ever caught.
@@ -80,8 +81,7 @@ local function refresh()
 		showFish(selected.Square, selected.CreatureName, selected.Rarity, selectedId)
 		local fish = GameConfig.Fish[selectedId]
 		selected.Rarity.TextColor3 = GameConfig.RarityColors[fish.Rarity]
-		local region = GameConfig.Regions[fish.Region]
-		selected.Region.Label.Text = region.Name
+		selected.Region.Label.Text = if fish.Region then GameConfig.Regions[fish.Region].Name else ANY_DEPTH
 	end
 end
 
@@ -101,11 +101,15 @@ end
 
 -- Built the first time it opens, because every picture is a small 3D view.
 local function build()
-	local income = GameConfig.Income.ByRarity -- also puts the rarities in order
-	for index, region in GameConfig.Regions do
+	local function worth(fishId: string): number -- puts the rarities in order
+		local fish = GameConfig.Fish[fishId]
+		return fish.Income or GameConfig.Income.ByRarity[fish.Rarity]
+	end
+	for index = 1, #GameConfig.Regions + 1 do
+		local region = GameConfig.Regions[index]
 		local fishIds = {}
 		for fishId, fish in GameConfig.Fish do
-			if fish.Region == index then
+			if (fish.Region or #GameConfig.Regions + 1) == index then
 				table.insert(fishIds, fishId)
 			end
 		end
@@ -113,8 +117,7 @@ local function build()
 			continue
 		end
 		table.sort(fishIds, function(a, b)
-			local incomeA = income[GameConfig.Fish[a].Rarity]
-			local incomeB = income[GameConfig.Fish[b].Rarity]
+			local incomeA, incomeB = worth(a), worth(b)
 			return if incomeA == incomeB then a < b else incomeA < incomeB
 		end)
 
@@ -122,7 +125,7 @@ local function build()
 		frame.Name = `Region{index}`
 		frame.LayoutOrder = index
 		setRows(frame, math.ceil(#fishIds / CARDS_PER_ROW))
-		frame.Tile.RegionName.Text = region.Name
+		frame.Tile.RegionName.Text = if region then region.Name else ANY_DEPTH
 		frame.Visible = true
 		for order, fishId in fishIds do
 			local card = cardTemplate:Clone()

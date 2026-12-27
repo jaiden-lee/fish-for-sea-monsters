@@ -3,8 +3,7 @@
 --   /rod Regalia  fishes with any rod without buying it. The names are the keys of Rods in GameConfig
 --   /money 50000  sets doubloons
 --   /depth 5000   sets how deep a perfect throw goes, in meters
---   /catch Mythic the next cast catches that rarity, or one fish, such as /catch KrillLion. Secret and
---                 Forgotten ones aren't in the game yet, so you see them but don't get them
+--   /catch Mythic the next cast catches that rarity, or one fish, such as /catch KrillLion
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -44,12 +43,10 @@ end)
 
 -- FishingService uses this for the next cast, and only in Studio.
 addCommand("TestCatch", "/catch", function(player, wanted)
-	for _, list in { GameConfig.Fish, GameConfig.UpcomingFish } :: { any } do
-		for id, fish in list do
-			if string.lower(id) == string.lower(wanted) or string.lower(fish.Rarity) == string.lower(wanted) then
-				player:SetAttribute("TestCatch", if string.lower(id) == string.lower(wanted) then id else fish.Rarity)
-				return
-			end
+	for id, fish in GameConfig.Fish do
+		if string.lower(id) == string.lower(wanted) or string.lower(fish.Rarity) == string.lower(wanted) then
+			player:SetAttribute("TestCatch", if string.lower(id) == string.lower(wanted) then id else fish.Rarity)
+			return
 		end
 	end
 	warn(`No fish or rarity called "{wanted}"`)

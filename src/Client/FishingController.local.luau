@@ -161,12 +161,8 @@ local function showCatch(catch: any, name: string, rarity: string, nameColor: Co
 	reveal.FishName.TextColor3 = nameColor
 	reveal.Rarity.Text = rarity
 	reveal.Rarity.TextColor3 = GameConfig.RarityColors[rarity]
-	local lines = { reveal.FishName, reveal.Rarity }
-	if not catch.IsPreview then
-		CoinText.setRow(reveal.Money, `+{CoinText.format(FishTraits.income(catch.FishId, catch.Size, catch.Mutation))}/s`)
-		table.insert(lines, reveal.Money)
-	end
-	table.insert(lines, reveal.FishSize)
+	local lines = { reveal.FishName, reveal.Rarity, reveal.Money, reveal.FishSize }
+	CoinText.setRow(reveal.Money, `+{CoinText.format(FishTraits.income(catch.FishId, catch.Size, catch.Mutation))}/s`)
 	reveal.FishSize.Text = string.upper(FishTraits.sizeLabel(catch.Size))
 
 	hideLines()
@@ -213,7 +209,7 @@ local function throwLine()
 			stopFishing()
 			return
 		end
-		local fish: any = GameConfig.Fish[result.FishId] or GameConfig.UpcomingFish[result.FishId]
+		local fish = GameConfig.Fish[result.FishId]
 		local growth = FishTraits.modelScale(result.Size)
 		local catch = FishModel.make(result.FishId, result.Mutation, growth) :: Model
 		task.spawn(function()
@@ -248,7 +244,7 @@ local function throwLine()
 		end)
 		state = "Casting"
 		cutscene:reveal(catch, growth, fish.Rarity, glow, around)
-		local name = if result.IsPreview then fish.Name else FishTraits.fullName(result.FishId, result.Mutation)
+		local name = FishTraits.fullName(result.FishId, result.Mutation)
 		showCatch(result, name, fish.Rarity, mutationColor or Palette.Ui.Text, glow)
 		caughtId = result.Id
 		state = "Caught"

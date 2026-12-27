@@ -148,7 +148,7 @@ With these numbers even a weak rod earns more in deeper water, but a better rod 
 
 **How it works now (prototype):**
 
-- There are 15 rods, listed under [Rods](#rods). Everyone has Dockside. The others are sold in the [rod shop](#shops-prototype). In Studio, type `/rod Regalia` in the chat to use any rod without buying it (names without spaces, such as `/rod FirstLight`), `/money 50000` to set your doubloons, or `/depth 5000` to set your Depth. To see a [catch animation](#casting-prototype), type `/catch Mythic` or `/catch KrillLion` and cast. A Secret or Forgotten one is only shown, not kept. None of them work in the real game.
+- There are 15 rods, listed under [Rods](#rods). Everyone has Dockside. The others are sold in the [rod shop](#shops-prototype). In Studio, type `/rod Regalia` in the chat to use any rod without buying it (names without spaces, such as `/rod FirstLight`), `/money 50000` to set your doubloons, or `/depth 5000` to set your Depth. To see a [catch animation](#casting-prototype), type `/catch Mythic` or `/catch KrillLion` and cast. You keep what you catch. None of them work in the real game.
 - The server rolls the dice and the catch. The rules are in `src/Shared/Luck.luau`, and the numbers are `Luck`, `Rods`, `CatchChance` and `LuckNeeded` in `Regions`, all in `src/Shared/GameConfig.luau`.
 
 ### First minute (proposed)
@@ -218,7 +218,7 @@ Not built yet. This replaces the old bait shop, where every fish unlocked a bait
 
 - In each region, the smallest creature on the sheets is the most common and the biggest is the Mythic: 2 Common, 2 Uncommon, 2 Rare, 1 Epic, 1 Legendary and 1 Mythic. Two fish of the same rarity share its chance.
 - The six old fish, such as Minnow and Captain Kraken, are out of the game, and the ones players owned disappear. Their models are kept in `ServerStorage.OldFishModels`.
-- The 15 [Secret and Forgotten creatures](#secret-and-forgotten-creatures-proposed) are not in the game yet.
+- The 15 [Secret and Forgotten creatures](#secret-and-forgotten-creatures-proposed) can be caught too since December 27, 2026 (asked for by Kai). They are very rare.
 
 | Region | Depth | Common | Uncommon | Rare | Epic | Legendary | Mythic |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -254,43 +254,52 @@ Added December 24, 2026. The first 72 creatures, on 24 sheets, three per sheet. 
 
 ### Secret and Forgotten creatures (proposed)
 
-Added December 25, 2026. Players can't catch them yet. Only their [catch animations](#casting-prototype) are built, and their models are in `ReplicatedStorage.UpcomingFishModels`. 15 more creatures in two new tiers above Mythic, on 5 sheets in `docs/concept_art/fish/09-Secret-and-Forgotten/`. They are in `Creature-index.csv` too, but not in `Bestiary.html`.
+Added December 25, 2026. Kai made them catchable on December 27, 2026: very rare, and worth a lot. The numbers are proposed. 15 more creatures in two new tiers above Mythic, on 5 sheets in `docs/concept_art/fish/09-Secret-and-Forgotten/`. They are in `Creature-index.csv` too, but not in `Bestiary.html`.
 
-**Secret:** each area has a combined 1 in 500 chance, split equally between its Secrets.
+**Secret:** each area has a combined 1 in 10,000 chance, split equally between its Secrets. That makes it 10 times rarer than a Mythic.
 
 **Where each Secret lives:** this table decides, not the pictures. Ignore the sheet titles, such as "Shallows", "Deep Water" and "Beyond", and which creatures share a sheet. For example, Locksmith is on the "Shallows" sheet but lives in Sunken City.
 
 | Area | Creature | Size | Chance per catch | Reveal idea |
 | --- | --- | --- | --- | --- |
-| Coral Reef | [Reef Royal](../concept_art/fish/09-Secret-and-Forgotten/73-75-Secret.png) | 0.9 m | 1 in 1,000 | Tiny coral branches bloom around the hook |
-| Coral Reef | [Paper Tiger](../concept_art/fish/09-Secret-and-Forgotten/82-84-Secret.png) | 4 m | 1 in 1,000 | A paper square folds into a shark |
-| Kelp Forest | [Mossback](../concept_art/fish/09-Secret-and-Forgotten/73-75-Secret.png) | 3 m | 1 in 1,000 | Amber fruit illuminates the kelp |
-| Kelp Forest | [Hitchhiker](../concept_art/fish/09-Secret-and-Forgotten/82-84-Secret.png) | 2 m | 1 in 1,000 | Yellow boots march out of the bucket |
-| Sunken City | [Locksmith](../concept_art/fish/09-Secret-and-Forgotten/73-75-Secret.png) | 7 m | 1 in 1,000 | The safe clicks open |
-| Sunken City | [Jackpot](../concept_art/fish/09-Secret-and-Forgotten/82-84-Secret.png) | 1 m | 1 in 1,000 | Coin scales chime in sequence |
-| Midnight Zone | [Blackout](../concept_art/fish/09-Secret-and-Forgotten/76-78-Secret.png) | 12 m | 1 in 500 | Nearby lights go dark before the jelly pulses |
-| The Abyss | [Wreckbite](../concept_art/fish/09-Secret-and-Forgotten/76-78-Secret.png) | 28 m | 1 in 500 | A ghost sail rises through the surface |
-| Volcanic Trench | [Sunforge](../concept_art/fish/09-Secret-and-Forgotten/76-78-Secret.png) | 42 m | 1 in 500 | Hammer strikes send out steam rings |
-| The Void | [Starjaw](../concept_art/fish/09-Secret-and-Forgotten/79-81-Secret.png) | 90 m | 1 in 500 | Nearby stars spiral into the shell |
-| Unknown | [The Ferryman](../concept_art/fish/09-Secret-and-Forgotten/79-81-Secret.png) | 220 m | 1 in 1,000 | A lighthouse sweeps the dock |
-| Unknown | [False Hook](../concept_art/fish/09-Secret-and-Forgotten/79-81-Secret.png) | 0.6 m | 1 in 1,000 | A second bobber blinks and sprouts arms |
+| Coral Reef | [Reef Royal](../concept_art/fish/09-Secret-and-Forgotten/73-75-Secret.png) | 0.9 m | 1 in 20,000 | Tiny coral branches bloom around the hook |
+| Coral Reef | [Paper Tiger](../concept_art/fish/09-Secret-and-Forgotten/82-84-Secret.png) | 4 m | 1 in 20,000 | A paper square folds into a shark |
+| Kelp Forest | [Mossback](../concept_art/fish/09-Secret-and-Forgotten/73-75-Secret.png) | 3 m | 1 in 20,000 | Amber fruit illuminates the kelp |
+| Kelp Forest | [Hitchhiker](../concept_art/fish/09-Secret-and-Forgotten/82-84-Secret.png) | 2 m | 1 in 20,000 | Yellow boots march out of the bucket |
+| Sunken City | [Locksmith](../concept_art/fish/09-Secret-and-Forgotten/73-75-Secret.png) | 7 m | 1 in 20,000 | The safe clicks open |
+| Sunken City | [Jackpot](../concept_art/fish/09-Secret-and-Forgotten/82-84-Secret.png) | 1 m | 1 in 20,000 | Coin scales chime in sequence |
+| Midnight Zone | [Blackout](../concept_art/fish/09-Secret-and-Forgotten/76-78-Secret.png) | 12 m | 1 in 10,000 | Nearby lights go dark before the jelly pulses |
+| The Abyss | [Wreckbite](../concept_art/fish/09-Secret-and-Forgotten/76-78-Secret.png) | 28 m | 1 in 10,000 | A ghost sail rises through the surface |
+| Volcanic Trench | [Sunforge](../concept_art/fish/09-Secret-and-Forgotten/76-78-Secret.png) | 42 m | 1 in 10,000 | Hammer strikes send out steam rings |
+| The Void | [Starjaw](../concept_art/fish/09-Secret-and-Forgotten/79-81-Secret.png) | 90 m | 1 in 10,000 | Nearby stars spiral into the shell |
+| Unknown | [The Ferryman](../concept_art/fish/09-Secret-and-Forgotten/79-81-Secret.png) | 220 m | 1 in 20,000 | A lighthouse sweeps the dock |
+| Unknown | [False Hook](../concept_art/fish/09-Secret-and-Forgotten/79-81-Secret.png) | 0.6 m | 1 in 20,000 | A second bobber blinks and sprouts arms |
 
 **Forgotten:** can be caught at every depth, including the starting area.
 
 | Creature | Size | Chance per catch | Special catch animation |
 | --- | --- | --- | --- |
-| [Krill Lion](../concept_art/fish/09-Secret-and-Forgotten/85-87-Forgotten.png) | 0.07 m | 1 in 1,000,000 | A huge golden lion shape appears underwater, then shrinks into a tiny golden shrimp. "You're one in a Krillion." |
-| [The First Tide](../concept_art/fish/09-Secret-and-Forgotten/85-87-Forgotten.png) | 350 m | 1 in 2,000,000 | The ocean goes perfectly still, then a whole miniature world rises from the water. |
-| [Last Cast](../concept_art/fish/09-Secret-and-Forgotten/85-87-Forgotten.png) | 700 m | 1 in 5,000,000 | A solar eclipse begins, chains rise from the depths, and the creature reels the *player* in. |
+| [Krill Lion](../concept_art/fish/09-Secret-and-Forgotten/85-87-Forgotten.png) | 0.07 m | 1 in 250,000 | A huge golden lion shape appears underwater, then shrinks into a tiny golden shrimp. "You're one in a Krillion." |
+| [The First Tide](../concept_art/fish/09-Secret-and-Forgotten/85-87-Forgotten.png) | 350 m | 1 in 500,000 | The ocean goes perfectly still, then a whole miniature world rises from the water. |
+| [Last Cast](../concept_art/fish/09-Secret-and-Forgotten/85-87-Forgotten.png) | 700 m | 1 in 1,000,000 | A solar eclipse begins, chains rise from the depths, and the creature reels the *player* in. |
 
-- Keep Krill Lion tiny. Being one of the smallest creatures and one of the rarest is what makes it special.
+- Krill Lion is big now, about 22 studs in a pond, because that's cooler for players (asked for by Kai). It was tiny before. The size in the table is only from the sheet.
 - Ideas for Forgotten creatures only: a server-wide announcement, an animated inventory background, a unique name tag and special pond effects.
 
-**To decide before building:**
+**How it works (proposed):**
 
-- With the current placeholder numbers, a Secret (1 in 500) is more common than a Mythic (1 in 1,000 in region 1, and rarer deeper).
-- Whether luck changes these chances.
-- What they earn, and their tier colors. The first colors are in the [style guide](STYLE_GUIDE.md#rarity-decided).
+- [Luck](#luck) raises these chances like all others, and each deeper region needs more of it.
+- A Secret earns $2,500 per second in region 1 and 3 times more in every region deeper, so $5.5M in Unknown. That's about 6 times a Mythic from the same region.
+- A Forgotten earns the same wherever it's caught: Krill Lion $10M, The First Tide $20M and Last Cast $50M per second.
+- The [index](#creature-index-prototype) shows Secrets in their region, and the Forgotten ones in a last section, "Any depth".
+
+How often a cast gives one, on average:
+
+| Rod | Secret, region 1 | Secret, region 4 | Secret, region 8 | Any Forgotten, region 1 |
+| --- | --- | --- | --- | --- |
+| Dockside | 1 in 5,600 | 29,000 | 258,000 | 1 in 80,000 |
+| Foundry | 1 in 1,900 | 3,500 | 24,000 | 1 in 27,000 |
+| First Light | 1 in 1,400 | 2,000 | 5,500 | 1 in 19,000 |
 
 ### Fishing layers
 
@@ -342,10 +351,10 @@ None of these numbers are final. Keep them easy to change.
 
 Region 1 values:
 
-| | Common | Uncommon | Rare | Epic | Legendary | Mythic |
-| --- | --- | --- | --- | --- | --- | --- |
-| Income per second | $1 | $3 | $8 | $25 | $90 | $400 |
-| Normal catch chance | the rest | 25% | 8% | 2% | 0.4% | 0.1% |
+| | Common | Uncommon | Rare | Epic | Legendary | Mythic | Secret |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Income per second | $1 | $3 | $8 | $25 | $90 | $400 | $2,500 |
+| Normal catch chance | the rest | 25% | 8% | 2% | 0.4% | 0.1% | 0.01% |
 
 Each region deeper:
 
@@ -355,7 +364,7 @@ Each region deeper:
 Rules behind the table:
 
 - Sell price = 60 seconds of that fish's income, like in Allison's reference screenshot.
-- Real chance = catch chance x boost, which comes from [luck](#luck). Roll Mythic first, then Legendary, and so on. If nothing hits, it's Common.
+- Real chance = catch chance x boost, which comes from [luck](#luck). Roll the Forgotten ones first, then Secret, Mythic, Legendary, and so on. If nothing hits, it's Common.
 
 Example: Whisker is Epic in region 2, so it earns $75 per second.
 
@@ -512,7 +521,8 @@ Players see the pen called a "pond".
 - Every fish has its own ID, a size and a mutation, which it keeps wherever it moves. See [Sizes and mutations](#sizes-and-mutations-prototype).
 - Every model in `Workspace.Map.Ponds` is a pond. There are six, one at each pen of [Beacon Falls](#beacon-falls). Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
-- A fish's size, height in the water and movement are its `Pond` entry in `src/Shared/GameConfig.luau`.
+- **Deeper and rarer fish are bigger in the pond** (asked for by Kai on December 27, 2026). A Common from region 1 is 8 studs long and a Mythic 16, and every region deeper makes them 8% bigger, so a Mythic from Unknown is 27. The three Forgotten ones are 22, 36 and 42. The numbers are proposed: `PondSize` in `src/Shared/GameConfig.luau`. Bigger fish are bigger in the hand too, but not as much.
+- A fish's height in the water and movement are its `Pond` entry in `src/Shared/GameConfig.luau`. `Longest` there gives it its own length.
 
 ### Sizes and mutations (prototype)
 
@@ -677,7 +687,7 @@ The first version was region 1 only, with grey-box art. The images to use for la
 - [x] Cast, wait, catch (prototype, see [Casting](#casting-prototype))
 - [x] Idle training with the x2 button (prototype, see [Training](#training))
 - [x] Anchors to buy (prototype, see [Anchors](#anchors))
-- [x] Fish: 72 in eight regions (prototype, see [Fish](#fish))
+- [x] Fish: 87 in eight regions (prototype, see [Fish](#fish))
 - [x] Rod shop (prototype, see [Shops](#shops-prototype))
 - [x] Sell shop (prototype, see [Shops](#shops-prototype))
 - [ ] Best catch as bait

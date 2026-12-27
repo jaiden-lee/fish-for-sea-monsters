@@ -14,7 +14,6 @@ local Palette = require(script.Parent.Palette)
 local FishTraits = require(script.Parent.FishTraits)
 
 local fishModels = ReplicatedStorage:WaitForChild("FishModels")
-local upcomingModels = ReplicatedStorage:WaitForChild("UpcomingFishModels") -- see UpcomingFish in GameConfig
 
 -- These parts keep their own look, so the face stays easy to read.
 local FACE_PARTS = { Eye = true, Pupil = true, Mouth = true, MouthIn = true, Tooth = true }
@@ -70,7 +69,7 @@ end
 
 -- Returns nil when the fish has no model. scale is compared to the model as it was made.
 function FishModel.make(fishId: string, mutation: string, scale: number): Model?
-	local template = fishModels:FindFirstChild(fishId) or upcomingModels:FindFirstChild(fishId)
+	local template = fishModels:FindFirstChild(fishId)
 	if not template then
 		return nil
 	end
@@ -95,9 +94,27 @@ function FishModel.darken(model: Model)
 	end
 end
 
--- How big a fish of this size is in a pond.
+local function longestSide(size: Vector3): number
+	return math.max(size.X, size.Y, size.Z)
+end
+
+-- How many studs long a fish of this size is in a pond.
+function FishModel.pondLength(fishId: string, size: number): number
+	local fish, settings = GameConfig.Fish[fishId], GameConfig.PondSize
+	local length = fish.Pond.Longest or settings.ByRarity[fish.Rarity] * settings.RegionGrowth ^ ((fish.Region or 1) - 1)
+	return math.min(length * FishTraits.modelScale(size), settings.Max)
+end
+
+-- The same, compared to the model as it was made.
 function FishModel.pondScale(fishId: string, size: number): number
-	return GameConfig.Fish[fishId].Pond.Scale * FishTraits.modelScale(size)
+	local template = fishModels:WaitForChild(fishId) :: Model
+	return FishModel.pondLength(fishId, size) / longestSide(template:GetExtentsSize())
+end
+
+-- How many studs long it is in a player's hand. Big fish are bigger there too, but not as much.
+function FishModel.heldLength(fishId: string, size: number): number
+	local settings = GameConfig.Backpack
+	return settings.HeldSize * (FishModel.pondLength(fishId, size) / settings.HeldFrom) ^ settings.HeldGrowth
 end
 
 return FishModel

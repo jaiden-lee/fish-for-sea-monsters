@@ -52,8 +52,8 @@ end
 function FishTraits.income(fishId: string, size: number, mutation: string): number
 	local fish = GameConfig.Fish[fishId]
 	local look = GameConfig.Mutations[mutation]
-	local income = GameConfig.Income.ByRarity[fish.Rarity]
-		* GameConfig.Income.RegionMultiplier ^ (fish.Region - 1)
+	local base = fish.Income or GameConfig.Income.ByRarity[fish.Rarity] * GameConfig.Income.RegionMultiplier ^ ((fish.Region or 1) - 1)
+	local income = base
 		* size
 		* (if look then look.Income else 1)
 	return math.floor(income + 0.5)
