@@ -369,18 +369,22 @@ function Stage.dim(self: any, alpha: number, color: Color3)
 end
 
 -- Leaves the world for an empty place of one color, far away from the map. The cutscene puts the light back when it ends.
-function Stage.void(self: any, color: Color3, shade: Color3)
+-- Returns how far it moved.
+function Stage.void(self: any, color: Color3, shade: Color3): Vector3
 	local cutscene = self.cutscene
-	self.center += settings.VoidOffset
+	-- Always the same height. Counted from the hook, a deep cast would end up inside the island.
+	local offset = Vector3.yAxis * (settings.VoidHeight - self.center.Y)
+	self.center += offset
 	cutscene.hookPosition = self.center
 	cutscene.room = settings.VoidRoom
-	Workspace.CurrentCamera.CFrame += settings.VoidOffset -- effects check how far away the camera is
+	Workspace.CurrentCamera.CFrame += offset -- effects check how far away the camera is
 	Lighting.FogStart, Lighting.FogEnd = 1e5, 1e5
 	Lighting.Ambient, Lighting.OutdoorAmbient = shade, shade
 	Lighting.Brightness = settings.VoidSun
 	Lighting.ColorShift_Top = Color3.new()
 	self.sky = self:piece("Globe", color, true)
 	self:showSky()
+	return offset
 end
 
 function Stage.showSky(self: any)
@@ -891,13 +895,13 @@ local function afterTheWorldBreaks(stage: any, sky: Color3, shade: Color3, act: 
 			end
 		end })
 	end
-	local function leave()
-		stage:void(sky, shade)
+	local function leave(): Vector3
+		return stage:void(sky, shade)
 	end
 	table.insert(cues, { At = BREAK_TIME, Run = function()
-		leave()
+		local offset = leave()
 		-- The pieces fall in front of the new place.
-		Vfx.play("ShowWorldBreak", breakAt * turn(90, 0, 0) + settings.VoidOffset, { Scale = breakSize, Color = FOAM, Parent = stage.folder })
+		Vfx.play("ShowWorldBreak", breakAt * turn(90, 0, 0) + offset, { Scale = breakSize, Color = FOAM, Parent = stage.folder })
 		stage:shake(2.4, 18)
 		Sfx.play("Shatter", 1.2, 0.75)
 		Sfx.play("Shards", 1.1, 0.8)
@@ -914,7 +918,9 @@ local function afterTheWorldBreaks(stage: any, sky: Color3, shade: Color3, act: 
 	return {
 		Length = act.Length + BREAK_TIME,
 		Hits = hits,
-		Leave = leave,
+		Leave = function()
+			leave()
+		end,
 		Cues = cues,
 		Update = function(t)
 			if stage.sky then

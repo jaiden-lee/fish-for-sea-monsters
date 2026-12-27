@@ -127,4 +127,5 @@ An empty background makes a big moment feel small. The First Tide is the example
 - **A glowing ring covered the fish.** The camera was inside it. See `near` above.
 - **A dark fish in front of a dark sky** can't be seen. Give it some `heat`.
 - **Pieces crossed when closed,** like the clam. Move each half by the height of its rim.
+- **The island showed in the empty place** after a deep cast, because that place was counted from the hook. It's now always at `VoidHeight`. Test every scene from the deepest region too.
 - **Effects didn't play in the empty place,** because they check how far away the camera is. `stage:void` moves the camera along.
