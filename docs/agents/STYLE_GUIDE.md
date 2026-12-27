@@ -1,6 +1,6 @@
 # Style guide
 
-Last updated: December 26, 2026
+Last updated: December 27, 2026
 
 How the game looks: colors, menus, sea creatures, 3D models and the map. Read this before making anything a player can see.
 
@@ -146,11 +146,11 @@ Which shade each menu has, and everything below, is proposed. The code for these
 | `Well` | `#2A1409` | Sunk-in parts: empty bars, the search box, "Best for" |
 | `Wood` | `#A9652F` | X buttons, Equipped, and the rod's hotbar slot |
 | `Red` | `#C2302B` | Sell shop: header, Sell, Sell all. Also Leave, "NEW!" and the throw marker |
-| `Green` | `#2E8B45` | Rod shop header, every button that costs doubloons, Equip. Also the Shop button |
-| `Orange` | `#D06A1C` | My Creatures: tab, header, Pick up, Equip best. Also the fish limit sign and the Plot button |
+| `Green` | `#2E8B45` | Rod shop header, every button that costs doubloons, Equip. Also the Market button and the rod message |
+| `Orange` | `#D06A1C` | My Creatures: button, header, Pick up, Equip best. Also the fish limit sign and the Plot button |
 | `Navy` | `#24508F` | Index: button, header, regions, progress bars |
-| `Blue` | `#2F63AB` | Training: sign, depth bar and x2 |
-| `Gold` | `#FFC928` | Money and rewards: Welcome Back |
+| `Blue` | `#2F63AB` | Training: sign, depth bar, x2 and the training message |
+| `Gold` | `#FFC928` | Money and rewards: Welcome Back. Also the Shop button for Robux (proposed), with white text |
 | `Gray` | `#8A7565` | Can't be used now. It shakes "no" when tapped |
 
 - **Text** is white with a thick dark outline, and small details are `#FFDDA8`. On `Gold` it's dark brown without an outline. Money is `Gold`.

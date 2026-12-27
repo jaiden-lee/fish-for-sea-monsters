@@ -35,6 +35,7 @@ Sounds.Effects = {
 	Coins = { Id = 127645268874265, Volume = 1.4 }, -- fish were sold
 	Spend = { Id = 17208380755, Volume = 1 }, -- something was bought
 	Travel = { Id = 9120740884, Volume = 0.5, Speed = 1.4 }, -- a quick whoosh, to the pond or the shops
+	Notice = { Id = 9125644775, Volume = 1.4, Speed = 1.15, From = 0.12 }, -- something new can be bought
 
 	-- Pond
 	Place = { Id = 9119481281, Volume = 1.8, Vary = 0.1 }, -- a small splash

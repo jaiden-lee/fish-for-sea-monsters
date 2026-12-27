@@ -67,11 +67,12 @@ local function showSpent()
 	end)
 end
 
--- On a touch screen the thumbstick is at the bottom left, so this moves up.
+-- On a touch screen the thumbstick is at the bottom left, so this moves to the top left.
 local function resize()
 	local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	root.AnchorPoint = Vector2.new(0, if isTouch then 0 else 1)
 	root.Position = if isTouch
-		then UDim2.new(desktopPosition.X, UDim.new(settings.TouchBottom, 0))
+		then UDim2.new(desktopPosition.X, UDim.new(settings.TouchTop, 0))
 		else desktopPosition
 	UiStyle.size(root, ROOT_HEIGHT * math.clamp(gui.AbsoluteSize.Y / settings.FullSizeScreenHeight, settings.MinScale, 1.4))
 end

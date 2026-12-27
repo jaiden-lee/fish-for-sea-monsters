@@ -23,6 +23,7 @@ UiStyle.Images = {
 	Shine = "rbxassetid://96861295732288",
 	Rays = "rbxassetid://105448873365866",
 	Icons = "rbxassetid://85723889354966",
+	MoreIcons = "", -- docs/concept_art/ui/icons-2.png. Until it is uploaded, STAND_INS are used
 }
 
 -- In the order of the icon sheet: 4 in a row, 256 pixels each.
@@ -32,6 +33,8 @@ local ICONS = {
 	"DieGold", "DieSilver", "Sparkle", "Bubble",
 	"Glow", "Pond", "Bobber", "Shop",
 }
+local MORE_ICONS = { "Basket", "BlueFish" } -- on the second sheet, the same way
+local STAND_INS = { Basket = "Coins", BlueFish = "Fish" }
 local ICON_SIZE = 256
 
 local OPEN_TIME = 0.28 -- seconds
@@ -47,8 +50,12 @@ function UiStyle.isCalm(): boolean
 end
 
 function UiStyle.setIcon(image: any, name: string)
-	local index = (table.find(ICONS, name) or 1) - 1
-	image.Image = UiStyle.Images.Icons
+	if UiStyle.Images.MoreIcons == "" then
+		name = STAND_INS[name] or name
+	end
+	local more = table.find(MORE_ICONS, name)
+	local index = (more or table.find(ICONS, name) or 1) - 1
+	image.Image = if more then UiStyle.Images.MoreIcons else UiStyle.Images.Icons
 	image.ImageRectSize = Vector2.one * ICON_SIZE
 	image.ImageRectOffset = Vector2.new(index % 4, index // 4) * ICON_SIZE
 end
@@ -264,6 +271,10 @@ end
 
 function UiStyle.isOpen(gui: ScreenGui): boolean
 	return openGuis[gui] == true
+end
+
+function UiStyle.isAnyOpen(): boolean
+	return next(openGuis) ~= nil
 end
 
 return UiStyle

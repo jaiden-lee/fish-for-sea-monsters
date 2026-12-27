@@ -1,6 +1,6 @@
 # Fish for Sea Monsters: game design
 
-Last updated: December 26, 2026
+Last updated: December 27, 2026
 
 This file is the source of truth for how the game works. If the code and this file disagree, ask the team which one is right, then fix the other.
 
@@ -504,7 +504,7 @@ Players see the pen called a "pond".
 - Clicking an item or pressing its number holds it. The hotbar hides while fishing.
 - A held fish sits in the hand, almost at its middle (asked for by Kai). `Backpack.HeldRise` and `HeldForward` in `GameConfig` move it.
 - To place the fish they're holding, players click or tap a spot in their own pond, from inside it or close by. An orange circle follows the mouse to show where it will go. There are no fixed spots.
-- **My Creatures** is a panel on the right side of the screen. A tab on its edge slides it in and out. It lists the fish in the pond, best earner first, and works from anywhere on the map.
+- **My Creatures** is a panel on the right side of the screen. A square button on its edge slides it in and out. It lists the fish in the pond, best earner first, and works from anywhere on the map.
   - Pick up moves a fish to the inventory. That is the only way to take one out of the pond.
   - Equip best fills the pond with the highest-earning fish from the pond and inventory together. The rest go to the inventory.
   - It has no Sell button. Fish are only sold at the [sell shop](#shops-prototype).
@@ -567,22 +567,40 @@ This is Allison's design. The numbers are placeholders.
 - Every fish in a pond earns doubloons each second, from the [Fish income and chances](#fish-income-and-chances) table. Its size and mutation multiply that. Its name, rarity, size and doubloons per second float above it.
 - Above each pond, a bit to the right of its entrance: the owner's name, their avatar picture and what the whole pond earns.
 - Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. Only the pond's owner can buy, by clicking or tapping the button within 40 studs. It's grey when they don't have enough doubloons.
-- The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits higher, above the thumbstick. It hides while fishing, but not while training.
+- The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits at the top left, away from the thumbstick. It hides while fishing, but not while training.
 - The money is the `Doubloons` attribute on the Player, which only the server changes.
 
 ### Teleport buttons (prototype)
 
 Allison asked for these on December 26, 2026. The details are proposed.
 
-- Two buttons at the top center of the screen. **Plot** brings players to the entrance of their own pond, and **Shop** to the place between the two stalls.
+- Two buttons at the top center of the screen. **Plot** brings players to the entrance of their own pond, and **Market** to the place between the two stalls. Market is a proposed name: it was called Shop until the [shop for Robux](#shop-and-index-buttons-prototype) got a button with that name.
 - They hide while fishing and training. Plot is grey for players without a pond.
-- The server moves the player, once per second at most. The code is `TravelService` and `TravelController`, and the numbers are `Travel` in `src/Shared/GameConfig.luau`.
+- The server moves the player, once per second at most. The code is `TravelService`, `Travel` and `TravelController`, and the numbers are `Travel` in `src/Shared/GameConfig.luau`.
+
+### Shop and Index buttons (prototype)
+
+Allison asked for these on December 27, 2026, from a screenshot of Snipe For Animals.
+
+- They are in the middle of the left side of the screen, one above the other, so the thumbstick on phones never covers them. They hide while fishing and training.
+- **Shop** will sell things for Robux. There is no shop yet, so the button only says "Soon!".
+- **Index** opens the [Creature Index](#creature-index-prototype).
+- The code is `MenuController`, and the numbers are `Menu` in `src/Shared/GameConfig.luau`.
+
+### "You can now buy" message (prototype)
+
+Allison asked for this on December 27, 2026, from a screenshot of Snipe For Animals.
+
+- A message slides in at the top when the player can afford a better rod, or their next training upgrade.
+- **GET** teleports them. For a rod it's into the rod shop, which opens and scrolls to that rod. For training it's to the training sign in front of their own pond. They still press the buy button there.
+- **Proposed details:** it shows for 10 seconds, with a bar that runs out. It only shows the best rod they can afford, and never one that is worse than a rod they own. It comes once, and again only if they spend the money on something else first. It waits while they fish, train or have a big panel open.
+- The code is `NoticeController`, and the numbers are `Notices` in `src/Shared/GameConfig.luau`.
 
 ### Creature Index (prototype)
 
 Allison asked for an index like the one in Snipe For Animals, on December 25, 2026. The details are proposed.
 
-- The Index button on the left of the screen, above the depth, opens and closes it. It hides while fishing and training.
+- The Index button on the left of the screen opens and closes it.
 - It shows every kind of fish by region, most common first. It never shows sizes or mutations.
 - Fish the player hasn't caught are black shapes named "???". A fish counts as found once it was ever caught, even if it's gone now.
 - Each region has a progress bar and a percentage, and there's one bar for everything. Tapping a fish shows it bigger on the right.

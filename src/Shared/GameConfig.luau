@@ -389,9 +389,9 @@ GameConfig.Backpack = {
 	HeldForward = 0.1, -- and in front of it, as a share of its length
 	DragDistance = 8, -- pixels to move before a press becomes a drag
 	TouchHoldTime = 0.2, -- seconds a finger rests on a scrolling list before it drags
-	WidthPerScreenHeight = 0.71, -- width of the full hotbar, compared to the screen height
-	MinTouchSlot = 44, -- pixels, so slots are easy to tap
-	TouchControlsWidth = 270, -- pixels kept free for the thumbstick and jump button
+	WidthPerScreenHeight = 0.9, -- width of the full hotbar, compared to the screen height
+	MinTouchSlot = 54, -- pixels, so slots are easy to tap
+	TouchControlsWidth = 230, -- pixels kept free for the thumbstick and jump button
 }
 
 GameConfig.Pond = {
@@ -489,7 +489,26 @@ GameConfig.Income = {
 GameConfig.Stats = {
 	FullSizeScreenHeight = 800, -- pixels, smaller screens get smaller text
 	MinScale = 0.6,
-	TouchBottom = 0.5, -- how far down the screen it ends on touch screens, above the thumbstick
+	TouchTop = 0.02, -- how far down the screen it starts on touch screens, far from the thumbstick
+}
+
+-- The Shop and Index buttons on the left of the screen.
+GameConfig.Menu = {
+	FullSizeScreenHeight = 800, -- pixels, smaller screens get smaller buttons
+	MinScale = 0.6,
+	Middle = 0.5, -- how far down the screen their middle is
+	TouchMiddle = 0.46, -- higher on touch screens, to stay away from the thumbstick
+	SoonTime = 1.5, -- seconds the Shop button says "Soon!", until there is a shop
+}
+
+-- The message at the top when a better rod or the next training upgrade can be bought.
+GameConfig.Notices = {
+	ShowTime = 10, -- seconds
+	FirstDelay = 4, -- seconds after joining
+	Gap = 1, -- seconds between two messages
+	SlideTime = 0.3,
+	FullSizeScreenHeight = 800, -- pixels, smaller screens get a smaller message
+	MinScale = 0.7,
 }
 
 -- The sell shop and the rod shop. Each is a model in Workspace.Map.Shops.
@@ -507,6 +526,7 @@ GameConfig.Travel = {
 	LoadTime = 3, -- seconds to wait at most for the map around the new place
 	ArriveTime = 1, -- seconds the camera waits at most for the player to be there
 	ArriveDistance = 10, -- studs from the place that count as being there
+	SignDistance = 9, -- studs in front of the training sign
 	FullSizeScreenHeight = 800, -- pixels, smaller screens get smaller buttons
 	MinScale = 0.6,
 }

@@ -1,7 +1,7 @@
 --!strict
 -- The Creature Index: every fish in the game, by region. Ones the player hasn't caught
 -- are black shapes named "???". It never shows size or mutation, only the kind of fish.
--- The Index button on the left of the screen, above the depth, opens and closes it.
+-- The Index button on the left of the screen opens and closes it.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -32,7 +32,7 @@ local list = panel:WaitForChild("List")
 local selected = panel:WaitForChild("Selected")
 local regionTemplate = gui:WaitForChild("RegionTemplate")
 local cardTemplate = gui:WaitForChild("CardTemplate")
-local openButton = (playerGui:WaitForChild("StatsGui") :: any):WaitForChild("Root"):WaitForChild("IndexButton")
+local openButton = (playerGui:WaitForChild("MenuGui") :: any):WaitForChild("Root"):WaitForChild("IndexButton")
 
 type Section = { Frame: any, FishIds: { string } }
 
@@ -175,7 +175,6 @@ player:GetAttributeChangedSignal("OpenShop"):Connect(function()
 end)
 player:GetAttributeChangedSignal("InScene"):Connect(function()
 	local inScene = player:GetAttribute("InScene") == true
-	openButton.Visible = not inScene
 	if inScene then
 		setOpen(false)
 	end
@@ -191,5 +190,3 @@ end)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 	UiStyle.fit(gui)
 end)
-
-openButton.Visible = player:GetAttribute("InScene") ~= true

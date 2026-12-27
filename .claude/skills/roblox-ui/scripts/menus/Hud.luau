@@ -1,5 +1,5 @@
 --!strict
--- The index button, depth and doubloons, the hotbar and backpack, and the layer for flying coins.
+-- Depth and doubloons, the Shop and Index buttons, the hotbar and backpack, and the layer for flying coins.
 
 return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local Ui = Palette.Ui
@@ -7,23 +7,32 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 
 	-- Depth and doubloons -----------------------------------------------------
 	local stats = Kit.gui("StatsGui", 3)
-	local root = Kit.root(stats, "Root", 290, 218, 0.014, 0.975, Vector2.new(0, 1))
+	local root = Kit.root(stats, "Root", 290, 112, 0.014, 0.975, Vector2.new(0, 1))
 
-	local index = Kit.button(root, "IndexButton", 4, 4, 88, 84, "Navy", nil, { Round = 18, Sweep = true })
-	Kit.icon(index.Face, "Book", 13, -14, 62, "Book", { Rotation = -6 })
-	Kit.text(index.Face, "Label", 4, 50, 80, 30, "Index", { Stroke = 0.1 })
-	local badge = Kit.box(index, "NewBadge", 56, -12, 56, 26, "Red", { Round = 9, Outline = 3, Rim = 2, Studs = false, Props = { Rotation = 4, ZIndex = 5, Visible = false } })
-	Kit.text(badge, "Label", 4, 3, 48, 20, "NEW!", { Stroke = 0.1 })
-	Kit.pop(badge)
-
-	local depth = Kit.group(root, "Depth", 0, 106, 290, 52)
+	local depth = Kit.group(root, "Depth", 0, 0, 290, 52)
 	Kit.icon(depth, "Icon", 0, 0, 52, "Anchor")
 	Kit.text(depth, "Amount", 60, 4, 230, 44, "...", { Align = "Left", Color = Ui.Text, Stroke = 0.1 })
 
-	local money = Kit.group(root, "Money", 0, 164, 290, 52)
+	local money = Kit.group(root, "Money", 0, 58, 290, 52)
 	Kit.pop(Kit.icon(money, "Icon", 0, 0, 52, "Coins"))
 	Kit.text(money, "Amount", 60, 4, 230, 44, "...", { Align = "Left", Color = gold, Stroke = 0.1 })
-	Kit.text(root, "SpentTemplate", 170, 166, 120, 40, "", { Align = "Left", Color = Palette.Rarity.Mythic, Stroke = 0.1, Props = { Visible = false, ZIndex = 6 } })
+	Kit.text(root, "SpentTemplate", 170, 60, 120, 40, "", { Align = "Left", Color = Palette.Rarity.Mythic, Stroke = 0.1, Props = { Visible = false, ZIndex = 6 } })
+
+	-- Shop and Index ----------------------------------------------------------
+	local menu = Kit.gui("MenuGui", 3)
+	local buttons = Kit.root(menu, "Root", 124, 236, 0.012, 0.5, Vector2.new(0, 0.5))
+	for order, look in { { "Shop", "Gold", "Basket", 5 }, { "Index", "Navy", "Book", -6 } } do
+		local button = Kit.button(buttons, look[1] .. "Button", 4, 18 + (order - 1) * 118, 98, 94, look[2], nil, { Round = 20, Sweep = true })
+		Kit.icon(button.Face, "Icon", 12, -17, 74, look[3], { Rotation = look[4] })
+		Kit.text(button.Face, "Label", 4, 57, 90, 33, look[1], { Stroke = 0.1 })
+		if look[2] == "Gold" then
+			-- White like the other buttons, because the dark text of Gold is lost on the basket.
+			button.Face.Label.TextColor3 = Ui.Text
+		end
+	end
+	local badge = Kit.box(buttons.IndexButton, "NewBadge", 62, -12, 56, 26, "Red", { Round = 9, Outline = 3, Rim = 2, Studs = false, Props = { Rotation = 4, ZIndex = 5, Visible = false } })
+	Kit.text(badge, "Label", 4, 3, 48, 20, "NEW!", { Stroke = 0.1 })
+	Kit.pop(badge)
 
 	-- Hotbar and backpack -----------------------------------------------------
 	local backpack = Kit.gui("BackpackGui", 4)
@@ -92,5 +101,5 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local effects = Kit.gui("EffectsGui", 20)
 	Kit.icon(effects, "CoinTemplate", 0, 0, 36, "Coin", { Visible = false })
 
-	return { stats, backpack, effects }
+	return { stats, menu, backpack, effects }
 end

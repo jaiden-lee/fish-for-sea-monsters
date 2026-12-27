@@ -29,6 +29,7 @@ GOLD = "#FFC928"
 ORANGE = "#F28A1E"
 RED = "#D93A34"
 BLUE = "#2F63AB"
+BLUE_LIGHT = "#4C8FE0"
 LEATHER = "#B5713F"
 LEATHER_DARK = "#7C4726"
 GREEN = "#4DB35A"
@@ -107,6 +108,7 @@ SHADES = "".join([
     shaded("red", RED, RED),
     shaded("silver", WHITE, "#D5DEE3"),
     shaded("orange", ORANGE, "#FF8412"),
+    shaded("blue", BLUE_LIGHT, "#3A78C8"),
 ])
 
 
@@ -162,10 +164,10 @@ def book():
 <path d="M150 172H178V236L164 222L150 236Z" fill="{RED}" stroke="{INK}" stroke-width="10" stroke-linejoin="round"/>"""
 
 
-def fish():
+def fish(body="url(#orange)", fin="#F2661B"):
     a, b = outlined('<path d="M24 128C44 68 128 54 176 104L232 66V190L176 152C128 202 44 188 24 128Z"/><path d="M92 74L128 36L152 82Z"/>')
-    return a + f"""<path d="M92 80L128 36L154 88Z" fill="#F2661B"/><path d="M24 128C44 68 128 54 176 104L232 66V190L176 152C128 202 44 188 24 128Z" fill="url(#orange)"/>
-<path d="M30 138C56 156 112 164 160 160C116 196 48 180 30 138Z" fill="#FFFFFF"/><path d="M120 82Q138 128 120 172M190 104L216 90M190 150L216 166" stroke="#F2661B" stroke-width="10" fill="none" stroke-linecap="round"/>
+    return a + f"""<path d="M92 80L128 36L154 88Z" fill="{fin}"/><path d="M24 128C44 68 128 54 176 104L232 66V190L176 152C128 202 44 188 24 128Z" fill="{body}"/>
+<path d="M30 138C56 156 112 164 160 160C116 196 48 180 30 138Z" fill="#FFFFFF"/><path d="M120 82Q138 128 120 172M190 104L216 90M190 150L216 166" stroke="{fin}" stroke-width="10" fill="none" stroke-linecap="round"/>
 <rect x="54" y="98" width="36" height="36" fill="#fff"/><rect x="56" y="106" width="20" height="24" fill="{INK}"/><rect x="62" y="108" width="8" height="8" fill="#fff"/>
 <path d="M66 82Q88 68 108 70" stroke="{WHITE}" stroke-width="9" fill="none" stroke-linecap="round"/>"""
 
@@ -215,6 +217,17 @@ def shop():
                 f'<rect x="24" y="164" width="208" height="58" rx="6" fill="{LEATHER}" stroke="{INK}" stroke-width="10"/><path d="M36 178H220" stroke="{WHITE}" stroke-opacity=".5" stroke-width="7"/>') + roof + coin(128, 196, 34)
 
 
+def basket():
+    """A red shopping basket with a blue handle."""
+    body = "M22 112H234L208 214Q206 224 194 224H62Q50 224 48 214Z"
+    a, _ = outlined(f'<path d="{body}"/><rect x="14" y="92" width="228" height="38" rx="12"/>', 12)
+    handle = '<path d="M66 112C70 6 186 6 190 112" fill="none" stroke="{}" stroke-width="{}" stroke-linecap="round"/>'
+    slots = "".join(f'<path d="M{x} 148L{128 + (x - 128) * .86:.0f} 200" stroke="{INK}" stroke-opacity=".55" stroke-width="13" stroke-linecap="round"/>' for x in (68, 98, 128, 158, 188))
+    return (handle.format(INK, 46) + a + handle.format(BLUE_LIGHT, 22) + f'<path d="M82 76C90 40 108 32 128 32" fill="none" stroke="{WHITE}" stroke-width="7" stroke-linecap="round"/>'
+            + f'<path d="{body}" fill="{RED}"/><path d="M39 180H217L208 214Q206 224 194 224H62Q50 224 48 214Z" fill="#B82A26"/>' + slots
+            + f'<rect x="14" y="92" width="228" height="38" rx="12" fill="#F0544C"/><path d="M30 104H150" stroke="{WHITE}" stroke-opacity=".8" stroke-width="8" stroke-linecap="round"/>')
+
+
 def bobber():
     return f"""<circle cx="128" cy="140" r="92" fill="{INK}"/><rect x="104" y="14" width="48" height="60" rx="14" fill="{INK}"/>
 <rect x="118" y="28" width="20" height="50" fill="{WHITE}"/><path d="M52 140A76 76 0 0 1 204 140Z" fill="url(#red)"/><path d="M52 140A76 76 0 0 0 204 140Z" fill="url(#silver)"/>
@@ -232,12 +245,16 @@ ICONS = [
 ]
 
 
-def sheet():
+# The second sheet, because the first is full. MORE_ICONS in UiStyle.luau. It has room for two more.
+MORE_ICONS = [("Basket", basket()), ("BlueFish", fish("url(#blue)", BLUE))]
+
+
+def sheet(icons):
     steel = '<linearGradient id="steelLine" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="230"><stop offset=".6" stop-color="#BCC8CF"/><stop offset=".6" stop-color="#8697A1"/></linearGradient>'
     cells = "".join(
         # A little smaller than the cell, so neighbors never bleed in.
         f'<g transform="translate({i % 4 * 256 + 8} {i // 4 * 256 + 8}) scale(.9375)">{svg}</g>'
-        for i, (_, svg) in enumerate(ICONS)
+        for i, (_, svg) in enumerate(icons)
     )
     return f"<defs>{SHADES}{steel}</defs>{cells}"
 
@@ -247,7 +264,8 @@ if __name__ == "__main__":
     render("stud", STUD, 128, 128)
     render("shine", SHINE, 1024, 256)
     render("rays", rays(), 512, 512)
-    render("icons", sheet(), 1024, 1024)
+    render("icons", sheet(ICONS), 1024, 1024)
+    render("icons-2", sheet(MORE_ICONS), 1024, 256)
     whiten("shine")
     whiten("rays")
     names = [name for name, _ in ICONS]

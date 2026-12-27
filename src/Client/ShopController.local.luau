@@ -3,7 +3,7 @@
 -- closes it. After closing it with the X, it stays closed until the player steps out.
 --
 -- The OpenShop attribute on the player, only on this client, is the name of the open shop,
--- or "". Other menus set it to "" to close the shop.
+-- or "". Other menus set it to "" to close the shop. ShowRod is the rod its list scrolls to when it opens.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -186,6 +186,19 @@ for rodId, rod in GameConfig.Rods do
 	makeRodCard(rodId, rod)
 end
 
+-- Puts the rod that a message was about in the middle of the list.
+local function scrollToWanted()
+	local card = rodCards[player:GetAttribute("ShowRod") :: string? or ""]
+	player:SetAttribute("ShowRod", nil)
+	if not card then
+		return
+	end
+	task.wait(0.4) -- the panel pops open, and UiEffects measures the list
+	local list = rodPanel.List
+	local middle = card.AbsolutePosition.X + card.AbsoluteSize.X / 2 - list.AbsolutePosition.X
+	list.CanvasPosition += Vector2.new(middle - list.AbsoluteWindowSize.X / 2, 0)
+end
+
 -- Opening and closing -------------------------------------------------------
 
 type Shop = { Gui: any, Refresh: () -> () }
@@ -241,6 +254,9 @@ player:GetAttributeChangedSignal("OpenShop"):Connect(function()
 	end
 	if open ~= "" then
 		player:SetAttribute("BackpackOpen", false)
+	end
+	if open == "RodShop" then
+		task.spawn(scrollToWanted)
 	end
 end)
 

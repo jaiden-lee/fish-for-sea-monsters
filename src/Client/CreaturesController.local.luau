@@ -1,6 +1,6 @@
 --!strict
 -- The My Creatures panel: what's in the player's pond, to pick up or swap for the best.
--- The tab on its edge slides it in and out.
+-- The square button on its edge slides it in and out.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +20,7 @@ local settings = GameConfig.Creatures
 local TOP_HEIGHT = 98
 local BOTTOM_HEIGHT = 80
 local BUTTON_HEIGHT = 58
-local TAB_HEIGHT = 76
+local TAB_HEIGHT = 92
 
 local player = Players.LocalPlayer
 local ponds = ReplicatedStorage:WaitForChild("Ponds")
@@ -112,7 +112,8 @@ local function setOpen(open: boolean)
 	end
 	isOpen = open
 	Sfx.play(if open then "Open" else "Close")
-	panel.Tab.Face.Arrow.Text = if open then ">" else "<"
+	panel.Tab.Face.Icon.Visible = not open
+	panel.Tab.Face.CloseIcon.Visible = open
 	slide(settings.SlideTime)
 	-- Roblox's player list is in the same corner.
 	pcall(function()

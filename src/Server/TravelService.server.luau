@@ -1,6 +1,8 @@
 --!strict
--- Teleports players to their own pond or to the shops. Clients only ask, with "Plot" or "Shop".
--- The Arrive part of each pond, and the one in Workspace.Map.Shops, is where they land and look.
+-- Teleports players to their own pond or to the shops. Clients only ask, with one of these:
+--   Plot, Shop  the Arrive part of their pond, or the one between the two shops
+--   Training    in front of the training sign of their pond
+--   RodShop     inside the rod shop, so its panel opens
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,15 +17,35 @@ local shops = map:WaitForChild("Shops")
 local ponds = ReplicatedStorage:WaitForChild("Ponds") -- made by PondService, which gives them to players
 local lastTrip: { [Player]: number } = {}
 
-local function placeOf(player: Player, name: unknown): BasePart?
-	if name == "Shop" then
-		return (shops :: any).Arrive
-	elseif name == "Plot" then
-		for _, pond in ponds:GetChildren() do
-			if pond:GetAttribute("OwnerId") == player.UserId then
-				return (pondModels :: any)[pond.Name].Arrive
-			end
+-- On the ground at a spot, facing something that may be higher.
+local function facing(spot: Vector3, target: Vector3): CFrame
+	return CFrame.lookAt(spot, Vector3.new(target.X, spot.Y, target.Z))
+end
+
+local function pondModelOf(player: Player): any
+	for _, pond in ponds:GetChildren() do
+		if pond:GetAttribute("OwnerId") == player.UserId then
+			return (pondModels :: any)[pond.Name]
 		end
+	end
+	return nil
+end
+
+-- Where they land and look.
+local function placeOf(player: Player, name: unknown): CFrame?
+	if name == "Shop" then
+		return (shops :: any).Arrive.CFrame
+	elseif name == "RodShop" then
+		local shop = (shops :: any).RodShop
+		return facing(shop.Pad.Position, shop.Board.Position)
+	elseif name == "Plot" or name == "Training" then
+		local model = pondModelOf(player)
+		if model and name == "Training" then
+			local board: BasePart = model.TrainingSign.Board
+			local spot = board.Position + board.CFrame.LookVector * settings.SignDistance
+			return facing(Vector3.new(spot.X, model.Arrive.Position.Y, spot.Z), board.Position)
+		end
+		return if model then model.Arrive.CFrame else nil
 	end
 	return nil
 end
@@ -63,8 +85,8 @@ travelRemote.OnServerInvoke = function(player: Player, name: unknown): CFrame?
 	humanoid.Sit = false
 	root.AssemblyLinearVelocity = Vector3.zero
 	local height = humanoid.HipHeight + root.Size.Y / 2 + 0.2;
-	(root.Parent :: Model):PivotTo(place.CFrame + Vector3.yAxis * height)
-	return place.CFrame
+	(root.Parent :: Model):PivotTo(place + Vector3.yAxis * height)
+	return place
 end
 
 Players.PlayerRemoving:Connect(function(player)

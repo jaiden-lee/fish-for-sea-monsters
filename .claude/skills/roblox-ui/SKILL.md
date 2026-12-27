@@ -68,4 +68,4 @@ A list has one hidden `CardTemplate` or `SlotTemplate`, and its script clones it
 - The moving part of a bar is `Level`.
 - To change a button's color, use `UiStyle.paint` or `UiStyle.setButton`. They change the face, the shadow and the text color together.
 - Studio remembers what a module returned the first time. That's why `install` works on clones. In Edit mode `UiStyle` can still see an old `Palette`, so the kit gives it colors, not names.
-- After changing the icon sheet, upload it again and put the new ID in `UiStyle.Images`.
+- After changing an icon sheet, upload it again and put the new ID in `UiStyle.Images`. The first sheet is full. New icons go on the second, `icons-2.png`, and in `MORE_ICONS`.

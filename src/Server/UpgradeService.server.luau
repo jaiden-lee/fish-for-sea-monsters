@@ -5,6 +5,8 @@
 -- The button on each sign has these attributes:
 --   Upgrade  which upgrade it sells, set in Studio
 --   Price    what the next one costs its owner, nil when there is nothing left to buy
+-- Each pond in ReplicatedStorage.Ponds has the same for the training upgrade, for players who are
+-- too far from the sign to have it loaded: TrainingPrice, and TrainingOffer, such as "+2 > +3".
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -66,8 +68,13 @@ local function refreshSigns(pond: Instance)
 		local gui = (pondModels :: any)[pond.Name][upgrade.Sign].Board.Gui
 		gui.Button.Visible = price ~= nil
 		gui.Button:SetAttribute("Price", price)
+		local offer = `{upgrade.Describe(level)} > {upgrade.Describe(level + 1)}`
+		if upgrade == UPGRADES.Training then
+			pond:SetAttribute("TrainingOffer", offer)
+			pond:SetAttribute("TrainingPrice", price)
+		end
 		if price then
-			gui.Amount.Text = `{upgrade.Describe(level)} > {upgrade.Describe(level + 1)}`
+			gui.Amount.Text = offer
 			CoinText.setRow(gui.Button.Face.Money, CoinText.format(price))
 		else
 			gui.Amount.Text = `{upgrade.Describe(level)} (max)`

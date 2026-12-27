@@ -18,9 +18,9 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	Kit.list(panel, "List", 8, 96, 404, 464, 10)
 	Kit.text(panel, "Empty", 20, 130, 380, 24, "No creatures here yet", { Props = { Visible = false } })
 	Kit.button(panel, "EquipBest", 14, 568, 392, 58, "Orange", "Equip best", { Sweep = true, Props = { ZIndex = 4 } })
-	local tab = Kit.button(panel, "Tab", -66, 280, 56, 76, "Orange", nil, { Round = 14 })
-	Kit.icon(tab.Face, "Icon", 4, 2, 48, "Fish")
-	Kit.text(tab.Face, "Arrow", 8, 44, 40, 28, "<", { Stroke = 0.1 })
+	local tab = Kit.button(panel, "Tab", -116, 274, 92, 92, "Orange", nil, { Round = 20, Sweep = true })
+	Kit.icon(tab.Face, "Icon", 9, 9, 74, "BlueFish", { Rotation = -8 })
+	Kit.icon(tab.Face, "CloseIcon", 18, 18, 56, "Close", { Visible = false })
 
 	local creatureCard = Kit.fishCard(creatures, 392, 112, 146)
 	Kit.button(creatureCard, "PickUp", 266, 32, 114, 48, "Orange", "Pick up", { Pad = 3, Props = { ZIndex = 4 } })
