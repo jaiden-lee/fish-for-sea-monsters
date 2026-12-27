@@ -39,6 +39,18 @@ Before modeling, list everything in the map and give each thing one row of this 
 - Players must be able to get out of every place they can fall into. Add steps or ladders.
 - `make_map.py` shoots about 25,000 rays at the picture and at the hitboxes. Both must be hit at the same spot.
 
+## No flicker
+
+Two faces in exactly the same place take turns being in front, and flicker. Kai calls this clipping.
+
+- `lift` in [`no_flicker.py`](../stud-modeling/scripts/no_flicker.py) finds them and moves the smaller one out a bit. `export_ready.py` and `make_stations.py` use it by themselves. Use it in every new script that puts blocks together.
+- Scenery far away needs a gap of 0.15 studs, and things close by 0.05.
+- Swapping one model for a copy in the same place flickers too. Move one of them a little.
+
+## Mountains and islands on the horizon
+
+[`maps/far_isles.py`](maps/far_isles.py) makes them with `make_map.py far_isles`. They are one mesh around the whole map, so low graphics never hides it. Their studs are 4 times as big, so they still show from far away. The back sides are left out, and nobody can reach them, so there are no hitboxes.
+
 ## 3. Build it
 
 ```powershell
