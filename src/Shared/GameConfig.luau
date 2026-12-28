@@ -535,14 +535,15 @@ GameConfig.Mutations = {
 	Rainbow = { Weight = 0.00015, Growth = 0.62, Income = 20, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0 },
 } :: { [string]: Mutation }
 
--- What a fish can get on top of all that, but only while its weather is there. Saves use the key, so don't rename it.
+-- What a fish can get on top of all that, but only while its weather is there. Then it's likely, with any rod.
+-- Weight 1 is half of all catches when power is 1. Saves use the key, so don't rename it.
 -- Their effects are Aura<key> and Catch<key> in Effects.
 GameConfig.WeatherMutations = {
-	Rainy = { Weight = 0.2, Growth = 0.25, Income = 2 },
-	Windy = { Weight = 0.16, Growth = 0.27, Income = 2.5 },
-	Snowy = { Weight = 0.12, Growth = 0.29, Income = 3 },
-	Lightning = { Weight = 0.07, Growth = 0.32, Income = 5 },
-	Starry = { Weight = 0.035, Growth = 0.35, Income = 10 },
+	Rainy = { Weight = 1.5, Growth = 0.12, Income = 2 },
+	Windy = { Weight = 1.2, Growth = 0.12, Income = 2.5 },
+	Snowy = { Weight = 1, Growth = 0.12, Income = 3 },
+	Lightning = { Weight = 0.8, Growth = 0.12, Income = 5 },
+	Starry = { Weight = 0.55, Growth = 0.12, Income = 10 },
 } :: { [string]: WeatherMutation }
 
 -- The weather comes at the start of every hour, the same in every server. src/Shared/Weather.luau works it out from the clock.

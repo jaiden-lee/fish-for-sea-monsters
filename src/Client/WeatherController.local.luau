@@ -34,7 +34,7 @@ local function refresh()
 	UiStyle.setIcon(root.Icon, now.Kind)
 	UiStyle.fill(root, Palette.Ui.Fills[if now.IsOn then now.Kind else "Panel"])
 	root.Title.Text = if now.IsOn then `{kind.Name}!` else kind.Name
-	root.Small.Text = if now.IsOn then `{kind.Mutation} fish x{GameConfig.WeatherMutations[kind.Mutation].Income}` else "starts in"
+	root.Small.Text = if now.IsOn then `{kind.Mutation} fish now!` else "starts in"
 	if justStarted then
 		UiStyle.pop(root, settings.StartPop)
 		Sfx.play("Notice")

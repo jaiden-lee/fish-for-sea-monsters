@@ -167,19 +167,19 @@ The rarest ones, Colossal and Diamond, and the chance of Rainy while it rains an
 
 | Rod | Colossal, region 1 | Colossal, region 8 | Diamond, region 1 | Diamond, region 8 | Rainy, region 1 | Rainy, region 8 | Starry, region 1 | Starry, region 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Dockside | 0.05% to 0.07% | 0.01% to 0.02% | 0.04% to 0.08% | 0.005% to 0.007% | 17% to 21% | 7% to 9% | 3.5% to 5% | 1% to 1.3% |
-| Regalia | 0.11% to 0.15% | 0.03% | 0.2% to 0.3% | 0.01% to 0.02% | 28% to 34% | 11% to 13% | 8% to 12% | 1.8% to 2.3% |
-| Foundry | 0.2% to 0.3% | 0.04% to 0.06% | 0.6% to 0.9% | 0.03% to 0.06% | 40% to 47% | 16% to 19% | 16% to 22% | 3% to 4% |
-| First Light | 0.5% to 0.7% | 0.1% to 0.14% | 1.8% to 2.4% | 0.16% to 0.3% | 58% to 64% | 27% to 33% | 34% to 44% | 8% to 11% |
+| Dockside | 0.05% to 0.07% | 0.01% to 0.02% | 0.04% to 0.08% | 0.005% to 0.007% | 60% to 63% | 49% to 51% | 36% to 39% | 26% to 28% |
+| Regalia | 0.11% to 0.15% | 0.03% | 0.2% to 0.3% | 0.01% to 0.02% | 67% to 70% | 54% to 57% | 43% to 46% | 30% to 32% |
+| Foundry | 0.2% to 0.3% | 0.04% to 0.06% | 0.6% to 0.9% | 0.03% to 0.06% | 73% to 75% | 59% to 62% | 49% to 53% | 35% to 37% |
+| First Light | 0.5% to 0.7% | 0.1% to 0.14% | 1.8% to 2.4% | 0.16% to 0.3% | 79% to 81% | 67% to 70% | 58% to 61% | 42% to 46% |
 
 A pond with the best 6 of 200 catches earns about this much per second, from a simulation. It counts one weather an hour. One lucky Colossal can earn far more. Deeper is always better for money, even with a weak rod:
 
 | Rod | Region 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Dockside | 640 | 1.4K | 3.2K | 8.3K | 17K | 52K | 116K | 303K |
-| Regalia | 5.2K | 5.8K | 12K | 30K | 63K | 103K | 231K | 593K |
-| Foundry | 22K | 41K | 51K | 85K | 142K | 297K | 589K | 1.1M |
-| First Light | 149K | 296K | 638K | 1M | 1.6M | 2.3M | 4.5M | 13M |
+| Dockside | 1K | 2.1K | 4.8K | 12K | 28K | 71K | 178K | 462K |
+| Regalia | 5.8K | 9.5K | 18K | 34K | 72K | 167K | 385K | 897K |
+| Foundry | 25K | 42K | 69K | 125K | 214K | 444K | 866K | 1.8M |
+| First Light | 185K | 339K | 610K | 1.1M | 1.9M | 3.5M | 5.7M | 11M |
 
 **How it works now (prototype):**
 
@@ -493,7 +493,7 @@ The numbers are `Upgrades.FishLimit` in `src/Shared/GameConfig.luau`.
 
 **Asked for by Kai on December 27, 2026:** getting to the end takes many hours of real play, up to a few days, but the start is fast, so nobody gives up.
 
-From a simple simulation, not real players. It assumes half the time is spent training and half fishing, 25 seconds for each cast, x2 now and then, always buying the cheapest upgrade, and selling what doesn't fit in the pond. It leaves out offline income.
+From a simple simulation, not real players. It's from before weather mutations became likely on December 28, 2026. Ponds earn about 10% to 45% more since then, so it may go a bit faster. It assumes half the time is spent training and half fishing, 25 seconds for each cast, x2 now and then, always buying the cheapest upgrade, and selling what doesn't fit in the pond. It leaves out offline income.
 
 | End of region | Time played | Anchor | Rod |
 | --- | --- | --- | --- |
@@ -631,17 +631,17 @@ Kai asked for weather events on December 27, 2026: one every hour for 10 to 15 m
 
 - It starts at every full hour, at the same moment in every server, and lasts 10 to 15 minutes. Nothing is sent: `src/Shared/Weather.luau` works it out from the clock.
 - Every 9 hours have each kind twice and the Star Shower once, in a random order.
-- Fish caught while it's there can get its mutation on top of everything else.
+- **Its mutation only comes during that weather, and then it's likely** (asked for by Kai on December 28, 2026), even with a weak rod. It comes on top of everything else. Luck and region still help a bit.
 
 | Weather | Mutation | Chance when power is 1 | Earns | Around the fish |
 | --- | --- | --- | --- | --- |
-| Rain | Rainy | 17% | x2 | A little rain cloud |
-| Windstorm | Windy | 14% | x2.5 | Gusts that circle it, and leaves |
-| Snowfall | Snowy | 11% | x3 | A little snow cloud |
-| Thunderstorm | Lightning | 7% | x5 | A dark cloud that zaps it |
-| Star Shower | Starry | 3.4% | x10 | Three stars that circle it |
+| Rain | Rainy | 60% | x2 | A little rain cloud |
+| Windstorm | Windy | 55% | x2.5 | Gusts that circle it, and leaves |
+| Snowfall | Snowy | 50% | x3 | A little snow cloud |
+| Thunderstorm | Lightning | 44% | x5 | A dark cloud that zaps it |
+| Star Shower | Starry | 35% | x10 | Three stars that circle it |
 
-- **Timer:** under the Plot and Market buttons. It shows which weather comes next and when. During the weather it has its color and shows what its fish earn and how long it stays. It hides while fishing and training.
+- **Timer:** under the Plot and Market buttons. It shows which weather comes next and when. During the weather it has its color and says which fish are there, such as "Rainy fish now!", and how long it stays. It hides while fishing and training.
 - **What players see:** the light changes, studded clouds move in, and it rains, snows or blows. Lightning and falling stars only hit the hole and the open sea. Plants bend more in the wind. Under water there is no weather, so it never shows in a cutscene.
 - **Catch:** the reveal adds an effect for the weather mutation, on top of the one for the rarity.
 - The code is `WeatherSky`, `WeatherController` and `FishAuras` in `src/Client/`. The numbers are `Weather`, `WeatherMutations`, `WeatherSky`, `FishAuras` and `WeatherTimer` in `GameConfig`.
