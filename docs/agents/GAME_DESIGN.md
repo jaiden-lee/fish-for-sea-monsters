@@ -66,7 +66,7 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 How a cast works. The flow is Allison's idea. How it's built, and all numbers, can be tuned.
 
 1. Walk onto the green area at the end of any of the six docks. Everyone can use every dock. The timing minigame starts by itself.
-2. A marker moves up and down a meter. Tap to stop it. Higher means deeper. **It only covers one region** (asked for by Kai on December 27, 2026), from its top to its bottom, or to the player's own Depth when that's less. A panel on the left picks the region. See below.
+2. A marker moves up and down a meter. Tap to stop it. Higher means deeper. **It only covers one region** (asked for by Kai on December 27, 2026), from its top to its bottom, or to the player's own Depth when that's less. The region is picked before fishing. See below.
 3. The player leans back, swings the rod far, and the hook shoots off to the middle of the hole with the camera racing after it. The line bends behind the hook, then hangs down to it when it lands in the water, where the bobber dips and pops up once. After that it falls through every region on the way to that depth and stops with a jolt. See the launch below.
 4. The hook stops and the scene turns cinematic: black bars, darker water and a slow zoom. The rod's dice roll in front, while a black shape of the fish circles behind the hook.
 5. The dice land one by one and the [luck](#luck) number climbs. Every landing shakes the scene, stronger with more luck, and the fish comes closer. A tap lands all dice at once.
@@ -105,8 +105,9 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 
 **Limit:** a cast never goes below 8,000 m, the bottom of Unknown, even with more Depth.
 
-**Picking a region (asked for by Kai on December 27, 2026):** the Regions panel shows all eight in their water colors, with their depths. The chosen one has a white outline and gives the meter its color. How it works is proposed:
+**Picking a region (asked for by Kai on December 27, 2026):** the depth stat in the corner of the normal screen is a button that shows the chosen region. Clicking it expands a panel with all eight regions in their water colors, with their depths. The throw screen only has the meter, in the color of the region, so it stays uncluttered. How it works is proposed:
 
+- Picking a region closes the panel. It also closes when fishing or training starts, or a shop or the backpack opens.
 - It starts at the deepest region the player has reached, and again when training opens a new one. Otherwise it keeps their choice until they leave the game.
 - Regions they haven't reached are grey and say how deep to go, such as "Reach 400 m". Tapping one shakes it.
 - The hook still starts at the top and falls through every region on the way.
@@ -635,7 +636,7 @@ This is Allison's design. The numbers are placeholders.
 - Every fish in a pond earns doubloons each second, from the [Fish income and chances](#fish-income-and-chances) table. Its size and mutation multiply that. Its name, rarity, size and doubloons per second float above it.
 - Above the middle of each pond: the owner's name, their avatar picture and what the whole pond earns. It's drawn on the screen over the pond, so water, fish and scenery never hide it (asked for by Kai). It hides while fishing and training.
 - Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. Only the pond's owner can buy, by clicking or tapping the button within 40 studs. It's grey when they don't have enough doubloons.
-- The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits at the top left, away from the thumbstick. It hides while fishing, but not while training.
+- The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. The depth is also the button to [pick a region](#casting-prototype), in `RegionController`. On touch screens it sits at the top left, away from the thumbstick. It hides while fishing, but not while training.
 - The money is the `Doubloons` attribute on the Player, which only the server changes.
 
 ### Teleport buttons (prototype)

@@ -1,5 +1,5 @@
 --!strict
--- The depth and doubloons at the bottom left of the screen.
+-- The depth and doubloons at the bottom left of the screen. RegionController makes the depth a button.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,7 +24,7 @@ local showMoney = UiStyle.counter(function(amount)
 	root.Money.Amount.Text = CoinText.format(amount)
 end)
 local showDepth = UiStyle.counter(function(meters)
-	root.Depth.Amount.Text = `{CoinText.format(meters)} m`
+	root.Depth.Face.Label.Text = `{CoinText.format(meters)} m`
 end)
 
 local function refresh()
@@ -39,7 +39,7 @@ local function refresh()
 	if depth then
 		showDepth(depth)
 	else
-		root.Depth.Amount.Text = "..."
+		root.Depth.Face.Label.Text = "..."
 	end
 	root.Visible = not player:GetAttribute("InScene") or player:GetAttribute("IsTraining") == true
 end

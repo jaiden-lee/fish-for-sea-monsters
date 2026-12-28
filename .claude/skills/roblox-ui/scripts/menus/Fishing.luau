@@ -36,7 +36,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local meter = Kit.box(minigame, "Meter", 905, 96, 104, 430, "Blue", { Round = 24, Outline = 6, Rim = 4, Tile = 26, StudTransparency = 0.8 })
 	Kit.shape(meter)
 	-- FishingController gives it the water color of the chosen region.
-	Kit.pop(text(minigame, "RegionName", 36, 400, 48, "Coral Reef", { Stroke = 0.1 }))
+	text(minigame, "RegionName", 36, 400, 48, "Coral Reef", { Stroke = 0.1 })
 	minigame.RegionName.Position = UDim2.fromScale(957 / 1280, 60 / 720)
 	for line = 1, 5 do
 		Kit.make("Frame", meter, `Line{line}`, 10, 430 * line / 6 - 2, 84, 4, { BackgroundColor3 = WHITE, BackgroundTransparency = 0.5, ZIndex = 3 })
@@ -47,23 +47,6 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local tap = Kit.text(minigame, "TapLabel", 757, 552, 400, 56, "TAP TO THROW!", { Max = 90, Stroke = 0.1 })
 	Kit.pop(tap):AddTag("UiPulse")
 	button(minigame, "Leave", 545, 612, 190, 66, "Red", "LEAVE", { Pad = 10 })
-
-	-- Which region to fish in. FishingController makes one button for each region from the template.
-	local picker = Kit.box(minigame, "Regions", 40, 118, 372, 430, "Panel", {
-		Round = 22, Outline = 5, Rim = 2.5, RimColor = Ui.Rim, RimTransparency = 0, Tile = 32, StudTransparency = 0.9,
-		Props = { Active = true, ZIndex = 6 }, -- a tap between the buttons doesn't throw
-	})
-	Kit.shape(picker)
-	Kit.header(picker, 58, "Blue", "Regions", false)
-	local grid = Kit.group(picker, "Grid", 8, 66, 356, 356, { ZIndex = 3 })
-	local cells = Instance.new("UIGridLayout")
-	cells.CellSize = UDim2.fromScale(0.5, 0.25)
-	cells.CellPadding = UDim2.new()
-	cells.SortOrder = Enum.SortOrder.LayoutOrder
-	cells.Parent = grid
-	local region = Kit.button(grid, "RegionTemplate", 0, 0, 168, 79, "Gray", nil, { Pad = 5, Round = 16, Props = { Visible = false } })
-	Kit.text(region.Face, "RegionName", 8, 10, 152, 34, "", { Stroke = 0.1 })
-	Kit.text(region.Face, "Depth", 8, 45, 152, 23, "", { Color = Ui.TextShade, Stroke = 0.1 })
 
 	local hud = Kit.group(fishing, "DepthHud", 320, 40, 640, 160, { Visible = false })
 	Kit.text(hud, "Depth", 0, 0, 640, 100, "0 m", { Max = 100, Stroke = 0.09 })

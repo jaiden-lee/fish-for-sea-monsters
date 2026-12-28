@@ -6,17 +6,37 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local gold = Ui.Fills.Gold.Color
 
 	-- Depth and doubloons -----------------------------------------------------
-	local stats = Kit.gui("StatsGui", 3)
-	local root = Kit.root(stats, "Root", 290, 112, 0.014, 0.975, Vector2.new(0, 1))
+	-- The depth is a button that expands into Regions, to pick where to fish. RegionController paints both.
+	local stats = Kit.gui("StatsGui", 4) -- over the Shop and Index buttons
+	local root = Kit.root(stats, "Root", 290, 142, 0.014, 0.975, Vector2.new(0, 1))
 
-	local depth = Kit.group(root, "Depth", 0, 0, 290, 52)
-	Kit.icon(depth, "Icon", 0, 0, 52, "Anchor")
-	Kit.text(depth, "Amount", 60, 4, 230, 44, "...", { Align = "Left", Color = Ui.Text, Stroke = 0.1 })
+	local depth = Kit.button(root, "Depth", 0, 0, 250, 76, "Navy", nil, { Round = 18 })
+	Kit.icon(depth.Face, "Icon", 8, 10, 56, "Anchor")
+	Kit.text(depth.Face, "Label", 72, 6, 134, 38, "...", { Align = "Left", Stroke = 0.1 })
+	Kit.text(depth.Face, "Small", 72, 43, 134, 25, "", { Align = "Left", Color = Ui.TextShade, Stroke = 0.1 })
+	Kit.text(depth.Face, "Arrow", 206, 20, 36, 36, ">", { Stroke = 0.1 })
 
-	local money = Kit.group(root, "Money", 0, 58, 290, 52)
+	local regions = Kit.box(root, "Regions", 0, 0, 372, 430, "Panel", {
+		Round = 22, Outline = 5, Rim = 2.5, RimColor = Ui.Rim, RimTransparency = 0, Tile = 32, StudTransparency = 0.9,
+		Props = { Active = true, Visible = false, ZIndex = 8 },
+	})
+	Kit.shape(regions)
+	Kit.pop(regions)
+	Kit.header(regions, 58, "Blue", "Fish in...", false)
+	local grid = Kit.group(regions, "Grid", 8, 66, 356, 356, { ZIndex = 3 })
+	local cells = Instance.new("UIGridLayout")
+	cells.CellSize = UDim2.fromScale(0.5, 0.25)
+	cells.CellPadding = UDim2.new()
+	cells.SortOrder = Enum.SortOrder.LayoutOrder
+	cells.Parent = grid
+	local region = Kit.button(grid, "RegionTemplate", 0, 0, 168, 79, "Gray", nil, { Pad = 5, Round = 16, Props = { Visible = false } })
+	Kit.text(region.Face, "Label", 8, 10, 152, 34, "", { Stroke = 0.1 })
+	Kit.text(region.Face, "Small", 8, 45, 152, 23, "", { Color = Ui.TextShade, Stroke = 0.1 })
+
+	local money = Kit.group(root, "Money", 0, 88, 290, 52)
 	Kit.pop(Kit.icon(money, "Icon", 0, 0, 52, "Coins"))
 	Kit.text(money, "Amount", 60, 4, 230, 44, "...", { Align = "Left", Color = gold, Stroke = 0.1 })
-	Kit.text(root, "SpentTemplate", 170, 60, 120, 40, "", { Align = "Left", Color = Palette.Rarity.Mythic, Stroke = 0.1, Props = { Visible = false, ZIndex = 6 } })
+	Kit.text(root, "SpentTemplate", 170, 90, 120, 40, "", { Align = "Left", Color = Palette.Rarity.Mythic, Stroke = 0.1, Props = { Visible = false, ZIndex = 6 } })
 
 	-- Shop and Index ----------------------------------------------------------
 	local menu = Kit.gui("MenuGui", 3)
