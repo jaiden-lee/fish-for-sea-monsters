@@ -616,12 +616,13 @@ GameConfig.WeatherTimer = {
 	StartPop = 1.5, -- it jumps to this many times its size when the weather starts
 }
 
--- How the colors of a Rainbow fish move.
+-- How the color of a Rainbow fish fades. RainbowFish in src/Client does it.
 GameConfig.Rainbow = {
-	CycleTime = 4, -- seconds for one part to go through every color
-	Step = 0.09, -- how different two parts next to each other are, from 0 to 1
+	CycleTime = 7, -- seconds to go through every color
 	Saturation = 0.6,
-	UpdateEvery = 0.07, -- seconds
+	NearDistance = 60, -- studs from the camera. Closer fish change every frame
+	FarEvery = 0.08, -- seconds between changes for the others, and in menus
+	RefreshEvery = 0.5, -- seconds between looking up which ones are on the screen
 }
 
 -- What a new player starts with. Bait never does anything, it's only for looks.

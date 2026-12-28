@@ -34,16 +34,20 @@ local function setColor(part: BasePart, color: Color3)
 	end
 end
 
--- Every part gets the next color of the rainbow. shift is from 0 to 1 and moves them along.
-function FishModel.setRainbow(model: Instance, shift: number)
-	local rainbow = GameConfig.Rainbow
-	local index = 0
+-- Everything that has to change to give the fish another color: its textures, and the parts without one.
+function FishModel.colorTargets(model: Instance): { any }
+	local targets = {}
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") and not FACE_PARTS[part.Name] then
-			index += 1
-			setColor(part, Color3.fromHSV((index * rainbow.Step + shift) % 1, rainbow.Saturation, 1))
+			table.insert(targets, part:FindFirstChildOfClass("SurfaceAppearance") or part)
 		end
 	end
+	return targets
+end
+
+-- The color of a Rainbow fish. Every whole number is once through all colors.
+function FishModel.rainbowColor(shift: number): Color3
+	return Color3.fromHSV(shift % 1, GameConfig.Rainbow.Saturation, 1)
 end
 
 local function mutate(model: Model, mutation: string, grey: Instance?)
@@ -71,7 +75,6 @@ local function mutate(model: Model, mutation: string, grey: Instance?)
 		end
 	end
 	if mutation == "Rainbow" then
-		FishModel.setRainbow(model, 0)
 		CollectionService:AddTag(model, FishModel.RAINBOW_TAG)
 	end
 end

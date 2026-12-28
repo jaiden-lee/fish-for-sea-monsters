@@ -618,7 +618,7 @@ Allison asked for both on December 25, 2026. Kai asked for much bigger sizes, mo
 | --- | --- | --- | --- | --- | --- | --- |
 | Weight, next to 1 for none | 2% | 0.7% | 0.3% | 0.12% | 0.04% | 0.015% |
 | Earns | x2 | x3 | x4 | x6 | x12 | x20 |
-| Look | Gold | Icy blue, see-through | Green, twinkles | Red, twinkles | Icy white, twinkles most | Colors that keep moving |
+| Look | Gold | Icy blue, see-through | Green, twinkles | Red, twinkles | Icy white, twinkles most | One color at a time, fading smoothly through the rainbow |
 
 - A script recolors the normal model (`src/Shared/FishModel.luau`), so no fish needs its own gold or frozen model. Eyes, mouths and teeth keep their colors.
 - **Every creature has a grey copy of its texture** in `ReplicatedStorage.FishSkins` (Kai agreed on December 28, 2026). A mutation swaps to it and tints it, so the whole fish turns gold, jade, ruby or diamond, and the studs and dark eyes stay. Tinting the normal texture only multiplies, which gave Gold fish green fins.
