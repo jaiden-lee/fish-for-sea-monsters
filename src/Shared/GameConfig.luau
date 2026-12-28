@@ -293,20 +293,20 @@ GameConfig.CatchShow = {
 -- Saves use the key, so don't rename it.
 GameConfig.Rods = {
 	Dockside = { Name = "Dockside", Rarity = "Common", Price = 0, Dice = { "Silver" } },
-	Surge = { Name = "Surge", Rarity = "Common", Price = 250, Dice = { "Gold" } },
-	Eclipse = { Name = "Eclipse", Rarity = "Uncommon", Price = 1e3, Dice = { "Silver", "Silver" } },
-	Canopy = { Name = "Canopy", Rarity = "Uncommon", Price = 3.5e3, Dice = { "Gold", "Silver" } },
-	Driftglass = { Name = "Driftglass", Rarity = "Uncommon", Price = 12e3, Dice = { "Gold", "Gold" } },
-	Salvage = { Name = "Salvage", Rarity = "Rare", Price = 40e3, Dice = { "Silver", "Silver", "Silver" } },
-	Regalia = { Name = "Regalia", Rarity = "Rare", Price = 125e3, Dice = { "Gold", "Silver", "Silver" } },
-	Afterglow = { Name = "Afterglow", Rarity = "Rare", Price = 400e3, Dice = { "Gold", "Gold", "Silver" } },
-	Moonrise = { Name = "Moonrise", Rarity = "Epic", Price = 1.2e6, Dice = { "Gold", "Gold", "Gold" } },
-	Pressure = { Name = "Pressure", Rarity = "Epic", Price = 4e6, Dice = { "Gold", "Silver", "Silver", "Silver" } },
-	Rift = { Name = "Rift", Rarity = "Epic", Price = 13e6, Dice = { "Gold", "Gold", "Silver", "Silver" } },
-	Foundry = { Name = "Foundry", Rarity = "Legendary", Price = 45e6, Dice = { "Gold", "Gold", "Gold", "Gold" } },
-	Supernova = { Name = "Supernova", Rarity = "Legendary", Price = 175e6, Dice = { "Gold", "Gold", "Silver", "Silver", "Silver" } },
-	EventHorizon = { Name = "Event Horizon", Rarity = "Mythic", Price = 750e6, Dice = { "Gold", "Gold", "Gold", "Gold", "Gold" } },
-	FirstLight = { Name = "First Light", Rarity = "Mythic", Price = 4e9, Dice = { "Gold", "Gold", "Gold", "Gold", "Gold", "Gold" } },
+	Surge = { Name = "Surge", Rarity = "Common", Price = 400, Dice = { "Gold" } },
+	Eclipse = { Name = "Eclipse", Rarity = "Uncommon", Price = 4e3, Dice = { "Silver", "Silver" } },
+	Canopy = { Name = "Canopy", Rarity = "Uncommon", Price = 25e3, Dice = { "Gold", "Silver" } },
+	Driftglass = { Name = "Driftglass", Rarity = "Uncommon", Price = 110e3, Dice = { "Gold", "Gold" } },
+	Salvage = { Name = "Salvage", Rarity = "Rare", Price = 400e3, Dice = { "Silver", "Silver", "Silver" } },
+	Regalia = { Name = "Regalia", Rarity = "Rare", Price = 1.5e6, Dice = { "Gold", "Silver", "Silver" } },
+	Afterglow = { Name = "Afterglow", Rarity = "Rare", Price = 5e6, Dice = { "Gold", "Gold", "Silver" } },
+	Moonrise = { Name = "Moonrise", Rarity = "Epic", Price = 17e6, Dice = { "Gold", "Gold", "Gold" } },
+	Pressure = { Name = "Pressure", Rarity = "Epic", Price = 60e6, Dice = { "Gold", "Silver", "Silver", "Silver" } },
+	Rift = { Name = "Rift", Rarity = "Epic", Price = 200e6, Dice = { "Gold", "Gold", "Silver", "Silver" } },
+	Foundry = { Name = "Foundry", Rarity = "Legendary", Price = 650e6, Dice = { "Gold", "Gold", "Gold", "Gold" } },
+	Supernova = { Name = "Supernova", Rarity = "Legendary", Price = 2.2e9, Dice = { "Gold", "Gold", "Silver", "Silver", "Silver" } },
+	EventHorizon = { Name = "Event Horizon", Rarity = "Mythic", Price = 8e9, Dice = { "Gold", "Gold", "Gold", "Gold", "Gold" } },
+	FirstLight = { Name = "First Light", Rarity = "Mythic", Price = 28e9, Dice = { "Gold", "Gold", "Gold", "Gold", "Gold", "Gold" } },
 } :: { [string]: Rod }
 
 -- How rods move, only for looks. RodMotion in src/Client plays it. The names of the pieces come from Blender.
@@ -346,11 +346,11 @@ GameConfig.CatchChance = {
 	-- Every rarity has Weight * power ^ Growth, and its chance is its share of all of them together.
 	-- A high Growth means that luck and depth change it a lot.
 	ByPower = {
-		{ Rarity = "Mythic", Weight = 0.0005, Growth = 1 },
-		{ Rarity = "Legendary", Weight = 0.003, Growth = 0.72 },
-		{ Rarity = "Epic", Weight = 0.015, Growth = 0.5 },
-		{ Rarity = "Rare", Weight = 0.08, Growth = 0.28 },
-		{ Rarity = "Uncommon", Weight = 0.3, Growth = 0.15 },
+		{ Rarity = "Mythic", Weight = 0.0005, Growth = 1.15 },
+		{ Rarity = "Legendary", Weight = 0.003, Growth = 0.8 },
+		{ Rarity = "Epic", Weight = 0.017, Growth = 0.65 },
+		{ Rarity = "Rare", Weight = 0.09, Growth = 0.5 },
+		{ Rarity = "Uncommon", Weight = 0.35, Growth = 0.35 },
 		{ Rarity = "Common", Weight = 1, Growth = 0 },
 	},
 
@@ -410,25 +410,25 @@ GameConfig.Training = {
 -- Each has a model with its name, without spaces, in ReplicatedStorage.AnchorStations, and colors in Palette.Stations.
 GameConfig.Anchors = {
 	{ Name = "Dockside", Gain = 1, Price = 0 },
-	{ Name = "Bamboo", Gain = 2, Price = 200 },
-	{ Name = "Lifeguard", Gain = 3, Price = 650 },
-	{ Name = "Marina", Gain = 5, Price = 2000 },
-	{ Name = "Canopy", Gain = 8, Price = 6000 },
-	{ Name = "Driftglass", Gain = 13, Price = 17e3 },
-	{ Name = "Salvage", Gain = 20, Price = 45e3 },
-	{ Name = "Regalia", Gain = 32, Price = 120e3 },
-	{ Name = "Afterglow", Gain = 50, Price = 320e3 },
-	{ Name = "Moonrise", Gain = 80, Price = 850e3 },
-	{ Name = "Pressure", Gain = 130, Price = 2.2e6 },
-	{ Name = "Rift", Gain = 200, Price = 6e6 },
-	{ Name = "Foundry", Gain = 320, Price = 15e6 },
-	{ Name = "Glacier", Gain = 500, Price = 40e6 },
-	{ Name = "Tempest", Gain = 800, Price = 100e6 },
-	{ Name = "Magma", Gain = 1300, Price = 240e6 },
-	{ Name = "Supernova", Gain = 2000, Price = 550e6 },
-	{ Name = "Void", Gain = 3200, Price = 1.2e9 },
-	{ Name = "Event Horizon", Gain = 5000, Price = 2.4e9 },
-	{ Name = "First Light", Gain = 8000, Price = 3.5e9 },
+	{ Name = "Bamboo", Gain = 2, Price = 150 },
+	{ Name = "Lifeguard", Gain = 3, Price = 1800 },
+	{ Name = "Marina", Gain = 5, Price = 9000 },
+	{ Name = "Canopy", Gain = 8, Price = 40e3 },
+	{ Name = "Driftglass", Gain = 13, Price = 140e3 },
+	{ Name = "Salvage", Gain = 20, Price = 430e3 },
+	{ Name = "Regalia", Gain = 32, Price = 1.3e6 },
+	{ Name = "Afterglow", Gain = 50, Price = 3.3e6 },
+	{ Name = "Moonrise", Gain = 80, Price = 8e6 },
+	{ Name = "Pressure", Gain = 130, Price = 22e6 },
+	{ Name = "Rift", Gain = 200, Price = 65e6 },
+	{ Name = "Foundry", Gain = 320, Price = 180e6 },
+	{ Name = "Glacier", Gain = 500, Price = 400e6 },
+	{ Name = "Tempest", Gain = 800, Price = 850e6 },
+	{ Name = "Magma", Gain = 1300, Price = 2e9 },
+	{ Name = "Supernova", Gain = 2000, Price = 4e9 },
+	{ Name = "Void", Gain = 3200, Price = 8e9 },
+	{ Name = "Event Horizon", Gain = 5000, Price = 15e9 },
+	{ Name = "First Light", Gain = 8000, Price = 28e9 },
 } :: { { Name: string, Gain: number, Price: number } }
 
 GameConfig.Backpack = {
@@ -469,7 +469,7 @@ GameConfig.Pond = {
 
 -- The signs in front of each pond. The training sign sells Anchors.
 GameConfig.Upgrades = {
-	FishLimit = { FirstPrice = 500, PriceGrowth = 2.8, Max = 20 }, -- fish slots in the pond. Every next one costs PriceGrowth times as much
+	FishLimit = { FirstPrice = 1500, PriceGrowth = 3.3, Max = 20 }, -- fish slots in the pond. Every next one costs PriceGrowth times as much
 
 	-- Server checks
 	Reach = 40, -- studs from the sign
@@ -537,7 +537,7 @@ GameConfig.Offline = {
 
 -- Doubloons per second for a fish in a pond. Each region deeper earns more.
 GameConfig.Income = {
-	ByRarity = { Common = 1, Uncommon = 3, Rare = 8, Epic = 25, Legendary = 90, Mythic = 400, Secret = 2500 } :: { [string]: number },
+	ByRarity = { Common = 2, Uncommon = 5, Rare = 14, Epic = 40, Legendary = 130, Mythic = 500, Secret = 3000 } :: { [string]: number },
 	RegionMultiplier = 3,
 }
 
@@ -569,7 +569,17 @@ GameConfig.Notices = {
 
 -- The sell shop and the rod shop. Each is a model in Workspace.Map.Shops.
 GameConfig.Shops = {
-	SellSeconds = 60, -- a fish sells for this many seconds of its income
+	-- A fish sells for this many seconds of its income. Rarer ones are worth many hours, so selling one can pay for the next upgrade.
+	SellSeconds = {
+		Common = 600,
+		Uncommon = 900,
+		Rare = 1800,
+		Epic = 3600,
+		Legendary = 2 * 3600,
+		Mythic = 4 * 3600,
+		Secret = 8 * 3600,
+		Forgotten = 8 * 3600,
+	} :: { [string]: number },
 
 	-- Server checks
 	MinSecondsBetweenActions = 0.1,
@@ -607,13 +617,13 @@ GameConfig.Index = {
 -- Top to bottom. Every region has a layer with its own scenery in Workspace.Map.FishingLayers.
 GameConfig.Regions = {
 	{ Name = "Coral Reef", Layer = "1_CoralReef", StartDepth = 0, Room = 40, Water = Palette.Water.CoralReef, LuckNeeded = 3, TrainingNeeded = 60 },
-	{ Name = "Kelp Forest", Layer = "2_KelpForest", StartDepth = 50, Room = 42, Water = Palette.Water.KelpForest, LuckNeeded = 10, TrainingNeeded = 250 },
-	{ Name = "Sunken City", Layer = "3_SunkenCity", StartDepth = 150, Room = 46, Water = Palette.Water.SunkenCity, LuckNeeded = 36, TrainingNeeded = 1300 },
-	{ Name = "Midnight Zone", Layer = "4_MidnightZone", StartDepth = 400, Room = 50, Water = Palette.Water.MidnightZone, LuckNeeded = 100, TrainingNeeded = 9000 },
-	{ Name = "The Abyss", Layer = "5_TheAbyss", StartDepth = 800, Room = 56, Water = Palette.Water.TheAbyss, LuckNeeded = 300, TrainingNeeded = 60e3 },
-	{ Name = "Volcanic Trench", Layer = "6_VolcanicTrench", StartDepth = 1500, Room = 64, Water = Palette.Water.VolcanicTrench, LuckNeeded = 1000, TrainingNeeded = 350e3 },
-	{ Name = "The Void", Layer = "7_TheVoid", StartDepth = 3000, Room = 72, Water = Palette.Water.TheVoid, LuckNeeded = 3000, TrainingNeeded = 2e6 },
-	{ Name = "Unknown", Layer = "8_Unknown", StartDepth = 5000, Room = 84, Water = Palette.Water.Unknown, LuckNeeded = 12e3, TrainingNeeded = 15e6 },
+	{ Name = "Kelp Forest", Layer = "2_KelpForest", StartDepth = 50, Room = 42, Water = Palette.Water.KelpForest, LuckNeeded = 7, TrainingNeeded = 270 },
+	{ Name = "Sunken City", Layer = "3_SunkenCity", StartDepth = 150, Room = 46, Water = Palette.Water.SunkenCity, LuckNeeded = 15, TrainingNeeded = 1800 },
+	{ Name = "Midnight Zone", Layer = "4_MidnightZone", StartDepth = 400, Room = 50, Water = Palette.Water.MidnightZone, LuckNeeded = 30, TrainingNeeded = 13e3 },
+	{ Name = "The Abyss", Layer = "5_TheAbyss", StartDepth = 800, Room = 56, Water = Palette.Water.TheAbyss, LuckNeeded = 65, TrainingNeeded = 100e3 },
+	{ Name = "Volcanic Trench", Layer = "6_VolcanicTrench", StartDepth = 1500, Room = 64, Water = Palette.Water.VolcanicTrench, LuckNeeded = 130, TrainingNeeded = 580e3 },
+	{ Name = "The Void", Layer = "7_TheVoid", StartDepth = 3000, Room = 72, Water = Palette.Water.TheVoid, LuckNeeded = 280, TrainingNeeded = 4.6e6 },
+	{ Name = "Unknown", Layer = "8_Unknown", StartDepth = 5000, Room = 84, Water = Palette.Water.Unknown, LuckNeeded = 600, TrainingNeeded = 38e6 },
 } :: { Region }
 
 -- The light and mood of each region, in the same order as Regions. Only for looks.

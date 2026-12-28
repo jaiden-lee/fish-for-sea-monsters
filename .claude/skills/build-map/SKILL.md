@@ -37,6 +37,8 @@ Before modeling, list everything in the map and give each thing one row of this 
 - If a shape can't be made from boxes, split it into convex pieces, each its own MeshPart with `CollisionFidelity` Hull. Hull is exact only for convex shapes. The scripts don't do this for you.
 - A step players walk up is at most 1.5 studs. Leave 6 studs of headroom.
 - Players must be able to get out of every place they can fall into. Add steps or ladders.
+- **Players stay out of the water, except in the pens (asked for by Kai).** After every change to the map, run [`scripts/studio_water_walls.luau`](scripts/studio_water_walls.luau). It puts invisible walls along the shore.
+- **Invisible walls block clicks on signs behind them.** Give them their own collision group that only "Players" hits, like `WaterWalls`.
 - `make_map.py` shoots about 25,000 rays at the picture and at the hitboxes. Both must be hit at the same spot.
 
 ## No flicker

@@ -60,7 +60,7 @@ function Luck.rollRarity(power: number): string
 	return "Common"
 end
 
--- The deepest region where the rod's average luck is enough for the normal chances halfway down.
+-- The deepest region where the rod's average luck is enough for the normal chances at its top.
 function Luck.bestRegion(rodId: string): number
 	local average = 1
 	for _, kind in GameConfig.Rods[rodId].Dice do
@@ -69,7 +69,7 @@ function Luck.bestRegion(rodId: string): number
 	end
 	local best = 1
 	for index, region in GameConfig.Regions do
-		if average * GameConfig.Luck.BottomMultiplier ^ 0.5 >= region.LuckNeeded then
+		if average >= region.LuckNeeded then
 			best = index
 		end
 	end

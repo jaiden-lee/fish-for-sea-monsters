@@ -32,9 +32,8 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 - [ ] Waterfall: soft mist where it lands, with a `ParticleEmitter`, and sound.
 - [ ] Shore: a thin line of foam blocks where the sea meets the rocks.
 - [ ] Clouds: on the lowest graphics level, most of them disappear, because Roblox doesn't draw parts more than about 500 studs away there.
-- [ ] Edge of the sea: the invisible floor players wade on ends 432 studs from the middle of the hole, and past it they fall. Now that the sea looks endless, more of them will walk there. An invisible wall would stop them.
+- [x] Edge of the sea: players can't get into the sea or the hole anymore. `Map.WaterWalls` stops them at the shore. **Run [`studio_water_walls.luau`](../../.claude/skills/build-map/scripts/studio_water_walls.luau) again after any change to the map,** also after `studio_connect_map.luau`.
 - [ ] A crab under a dock, and birds. The block clouds could drift slowly.
-- [ ] Players stand on an invisible floor in the hole, even where it looks deep. Swimming would fit better.
 
 ## What the game added
 

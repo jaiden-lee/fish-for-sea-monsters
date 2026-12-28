@@ -79,7 +79,7 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 **Visual effects (proposed):** Kai asked for a bank of effects on December 26, 2026. All of them are in `src/Shared/Effects.luau`, and the [`vfx` skill](../../.claude/skills/vfx/SKILL.md) explains how to make more.
 
 - **Cast:** the rod leaves a swoosh, and the hook a trail. It hits the water with a big crown of water that curls over and falls back, a jet from the middle and spreading rings.
-- **On the way down:** a ring in the color of the water at every new region, bubbles, and small things that drift by in each region, such as leaves or embers.
+- **On the way down:** bubbles, and small things that drift by in each region, such as leaves or embers.
 - **Bite:** a comic burst, rings and bubbles. While a Legendary or Mythic fights, the water is pulled in.
 - **Catch:** every rarity has its own effect, from one ring for a Common to a pulled-in swirl, shockwaves and lightning for a Mythic. They show after the white flash.
 - **Rare catches:** from Epic up, an animation plays first. See the catch animations below.
@@ -124,41 +124,43 @@ Fish models are in `ReplicatedStorage.FishModels`, and all scripts take them fro
 
 | Region | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Luck needed | 3 | 10 | 36 | 100 | 300 | 1,000 | 3,000 | 12,000 |
+| Luck needed | 3 | 7 | 15 | 30 | 65 | 130 | 280 | 600 |
 
 - Every rarity and mutation has a weight, and weight x power ^ growth is its share. Rarer ones have a higher growth, so luck and depth help them most. Bigger sizes get more likely too, but only a little.
 
 | | Common | Uncommon | Rare | Epic | Legendary | Mythic | Gold | Frozen | Rainbow |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Weight | 1 | 0.3 | 0.08 | 0.015 | 0.003 | 0.0005 | 0.02 | 0.005 | 0.001 |
-| Growth | 0 | 0.15 | 0.28 | 0.5 | 0.72 | 1 | 0.45 | 0.55 | 0.65 |
+| Weight | 1 | 0.35 | 0.09 | 0.017 | 0.003 | 0.0005 | 0.02 | 0.005 | 0.001 |
+| Growth | 0 | 0.35 | 0.5 | 0.65 | 0.8 | 1.15 | 0.45 | 0.55 | 0.65 |
 
 Chance of a Mythic, at the top and the bottom of a region, for four of the [15 rods](#rods):
 
 | Rod | Region 1 | 2 | 3 | 5 | 8 |
 | --- | --- | --- | --- | --- | --- |
-| Dockside | 0.04% to 0.11% | 0.02% to 0.04% | 0.007% to 0.02% | 0.002% to 0.004% | almost never |
-| Regalia | 0.5% to 1.3% | 0.17% to 0.47% | 0.05% to 0.15% | 0.01% to 0.02% | 0.001% to 0.002% |
-| Foundry | 2.9% to 6.8% | 1.1% to 2.7% | 0.3% to 0.9% | 0.05% to 0.13% | 0.004% to 0.008% |
-| First Light | 22% to 36% | 11% to 21% | 4.4% to 9.6% | 0.7% to 1.9% | 0.03% to 0.07% |
+| Dockside | 0.04% to 0.12% | 0.02% to 0.05% | 0.01% to 0.03% | 0.004% to 0.009% | 0.0007% to 0.002% |
+| Regalia | 0.5% to 1.4% | 0.25% to 0.7% | 0.13% to 0.35% | 0.03% to 0.09% | 0.006% to 0.01% |
+| Foundry | 2.9% to 6.6% | 1.5% to 3.5% | 0.8% to 2% | 0.2% to 0.6% | 0.03% to 0.07% |
+| First Light | 21% to 35% | 13% to 24% | 8% to 16% | 2.7% to 6.2% | 0.4% to 1.1% |
+
+With the best rod, Unknown isn't only Commons anymore (asked for by Kai): 45% to 34% Common, 36% to 40% Uncommon, 14% to 18% Rare, 4% to 6% Epic and 1% to 1.8% Legendary.
 
 Chance of any mutation:
 
 | Rod | Region 1 | 2 | 3 | 5 | 8 |
 | --- | --- | --- | --- | --- | --- |
-| Dockside | 2.7% to 4.3% | 1.7% to 2.6% | 1.1% to 1.6% | 0.6% to 0.8% | 0.2% |
-| Regalia | 9% to 14% | 5% to 8% | 3% to 5% | 1.4% to 2% | 0.4% to 0.6% |
-| Foundry | 21% to 32% | 13% to 20% | 8% to 12% | 3% to 5% | 0.8% to 1.2% |
-| First Light | 53% to 67% | 39% to 52% | 26% to 37% | 11% to 17% | 2% to 3% |
+| Dockside | 2.7% to 4.3% | 2% to 3% | 1.5% to 2.2% | 0.9% to 1.4% | 0.5% to 0.7% |
+| Regalia | 9% to 14% | 6% to 10% | 4% to 7% | 2.3% to 3.6% | 1.1% to 1.5% |
+| Foundry | 21% to 32% | 15% to 23% | 11% to 17% | 6% to 9% | 2.2% to 3.4% |
+| First Light | 54% to 67% | 43% to 57% | 34% to 47% | 20% to 30% | 8% to 13% |
 
 A pond with the best 6 of 200 catches earns about this much per second, from a simulation. Deeper is always better for money, even with a weak rod:
 
 | Rod | Region 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Dockside | 330 | 630 | 1.6K | 2.8K | 8K | 19K | 49K | 122K |
-| Regalia | 1.8K | 2.4K | 3K | 6K | 12K | 32K | 79K | 179K |
-| Foundry | 9.9K | 13K | 12K | 18K | 22K | 47K | 103K | 254K |
-| First Light | 53K | 88K | 120K | 165K | 209K | 222K | 354K | 491K |
+| Dockside | 600 | 1.1K | 2.9K | 6.6K | 17K | 40K | 106K | 262K |
+| Regalia | 2.5K | 4.3K | 11K | 18K | 33K | 81K | 203K | 491K |
+| Foundry | 15K | 18K | 37K | 69K | 86K | 240K | 419K | 795K |
+| First Light | 60K | 136K | 292K | 488K | 1M | 1.5M | 2.9M | 5M |
 
 **How it works now (prototype):**
 
@@ -199,7 +201,7 @@ Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), 
 
 | Region | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Training to get through it | 60 | 250 | 1,300 | 9,000 | 60K | 350K | 2M | 15M |
+| Training to get through it | 60 | 270 | 1,800 | 13K | 100K | 580K | 4.6M | 38M |
 
 - **Depth stops at 8,000 m,** the bottom of Unknown (asked for by Kai). After that the x2 button doesn't show.
 - The x2 button shows after a gap of 3 to 7 seconds and waits 4 seconds for a tap.
@@ -312,7 +314,7 @@ Added December 25, 2026. Kai made them catchable on December 27, 2026: very rare
 **How it works (proposed):**
 
 - [Luck](#luck) and depth raise these chances only a little (growth 0.2). With too little luck for the region they drop as fast as a Mythic's, so a Secret is never more likely than a Mythic.
-- A Secret earns $2,500 per second in region 1 and 3 times more in every region deeper, so $5.5M in Unknown. That's about 6 times a Mythic from the same region.
+- A Secret earns $3,000 per second in region 1 and 3 times more in every region deeper, so $6.6M in Unknown. That's about 6 times a Mythic from the same region.
 - A Forgotten earns the same wherever it's caught: Krill Lion $10M, The First Tide $20M and Last Cast $50M per second.
 - The [index](#creature-index-prototype) shows Secrets in their region, and the Forgotten ones in a last section, "Any depth".
 
@@ -320,9 +322,9 @@ How often a cast gives one, on average:
 
 | Rod | Secret, region 1 | Secret, region 4 | Secret, region 8 | Any Forgotten, region 1 |
 | --- | --- | --- | --- | --- |
-| Dockside | 1 in 14,000 | 110,000 | millions | 1 in 530,000 |
-| Foundry | 1 in 5,200 | 10,000 | 110,000 | 1 in 195,000 |
-| First Light | 1 in 2,900 | 5,700 | 17,000 | 1 in 108,000 |
+| Dockside | 1 in 14,000 | 45,000 | 360,000 | 1 in 520,000 |
+| Foundry | 1 in 5,100 | 8,100 | 16,000 | 1 in 195,000 |
+| First Light | 1 in 2,800 | 4,500 | 8,200 | 1 in 108,000 |
 
 ### Fishing layers
 
@@ -376,51 +378,52 @@ Region 1 values:
 
 | | Common | Uncommon | Rare | Epic | Legendary | Mythic | Secret |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Income per second | $1 | $3 | $8 | $25 | $90 | $400 | $2,500 |
-| Chance when power is 1 | 71% | 21% | 5.7% | 1.1% | 0.2% | 0.04% | 0.007% |
+| Income per second | $2 | $5 | $14 | $40 | $130 | $500 | $3,000 |
+| Sells for this much of its income | 10 minutes | 15 minutes | 30 minutes | 1 hour | 2 hours | 4 hours | 8 hours |
+| Chance when power is 1 | 68% | 24% | 6.2% | 1.2% | 0.2% | 0.03% | 0.007% |
 
 Each region deeper:
 
 - income x3
-- about 3 to 4 times as much [luck](#luck) needed for the same chances
+- about twice as much [luck](#luck) needed for the same chances
 
 Rules behind the table:
 
-- Sell price = 60 seconds of that fish's income, like in Allison's reference screenshot.
+- **Selling is worth it, most of all for rare fish** (asked for by Kai on December 27, 2026). It was 60 seconds of income for every fish, from Allison's reference screenshot. Now cashing in a rare catch can pay for the next upgrade, while keeping it earns more in the long run. Forgotten ones also sell for 8 hours. The numbers are proposed: `Shops.SellSeconds` in `src/Shared/GameConfig.luau`.
 - The Forgotten ones are rolled first, then Secret. If neither hits, the other rarities share the rest, as explained under [Luck](#luck).
 
-Example: Whisker is Epic in region 2, so it earns $75 per second.
+Example: Whisker is Epic in region 2, so it earns $120 per second and sells for $432K.
 
 ### Anchors
 
 **Decided:** they're sold on the training billboard, and each one costs a lot more than the last.
 
-**Asked for by Kai on December 27, 2026:** there are 20 anchors, and each one feels like a big upgrade. The numbers are proposed. Each gives about 1.6 times as much training as the last and costs about 2 to 3 times as much.
+**Asked for by Kai on December 27, 2026:** there are 20 anchors, and each one feels like a big upgrade. The numbers are proposed. Each gives about 1.6 times as much training as the last and costs about 2 to 3 times as much, and more for the first ones.
 
 **Every anchor is a whole [station](#how-it-works-now-prototype)** with its own crane, anchor and rope. Names and looks are Kai's: [`anchor-stations.png`](../concept_art/training/anchor-stations.png).
 
 | | Anchor | Training every 3 seconds | Price |
 | --- | --- | --- | --- |
 | 1 | Dockside | 1 | Free |
-| 2 | Bamboo | 2 | $200 |
-| 3 | Lifeguard | 3 | $650 |
-| 4 | Marina | 5 | $2K |
-| 5 | Canopy | 8 | $6K |
-| 6 | Driftglass | 13 | $17K |
-| 7 | Salvage | 20 | $45K |
-| 8 | Regalia | 32 | $120K |
-| 9 | Afterglow | 50 | $320K |
-| 10 | Moonrise | 80 | $850K |
-| 11 | Pressure | 130 | $2.2M |
-| 12 | Rift | 200 | $6M |
-| 13 | Foundry | 320 | $15M |
-| 14 | Glacier | 500 | $40M |
-| 15 | Tempest | 800 | $100M |
-| 16 | Magma | 1,300 | $240M |
-| 17 | Supernova | 2,000 | $550M |
-| 18 | Void | 3,200 | $1.2B |
-| 19 | Event Horizon | 5,000 | $2.4B |
-| 20 | First Light | 8,000 | $3.5B |
+| 2 | Bamboo | 2 | $150 |
+| 3 | Lifeguard | 3 | $1.8K |
+| 4 | Marina | 5 | $9K |
+| 5 | Canopy | 8 | $40K |
+| 6 | Driftglass | 13 | $140K |
+| 7 | Salvage | 20 | $430K |
+| 8 | Regalia | 32 | $1.3M |
+| 9 | Afterglow | 50 | $3.3M |
+| 10 | Moonrise | 80 | $8M |
+| 11 | Pressure | 130 | $22M |
+| 12 | Rift | 200 | $65M |
+| 13 | Foundry | 320 | $180M |
+| 14 | Glacier | 500 | $400M |
+| 15 | Tempest | 800 | $850M |
+| 16 | Magma | 1,300 | $2B |
+| 17 | Supernova | 2,000 | $4B |
+| 18 | Void | 3,200 | $8B |
+| 19 | Event Horizon | 5,000 | $15B |
+| 20 | First Light | 8,000 | $28B |
 
 The numbers are `Anchors` in `src/Shared/GameConfig.luau`. Saves use the place in that list, so add new ones only at the end.
 
@@ -430,27 +433,27 @@ The numbers are `Anchors` in `src/Shared/GameConfig.luau`. Saves use the place i
 
 Better rods have more and better dice, which give more [luck](#luck). Luck comes only from the dice. The effects on a rod are only for looks.
 
-**Proposed:** the prices and the dice. Each rod costs about 3 to 5 times as much as the last.
+**Proposed:** the prices and the dice. After the first two, each rod costs about 3 to 6 times as much as the last.
 
 | Rod | Meant to be bought in | Price | Dice | Average luck |
 | --- | --- | --- | --- | --- |
 | Dockside | 1. Coral Reef | Free | 1 silver | x3.5 |
-| Surge | 1. Coral Reef | $250 | 1 gold | x4.5 |
-| Eclipse | 1. Coral Reef | $1K | 2 silver | x12 |
-| Canopy | 2. Kelp Forest | $3.5K | 1 gold, 1 silver | x16 |
-| Driftglass | 2. Kelp Forest | $12K | 2 gold | x20 |
-| Salvage | 3. Sunken City | $40K | 3 silver | x43 |
-| Regalia | 3. Sunken City | $125K | 1 gold, 2 silver | x55 |
-| Afterglow | 4. Midnight Zone | $400K | 2 gold, 1 silver | x71 |
-| Moonrise | 4. Midnight Zone | $1.2M | 3 gold | x91 |
-| Pressure | 5. The Abyss | $4M | 1 gold, 3 silver | x193 |
-| Rift | 5. The Abyss | $13M | 2 gold, 2 silver | x248 |
-| Foundry | 6. Volcanic Trench | $45M | 4 gold | x410 |
-| Supernova | 6. Volcanic Trench | $175M | 2 gold, 3 silver | x868 |
-| Event Horizon | 7. The Void | $750M | 5 gold | x1,845 |
-| First Light | 8. Unknown | $4B | 6 gold | x8,304 |
+| Surge | 1. Coral Reef | $400 | 1 gold | x4.5 |
+| Eclipse | 2. Kelp Forest | $4K | 2 silver | x12 |
+| Canopy | 3. Sunken City | $25K | 1 gold, 1 silver | x16 |
+| Driftglass | 3. Sunken City | $110K | 2 gold | x20 |
+| Salvage | 4. Midnight Zone | $400K | 3 silver | x43 |
+| Regalia | 4. Midnight Zone | $1.5M | 1 gold, 2 silver | x55 |
+| Afterglow | 5. The Abyss | $5M | 2 gold, 1 silver | x71 |
+| Moonrise | 5. The Abyss | $17M | 3 gold | x91 |
+| Pressure | 6. Volcanic Trench | $60M | 1 gold, 3 silver | x193 |
+| Rift | 6. Volcanic Trench | $200M | 2 gold, 2 silver | x248 |
+| Foundry | 7. The Void | $650M | 4 gold | x410 |
+| Supernova | 8. Unknown | $2.2B | 2 gold, 3 silver | x868 |
+| Event Horizon | 8. Unknown | $8B | 5 gold | x1,845 |
+| First Light | 8. Unknown | $28B | 6 gold | x8,304 |
 
-- The region is only a hint for the pace. Players can buy and use any rod anywhere. The region on the card in the [rod shop](#shops-prototype) is worked out from the dice, so it can be another one.
+- The region is only a hint for the pace. Players can buy and use any rod anywhere. The card in the [rod shop](#shops-prototype) shows the same region, worked out from the dice.
 - Early rods are cheap next to what a good pond earns. Test the prices with real players.
 - Regalia and Foundry have the dice of the old test rods Reef and Leviathan. Old saves get the new rod with the same dice: Twig became Dockside, Reef became Regalia and Leviathan became Foundry.
 - The numbers are `Rods` in `src/Shared/GameConfig.luau`.
@@ -459,30 +462,33 @@ Better rods have more and better dice, which give more [luck](#luck). Luck comes
 
 **Decided:** everyone starts with 6 fish slots. Each purchase on the fish limit billboard gives 1 more, up to 20, and costs a lot more than the last.
 
-**Proposed:** the first costs $500, and each one after that costs 2.8 times as much. All 14 together cost about $510M.
+**Proposed:** the first costs $1.5K, and each one after that costs 3.3 times as much. All 14 together cost about $12B.
 
 | Fish slots | 7 | 8 | 9 | 10 | 12 | 14 | 16 | 18 | 20 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Price | $500 | $1.4K | $3.9K | $11K | $86K | $670K | $5.3M | $41M | $330M |
+| Price | $1.5K | $5K | $16K | $54K | $590K | $6.4M | $70M | $760M | $8.3B |
 
 The numbers are `Upgrades.FishLimit` in `src/Shared/GameConfig.luau`.
 
 ### Expected pace
 
-From a simple simulation on December 27, 2026, not real players. It assumes half the time is spent training and half fishing, 25 seconds for each cast, x2 now and then, and always buying the cheapest upgrade. It leaves out offline income.
+**Asked for by Kai on December 27, 2026:** getting to the end takes many hours of real play, up to a few days, but the start is fast, so nobody gives up.
+
+From a simple simulation, not real players. It assumes half the time is spent training and half fishing, 25 seconds for each cast, x2 now and then, always buying the cheapest upgrade, and selling what doesn't fit in the pond. It leaves out offline income.
 
 | End of region | Time played | Anchor | Rod |
 | --- | --- | --- | --- |
-| 1. Coral Reef | 2 minutes | 2 | 1 |
-| 2. Kelp Forest | 8 minutes | 4 | 4 |
-| 3. Sunken City | 18 minutes | 6 | 5 |
-| 4. Midnight Zone | 40 minutes | 9 | 8 |
-| 5. The Abyss | 1 hour 30 minutes | 11 | 10 |
-| 6. Volcanic Trench | 3 hours | 14 | 11 |
-| 7. The Void | 5 hours 40 minutes | 16 | 13 |
-| 8. Unknown, 8,000 m | 11 hours | 20 | 14 |
+| 1. Coral Reef | 2 minutes | 2 | 2 |
+| 2. Kelp Forest | 9 minutes | 4 | 3 |
+| 3. Sunken City | 24 minutes | 6 | 5 |
+| 4. Midnight Zone | 1 hour | 9 | 7 |
+| 5. The Abyss | 2 hours 25 minutes | 11 | 10 |
+| 6. Volcanic Trench | 5 hours | 14 | 11 |
+| 7. The Void | 10 hours 40 minutes | 17 | 13 |
+| 8. Unknown, 8,000 m | 20 hours 30 minutes | 20 | 15 |
 
-The last rod, First Light, comes after about 12 hours.
+- Lucky players need about 17 hours and unlucky ones 23. The last rod comes after about 17.
+- Selling what doesn't fit in the pond brings in about 14% of all money. Selling every fish is faster in the first hours, but slower in the end: about 25 hours.
 
 ## Map (Layout A)
 
@@ -511,7 +517,7 @@ How the game uses it. Which stall is which shop, and where things stand, is prop
 - Players spawn in the south, between two stalls, and look over the hole at the waterfalls. The red stall is the rod shop and the blue one the sell shop.
 - Mountains and islands stand all around on the horizon (asked for by Kai on December 27, 2026). Only for looks, and nobody can reach them.
 - A dark shape crosses the hole now and then, and a school of tiny fish flees from it. Only for looks.
-- Players wade in the water. Every dock has a ladder, steps lead out of the sea, and a step leads out of each pen.
+- **Players can't step into the hole, the streams or the sea, only into the pens** (asked for by Kai on December 27, 2026). Invisible walls along the shore stop them: `Workspace.Map.WaterWalls`, made by [`studio_water_walls.luau`](../../.claude/skills/build-map/scripts/studio_water_walls.luau). Anyone who gets into the water anyway returns to the spawn (`src/Server/WaterGuard.server.luau`).
 - The hole is 120 studs wide and the island 200. Kai went back to this size on December 26, 2026, after trying it 35% bigger, but wanted to keep the pens at least as big as they were then. They are now 11% wider than that.
 - Palms and flowers lean in a wind that rolls over the island, and the water flows calmly.
 - It's built by the [build-map skill](../../.claude/skills/build-map/SKILL.md). To change it, edit [`beacon_falls.py`](../../.claude/skills/build-map/maps/beacon_falls.py).
@@ -607,7 +613,7 @@ Allison asked for both on December 25, 2026, with screenshots of the sell and gu
 - After closing a panel with the X, it opens again once the player steps out and back in.
 - **Sell shop:** lists the fish in the hotbar and backpack, most valuable first. Players sell one, or everything with Sell all. "Equipped" covers both fish in the pond, which aren't in the list, and the fish in the player's hand, which shows "In hand".
 - **Rod shop:** one card per rod with its dice, cheapest first. A new rod is equipped right away.
-- **Best for:** the deepest region where the rod's average [luck](#luck) is at least what the region needs halfway down. It's worked out from the dice, so it follows any change to them.
+- **Best for:** the deepest region where the rod's average [luck](#luck) is at least what the region needs at its top. It's worked out from the dice, so it follows any change to them.
 - A rod's rarity is only for looks. Every rod has its own model and its own bobber. The bobbers get cooler with every rod, from a plain red and white one to one with wings and a halo, and the same bobber flies and sinks in a cast (asked for by Kai).
 - **Rod models:** they come from the [`stud-modeling` skill](../../.claude/skills/stud-modeling/SKILL.md) and are in `ReplicatedStorage.ToolModels.Rods`. `src/Shared/RodModel.luau` makes a rod, and `src/Client/RodMotion.local.luau` turns its reel and moves its glowing parts. The numbers are `RodMotion` and, for the line in a cast, `CastLine` in `GameConfig`.
 - The server checks that the player is in the shop. The code is `ShopService` and `ShopController`, and the numbers are `Shops` and `Rods` in `src/Shared/GameConfig.luau`.

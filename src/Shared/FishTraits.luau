@@ -77,7 +77,8 @@ end
 
 -- Doubloons for selling it.
 function FishTraits.sellPriceOf(fish: Instance): number
-	return FishTraits.incomeOf(fish) * GameConfig.Shops.SellSeconds
+	local rarity = GameConfig.Fish[(FishTraits.of(fish))].Rarity
+	return FishTraits.incomeOf(fish) * GameConfig.Shops.SellSeconds[rarity]
 end
 
 -- "Gold Minnow"

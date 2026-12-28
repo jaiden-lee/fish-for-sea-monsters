@@ -301,8 +301,6 @@ function CastLaunch.plunge(cutscene: any, depth: number, onDepth: (number) -> ()
 		local entered = math.min(math.floor(done) + 1, #stretches)
 		if entered > region then
 			region = entered
-			-- It falls along with the hook. If it stayed behind, the camera would fly through it.
-			cutscene:effect("RegionGate", bobber.Position, { Color = GameConfig.Regions[region].Water:Lerp(Palette.World.Foam, 0.35), On = bobber })
 			tail.stop()
 			tail = Vfx.start("PlungeTrail", bobber, { Scale = cutscene.scale })
 		end
