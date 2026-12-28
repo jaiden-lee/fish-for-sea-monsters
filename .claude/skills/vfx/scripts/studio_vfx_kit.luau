@@ -14,6 +14,7 @@ local ORIGIN = {
 	CloudBank = { -0.0141, -0.2183, -0.0429 },
 	Cocoon = { 0.0421, -0.0268, 0.027 },
 	ColumnFoam = { 0.0082, -0.5, -0 },
+	Coral = { 0.0072, -0.4254, -0.0094 },
 	Corona = { 0, -0, -0.0235 },
 	Crack = { -0.0206, 0.0185, -0 },
 	CrownFoam = { 0.0226, -0.5, -0.0051 },
@@ -47,7 +48,8 @@ local ORIGIN = {
 	SeaArch = { 0.0024, -0.4689, -0.0004 },
 	Shard = { 0, -0.2143, -0 },
 	ShardRing = { 0.0361, -0.3955, 0.0216 },
-	Shell = { 0, 0.3275, -0.5 },
+	Shell = { 0, 0.3221, -0.5 },
+	ShellInside = { 0, 0.9083, -0.5458 },
 	ShockRing = { 0, -0.5, -0 },
 	SpeedLine = { 0, -0, -0 },
 	SpikeBurst = { 0.0812, -0.0812, 0.0812 },
@@ -68,7 +70,7 @@ local ORIGIN = {
 -- Neon ignores it, so CatchShow takes it off the glowing copies.
 local STUDS = "rbxassetid://114448604728842"
 local STUDDED = {
-	Shell = true, Tentacle = true, LionHead = true, LionMuzzle = true, LionJaw = true, ManeLock = true, ManeLockLeft = true,
+	Shell = true, ShellInside = true, Coral = true, Tentacle = true, LionHead = true, LionMuzzle = true, LionJaw = true, ManeLock = true, ManeLockLeft = true,
 	ChainLink = true, IsleRock = true, IsleGrass = true, IsleTrunk = true, IsleBloom = true, SeaArch = true,
 }
 -- WATER of make_vfx_meshes.py. Its picture has the studs and colors of the map's water, and white at the top.

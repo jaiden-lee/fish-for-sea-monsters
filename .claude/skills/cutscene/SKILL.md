@@ -24,7 +24,7 @@ Write this down before any code, with a time for each:
 4. **Hit:** one big shape, sound, shake and zoom at the same moment.
 5. **Settle:** everything slows down, and the fish is clear to see.
 
-- One idea per scene that you can say in a sentence: "a clam opens", "tentacles crush a crystal".
+- One idea per scene that you can say in a sentence: "small clams give a big one their pearls", "tentacles crush a crystal".
 - Rarer means another idea, place and rhythm, not only more bits. Epic is 2 to 3 seconds, Legendary 4, Mythic 5, Secret 6 to 7, Forgotten 8 to 9.
 - Don't show the rarity early, and never change what the server decided.
 - Check `GAME_DESIGN.md` for a reveal idea of that creature first.
@@ -126,6 +126,7 @@ An empty background makes a big moment feel small. The First Tide is the example
 - **Neon in a light color turns white.** For big things use `SmoothPlastic`, or mix the color with `Ink`.
 - **A glowing ring covered the fish.** The camera was inside it. See `near` above.
 - **A dark fish in front of a dark sky** can't be seen. Give it some `heat`.
-- **Pieces crossed when closed,** like the clam. Move each half by the height of its rim.
+- **You could see through the closed clam.** The halves met at one point and were moved apart so they wouldn't cross. Model halves with a straight hinge and rims that fit into each other, and put a light inside.
+- **The color of a mutation showed too early.** `stage.glow` is the mutation's color, so don't use it for something that always has its own color, like the golden clam.
 - **The island showed in the empty place** after a deep cast, because that place was counted from the hook. It's now always at `VoidHeight`. Test every scene from the deepest region too.
 - **Effects didn't play in the empty place,** because they check how far away the camera is. `stage:void` moves the camera along.

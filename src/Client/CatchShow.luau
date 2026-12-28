@@ -1,7 +1,7 @@
 --!strict
 -- The animation before a special catch is shown. Epic has the first one, and every rarity after that is longer and bigger:
 --   Epic       a bubble that beats like a heart and bursts
---   Legendary  a golden clam rises, shakes and opens
+--   Legendary  small clams give their pearls to a golden one, until it opens
 --   Mythic     tentacles crush a giant crystal in a thunderstorm
 --   Secret     three rings lock into a gate, and something comes out of it
 --   Forgotten  the world breaks like glass, and then each creature has its own
@@ -510,27 +510,46 @@ function SHOWS.Epic(stage: any): Show
 end
 
 ---------------------------------------------------------------------------
--- Legendary: a golden clam comes up from below. Light leaks out every time it shakes, until it opens.
+-- Legendary: a golden clam rises on its own little reef. Three small clams open and give it their pearls. Each one shakes it and more light
+-- leaks out, until it opens and all the pearls dance around the fish.
 function SHOWS.Legendary(stage: any): Show
-	local shells = stage:pieceList(2, "Shell", stage.glow)
-	local linings = stage:pieceList(2, "Shell", PEARL)
-	local rays = { stage:piece("RayFan", BUTTER, true, 0.68), stage:piece("RayFan", PEARL, true, 0.9) }
-	local pearl = stage:piece("Globe", BUTTER, true)
-	local SHAKES, OPEN = { 1.35, 1.95, 2.5 }, 3.05
+	local DEEP = Palette.Map.DeepWater:Lerp(INK, 0.55)
+	local shells, linings = stage:pieceList(2, "Shell", Palette.Map.Lantern), stage:pieceList(8, "ShellInside", PEARL:Lerp(Palette.World.CoralPink, 0.35))
+	table.move(stage:pieceList(6, "Shell", Palette.World.CoralPink), 1, 6, 3, shells) -- the small ones
+	local light = stage:piece("Globe", BUTTER, true)
+	local rays = { stage:piece("RayFan", BUTTER, true, 0.76), stage:piece("RayFan", PEARL, true, 0.92) }
+	local beams = stage:pieceList(4, "LightCone", BUTTER, true, 0.9)
+	local ribbons = { stage:piece("Helix", BUTTER, true, 0.5), stage:piece("Helix", PEARL, true, 0.72) }
+	local rock, sand = stage:piece("IsleRock", Palette.Map.Cliff:Lerp(INK, 0.35)), stage:piece("IsleGrass", Palette.Map.Sand:Lerp(INK, 0.2))
+	local pearls = stage:pieceList(12, "Globe", PEARL, true)
+	local corals = {}
+	local HUES = { Palette.World.CoralPink, Palette.Map.Shallows, Palette.Map.Lantern } -- never stage.glow, or it gives the mutation away
+	-- Around the clam: angle, distance and size. The camera comes from about 25 degrees, so the front stays low and open.
+	local REEF = { { 122, 13, 1.25 }, { 150, 14, 1.7 }, { 178, 13, 1.35 }, { 205, 14, 1.75 }, { 232, 13.5, 1.3 }, { 258, 13, 1.05 }, { 285, 14, 0.8 }, { 100, 14.5, 0.8 }, { 0, 13.5, 0.5 }, { 58, 14.5, 0.5 } }
+	for index in REEF do
+		corals[index] = stage:piece("Coral", HUES[index % 3 + 1])
+	end
+	local GIVERS = { { 84, 12.5 }, { -36, 12.5 }, { 27, 13.5 } } -- where the small clams sit
+	local SHAKES, OPEN, FLY = { 1.6, 2.2, 2.75 }, 3.35, 0.5
+	local BIG = 1.6
 
-	-- open is in degrees. The hinge is behind the fish.
-	local function clam(base: CFrame, open: number, size: number)
-		local hinge = base * CFrame.new(0, 0, 7.5)
+	-- number 1 is the giant one. open is in degrees, around the hinge at its back.
+	local function clam(number: number, hinge: CFrame, open: number, size: number)
 		local flip = turn(0, 180, 0)
-		local rim = CFrame.new(0, -1.05 * size, 0) -- so the halves touch instead of crossing
-		local bottom = hinge * turn(-open * 0.12, 0, 0) * flip * rim
-		local top = hinge * turn(open * 0.88, 0, 0) * flip * turn(0, 0, 180) * rim
-		stage:put(shells[1], bottom, size)
-		stage:put(shells[2], top, size)
-		-- The inside is the same shell, a bit smaller, in another color.
-		local inner = CFrame.new(0, 0.06 * size, 0.35 * size)
-		stage:put(linings[1], bottom * inner, Vector3.new(0.93, 0.9, 0.93) * size)
-		stage:put(linings[2], top * inner, Vector3.new(0.93, 0.9, 0.93) * size)
+		local bottom, top = hinge * turn(-open * 0.12, 0, 0) * flip, hinge * turn(open * 0.88, 0, 0) * flip * turn(0, 0, 180)
+		stage:put(shells[number * 2 - 1], bottom, size)
+		stage:put(shells[number * 2], top, size)
+		local raised = CFrame.new(0, 0.3 * size, 0) -- so no gold shows through the lining
+		stage:put(linings[number * 2 - 1], bottom * raised, size)
+		stage:put(linings[number * 2], top * raised, size)
+	end
+	local function around(angle: number, far: number, height: number): CFrame -- looks away from the middle
+		return turn(0, -angle, 0) * CFrame.new(0, height, -far)
+	end
+	-- All pearls on two leaning rings around the fish.
+	local function orbit(index: number, t: number, far: number): CFrame
+		local lean = if index % 2 == 0 then 24 else -24
+		return turn(lean, 0, lean * 0.6) * turn(0, index * 30 + t * (if index % 2 == 0 then 70 else -55) * stage.calm, 0) * CFrame.new(far, 0, 0)
 	end
 	local function shake(index: number)
 		return function()
@@ -541,64 +560,128 @@ function SHOWS.Legendary(stage: any): Show
 			Sfx.play("Creak", 0.5 + 0.2 * index, 0.75 + 0.12 * index)
 		end
 	end
+	local function give(index: number)
+		return function()
+			local spot = around(GIVERS[index][1], GIVERS[index][2], -4)
+			stage:effect("ShowBeat", spot.Position, 0.35, BUTTER)
+			Sfx.play("LinePop", 0.8, 0.9 + 0.15 * index)
+			Sfx.play("Lunge", 0.5, 1.1 + 0.12 * index)
+		end
+	end
 	return {
-		Length = 4.5,
-		Hits = { { SHAKES[3], 0.5 }, { OPEN, 1.1 }, { 4.15, 0.5 } },
+		Length = 4.8,
+		Hits = { { SHAKES[3], 0.5 }, { OPEN, 1.1 }, { 4.45, 0.5 } },
 		Cues = {
 			{ At = 0.05, Run = function()
 				Sfx.play("SceneStart")
 				Sfx.play("Rise", 1, 0.95)
-				stage:effect("ShowBubbles", Vector3.new(0, -14, 0), 2)
+				Sfx.play("Surge", 0.6, 0.8)
+				stage:effect("ShowBubbles", Vector3.new(0, -14, 0), 2.4)
 			end },
-			{ At = 0.9, Run = function()
-				stage:effect("ShowBubbles", Vector3.new(0, -4, 0), 1.6)
+			{ At = 0.75, Run = function()
+				stage:effect("ShowBubbles", Vector3.new(0, -5, 0), 2)
 			end },
+			{ At = SHAKES[1] - FLY, Run = give(1) },
 			{ At = SHAKES[1], Run = shake(1) },
+			{ At = SHAKES[2] - FLY, Run = give(2) },
 			{ At = SHAKES[2], Run = shake(2) },
+			{ At = SHAKES[3] - FLY, Run = give(3) },
 			{ At = SHAKES[3], Run = shake(3) },
+			{ At = OPEN - 0.35, Run = function()
+				stage:effect("ShowInhale", Vector3.zero, 1.2)
+			end },
 			{ At = OPEN, Run = function()
 				stage:shake(1.2, 12)
 				stage:effect("ShowOpen", Vector3.zero, 1.3)
+				stage:effect("ShowBubbles", Vector3.new(0, -3, 0), 2.2)
 				Sfx.play("BiteBoom")
 				Sfx.play("LuckDone")
 				Sfx.play("Creak", 1.2, 0.6)
 				Sfx.play("Sweep", 0.8, 1.2)
 			end },
-			{ At = 4.15, Run = function()
+			{ At = 4.45, Run = function()
 				stage:effect("ShowBurst", Vector3.new(0, 4, 0), 1.3)
 				stage:shake(1, 8)
 				Sfx.play("BiteBoom", 0.8, 1.2)
 			end },
 		},
 		Update = function(t)
+			stage:dim(0.85 * smooth(t, 0, 0.9), DEEP)
 			local rise = smooth(t, 0, 1.15, Style.Back, Direction.Out)
-			local open, shiver = 0, 0
+			local wide = smooth(t, OPEN, OPEN + 0.7, Style.Back, Direction.Out)
+			local sink = smooth(t, OPEN, OPEN + 0.9)
+			local hold = smooth(t, OPEN - 0.4, OPEN - 0.02, Style.Quad, Direction.In) * (1 - wide) -- it presses shut right before
+			local open, shiver = 0, 0.9 * hold
 			for index, at in SHAKES do
-				open += (3 + 4 * index) * kick(t, at, 5)
+				open += (4 + 4 * index) * kick(t, at, 5)
 				shiver += (0.6 + 0.25 * index) * kick(t, at, 5)
 			end
-			local wide = smooth(t, OPEN, OPEN + 0.7, Style.Back, Direction.Out)
-			open += 98 * wide
-			local base = CFrame.new(math.sin(t * 60) * 0.25 * shiver, mix(-34, -1, rise) - 5 * smooth(t, OPEN, OPEN + 0.9), 0)
-				* turn(0, mix(-70 * stage.calm, 0, smooth(t, 0, 1.3, Style.Quad, Direction.Out)), math.sin(t * 47) * 2.5 * shiver)
-			clam(base, open, 1.6)
+			open = (open + 1.5 + math.sin(t * 5)) * (1 - hold) * (1 - wide) + 100 * wide
+			local swing = mix(-70 * stage.calm, 0, smooth(t, 0, 1.4, Style.Quad, Direction.Out))
+			local reef = turn(0, swing, 0) + Vector3.new(0, mix(-40, -1, rise) - 5 * sink, 0)
+			local base = reef * CFrame.new(math.sin(t * 60) * 0.25 * shiver, 0, 0) * turn(0, 0, math.sin(t * 47) * 2 * shiver)
+			clam(1, base * CFrame.new(0, 0, 7.5), open, BIG * (1 - 0.05 * hold))
+			-- Light fills the closed clam, so nothing shows through it, and leaves with the fish.
+			stage:put(light, base * CFrame.new(0, 0.3, 0), Vector3.new(1.95, 0.42, 1.2) * (1 - smooth(t, OPEN, OPEN + 0.25)))
 
-			local out = smooth(t, OPEN + 0.15, 4.3, Style.Quint, Direction.Out)
-			stage:put(pearl, base, 0.35 * (1 - wide) * math.min(shiver, 1))
-			stage:fish(CFrame.new(0, mix(base.Y, 2.5, out), 0) * turn(0, 360 * stage.calm * (1 - out) + 20, 0), mix(0.35, 1, out) * smooth(t, OPEN - 0.05, OPEN + 0.2), smooth(t, 3.9, 4.5, Style.Quad, Direction.In))
+			local ground = reef * CFrame.new(0, -8.6, 0)
+			stage:put(rock, ground, Vector3.new(3.1, 2.2, 3.1))
+			stage:put(sand, ground, Vector3.new(3.1, 1.6, 3.1))
+			for index, spot in REEF do
+				local grown = smooth(t, 0.35 + index * 0.06, 1 + index * 0.06, Style.Back, Direction.Out)
+				local blown = kick(t, OPEN, 2.5) * 16 -- the opening pushes them away for a moment
+				stage:put(corals[index], ground * around(spot[1], spot[2], 1.2) * turn(-blown + 3 * math.sin(t * 1.6 + index), index * 75, 3 * math.sin(t * 1.3 + index * 2)), spot[3] * grown)
+			end
+			for index, spot in GIVERS do
+				local at = SHAKES[index] - FLY
+				local grown = smooth(t, 0.55 + index * 0.1, 1.1 + index * 0.1, Style.Back, Direction.Out)
+				local gape = 75 * smooth(t, at - 0.12, at + 0.25, Style.Back, Direction.Out) + 5 * math.sin(t * 3 + index * 2)
+				local seat = ground * around(spot[1], spot[2], 4.1) * CFrame.new(0, 0, 2)
+				clam(index + 1, seat, math.max(gape, 0), 0.5 * grown)
+				-- Its pearl jumps in a high arc into the big clam.
+				if t < OPEN then
+					local flown = smooth(t, at, SHAKES[index], Style.Quad, Direction.In)
+					local from, to = (seat * CFrame.new(0, 0.2, -2)).Position, (base * CFrame.new(0, 0, -4)).Position
+					stage:put(pearls[index], CFrame.new(from:Lerp(to, flown) + Vector3.new(0, 9 * math.sin(math.pi * flown), 0)), if flown < 1 then 0.22 * grown else 0)
+				end
+			end
+
+			local out = smooth(t, OPEN + 0.15, 4.6, Style.Quint, Direction.Out)
+			local middle = Vector3.new(0, mix(base.Y, 2.5, out), 0)
+			stage:fish(CFrame.new(middle) * turn(0, 360 * stage.calm * (1 - out) + 20, 0), mix(0.35, 1, out) * smooth(t, OPEN - 0.05, OPEN + 0.2), smooth(t, 4.2, 4.8, Style.Quad, Direction.In))
+			if t >= OPEN then
+				for index, pearl in pearls do
+					local thrown = smooth(t, OPEN + index * 0.015, OPEN + 0.7 + index * 0.015, Style.Quint, Direction.Out)
+					stage:put(pearl, CFrame.new(middle) * orbit(index, t, 11 * thrown), (0.12 + 0.03 * (index % 3)) * thrown)
+				end
+			end
+			for index, ribbon in ribbons do
+				local high = 1.5 * smooth(t, OPEN + 0.1 * index, OPEN + 0.6 + 0.1 * index, Style.Quint, Direction.Out)
+				local width = 1.9 + 0.35 * index + 1.2 * smooth(t, 4.2, 4.8, Style.Quad, Direction.In)
+				stage:put(ribbon, base * turn(0, t * (if index == 1 then 260 else -200) * stage.calm, 0), if high > 0 then Vector3.new(width, high, width) else 0)
+			end
+			for index, beam in beams do -- sunlight from above, behind everything
+				local side = index * 13 - 32
+				local grown = smooth(t, 0.2 + index * 0.12, 1.2 + index * 0.12)
+				stage:put(beam, turn(0, -24, 0) * CFrame.new(side, 25, 17 + 2 * (index % 2)) * turn(0, 0, 180 + side * 0.25 + 5 * math.sin(t * 0.9 + index * 2)), Vector3.new(1.5, 3.4, 0.5) * grown)
+			end
 			for index, fan in rays do
 				-- So long that their ends are never in the picture.
 				local grown = (if index == 1 then 15 else 13) * smooth(t, OPEN, OPEN + 0.5, Style.Back, Direction.Out)
-				stage:put(fan, stage:behind(11 + index) * turn(0, 0, t * (if index == 1 then 25 else -35)), grown)
+				stage:put(fan, stage:behind(18 + index) * turn(0, 0, t * (if index == 1 then 25 else -35)), grown)
 			end
-			local near = smooth(t, 1.1, 2.9)
-			local back = smooth(t, OPEN, 4.2, Style.Quint, Direction.Out)
-			stage:look(mix(60 * stage.calm, 24, smooth(t, 0, 3)), mix(0.05, 0.3, near), mix(17, 12, near) + 6 * back, Vector3.new(0, mix(-4, 0, rise) + 2 * back, 0))
+			local near = smooth(t, 1.1, 3.2)
+			local back = smooth(t, OPEN, 4.5, Style.Quint, Direction.Out)
+			stage:look(mix(64 * stage.calm, 22, smooth(t, 0, 3.3)), mix(0.1, 0.32, near), mix(18, 12.5, near) + 6 * back, Vector3.new(0, mix(-5, -1, rise) + 2.5 * back, 0), 1.7)
 		end,
-		-- The open clam waits under the fish, closes a bit and sinks.
+		-- The open clam waits under the fish, closes a bit and sinks. The pearls keep circling until then.
 		After = function(t)
 			local sink = gone(t)
-			clam(CFrame.new(0, -8 + 0.3 * math.sin(t * 1.2) - 26 * sink * sink, -1), 128 + 2 * math.sin(t * 1.5) - 80 * sink, if sink < 1 then 1.05 else 0)
+			stage:dim(0.55 * (1 - sink), DEEP)
+			clam(1, CFrame.new(0, -8 + 0.3 * math.sin(t * 1.2) - 26 * sink * sink, 6.5), 118 + 2 * math.sin(t * 1.5) - 80 * sink, if sink < 1 then 1.05 else 0)
+			for index, pearl in pearls do
+				stage:put(pearl, orbit(index, t, 10), (0.1 + 0.02 * (index % 3)) * (1 - sink))
+			end
 		end,
 	}
 end

@@ -84,7 +84,8 @@ Made for the catch animations in `CatchShow.luau`, but free to use anywhere:
 | `OrbitRing`, `Corona`, `LightCone` | A slim ring with gems, flames around a black sun, a beam of light |
 | `Globe` | A smooth ball. It also shows from the inside, as a sky |
 | `Crack`, `Pane` | Breaking glass and its splinters |
-| `Shell`, `Cocoon` | Half a giant clam with its hinge as the origin, and a giant crystal |
+| `Shell`, `ShellInside`, `Cocoon` | Half a giant clam with its hinge as the origin, its pearly lining, and a giant crystal. Two halves turned over fit without a gap |
+| `Coral` | Round branches that fork, standing on its origin |
 | `ChainLink`, `BigHook` | A chain and a hook |
 | `Lion…` and `ManeLock` | A lion's head with a jaw that opens, and one lock of its mane |
 | `IsleRock`, `IsleGrass`, `IsleTrunk`, `IsleBloom` | A floating island with a cherry tree, in four colors. They share one origin |

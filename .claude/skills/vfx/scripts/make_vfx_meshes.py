@@ -202,14 +202,24 @@ def SpeedLine(): return [stack([(.02, -5), (.32, -2.4), (.5, 1.8), (.34, 4), (.0
 
 
 # For the big catches, played by src/Client/CatchShow.luau
+# Half of a giant clam, open side up. Its straight back edge is the hinge and the Origin, and it reaches along Y. The rim is an odd wave: the other
+# half is this one turned over, so the two fit into each other without a gap. Don't change one side of it only.
+def shell_loop(s, deep, up):
+    """One loop around the shell: s is 0 in the middle and 1 at the rim. deep is how far down the bowl goes."""
+    loop = []
+    for i in range(48):
+        a = tau * i / 48; c, k = cos(a), sin(a); y = 4.6 + (5.4 * k if k > 0 else -4.6 * abs(k) ** .45); x = 7 * (abs(c) ** .8 if k < 0 else abs(c)) * (1 if c > 0 else -1)
+        px, py = x * s, 4.6 + (y - 4.6) * s; front = max(0, min(1, py / 5)); front = front * front * (3 - 2 * front); ridge = -sin(atan2(px, py + 2.5) * pi * 2.5 / 1.05); fold = abs(ridge) ** .7      # 5 folds that spread from the hinge
+        loop.append((px, 4.6 + (y - 4.6) * s * (1 + .12 * front * (fold - .5)), -deep * (1 - s ** 2.6) ** .5 * (1 + .34 * (fold - .6) * front) + .95 * front * ridge * s ** 6 + up * (1 - s ** 6)))
+    return loop
 @piece
-def Shell():                                                                        # half of a giant clam, open side up. Origin is the hinge, and it reaches along Y
-    rows = []
-    for i in range(33):
-        a = (i / 32 * 2 - 1) * 1.3; rim = 10 * (1 - .16 * abs(a / 1.3) ** 2.2) * (1 + .035 * cos(a * 17)); ridge = 1 + .1 * cos(a * 17); deep = 3.6 * cos(a * .98) ** .6
-        def at(t, up): return sin(a) * (rim * t + .5) * .8, cos(a) * rim * t, -deep * ridge * sin(pi * min(t * .98 + .02, 1)) ** .7 + up + .5 * t
-        rows.append([at(t, 0) for t in (0, .12, .32, .58, .82, 1)] + [at(t, .55) for t in (.97, .8, .56, .3, .1)])
-    return [loft(rows)]
+def Shell(): return [loft([shell_loop(s, 3.9, 0) for s in (.22, .45, .68, .86, .97, 1)] + [shell_loop(s, 3.9, .5) for s in (.93, .75, .4)])]
+@piece
+def ShellInside(): return [loft([shell_loop(s, 3.5, .5) for s in (.4, .72, .9)] + [shell_loop(s, 3.5, .8) for s in (.91, .8, .62, .4, .2)])]     # the pearly lining, same Origin
+@piece
+def Coral():                                                                        # round branches that fork, standing on its Origin
+    def branch(a, b, bow, w): a, b = Vector(a), Vector(b); return tube([a.lerp(b, t) + Vector(bow) * sin(pi * t) for t in (0, .35, .7, .93, 1)], lambda t: w * (1.1 - .25 * t) * (1 if t < .9 else .72 if t < .97 else .2), 7)
+    return [branch(*v) for v in (((0, 0, -.4), (.3, 0, 6.2), (-.4, .2, 0), .72), ((0, 0, 1.4), (-2.7, .3, 4.9), (-.7, 0, -.5), .56), ((.1, 0, 2.2), (2.6, -.4, 5.4), (.7, 0, -.5), .54), ((-1.7, .1, 2.9), (-3.5, -.6, 3.6), (0, 0, -.35), .4), ((1.9, -.2, 3.6), (3.6, .5, 4.1), (0, 0, -.35), .4), ((0, 0, 1), (.4, 2.3, 4), (0, .6, -.4), .5), ((.1, 0, 1.8), (-.5, -2.2, 4.4), (0, -.6, -.4), .48))]
 @piece
 def Cocoon():                                                                       # one giant crystal to hide something in
     return [stack([(.05, -8), (2.6, -4.6), (3.9, -1), (3.7, 2.4), (2.2, 5.8), (.05, 9)], 8, lambda a, r, z: (r * (1 + .1 * sin(a * 3 + 1)), z + .5 * sin(a * 2 + z)), True)]
@@ -392,8 +402,8 @@ def MoonMarks():                                                                
 # smooth, and water is in WATER below. One stud is STUD units in a cutscene, where the fish is 10 units long. SHOWN is how many times its own size CatchShow usually
 # shows a mesh, so change it when that changes. studio_vfx_kit.luau puts the picture Studs on them, which lies over the color.
 STUD = .8
-SHOWN = dict(Shell=1.5, Tentacle=1.55, LionHead=4.08, LionMuzzle=4.08, LionJaw=4.08, ManeLock=4.6, ManeLockLeft=4.6, ChainLink=1.13, IsleRock=1.25, IsleGrass=1.25, IsleTrunk=1.55, IsleBloom=1.6, SeaArch=2.9)
-FACING = dict(Shell=(.2, .2, 1), LionHead=(1, 2.4, .6), LionMuzzle=(.6, 4, .4), LionJaw=(.7, 1.6, 1), ManeLock=(.3, 1, .1), ManeLockLeft=(.3, 1, .1))      # the side that counts most, for a model that is seen from one side
+SHOWN = dict(Shell=1.5, ShellInside=1.5, Coral=1.5, Tentacle=1.55, LionHead=4.08, LionMuzzle=4.08, LionJaw=4.08, ManeLock=4.6, ManeLockLeft=4.6, ChainLink=1.13, IsleRock=1.25, IsleGrass=1.25, IsleTrunk=1.55, IsleBloom=1.6, SeaArch=2.9)
+FACING = dict(Shell=(.2, .2, 1), ShellInside=(.2, .2, 1), LionHead=(1, 2.4, .6), LionMuzzle=(.6, 4, .4), LionJaw=(.7, 1.6, 1), ManeLock=(.3, 1, .1), ManeLockLeft=(.3, 1, .1))      # the side that counts most, for a model that is seen from one side
 def lay_studs(bm, size, facing):
     """Lays the picture flat on every side, like wrapping a box. Neighbors agree on a side first, so the seams are clean. The picture is 2 x 2 studs."""
     uv = bm.loops.layers.uv.new("UV"); bm.faces.index_update(); n = [f.normal.copy() for f in bm.faces]; near = [{g.index for e in f.edges for g in e.link_faces} for f in bm.faces]

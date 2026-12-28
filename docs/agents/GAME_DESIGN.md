@@ -92,7 +92,7 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 | Rarity | What happens |
 | --- | --- |
 | Epic | Ribbons of light wind up around the fish and burst |
-| Legendary | A giant clam rises, and opens on golden light |
+| Legendary | A giant clam rises on its own reef. Three small clams give it their pearls, and it opens on golden light |
 | Mythic | Tentacles curl around a crystal with the fish inside, and crush it |
 | Secret | The water breaks like glass. The fish is in an empty place, with rings of light |
 | Forgotten | Each creature has its own, from the ideas under [Secret and Forgotten](#secret-and-forgotten-creatures-proposed): Krill Lion's golden lion, The First Tide's rising world, with floating islands on a moonlit sea, and Last Cast's eclipse and chains |
