@@ -2,9 +2,11 @@
 -- Makes the model of a fish, with its mutation. Every mutation works on every fish,
 -- because it only recolors the parts and never needs its own model or texture.
 --
--- Textured models: put the texture in a SurfaceAppearance, not in TextureID. Then the
--- mutation tints it and the drawn studs and eyes stay. A TextureID can't be tinted, so
--- it's removed and that part gets one flat color.
+-- Textured models: put the texture in a SurfaceAppearance, not in TextureID. A tint only
+-- multiplies, so a mutation swaps it for a grey copy from ReplicatedStorage.FishSkins first.
+-- Then the whole fish gets the color, and the drawn studs and dark eyes stay. Without a
+-- grey copy it tints the normal texture. A TextureID can't be tinted, so it's removed and
+-- that part gets one flat color.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +16,7 @@ local Palette = require(script.Parent.Palette)
 local FishTraits = require(script.Parent.FishTraits)
 
 local fishModels = ReplicatedStorage:WaitForChild("FishModels")
+local greySkins = ReplicatedStorage:WaitForChild("FishSkins") -- one SurfaceAppearance for each fish, with its name
 
 -- These parts keep their own look, so the face stays easy to read.
 local FACE_PARTS = { Eye = true, Pupil = true, Mouth = true, MouthIn = true, Tooth = true }
@@ -43,7 +46,7 @@ function FishModel.setRainbow(model: Instance, shift: number)
 	end
 end
 
-local function mutate(model: Model, mutation: string)
+local function mutate(model: Model, mutation: string, grey: Instance?)
 	local look = GameConfig.Mutations[mutation]
 	if not look then
 		return
@@ -53,7 +56,12 @@ local function mutate(model: Model, mutation: string)
 		if part:IsA("BasePart") and not FACE_PARTS[part.Name] then
 			-- Dark parts stay darker than light ones, so the fish keeps its pattern.
 			local _, _, light = part.Color:ToHSV()
-			if part:IsA("MeshPart") and not part:FindFirstChildOfClass("SurfaceAppearance") then
+			local surface = part:FindFirstChildOfClass("SurfaceAppearance")
+			if surface and grey then
+				surface:Destroy()
+				grey:Clone().Parent = part
+				light = 1 -- the pattern is in the picture
+			elseif part:IsA("MeshPart") and not surface then
 				part.TextureID = ""
 			end
 			setColor(part, Color3.fromHSV(hue, saturation, brightness * (0.55 + 0.45 * light)))
@@ -77,7 +85,7 @@ function FishModel.make(fishId: string, mutation: string, scale: number, weather
 	end
 	local model = (template :: Model):Clone()
 	model:ScaleTo(model:GetScale() * scale)
-	mutate(model, mutation)
+	mutate(model, mutation, greySkins:FindFirstChild(fishId))
 	local look = GameConfig.Mutations[mutation]
 	if (weather and GameConfig.WeatherMutations[weather]) or (look and look.Twinkle) then
 		model:SetAttribute("Mutation", mutation)

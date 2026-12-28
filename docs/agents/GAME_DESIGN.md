@@ -621,8 +621,8 @@ Allison asked for both on December 25, 2026. Kai asked for much bigger sizes, mo
 | Look | Gold | Icy blue, see-through | Green, twinkles | Red, twinkles | Icy white, twinkles most | Colors that keep moving |
 
 - A script recolors the normal model (`src/Shared/FishModel.luau`), so no fish needs its own gold or frozen model. Eyes, mouths and teeth keep their colors.
-- **For textured models from Blender:** put the texture in a `SurfaceAppearance`, not in the mesh's `TextureID`. Then the mutation tints it and the studs and eyes stay. With `TextureID`, the whole mesh turns one flat color.
-- **Still weak on the new creatures:** the tint only multiplies their colors, so a blue fin on a Gold fish turns green, and Diamond hardly shows. A see-through color layer on top looked washed out, and Roblox's emissive settings multiply too. **What works,** tried in Studio: a grey copy of each creature's texture, tinted. It needs one more picture for each creature.
+- **Every creature has a grey copy of its texture** in `ReplicatedStorage.FishSkins` (Kai agreed on December 28, 2026). A mutation swaps to it and tints it, so the whole fish turns gold, jade, ruby or diamond, and the studs and dark eyes stay. Tinting the normal texture only multiplies, which gave Gold fish green fins.
+- **A new creature** needs its texture in a `SurfaceAppearance`, not in `TextureID`, and a grey copy. How to make one is in section 7 of the [creature-animation skill](../../.claude/skills/creature-animation/SKILL.md). Without one, the tint still works but looks weak.
 - The black shape in the cutscene always has the normal size. The real size and the mutations stay a surprise until the reveal.
 
 ### Weather (prototype)

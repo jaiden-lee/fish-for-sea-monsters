@@ -76,7 +76,7 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Shared colors | `src/Shared/Palette.luau` |
 | Every sound and its volume | `src/Shared/Sounds.luau` |
 | Every visual effect | `src/Shared/Effects.luau`, played by `src/Client/Vfx.luau`. Its meshes are in `ReplicatedStorage.VfxMeshes`, and those with bones in `VfxRigs` |
-| Animation, mesh and texture ID of every new creature. Play the one in `AnimationId` | `docs/agents/creature-animations.csv` |
+| Animation, mesh, texture and grey texture ID of every new creature. Play the one in `AnimationId` | `docs/agents/creature-animations.csv` |
 | All other documentation | `docs/agents/` |
 | Concept art | `docs/concept_art/` (Git LFS) |
 

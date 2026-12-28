@@ -139,6 +139,11 @@ The settings match the stud-modeling skill, except that `ARMATURE` and Bake Anim
 
 All 87 creatures were made this way. The game uses the ones in `ReplicatedStorage.FishModels`, and `ServerStorage.Creatures` has spare copies. Their `MeshId` and `TextureId` are in the CSV below, so they never need importing again unless the model changes.
 
+**Grey texture for the mutations.** Every new creature needs one, or Gold and Diamond look weak on it. All 87 have theirs, so don't upload those again. In Edit mode, through the Studio MCP:
+1. Load its `ColorMap` with `AssetService:CreateEditableImageAsync` and make every pixel grey. With `l = 0.35 r + 0.5 g + 0.15 b` from 0 to 1: below 0.16 use `1.2 l`, so eyes stay dark, and above that `0.62 + 0.38 * min((l - 0.16) / 0.6, 1)`.
+2. Look at it first, with `CreateSurfaceAppearanceAsync` and a tint. Pictures can't be replaced once they are on Roblox.
+3. Upload it with `CreateAssetAsync` as `<Name>Grey` to the group. Put the ID in `GreyTextureId` in the CSV, and a `SurfaceAppearance` with the creature's name in `ReplicatedStorage.FishSkins`.
+
 **Playing it.** Put an `Animation` named `<Name>Swim` with the ID in the model's `AnimationController`, next to the `Animator`, and give it the `LoopAnimation` tag. `src/Client/LoopAnimations.local.luau` then loops it for every such model in Workspace, copies too. All 87 creatures have this. It only runs in a playtest, not in edit mode.
 
 **Uploaded animations.** An animation only plays in the live game once it's uploaded. All IDs are in [`docs/agents/creature-animations.csv`](../../../docs/agents/creature-animations.csv).
