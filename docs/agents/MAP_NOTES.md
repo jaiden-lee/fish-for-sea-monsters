@@ -6,7 +6,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 
 ## Status
 
-- **In Studio since December 25, 2026**, as `Workspace.Map.BeaconFalls`. The middle of the hole is at (700, 25, 0), and the game uses it since December 26. The old ponds, shops and hole are in `Workspace.Map.OldTestMap`, and nothing uses them.
+- **In Studio since December 25, 2026**, as `Workspace.Map.BeaconFalls`. The middle of the hole is at (700, 25, 0), and the game uses it since December 26. The old test map, its green ground and its spawn were deleted on December 27, 2026 (asked for by Kai). They are still in saved version 172 of the place.
 - Its scale is 1 since December 26, 2026. It was 1.35 before. Kai wanted the smaller island back, with pens at least as big as at 1.35. So the pens in `beacon_falls.py` have 12 sides, are 84 studs wide and stand 158 studs from the middle. `MapMotion` and the far sea read the scale from the model, so `BeaconFalls:ScaleTo()` changes the size of everything at once, pens too. Run `studio_connect_map.luau` after it.
 - The stalls are 21% smaller than in `beacon_falls.py`, because Kai found the shops too big, twice. A stall is about 10 studs tall. Their hitboxes shrank with them. The numbers are `SHRINK` in [`studio_assemble.luau`](../../.claude/skills/build-map/scripts/studio_assemble.luau), so a new build does the same.
 - `src/Client/MapMotion.local.luau` moves it, and `src/Client/MapCamera.local.luau` keeps the camera out of rocks. Their numbers are `MapMotion` in `GameConfig`.
@@ -43,7 +43,6 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 - It needs these names in `BeaconFalls`: `Station1` to `Station6` with `PenFloor`, `CastDeck`, `PenPost` and `ToeStripe`, `Market` with `RodStall`, `BlueStall` and `Arch`, and `WaterSheets` with `PenWater` and `SeaFloor`.
 - Keep the grass free next to each pen, where the training spot is: on the left when you look at the pen, and on the right at stations 3 and 6. The numbers are at the top of the script.
 - Signs, piers and shops keep their size at any scale of the map. The fish limit sign of pond 6 is turned, so the lighthouse stairs stay free.
-- [ ] Delete `OldTestMap` and the old green ground, once nobody wants them anymore.
 
 ## Fishing layers
 
@@ -61,7 +60,7 @@ To do:
 
 - [x] Cast into them. Tested with real casts in all eight, at about 60 FPS on Kai's laptop.
 - [x] Give each layer its own light. See [the style guide](STYLE_GUIDE.md#light-in-each-region-proposed).
-- [ ] Delete the old shaft, `Map.FishingHole.Shaft`, once nobody wants it anymore. Nothing uses it.
+- [x] Delete the old shaft, `Map.FishingHole.Shaft`. Done on December 27, 2026.
 - [ ] Check that the dice are easy to read in front of the stone giant's mouth, near the bottom of Sunken City.
 
 ## From the art direction, not built

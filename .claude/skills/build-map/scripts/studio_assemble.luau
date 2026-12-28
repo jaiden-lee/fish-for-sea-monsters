@@ -15,7 +15,7 @@ local SHEETS = { -- from "water" in report.json: the middle of each sheet, and t
 for i = 0, 5 do table.insert(SHEETS[5].at, Vector3.new(158 * math.cos(math.rad(60 * i)), 6.3, 158 * math.sin(math.rad(60 * i)))) end
 local ANCHOR = { name = "CastDeck", at = Vector3.new(0, 3.25, 0) } -- Studio moves the layout when it inserts it. The markers with this name should have this middle, and the script moves everything back
 local SCALE = 1 -- how much bigger than the file. MapMotion reads it from the model
-local ORIGIN = CFrame.new(700, 25, 0) -- where 0, 0, 0 of the map goes. High enough that the floor of the hole stays above the Baseplate. No turning: the hitboxes are checked unturned
+local ORIGIN = CFrame.new(700, 25, 0) -- where 0, 0, 0 of the map goes. No turning: the hitboxes are checked unturned
 local SHRINK = { -- things that should be smaller than in the file, with their hitboxes. at: the spot on the ground they shrink towards. near: how far around it their parts are. Use {} for none
 	{ name = "RodStall", at = Vector3.new(-22, 8, 99.5), near = 20, by = 0.79 },
 	{ name = "BlueStall", at = Vector3.new(22, 8, 99.5), near = 20, by = 0.79 },

@@ -137,7 +137,7 @@ The settings match the stud-modeling skill, except that `ARMATURE` and Bake Anim
 2. Put the texture in a `SurfaceAppearance`, and add an `AnimationController` with an `Animator`.
 3. The mesh's head points to +Z, so turn the part's `PivotOffset` by 180 degrees. Then the model faces -Z.
 
-All 87 creatures in `Workspace.Creatures` were made this way. Their `MeshId` and `TextureId` are in the CSV below, so they never need importing again unless the model changes.
+All 87 creatures were made this way. The game uses the ones in `ReplicatedStorage.FishModels`, and `ServerStorage.Creatures` has spare copies. Their `MeshId` and `TextureId` are in the CSV below, so they never need importing again unless the model changes.
 
 **Playing it.** Put an `Animation` named `<Name>Swim` with the ID in the model's `AnimationController`, next to the `Animator`, and give it the `LoopAnimation` tag. `src/Client/LoopAnimations.local.luau` then loops it for every such model in Workspace, copies too. All 87 creatures have this. It only runs in a playtest, not in edit mode.
 

@@ -105,7 +105,7 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 
 **Limit:** a cast never goes below 8,000 m, the bottom of Unknown, even with more Depth. Letting players choose a shallower depth comes later.
 
-Fish models are in `ReplicatedStorage.FishModels`. They face forward (-Z), and each name matches its entry in `Fish` in `GameConfig`.
+Fish models are in `ReplicatedStorage.FishModels`, and all scripts take them from there. `ServerStorage.Creatures` has the first versions, which nothing uses. They face forward (-Z), and each name matches its entry in `Fish` in `GameConfig`.
 
 ### Luck
 
@@ -479,7 +479,7 @@ From a simple simulation on December 27, 2026, not real players. It assumes half
 
 ### Beacon Falls
 
-Kai's art direction for Layout A, from December 25, 2026: a sunny lagoon with two waterfalls and a lighthouse in the north. **The game uses it since December 26, 2026** (asked for by Allison). The old test map is kept aside in `Workspace.Map.OldTestMap`. What's left to do is in [`MAP_NOTES.md`](MAP_NOTES.md).
+Kai's art direction for Layout A, from December 25, 2026: a sunny lagoon with two waterfalls and a lighthouse in the north. **The game uses it since December 26, 2026** (asked for by Allison). The old test map is deleted. What's left to do is in [`MAP_NOTES.md`](MAP_NOTES.md).
 
 How the game uses it. Which stall is which shop, and where things stand, is proposed:
 

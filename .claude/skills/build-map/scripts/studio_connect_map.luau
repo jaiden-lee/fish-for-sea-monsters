@@ -102,22 +102,11 @@ local function newModel(name)
 	return model
 end
 
--- The first time, everything the game used on the old test map is put aside.
+-- The boards and training spots are copied from the ones that are there now.
 local template = map.Ponds.Pond1
-if not template:GetAttribute("IsOnMap") then
-	local old = Instance.new("Folder")
-	old.Name = "OldTestMap"
-	old.Parent = map
-	for _, list in { map.Ponds:GetChildren(), map.Shops:GetChildren(), { hole.Water, hole.CastSpot, hole.CastZone } } do
-		for _, object in list do
-			object.Parent = old
-		end
-	end
-	Workspace.SpawnLocation.Enabled = false
-end
 local boards = {
-	RodShop = (map.Shops:FindFirstChild("RodShop") or map.OldTestMap.RodShop).Board,
-	SellShop = (map.Shops:FindFirstChild("SellShop") or map.OldTestMap.SellShop).Board,
+	RodShop = map.Shops.RodShop.Board,
+	SellShop = map.Shops.SellShop.Board,
 }
 
 local function makeSign(pond, name, frame, color, postPiece)
@@ -259,7 +248,7 @@ end
 local arch = beacon.Market.Arch.Position
 local toHole = ((center - arch) * flat).Unit
 local start = arch * flat + toHole * 15 + Vector3.yAxis * (center.Y + PATH * k)
-local spawnLocation = Workspace.SpawnLocation:Clone()
+local spawnLocation = map.MapSpawn:Clone()
 spawnLocation:ClearAllChildren()
 spawnLocation.Name, spawnLocation.Enabled = "MapSpawn", true
 spawnLocation.Size, spawnLocation.Transparency = Vector3.new(4, 0.2, 4), 1 -- small, so nobody spawns in a shop
