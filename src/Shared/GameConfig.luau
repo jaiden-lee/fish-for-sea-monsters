@@ -39,7 +39,6 @@ export type Fish = {
 export type PondLook = {
 	Longest: number?, -- studs, its own length instead of the one from PondSize
 	Sink: number, -- how much of its height is under the water, from 0 to 1
-	Motion: "Swim" | "Loiter", -- Swim circles its spot and hops, Loiter sways in place
 }
 
 export type Rod = {
@@ -452,14 +451,11 @@ GameConfig.Pond = {
 	MinSecondsBetweenActions = 0.2,
 	LagTolerance = 6, -- studs a player may be too far away
 
-	-- Movement. Every fish stays around its own spot.
-	SwimRadius = 4, -- studs
-	SwimSpeed = 0.7, -- radians per second around the spot
-	HopEvery = 7, -- seconds
-	HopTime = 0.9,
-	HopHeight = 4,
-	LoiterRadius = 0.8,
-	LoiterTurn = 18, -- degrees to each side
+	-- Movement. Every fish swims in a circle around its own spot, and bigger ones in a wider circle.
+	SwimRadius = 4, -- studs, the smallest circle
+	SwimRadiusPerLength = 0.35, -- times the length of the fish
+	SwimSpeed = 3.5, -- studs per second
+	SwimMargin = 2, -- studs between a swimming fish and the fence
 	BobHeight = 0.25,
 	DropTime = 0.5, -- how long a placed fish takes to fall in
 	DropHeight = 12,
@@ -649,111 +645,111 @@ GameConfig.LayerView = {
 -- Each key matches a model in ReplicatedStorage.FishModels. Saves use it, so don't rename it.
 GameConfig.Fish = {
 	-- Coral Reef
-	Pip = { Name = "Pip", Region = 1, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Button = { Name = "Button", Region = 1, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	PeachSnap = { Name = "Peach Snap", Region = 1, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Skipper = { Name = "Skipper", Region = 1, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Coconut = { Name = "Coconut", Region = 1, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	PomPom = { Name = "Pom Pom", Region = 1, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Fanfare = { Name = "Fanfare", Region = 1, Rarity = "Epic", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	LimePop = { Name = "Lime Pop", Region = 1, Rarity = "Legendary", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Sundae = { Name = "Sundae", Region = 1, Rarity = "Mythic", Pond = { Sink = 0.2, Motion = "Loiter" } },
+	Pip = { Name = "Pip", Region = 1, Rarity = "Common", Pond = { Sink = 0.2 } },
+	Button = { Name = "Button", Region = 1, Rarity = "Common", Pond = { Sink = 0.2 } },
+	PeachSnap = { Name = "Peach Snap", Region = 1, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Skipper = { Name = "Skipper", Region = 1, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Coconut = { Name = "Coconut", Region = 1, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	PomPom = { Name = "Pom Pom", Region = 1, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Fanfare = { Name = "Fanfare", Region = 1, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	LimePop = { Name = "Lime Pop", Region = 1, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Sundae = { Name = "Sundae", Region = 1, Rarity = "Mythic", Pond = { Sink = 0.2 } },
 
 	-- Kelp Forest
-	Bluebell = { Name = "Bluebell", Region = 2, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Ribbon = { Name = "Ribbon", Region = 2, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Pickle = { Name = "Pickle", Region = 2, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Flicker = { Name = "Flicker", Region = 2, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Kite = { Name = "Kite", Region = 2, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Tangle = { Name = "Tangle", Region = 2, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Whisker = { Name = "Whisker", Region = 2, Rarity = "Epic", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Scissor = { Name = "Scissor", Region = 2, Rarity = "Legendary", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Sawgrass = { Name = "Sawgrass", Region = 2, Rarity = "Mythic", Pond = { Sink = 0.2, Motion = "Loiter" } },
+	Bluebell = { Name = "Bluebell", Region = 2, Rarity = "Common", Pond = { Sink = 0.2 } },
+	Ribbon = { Name = "Ribbon", Region = 2, Rarity = "Common", Pond = { Sink = 0.2 } },
+	Pickle = { Name = "Pickle", Region = 2, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Flicker = { Name = "Flicker", Region = 2, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Kite = { Name = "Kite", Region = 2, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Tangle = { Name = "Tangle", Region = 2, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Whisker = { Name = "Whisker", Region = 2, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	Scissor = { Name = "Scissor", Region = 2, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Sawgrass = { Name = "Sawgrass", Region = 2, Rarity = "Mythic", Pond = { Sink = 0.2 } },
 
 	-- Sunken City
-	Gilt = { Name = "Gilt", Region = 3, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Compass = { Name = "Compass", Region = 3, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	UrchinKing = { Name = "Urchin King", Region = 3, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Lockpick = { Name = "Lockpick", Region = 3, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Relic = { Name = "Relic", Region = 3, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Cathedral = { Name = "Cathedral", Region = 3, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Gargoyle = { Name = "Gargoyle", Region = 3, Rarity = "Epic", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Chariot = { Name = "Chariot", Region = 3, Rarity = "Legendary", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Vaultkeeper = { Name = "Vaultkeeper", Region = 3, Rarity = "Mythic", Pond = { Sink = 0.2, Motion = "Loiter" } },
+	Gilt = { Name = "Gilt", Region = 3, Rarity = "Common", Pond = { Sink = 0.2 } },
+	Compass = { Name = "Compass", Region = 3, Rarity = "Common", Pond = { Sink = 0.2 } },
+	UrchinKing = { Name = "Urchin King", Region = 3, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Lockpick = { Name = "Lockpick", Region = 3, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Relic = { Name = "Relic", Region = 3, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Cathedral = { Name = "Cathedral", Region = 3, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Gargoyle = { Name = "Gargoyle", Region = 3, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	Chariot = { Name = "Chariot", Region = 3, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Vaultkeeper = { Name = "Vaultkeeper", Region = 3, Rarity = "Mythic", Pond = { Sink = 0.2 } },
 
 	-- Midnight Zone
-	Dome = { Name = "Dome", Region = 4, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	SugarMoon = { Name = "Sugar Moon", Region = 4, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Velvet = { Name = "Velvet", Region = 4, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Strobe = { Name = "Strobe", Region = 4, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Chandelier = { Name = "Chandelier", Region = 4, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Shroud = { Name = "Shroud", Region = 4, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Lanternjaw = { Name = "Lanternjaw", Region = 4, Rarity = "Epic", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	NightNurse = { Name = "Night Nurse", Region = 4, Rarity = "Legendary", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	ThimbleKraken = { Name = "Thimble Kraken", Region = 4, Rarity = "Mythic", Pond = { Sink = 0.2, Motion = "Loiter" } },
+	Dome = { Name = "Dome", Region = 4, Rarity = "Common", Pond = { Sink = 0.2 } },
+	SugarMoon = { Name = "Sugar Moon", Region = 4, Rarity = "Common", Pond = { Sink = 0.2 } },
+	Velvet = { Name = "Velvet", Region = 4, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Strobe = { Name = "Strobe", Region = 4, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Chandelier = { Name = "Chandelier", Region = 4, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Shroud = { Name = "Shroud", Region = 4, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Lanternjaw = { Name = "Lanternjaw", Region = 4, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	NightNurse = { Name = "Night Nurse", Region = 4, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	ThimbleKraken = { Name = "Thimble Kraken", Region = 4, Rarity = "Mythic", Pond = { Sink = 0.2 } },
 
 	-- The Abyss
-	Pillbox = { Name = "Pillbox", Region = 5, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Lance = { Name = "Lance", Region = 5, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Rustwalker = { Name = "Rustwalker", Region = 5, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Chisel = { Name = "Chisel", Region = 5, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Harpsong = { Name = "Harpsong", Region = 5, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Sickle = { Name = "Sickle", Region = 5, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Ripper = { Name = "Ripper", Region = 5, Rarity = "Epic", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Undertow = { Name = "Undertow", Region = 5, Rarity = "Legendary", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	WidowKraken = { Name = "Widow Kraken", Region = 5, Rarity = "Mythic", Pond = { Sink = 0.2, Motion = "Loiter" } },
+	Pillbox = { Name = "Pillbox", Region = 5, Rarity = "Common", Pond = { Sink = 0.2 } },
+	Lance = { Name = "Lance", Region = 5, Rarity = "Common", Pond = { Sink = 0.2 } },
+	Rustwalker = { Name = "Rustwalker", Region = 5, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Chisel = { Name = "Chisel", Region = 5, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Harpsong = { Name = "Harpsong", Region = 5, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Sickle = { Name = "Sickle", Region = 5, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Ripper = { Name = "Ripper", Region = 5, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	Undertow = { Name = "Undertow", Region = 5, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	WidowKraken = { Name = "Widow Kraken", Region = 5, Rarity = "Mythic", Pond = { Sink = 0.2 } },
 
 	-- Volcanic Trench
-	Matchstick = { Name = "Matchstick", Region = 6, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Bellows = { Name = "Bellows", Region = 6, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Kiln = { Name = "Kiln", Region = 6, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Boiler = { Name = "Boiler", Region = 6, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Tongs = { Name = "Tongs", Region = 6, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Cinderback = { Name = "Cinderback", Region = 6, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Furnace = { Name = "Furnace", Region = 6, Rarity = "Epic", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	BrassMakara = { Name = "Brass Makara", Region = 6, Rarity = "Legendary", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	PyreDrake = { Name = "Pyre Drake", Region = 6, Rarity = "Mythic", Pond = { Sink = 0.2, Motion = "Loiter" } },
+	Matchstick = { Name = "Matchstick", Region = 6, Rarity = "Common", Pond = { Sink = 0.2 } },
+	Bellows = { Name = "Bellows", Region = 6, Rarity = "Common", Pond = { Sink = 0.2 } },
+	Kiln = { Name = "Kiln", Region = 6, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Boiler = { Name = "Boiler", Region = 6, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Tongs = { Name = "Tongs", Region = 6, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Cinderback = { Name = "Cinderback", Region = 6, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Furnace = { Name = "Furnace", Region = 6, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	BrassMakara = { Name = "Brass Makara", Region = 6, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	PyreDrake = { Name = "Pyre Drake", Region = 6, Rarity = "Mythic", Pond = { Sink = 0.2 } },
 
 	-- The Void
-	Glitch = { Name = "Glitch", Region = 7, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Parasol = { Name = "Parasol", Region = 7, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Monolith = { Name = "Monolith", Region = 7, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Veilwing = { Name = "Veilwing", Region = 7, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Hollow = { Name = "Hollow", Region = 7, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	StarChain = { Name = "Star Chain", Region = 7, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Charybdis = { Name = "Charybdis", Region = 7, Rarity = "Epic", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	EclipseKraken = { Name = "Eclipse Kraken", Region = 7, Rarity = "Legendary", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	GlassWyrm = { Name = "Glass Wyrm", Region = 7, Rarity = "Mythic", Pond = { Sink = 0.2, Motion = "Loiter" } },
+	Glitch = { Name = "Glitch", Region = 7, Rarity = "Common", Pond = { Sink = 0.2 } },
+	Parasol = { Name = "Parasol", Region = 7, Rarity = "Common", Pond = { Sink = 0.2 } },
+	Monolith = { Name = "Monolith", Region = 7, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Veilwing = { Name = "Veilwing", Region = 7, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Hollow = { Name = "Hollow", Region = 7, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	StarChain = { Name = "Star Chain", Region = 7, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Charybdis = { Name = "Charybdis", Region = 7, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	EclipseKraken = { Name = "Eclipse Kraken", Region = 7, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	GlassWyrm = { Name = "Glass Wyrm", Region = 7, Rarity = "Mythic", Pond = { Sink = 0.2 } },
 
 	-- Unknown
-	Tollkeeper = { Name = "Tollkeeper", Region = 8, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	BoneChoir = { Name = "Bone Choir", Region = 8, Rarity = "Common", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Cataclysm = { Name = "Cataclysm", Region = 8, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Scylla = { Name = "Scylla", Region = 8, Rarity = "Uncommon", Pond = { Sink = 0.2, Motion = "Swim" } },
-	Worldcoil = { Name = "Worldcoil", Region = 8, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	IslandKraken = { Name = "Island Kraken", Region = 8, Rarity = "Rare", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	TheDeepOne = { Name = "The Deep One", Region = 8, Rarity = "Epic", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	TideEmperor = { Name = "Tide Emperor", Region = 8, Rarity = "Legendary", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Endless = { Name = "Endless", Region = 8, Rarity = "Mythic", Pond = { Sink = 0.2, Motion = "Loiter" } },
+	Tollkeeper = { Name = "Tollkeeper", Region = 8, Rarity = "Common", Pond = { Sink = 0.2 } },
+	BoneChoir = { Name = "Bone Choir", Region = 8, Rarity = "Common", Pond = { Sink = 0.2 } },
+	Cataclysm = { Name = "Cataclysm", Region = 8, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Scylla = { Name = "Scylla", Region = 8, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Worldcoil = { Name = "Worldcoil", Region = 8, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	IslandKraken = { Name = "Island Kraken", Region = 8, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	TheDeepOne = { Name = "The Deep One", Region = 8, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	TideEmperor = { Name = "Tide Emperor", Region = 8, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Endless = { Name = "Endless", Region = 8, Rarity = "Mythic", Pond = { Sink = 0.2 } },
 
 	-- Secret. Those in one region share its chance.
-	ReefRoyal = { Name = "Reef Royal", Region = 1, Rarity = "Secret", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	PaperTiger = { Name = "Paper Tiger", Region = 1, Rarity = "Secret", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Mossback = { Name = "Mossback", Region = 2, Rarity = "Secret", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Hitchhiker = { Name = "Hitchhiker", Region = 2, Rarity = "Secret", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Locksmith = { Name = "Locksmith", Region = 3, Rarity = "Secret", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Jackpot = { Name = "Jackpot", Region = 3, Rarity = "Secret", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Blackout = { Name = "Blackout", Region = 4, Rarity = "Secret", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Wreckbite = { Name = "Wreckbite", Region = 5, Rarity = "Secret", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Sunforge = { Name = "Sunforge", Region = 6, Rarity = "Secret", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	Starjaw = { Name = "Starjaw", Region = 7, Rarity = "Secret", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	TheFerryman = { Name = "The Ferryman", Region = 8, Rarity = "Secret", Pond = { Sink = 0.2, Motion = "Loiter" } },
-	FalseHook = { Name = "False Hook", Region = 8, Rarity = "Secret", Pond = { Sink = 0.2, Motion = "Loiter" } },
+	ReefRoyal = { Name = "Reef Royal", Region = 1, Rarity = "Secret", Pond = { Sink = 0.2 } },
+	PaperTiger = { Name = "Paper Tiger", Region = 1, Rarity = "Secret", Pond = { Sink = 0.2 } },
+	Mossback = { Name = "Mossback", Region = 2, Rarity = "Secret", Pond = { Sink = 0.2 } },
+	Hitchhiker = { Name = "Hitchhiker", Region = 2, Rarity = "Secret", Pond = { Sink = 0.2 } },
+	Locksmith = { Name = "Locksmith", Region = 3, Rarity = "Secret", Pond = { Sink = 0.2 } },
+	Jackpot = { Name = "Jackpot", Region = 3, Rarity = "Secret", Pond = { Sink = 0.2 } },
+	Blackout = { Name = "Blackout", Region = 4, Rarity = "Secret", Pond = { Sink = 0.2 } },
+	Wreckbite = { Name = "Wreckbite", Region = 5, Rarity = "Secret", Pond = { Sink = 0.2 } },
+	Sunforge = { Name = "Sunforge", Region = 6, Rarity = "Secret", Pond = { Sink = 0.2 } },
+	Starjaw = { Name = "Starjaw", Region = 7, Rarity = "Secret", Pond = { Sink = 0.2 } },
+	TheFerryman = { Name = "The Ferryman", Region = 8, Rarity = "Secret", Pond = { Sink = 0.2 } },
+	FalseHook = { Name = "False Hook", Region = 8, Rarity = "Secret", Pond = { Sink = 0.2 } },
 
 	-- Forgotten. They live at every depth, so they have their own chance and income.
-	KrillLion = { Name = "Krill Lion", Rarity = "Forgotten", Chance = 1 / 250e3, Income = 10e6, Pond = { Longest = 22, Sink = 0.2, Motion = "Loiter" } },
-	TheFirstTide = { Name = "The First Tide", Rarity = "Forgotten", Chance = 1 / 500e3, Income = 20e6, Pond = { Longest = 36, Sink = 0.2, Motion = "Loiter" } },
-	LastCast = { Name = "Last Cast", Rarity = "Forgotten", Chance = 1 / 1e6, Income = 50e6, Pond = { Longest = 42, Sink = 0.2, Motion = "Loiter" } },
+	KrillLion = { Name = "Krill Lion", Rarity = "Forgotten", Chance = 1 / 250e3, Income = 10e6, Pond = { Longest = 22, Sink = 0.2 } },
+	TheFirstTide = { Name = "The First Tide", Rarity = "Forgotten", Chance = 1 / 500e3, Income = 20e6, Pond = { Longest = 36, Sink = 0.2 } },
+	LastCast = { Name = "Last Cast", Rarity = "Forgotten", Chance = 1 / 1e6, Income = 50e6, Pond = { Longest = 42, Sink = 0.2 } },
 } :: { [string]: Fish }
 
 GameConfig.RarityColors = Palette.Rarity

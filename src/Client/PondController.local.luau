@@ -54,11 +54,9 @@ local function newAnchor(name: string, position: Vector3): BasePart
 end
 
 local function showFish(pond: Instance, fish: Instance)
-	local home = pond:GetAttribute("Frame") :: CFrame
-		* CFrame.new(fish:GetAttribute("X") :: number, 0, fish:GetAttribute("Z") :: number)
 	-- Its id makes every fish move at a different moment.
 	local seed = tonumber(string.sub(fish.Name, 1, 4), 16) or 0
-	shown[fish] = PondFish.new(fish, home, seed, fishLabel, world)
+	shown[fish] = PondFish.new(fish, pond, seed, fishLabel, world)
 end
 
 local function hideFish(fish: Instance)

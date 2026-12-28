@@ -1,6 +1,6 @@
 --!strict
 -- One fish in a pond, drawn on this player's own screen.
--- It rides high in the water so most of it shows, and moves around its own spot.
+-- It rides high in the water so most of it shows, and swims in a circle around its own spot.
 -- Movement follows the server's clock, so everyone sees roughly the same thing.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,8 +29,15 @@ function PondFish.setLabel(label: any, fish: Instance)
 	CoinText.setRow(label.Money, `{CoinText.format(FishTraits.incomeOf(fish))}/s`)
 end
 
--- home is the spot at the water surface, facing the entrance.
-function PondFish.new(fish: Instance, home: CFrame, seed: number, labelTemplate: BillboardGui, parent: Instance)
+-- The middle of the circle a fish swims, in the pond's frame. Big fish near the fence move toward the middle, so they stay inside.
+local function circleMiddle(fish: Instance, pondSize: Vector3, radius: number, length: number): Vector3
+	local spot = Vector3.new(fish:GetAttribute("X") :: number, 0, fish:GetAttribute("Z") :: number)
+	local reach = math.sqrt(radius ^ 2 + (length / 2) ^ 2) -- how far its nose and tail get from the middle
+	local farthest = math.max(pondSize.X / 2 - settings.SwimMargin - reach, 0)
+	return if spot.Magnitude > farthest then spot.Unit * farthest else spot
+end
+
+function PondFish.new(fish: Instance, pond: Instance, seed: number, labelTemplate: BillboardGui, parent: Instance)
 	local fishId, fishSize, mutation = FishTraits.of(fish)
 	local look = GameConfig.Fish[fishId].Pond
 
@@ -44,6 +51,9 @@ function PondFish.new(fish: Instance, home: CFrame, seed: number, labelTemplate:
 		end
 	end
 	local size = model:GetExtentsSize()
+	local length = math.max(size.X, size.Z)
+	local radius = math.max(settings.SwimRadius, length * settings.SwimRadiusPerLength)
+	local middle = circleMiddle(fish, pond:GetAttribute("Size") :: Vector3, radius, length)
 	model.Parent = parent
 
 	local ripple = Instance.new("Part")
@@ -71,8 +81,8 @@ function PondFish.new(fish: Instance, home: CFrame, seed: number, labelTemplate:
 	return setmetatable({
 		model = model,
 		ripple = ripple,
-		home = home,
-		motion = look.Motion,
+		home = (pond:GetAttribute("Frame") :: CFrame) * CFrame.new(middle), -- at the water surface
+		radius = radius,
 		height = size.Y * (0.5 - look.Sink), -- from the surface to the middle of the fish
 		seed = seed,
 		placedAt = os.clock(),
@@ -85,32 +95,15 @@ export type PondFish = typeof(PondFish.new(...))
 
 function PondFish.step(self: PondFish)
 	local now = Workspace:GetServerTimeNow() % 100000 + self.seed * 2.3
-	local offset: Vector3
-	local turn: CFrame
 	local lift = math.sin(now * 2) * settings.BobHeight
 	local drop = 1 - math.min((os.clock() - self.placedAt) / settings.DropTime, 1)
 	local inAir = drop > 0
 
-	if self.motion == "Swim" then
-		local angle = now * settings.SwimSpeed
-		offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * settings.SwimRadius
-		-- Fish models face -Z. Look along the circle, with a little wiggle.
-		turn = CFrame.Angles(0, math.pi - angle + math.sin(now * 9) * 0.12, 0)
-
-		local hop = (now % settings.HopEvery) / settings.HopTime
-		if hop < 1 then
-			inAir = true
-			lift += math.sin(hop * math.pi) * settings.HopHeight
-			turn *= CFrame.Angles(math.cos(hop * math.pi) * 0.7, 0, 0) -- nose up, then down
-		end
-	else
-		offset = Vector3.new(math.sin(now * 0.6), 0, math.sin(now * 0.9)) * settings.LoiterRadius
-		turn = CFrame.Angles(
-			math.sin(now * 1.1) * 0.04,
-			math.sin(now * 0.7) * math.rad(settings.LoiterTurn),
-			math.sin(now * 1.4) * 0.05
-		)
-	end
+	local angle = now * settings.SwimSpeed / self.radius
+	local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * self.radius
+	-- Fish models face -Z. Look along the circle, with a little wiggle that is slower for big ones.
+	local wiggle = math.sin(now * 9 * settings.SwimRadius / self.radius) * 0.12
+	local turn = CFrame.Angles(0, math.pi - angle + wiggle, 0)
 
 	lift += drop * settings.DropHeight
 
@@ -118,7 +111,7 @@ function PondFish.step(self: PondFish)
 	self.model:PivotTo(spot * CFrame.new(0, self.height + lift, 0) * turn)
 	self.ripple.CFrame = spot * CFrame.Angles(0, 0, math.pi / 2)
 
-	-- A splash when it jumps out, and one when it lands.
+	-- A splash when it lands in the water.
 	if inAir ~= self.inAir then
 		self.inAir = inAir
 		Vfx.play("PondSplash", spot.Position, { Scale = self.splash })

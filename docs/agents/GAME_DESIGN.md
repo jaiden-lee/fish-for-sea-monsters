@@ -83,7 +83,7 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 - **Bite:** a comic burst, rings and bubbles. While a Legendary or Mythic fights, the water is pulled in.
 - **Catch:** every rarity has its own effect, from one ring for a Common to a pulled-in swirl, shockwaves and lightning for a Mythic. They show after the white flash.
 - **Rare catches:** from Epic up, an animation plays first. See the catch animations below.
-- **Ponds:** a small splash when a fish hops out, lands or is placed.
+- **Ponds:** a small splash when a fish is placed.
 
 **The white flash (Allison's pick):** after the luck scene, right before the catch shows, still underwater. It stays fully white for 0.2 seconds and covers the whole screen, also next to a notch. It's `FlashGui` in `StarterGui`.
 
@@ -523,9 +523,9 @@ Sizes are placeholders. Default walk speed is 16 studs per second.
 - Fish in your pen earn money every second.
 - Open pens with ankle-deep water and rope fences. No glass tanks.
 - Every fish rides high at the surface, so most of its body shows. Small fish are scaled up.
-- Each fish keeps its own slot but moves around it. Small fish swim in a circle and hop. Big ones sway in place.
+- Every fish swims in a circle around its own slot, and none of them hop (asked for by Kai on December 27, 2026). Bigger ones swim wider and slower circles, and big ones near the fence move toward the middle so they stay inside. The numbers are `Pond` in `src/Shared/GameConfig.luau`.
 - Heads, fins and tentacles can stick out past the ropes. Only the base has to fit the slot.
-- Make small fish chunky and have them jump, so they're easy to see.
+- Make small fish chunky, so they're easy to see.
 - Turn off collisions on fish so players can't get stuck.
 
 ### Collection (prototype)
@@ -550,7 +550,7 @@ Players see the pen called a "pond".
 - Every model in `Workspace.Map.Ponds` is a pond. There are six, one at each pen of [Beacon Falls](#beacon-falls). Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
 - **Deeper and rarer fish are bigger in the pond** (asked for by Kai on December 27, 2026). A Common from region 1 is 8 studs long and a Mythic 16, and every region deeper makes them 8% bigger, so a Mythic from Unknown is 27. The three Forgotten ones are 22, 36 and 42. The numbers are proposed: `PondSize` in `src/Shared/GameConfig.luau`. Bigger fish are bigger in the hand too, but not as much.
-- A fish's height in the water and movement are its `Pond` entry in `src/Shared/GameConfig.luau`. `Longest` there gives it its own length.
+- A fish's height in the water is its `Pond` entry in `src/Shared/GameConfig.luau`. `Longest` there gives it its own length.
 
 ### Sizes and mutations (prototype)
 
