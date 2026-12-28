@@ -36,6 +36,9 @@ return function(Kit: any, _: any, Palette: any): { ScreenGui }
 	Kit.money(sign, "Money", 0, 334, 640, 104)
 
 	Kit.text(collection, "PlaceHint", 260, 566, 760, 42, "", { Stroke = 0.1, Props = { Visible = false } })
+	-- Below the teleport buttons and the messages at the top.
+	local notYours = Kit.text(collection, "NotYours", 340, 232, 600, 76, "Not your plot!", { Color = Palette.Rarity.Mythic, Stroke = 0.1, Props = { Visible = false } })
+	Kit.pop(notYours)
 
 	for _, pond in (Workspace :: any).Map.Ponds:GetChildren() do
 		for name, look in { FishLimitSign = { "Fish limit", "Orange", "Fish" }, TrainingSign = { "Training", "Blue", "Anchor" } } do

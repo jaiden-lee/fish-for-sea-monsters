@@ -171,7 +171,7 @@ A pond with the best 6 of 200 catches earns about this much per second, from a s
 
 | Time | What happens |
 | --- | --- |
-| 0 to 10 s | Player spawns at their cast spot with one big Fish button |
+| 0 to 10 s | Player spawns in front of their pond with one big Fish button |
 | 10 to 20 s | First catch, always a Pip |
 | 20 to 35 s | Player walks it to their pen and sees money tick up |
 | 35 to 50 s | The Pip shows up on their rod as their bait |
@@ -507,14 +507,14 @@ How the game uses it. Which stall is which shop, and where things stand, is prop
 
 - The six pens are the ponds. Each has its two billboards at its entrance and its training spot on a pier next to it.
 - The red stall is the rod shop and the blue one the sell shop.
-- Players spawn between the stalls and cast from the docks.
+- Players spawn in front of their own pond (asked for by Kai on December 27, 2026), also after they die, and cast from the docks. Without a free pond they start between the stalls. The code is in `TravelService`.
 - After a change to the map, run [`studio_connect_map.luau`](../../.claude/skills/build-map/scripts/studio_connect_map.luau) again. It puts all of this in the right place and never changes the map itself.
 
 **Look at:** [`spawn-view.png`](../concept_art/map/beacon-falls/spawn-view.png), [`aerial.png`](../concept_art/map/beacon-falls/aerial.png), [`blueprint.png`](../concept_art/map/beacon-falls/blueprint.png) for measurements, and [`depth-study.png`](../concept_art/map/beacon-falls/depth-study.png) for ideas for the [fishing layers](#fishing-layers).
 
 - Six stations, one every 60 degrees, starting in the east and going clockwise. Each has an 18 x 12 dock, a round 84-stud pen, a number and a color: orange, pink, yellow, blue, purple, red.
 - A 14-stud sand path goes all the way around, over two bridges. Stairs lead up to the lighthouse.
-- Players spawn in the south, between two stalls, and look over the hole at the waterfalls. The red stall is the rod shop and the blue one the sell shop.
+- The map's own spawn is in the south, between two stalls, and looks over the hole at the waterfalls. Players only start there without a pond. The red stall is the rod shop and the blue one the sell shop.
 - Mountains and islands stand all around on the horizon (asked for by Kai on December 27, 2026). Only for looks, and nobody can reach them.
 - A dark shape crosses the hole now and then, and a school of tiny fish flees from it. Only for looks.
 - **Players can't step into the hole, the streams or the sea, only into the pens** (asked for by Kai on December 27, 2026). Invisible walls along the shore stop them: `Workspace.Map.WaterWalls`, made by [`studio_water_walls.luau`](../../.claude/skills/build-map/scripts/studio_water_walls.luau). Anyone who gets into the water anyway returns to the spawn (`src/Server/WaterGuard.server.luau`).
@@ -563,6 +563,7 @@ Players see the pen called a "pond".
 - Clicking an item or pressing its number holds it. The hotbar hides while fishing.
 - A held fish sits in the hand, almost at its middle (asked for by Kai). `Backpack.HeldRise` and `HeldForward` in `GameConfig` move it.
 - To place the fish they're holding, players click or tap a spot in their own pond, from inside it or close by. An orange circle follows the mouse to show where it will go. There are no fixed spots.
+- Trying it in any other pond, also a free one, shows "Not your plot!" in red for a moment (asked for by Kai).
 - **My Creatures** is a panel on the right side of the screen. A square button on its edge slides it in and out. It lists the fish in the pond, best earner first, and works from anywhere on the map.
   - Pick up moves a fish to the inventory. That is the only way to take one out of the pond.
   - Equip best fills the pond with the highest-earning fish from the pond and inventory together. The rest go to the inventory.

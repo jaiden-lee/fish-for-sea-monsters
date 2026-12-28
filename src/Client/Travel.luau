@@ -59,4 +59,7 @@ function Travel.go(button: any, name: string): boolean
 	return true
 end
 
+-- Spawned, and moved to their own pond.
+(ReplicatedStorage:WaitForChild("SentHome") :: RemoteEvent).OnClientEvent:Connect(look)
+
 return Travel

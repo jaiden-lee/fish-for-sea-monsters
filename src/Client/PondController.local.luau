@@ -19,6 +19,7 @@ local MyPond = require(script.Parent:WaitForChild("MyPond"))
 local PondFish = require(script.Parent:WaitForChild("PondFish"))
 local PondSigns = require(script.Parent:WaitForChild("PondSigns"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local player = Players.LocalPlayer
 local ponds = ReplicatedStorage:WaitForChild("Ponds")
@@ -30,6 +31,7 @@ local gui = player:WaitForChild("PlayerGui"):WaitForChild("CollectionGui") :: an
 local fishLabel = gui:WaitForChild("FishLabel") :: BillboardGui
 local ownerSign = gui:WaitForChild("OwnerSign") :: BillboardGui
 local placeHint = gui:WaitForChild("PlaceHint")
+local notYours = gui:WaitForChild("NotYours")
 
 local inputContext = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("PondContext") :: InputContext
 local placeAction = inputContext:WaitForChild("Place") :: InputAction
@@ -121,21 +123,36 @@ local function heldFish(): Instance?
 	return inventory:FindFirstChild(inventory:GetAttribute("Held") :: string)
 end
 
--- The player's pond, when they are close to it with a fish in hand.
-local function pondToPlaceIn(): Instance?
-	local pond = MyPond.get()
+-- True when the player is close to a pond with a fish in hand.
+local function canReach(pond: Instance): boolean
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not pond or not root or not heldFish() or player:GetAttribute("InScene") then
-		return nil
+	if not root or not heldFish() or player:GetAttribute("InScene") then
+		return false
 	end
-	local isClose = PondMath.isInPond(
+	return PondMath.isInPond(
 		pond:GetAttribute("Frame") :: CFrame,
 		pond:GetAttribute("Size") :: Vector3,
 		(root :: BasePart).Position,
 		GameConfig.Pond.PlaceReach
 	)
-	return if isClose then pond else nil
+end
+
+-- The player's pond, when they can place a fish in it.
+local function pondToPlaceIn(): Instance?
+	local pond = MyPond.get()
+	return if pond and canReach(pond) then pond else nil
+end
+
+-- A pond of someone else, or a free one, that the player is close to with a fish in hand.
+local function otherPondInReach(): Instance?
+	local mine = MyPond.get()
+	for _, pond in ponds:GetChildren() do
+		if pond ~= mine and canReach(pond) then
+			return pond
+		end
+	end
+	return nil
 end
 
 -- The spot in the pond under a position on the screen, or nil when that isn't in the pond.
@@ -178,7 +195,7 @@ end
 local function refreshPlacing()
 	local pond = pondToPlaceIn()
 	local isFull = pond ~= nil and MyPond.isFull(pond)
-	inputContext.Enabled = pond ~= nil
+	inputContext.Enabled = pond ~= nil or otherPondInReach() ~= nil
 	placeHint.Visible = pond ~= nil and not player:GetAttribute("BackpackOpen")
 	if pond then
 		placeHint.Text = hintText(pond)
@@ -207,9 +224,29 @@ local function refreshPlacing()
 	marker.CFrame = pond:GetAttribute("Frame") :: CFrame * CFrame.new(x, 0.1, z) * CFrame.Angles(0, 0, math.pi / 2)
 end
 
+local warnings = 0
+
+local function warnNotYours()
+	warnings += 1
+	local mine = warnings
+	Sfx.play("Refuse")
+	notYours.Visible = true
+	UiStyle.pop(notYours, 0.6)
+	task.delay(GameConfig.Pond.WarningTime, function()
+		if warnings == mine then
+			notYours.Visible = false
+		end
+	end)
+end
+
 local isPlacing = false
 
 local function placeAt(position: Vector2)
+	local other = otherPondInReach()
+	if other and spotAt(other, position) then
+		warnNotYours()
+		return
+	end
 	local pond = pondToPlaceIn()
 	if isPlacing or not pond or MyPond.isFull(pond) then
 		return

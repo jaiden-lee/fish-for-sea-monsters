@@ -453,6 +453,7 @@ GameConfig.Pond = {
 	OwnerSignScale = 2.2, -- times its size in StarterGui
 	OwnerSignNearest = 70, -- studs. Closer than this it doesn't get bigger on the screen
 	OwnerSignFarthest = 150, -- studs. Farther than this it doesn't get smaller
+	WarningTime = 1.6, -- seconds that "Not your plot!" shows
 	MarkerTransparency = 0.25, -- of the circle that shows where a fish will go
 
 	-- Server checks
@@ -595,6 +596,8 @@ GameConfig.Travel = {
 	ArriveTime = 1, -- seconds the camera waits at most for the player to be there
 	ArriveDistance = 10, -- studs from the place that count as being there
 	SignDistance = 9, -- studs in front of the training sign
+	HomeDelay = 0.1, -- seconds after spawning, when Roblox is done moving the character itself
+	HomeWait = 20, -- seconds to wait at most for a save and a free pond
 	FullSizeScreenHeight = 800, -- pixels, smaller screens get smaller buttons
 	MinScale = 0.6,
 }

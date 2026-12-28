@@ -171,6 +171,7 @@ Also proposed:
 - **Flashes:** only single ones, never more than two in a second, because fast flashing can cause seizures. With Reduce Motion on, shakes and flashes are weaker, and menus don't tilt, spin or throw coins.
 - Luck text is white and turns `Gold` with more luck. From x200 the final number is a pastel rainbow. Dice are pixel art: silver dice are white and light grey, gold dice are `Gold`, and both have dark brown dots and outlines.
 - The circle that shows where a fish will go is player Orange, see-through.
+- **Red text says no** (asked for by Kai), such as "Not your plot!". It has the Mythic text red, the thick dark outline and a small pop.
 - Doubloons are a round gold coin with a dark brown edge. Copy a `Money` row that `Kit.money` made, and set it with `src/Shared/CoinText.luau`.
 - The two signs in front of a pond are `BeamDark` boards in a `Beam` frame, on copies of the map's pen posts, with a colored header.
 - Everything you tap is at least 44 px tall on a phone, and the main button is bigger.
