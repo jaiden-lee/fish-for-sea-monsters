@@ -21,14 +21,10 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	-- Shop and Index ----------------------------------------------------------
 	local menu = Kit.gui("MenuGui", 3)
 	local buttons = Kit.root(menu, "Root", 124, 236, 0.012, 0.5, Vector2.new(0, 0.5))
-	for order, look in { { "Shop", "Gold", "Basket", 5 }, { "Index", "Navy", "Book", -6 } } do
+	for order, look in { { "Shop", "Red", "Cart", 5 }, { "Index", "Navy", "Book", -6 } } do
 		local button = Kit.button(buttons, look[1] .. "Button", 4, 18 + (order - 1) * 118, 98, 94, look[2], nil, { Round = 20, Sweep = true })
 		Kit.icon(button.Face, "Icon", 12, -17, 74, look[3], { Rotation = look[4] })
 		Kit.text(button.Face, "Label", 4, 57, 90, 33, look[1], { Stroke = 0.1 })
-		if look[2] == "Gold" then
-			-- White like the other buttons, because the dark text of Gold is lost on the basket.
-			button.Face.Label.TextColor3 = Ui.Text
-		end
 	end
 	local badge = Kit.box(buttons.IndexButton, "NewBadge", 62, -12, 56, 26, "Red", { Round = 9, Outline = 3, Rim = 2, Studs = false, Props = { Rotation = 4, ZIndex = 5, Visible = false } })
 	Kit.text(badge, "Label", 4, 3, 48, 20, "NEW!", { Stroke = 0.1 })

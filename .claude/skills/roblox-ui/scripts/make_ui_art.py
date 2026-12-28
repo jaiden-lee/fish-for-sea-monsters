@@ -217,15 +217,16 @@ def shop():
                 f'<rect x="24" y="164" width="208" height="58" rx="6" fill="{LEATHER}" stroke="{INK}" stroke-width="10"/><path d="M36 178H220" stroke="{WHITE}" stroke-opacity=".5" stroke-width="7"/>') + roof + coin(128, 196, 34)
 
 
-def basket():
-    """A red shopping basket with a blue handle."""
-    body = "M22 112H234L208 214Q206 224 194 224H62Q50 224 48 214Z"
-    a, _ = outlined(f'<path d="{body}"/><rect x="14" y="92" width="228" height="38" rx="12"/>', 12)
-    handle = '<path d="M66 112C70 6 186 6 190 112" fill="none" stroke="{}" stroke-width="{}" stroke-linecap="round"/>'
-    slots = "".join(f'<path d="M{x} 148L{128 + (x - 128) * .86:.0f} 200" stroke="{INK}" stroke-opacity=".55" stroke-width="13" stroke-linecap="round"/>' for x in (68, 98, 128, 158, 188))
-    return (handle.format(INK, 46) + a + handle.format(BLUE_LIGHT, 22) + f'<path d="M82 76C90 40 108 32 128 32" fill="none" stroke="{WHITE}" stroke-width="7" stroke-linecap="round"/>'
-            + f'<path d="{body}" fill="{RED}"/><path d="M39 180H217L208 214Q206 224 194 224H62Q50 224 48 214Z" fill="#B82A26"/>' + slots
-            + f'<rect x="14" y="92" width="228" height="38" rx="12" fill="#F0544C"/><path d="M30 104H150" stroke="{WHITE}" stroke-opacity=".8" stroke-width="8" stroke-linecap="round"/>')
+def cart():
+    """A white shopping cart with a gold handle and wheels. It sits on a red button, so it has no red."""
+    body = "M54 70H240L216 160H76Z"
+    frame = '<path d="M22 38H46L84 192H208" fill="none" stroke="{}" stroke-width="{}" stroke-linecap="round" stroke-linejoin="round"/>'
+    a, _ = outlined(f'<path d="{body}"/>', 13)
+    wires = "".join(f'<path d="M{x} 92L{146 + (x - 146) * .84:.0f} 142" stroke="{INK}" stroke-opacity=".7" stroke-width="13" stroke-linecap="round"/>' for x in (92, 128, 164, 200))
+    wheels = "".join(f'<circle cx="{x}" cy="218" r="27" fill="{INK}"/><circle cx="{x}" cy="218" r="15" fill="{GOLD}"/>' for x in (102, 194))
+    return (frame.format(INK, 44) + a + wheels + frame.format(SHADE, 18)
+            + f'<path d="M22 38H44" stroke="{GOLD}" stroke-width="20" stroke-linecap="round"/>'
+            + f'<path d="{body}" fill="url(#silver)" stroke="{WHITE}" stroke-width="6" stroke-linejoin="round"/>' + wires)
 
 
 def bobber():
@@ -246,7 +247,7 @@ ICONS = [
 
 
 # The second sheet, because the first is full. MORE_ICONS in UiStyle.luau. It has room for two more.
-MORE_ICONS = [("Basket", basket()), ("BlueFish", fish("url(#blue)", BLUE))]
+MORE_ICONS = [("Cart", cart()), ("BlueFish", fish("url(#blue)", BLUE))]
 
 
 def sheet(icons):

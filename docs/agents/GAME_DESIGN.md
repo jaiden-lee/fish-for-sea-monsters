@@ -644,7 +644,7 @@ Allison asked for these on December 26, 2026. The details are proposed.
 Allison asked for these on December 27, 2026, from a screenshot of Snipe For Animals.
 
 - They are in the middle of the left side of the screen, one above the other, so the thumbstick on phones never covers them. They hide while fishing and training.
-- **Shop** will sell things for Robux. There is no shop yet, so the button only says "Soon!".
+- **Shop** is red with a shopping cart (asked for by Kai) and will sell things for Robux. There is no shop yet, so the button only says "Soon!".
 - **Index** opens the [Creature Index](#creature-index-prototype).
 - The code is `MenuController`, and the numbers are `Menu` in `src/Shared/GameConfig.luau`.
 

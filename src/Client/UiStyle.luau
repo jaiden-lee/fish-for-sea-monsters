@@ -33,8 +33,8 @@ local ICONS = {
 	"DieGold", "DieSilver", "Sparkle", "Bubble",
 	"Glow", "Pond", "Bobber", "Shop",
 }
-local MORE_ICONS = { "Basket", "BlueFish" } -- on the second sheet, the same way
-local STAND_INS = { Basket = "Coins", BlueFish = "Fish" }
+local MORE_ICONS = { "Cart", "BlueFish" } -- on the second sheet, the same way
+local STAND_INS = { Cart = "Coins", BlueFish = "Fish" }
 local ICON_SIZE = 256
 
 local OPEN_TIME = 0.28 -- seconds
