@@ -164,7 +164,7 @@ Also proposed:
 - A slow band of light slides over the most important buttons.
 - Coins fly to the money when fish are sold. A red amount floats up when money is spent.
 - "NEW!" shows on the Index button after a first catch, until the index is opened.
-- The throw meter has one flat band for each region the player's Depth reaches, in its water color, with Coral Reef at the bottom.
+- The throw meter is one flat color, the water of the chosen region. The Regions panel next to it is wood with a `Blue` header, and each button has its region's water color, or `Gray` when it isn't reached yet. The chosen one has a white outline.
 - **Launch:** speed lines are `Foam`, sparks are `Foam` puffs and `Butter` stars, and the hook's tail goes from `Pearl` to `Lure`. The hook is bigger than normal until it stops, so it's easy to follow.
 - **Dice scene:** black bars and dark edges are `Ink`, the flash is white, and "Something bit!" is `Gold`. The fish is all `Ink`, and its outline lights up in `Glow` right before it bites, in every region. The new models have no separate eyes to light up.
 - **Catch reveal:** the bars stay `Ink`. The name is white or its mutation color, the rarity has its text color, money is `Gold`, and the size is white. The light rays are the mutation or rarity color, mixed half with white. Keep the middle of the screen free for the fish.

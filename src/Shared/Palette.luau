@@ -124,6 +124,7 @@ Palette.Ui = {
 	Text = WHITE,
 	TextShade = hex("#FFDDA8"), -- small text
 	Rim = hex("#A5683C"), -- the line inside the outline of a panel
+	fillOf = fill, -- for a color from outside the menus, such as the water of a region
 
 	Fills = {
 		-- Wood

@@ -5,14 +5,6 @@ local GameConfig = require(script.Parent.GameConfig)
 
 local FishingMath = {}
 
--- power is how high the marker was on the meter, from 0 to 1.
--- playerDepth is the player's Depth stat, which a perfect throw reaches.
-function FishingMath.depthFromPower(power: number, playerDepth: number): number
-	local fishing = GameConfig.Fishing
-	local deepest = math.clamp(playerDepth, fishing.MinDepth, fishing.MaxDepth)
-	return fishing.MinDepth + (deepest - fishing.MinDepth) * math.clamp(power, 0, 1)
-end
-
 function FishingMath.regionAt(depth: number): number
 	local index = 1
 	for i, region in GameConfig.Regions do
@@ -35,6 +27,18 @@ end
 local function bottomOf(index: number): number
 	local nextRegion = GameConfig.Regions[index + 1]
 	return if nextRegion then nextRegion.StartDepth else GameConfig.Fishing.MaxDepth
+end
+
+-- The meter only covers one region, from its top to its bottom, or to the player's own Depth when that's less.
+-- power is how high the marker was on the meter, from 0 to 1.
+function FishingMath.depthFromPower(power: number, playerDepth: number, regionIndex: number): number
+	local top = math.max(GameConfig.Regions[regionIndex].StartDepth, GameConfig.Fishing.MinDepth)
+	local bottom = bottomOf(regionIndex)
+	if regionIndex < #GameConfig.Regions then
+		bottom -= 1 -- the bottom itself already belongs to the next region
+	end
+	local deepest = math.max(math.min(playerDepth, bottom), top)
+	return top + (deepest - top) * math.clamp(power, 0, 1)
 end
 
 -- The Depth after some training. Every region needs its own amount, and what's left over counts for the next one.

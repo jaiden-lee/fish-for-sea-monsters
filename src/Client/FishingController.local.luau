@@ -1,5 +1,5 @@
 --!strict
--- Runs fishing for this player: green area, timing meter, cast with luck dice, reveal of the catch.
+-- Runs fishing for this player: green area, region picker, timing meter, cast with luck dice, reveal of the catch.
 
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
@@ -32,6 +32,7 @@ local zones = hole:WaitForChild("CastZones") -- the green area on every dock
 local gui = player:WaitForChild("PlayerGui"):WaitForChild("FishingGui") :: any
 local minigame = gui:WaitForChild("Minigame")
 local meter = minigame:WaitForChild("Meter")
+local regionGrid = minigame:WaitForChild("Regions"):WaitForChild("Grid")
 local luckRoll = gui:WaitForChild("LuckRoll")
 local cinema = player.PlayerGui:WaitForChild("CinemaGui") :: any
 local hud = gui:WaitForChild("DepthHud")
@@ -52,6 +53,9 @@ local skipped = false -- true after a tap while the dice roll, or during CatchSh
 local caughtId: string? = nil
 local power = 0
 local aimStarted = 0
+local regionButtons: { any } = {} -- in the order of GameConfig.Regions
+local deepestRegion = 0 -- the last one the player can reach
+local chosenRegion = 1 -- where they fish now
 
 local function setFlash(alpha: number)
 	flash.BackgroundTransparency = 1 - alpha
@@ -89,26 +93,50 @@ local function stopFishing()
 	player:SetAttribute("InScene", false) -- the hotbar and pond prompts hide while this is true
 end
 
--- Colors the meter by the regions this player can reach, so they see where to stop for each one.
-local function setBands(playerDepth: number)
-	local lowest = FishingMath.depthFromPower(0, playerDepth)
-	local deepest = FishingMath.depthFromPower(1, playerDepth)
-	local keys = {}
-	for index = FishingMath.regionAt(deepest), 1, -1 do -- a gradient starts at the top of the meter
+-- Shows which regions the player can fish in, and gives the meter the water color of the chosen one.
+local function showRegions()
+	for index, button in regionButtons do
 		local region = GameConfig.Regions[index]
+		local isOpen = index <= deepestRegion
+		UiStyle.paint(button, if isOpen then Palette.Ui.fillOf(region.Water) else "Gray")
+		button.Face.Outline.Color = if index == chosenRegion then Palette.Ui.Text else Palette.Ui.Outline
+		button.Face.Depth.TextColor3 = Palette.Ui.TextShade
 		local nextRegion = GameConfig.Regions[index + 1]
-		local range = math.max(deepest - lowest, 1)
-		local from = if nextRegion then math.max(deepest - nextRegion.StartDepth, 0) / range else 0
-		local to = math.min((deepest - region.StartDepth) / range, 1)
-		if to - from < 0.002 and #keys > 0 then
-			continue -- too thin to see, and two colors can't share one spot
-		end
-		table.insert(keys, ColorSequenceKeypoint.new(if #keys == 0 then 0 else from + 0.001, region.Water))
-		table.insert(keys, ColorSequenceKeypoint.new(to, region.Water))
+		local bottom = if nextRegion then nextRegion.StartDepth else GameConfig.Fishing.MaxDepth
+		button.Face.Depth.Text = if isOpen
+			then `{CoinText.format(region.StartDepth)} to {CoinText.format(bottom)} m`
+			else `Reach {CoinText.format(region.StartDepth)} m`
 	end
-	keys[#keys] = ColorSequenceKeypoint.new(1, keys[#keys].Value)
-	meter.Bands.Rotation = 90
-	meter.Bands.Color = ColorSequence.new(keys)
+	local chosen = GameConfig.Regions[chosenRegion]
+	meter.BackgroundColor3 = chosen.Water
+	minigame.RegionName.Text = chosen.Name
+end
+
+local function chooseRegion(index: number)
+	if state ~= "Aiming" or index == chosenRegion then
+		return
+	end
+	if index > deepestRegion then
+		UiStyle.refuse(regionButtons[index])
+		return
+	end
+	chosenRegion = index
+	aimStarted = os.clock() -- the marker starts over
+	showRegions()
+	UiStyle.pop(minigame.RegionName, 0.7)
+end
+
+for index, region in GameConfig.Regions do
+	local button = regionGrid.RegionTemplate:Clone()
+	button.Name = `Region{index}`
+	button.LayoutOrder = index
+	button.Face.RegionName.Text = region.Name
+	button.Visible = true
+	button.Parent = regionGrid
+	button.Activated:Connect(function()
+		chooseRegion(index)
+	end)
+	regionButtons[index] = button
 end
 
 local function startAiming()
@@ -122,7 +150,13 @@ local function startAiming()
 	cutscene = CastCutscene.new(character, hole, setFlash)
 	hud.Visible = false
 	minigame.Visible = true
-	setBands(player:GetAttribute("MaxDepth") :: number)
+	-- Starts at the deepest region, and again whenever training opens a new one. Otherwise it keeps their choice.
+	local deepest = FishingMath.regionAt(player:GetAttribute("MaxDepth") :: number)
+	if deepest ~= deepestRegion then
+		deepestRegion = deepest
+		chosenRegion = deepest
+	end
+	showRegions()
 	inputContext.Enabled = true
 	GuiService.TouchControlsEnabled = false
 	aimStarted = os.clock()
@@ -180,7 +214,7 @@ end
 
 local function throwLine()
 	state = "Casting"
-	local thrownPower = power
+	local thrownPower, thrownRegion = power, chosenRegion
 	Sfx.play("Lock")
 
 	sequence = task.spawn(function()
@@ -189,7 +223,7 @@ local function throwLine()
 		local result: any = nil
 		task.spawn(function()
 			local ok, response = pcall(function()
-				return castRemote:InvokeServer(thrownPower)
+				return castRemote:InvokeServer(thrownPower, thrownRegion)
 			end)
 			result = if ok then response else nil
 			answered = true
@@ -324,7 +358,8 @@ RunService.PreRender:Connect(function()
 		local phase = ((os.clock() - aimStarted) / GameConfig.Fishing.MeterSweepTime) % 2
 		power = if phase <= 1 then phase else 2 - phase
 		meter.Marker.Position = UDim2.fromScale(0.5, 1 - power)
-		meter.Marker.DepthLabel.Text = `{math.floor(FishingMath.depthFromPower(power, player:GetAttribute("MaxDepth") :: number) + 0.5)} m`
+		local depth = FishingMath.depthFromPower(power, player:GetAttribute("MaxDepth") :: number, chosenRegion)
+		meter.Marker.DepthLabel.Text = `{math.floor(depth + 0.5)} m`
 	end
 end)
 

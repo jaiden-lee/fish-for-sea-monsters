@@ -69,4 +69,7 @@ A list has one hidden `CardTemplate` or `SlotTemplate`, and its script clones it
 - The moving part of a bar is `Level`.
 - To change a button's color, use `UiStyle.paint` or `UiStyle.setButton`. They change the face, the shadow and the text color together.
 - Studio remembers what a module returned the first time. That's why `install` works on clones. In Edit mode `UiStyle` can still see an old `Palette`, so the kit gives it colors, not names.
+- For a button in a color from outside `Palette.Ui`, such as a region's water, use `UiStyle.paint(button, Palette.Ui.fillOf(color))`.
+- Never `require` `PlayerData` from a test command in a playtest. It opens the save a second time and kicks the player. Change Depth or money with the chat commands of `TestRods` instead.
+- Simulated mouse clicks in Studio land 58 pixels lower than asked on menus, the height of the top bar. Aim that much higher.
 - After changing an icon sheet, upload it again and put the new ID in `UiStyle.Images`. The first sheet is full. New icons go on the second, `icons-2.png`, and in `MORE_ICONS`.

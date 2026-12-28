@@ -56,7 +56,7 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 **Look at:** [`docs/concept_art/screens/fishing.jpg`](../concept_art/screens/fishing.jpg) for the main screen: camera angle, money, depth bar, current bait and the Train and Fish buttons. Ignore its "New bait unlocked!" popup.
 
 1. **Train:** stand at the training spot. Your Depth goes up by itself, using your anchor.
-2. **Fish:** drop your line. Your Depth decides the region. Your rod gives you [luck](#luck).
+2. **Fish:** drop your line in any region your Depth reaches. Your rod gives you [luck](#luck).
 3. **Keep or sell:** put the catch in your pen to earn money every second, or sell it.
 4. **Buy:** get a better anchor, a better rod or more pen space.
 5. **Go deeper:** reach the next region and repeat.
@@ -66,7 +66,7 @@ It's a collection game in the style of Snipe For Animals and Throw Food For Anim
 How a cast works. The flow is Allison's idea. How it's built, and all numbers, can be tuned.
 
 1. Walk onto the green area at the end of any of the six docks. Everyone can use every dock. The timing minigame starts by itself.
-2. A marker moves up and down a meter. Tap to stop it. Higher means deeper, and the top is the player's own Depth.
+2. A marker moves up and down a meter. Tap to stop it. Higher means deeper. **It only covers one region** (asked for by Kai on December 27, 2026), from its top to its bottom, or to the player's own Depth when that's less. A panel on the left picks the region. See below.
 3. The player leans back, swings the rod far, and the hook shoots off to the middle of the hole with the camera racing after it. The line bends behind the hook, then hangs down to it when it lands in the water, where the bobber dips and pops up once. After that it falls through every region on the way to that depth and stops with a jolt. See the launch below.
 4. The hook stops and the scene turns cinematic: black bars, darker water and a slow zoom. The rod's dice roll in front, while a black shape of the fish circles behind the hook.
 5. The dice land one by one and the [luck](#luck) number climbs. Every landing shakes the scene, stronger with more luck, and the fish comes closer. A tap lands all dice at once.
@@ -103,7 +103,14 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 
 **Depth:** casts use the eight [fishing layers](#fishing-layers) in `Workspace.Map.FishingLayers`. The camera, hook and rod only exist on the player's own screen, so casts never get in each other's way. The server loads the layers a cast passes and lets go of them afterwards. The hook falls through the middle, and everything around it grows a bit in deeper regions, because the creatures there are bigger. The numbers are `Regions`, `CastLaunch` and `LayerView` in `src/Shared/GameConfig.luau`.
 
-**Limit:** a cast never goes below 8,000 m, the bottom of Unknown, even with more Depth. Letting players choose a shallower depth comes later.
+**Limit:** a cast never goes below 8,000 m, the bottom of Unknown, even with more Depth.
+
+**Picking a region (asked for by Kai on December 27, 2026):** the Regions panel shows all eight in their water colors, with their depths. The chosen one has a white outline and gives the meter its color. How it works is proposed:
+
+- It starts at the deepest region the player has reached, and again when training opens a new one. Otherwise it keeps their choice until they leave the game.
+- Regions they haven't reached are grey and say how deep to go, such as "Reach 400 m". Tapping one shakes it.
+- The hook still starts at the top and falls through every region on the way.
+- The server checks that the player has reached the region.
 
 Fish models are in `ReplicatedStorage.FishModels`, and all scripts take them from there. `ServerStorage.Creatures` has the first versions, which nothing uses. They face forward (-Z), and each name matches its entry in `Fish` in `GameConfig`.
 
@@ -722,7 +729,6 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 
 - [ ] Final name. "Fish for Sea Monsters" is very close to two existing games.
 - [ ] Are the [luck](#luck) numbers, and the dice and prices of the 15 [rods](#rods), right for eight regions?
-- [ ] Can players choose a shallower region? They need a way to go back for fish they missed.
 - [ ] Is reeling in a quick minigame or just a timer?
 - [ ] Can players steal or trade fish?
 - [ ] Are the first [sizes and mutations](#sizes-and-mutations-prototype) right? Allison hasn't confirmed them yet.

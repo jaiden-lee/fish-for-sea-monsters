@@ -1,5 +1,5 @@
 --!strict
--- Decides what every cast catches. The client only sends how good the throw was.
+-- Decides what every cast catches. The client only sends how good the throw was, and in which region.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -131,9 +131,12 @@ local function isOnCastZone(player: Player): boolean
 end
 
 -- Returns the catch, or nil when the cast isn't allowed.
-castRemote.OnServerInvoke = function(player: Player, power: unknown): any
+castRemote.OnServerInvoke = function(player: Player, power: unknown, region: unknown): any
 	-- power ~= power is only true for NaN.
 	if typeof(power) ~= "number" or power ~= power then
+		return nil
+	end
+	if typeof(region) ~= "number" or not GameConfig.Regions[region] then
 		return nil
 	end
 
@@ -150,14 +153,16 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 	if not data then
 		return nil
 	end
-	local depth = FishingMath.depthFromPower(power, data.MaxDepth)
+	if region > FishingMath.regionAt(data.MaxDepth) then
+		return nil -- they haven't reached it yet
+	end
+	local depth = FishingMath.depthFromPower(power, data.MaxDepth, region)
 
 	local rodId = data.EquippedRod
 	if not GameConfig.Rods[rodId] then
 		rodId = GameConfig.NewPlayer.Rod -- a rod that isn't in the game anymore
 	end
 	local dice = Luck.rollDice(rodId)
-	local region = FishingMath.regionAt(depth)
 	local catchPower = Luck.power(Luck.total(dice), depth)
 
 	local fishId = testFish(player, region) or rollFish(region, catchPower)
