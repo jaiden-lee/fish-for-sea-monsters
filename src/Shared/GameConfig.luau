@@ -22,7 +22,7 @@ export type Region = {
 	StartDepth: number, -- meters
 	Room: number, -- studs around the fishing line without scenery
 	Water: Color3, -- water color at the top of the region
-	LuckNeeded: number, -- the luck that gives the normal chances here. Less makes everything good rarer
+	LuckNeeded: number, -- the luck that gives the normal chances at its top. Less makes everything good rarer
 	TrainingNeeded: number, -- training to get from its top to its bottom, see Anchors
 }
 
@@ -30,7 +30,7 @@ export type Fish = {
 	Name: string,
 	Region: number?, -- index in Regions. Without one it's caught at every depth
 	Rarity: string,
-	Chance: number?, -- its own normal chance, instead of the one of its rarity
+	Chance: number?, -- its own normal chance, before the choice between the rarities
 	Income: number?, -- its own doubloons per second, instead of the ones of its rarity and region
 	Pond: PondLook,
 }
@@ -64,7 +64,8 @@ export type RodGlow = {
 }
 
 export type Mutation = {
-	Chance: number, -- from 0 to 1, for every catch at the normal chances
+	Weight: number, -- how likely it is at the normal chances, next to 1 for no mutation
+	Growth: number, -- how fast luck raises that. See CatchChance
 	Income: number, -- times the normal doubloons
 	Material: Enum.Material,
 	Reflectance: number,
@@ -170,16 +171,17 @@ GameConfig.CastLine = {
 }
 
 -- Luck is all dice of the rod times each other. It shows as one big number.
--- src/Shared/Luck.luau turns it into a much smaller boost, which every chance is multiplied by.
+-- src/Shared/Luck.luau turns it into power, which decides every chance.
 GameConfig.Luck = {
 	Dice = {
 		Silver = { Min = 1, Max = 6 },
 		Gold = { Min = 3, Max = 6 }, -- never rolls badly
 	} :: { [string]: { Min: number, Max: number } },
 
-	-- Boost is 1 at the region's LuckNeeded and goes up by this much every time luck doubles.
-	-- In region 1, x6 is 2.3, x108 is 4.4 and x1,296 is 6.2.
-	BoostPerDoubling = 0.5,
+	-- Power is luck / LuckNeeded of the region, times this at the very bottom of the region and less above that.
+	-- So a region gets better all the way down, and the top of the next one is a lot harder again.
+	BottomMultiplier = 3,
+	WeakPower = 0.7, -- softens power below 1, so a weak rod in deep water isn't completely hopeless. 1 is not at all
 
 	-- The dice on the screen, in seconds. LuckRoll in src/Client plays them.
 	FirstDieTime = 1.1, -- until the first die lands
@@ -292,19 +294,19 @@ GameConfig.CatchShow = {
 GameConfig.Rods = {
 	Dockside = { Name = "Dockside", Rarity = "Common", Price = 0, Dice = { "Silver" } },
 	Surge = { Name = "Surge", Rarity = "Common", Price = 250, Dice = { "Gold" } },
-	Eclipse = { Name = "Eclipse", Rarity = "Uncommon", Price = 750, Dice = { "Silver", "Silver" } },
-	Canopy = { Name = "Canopy", Rarity = "Uncommon", Price = 2e3, Dice = { "Gold", "Silver" } },
-	Driftglass = { Name = "Driftglass", Rarity = "Uncommon", Price = 6e3, Dice = { "Gold", "Gold" } },
-	Salvage = { Name = "Salvage", Rarity = "Rare", Price = 18e3, Dice = { "Silver", "Silver", "Silver" } },
-	Regalia = { Name = "Regalia", Rarity = "Rare", Price = 50e3, Dice = { "Gold", "Silver", "Silver" } },
-	Afterglow = { Name = "Afterglow", Rarity = "Rare", Price = 125e3, Dice = { "Gold", "Gold", "Silver" } },
-	Moonrise = { Name = "Moonrise", Rarity = "Epic", Price = 320e3, Dice = { "Gold", "Gold", "Gold" } },
-	Pressure = { Name = "Pressure", Rarity = "Epic", Price = 800e3, Dice = { "Gold", "Silver", "Silver", "Silver" } },
-	Rift = { Name = "Rift", Rarity = "Epic", Price = 2e6, Dice = { "Gold", "Gold", "Silver", "Silver" } },
-	Foundry = { Name = "Foundry", Rarity = "Legendary", Price = 5e6, Dice = { "Gold", "Gold", "Gold", "Gold" } },
-	Supernova = { Name = "Supernova", Rarity = "Legendary", Price = 17.5e6, Dice = { "Gold", "Gold", "Silver", "Silver", "Silver" } },
-	EventHorizon = { Name = "Event Horizon", Rarity = "Mythic", Price = 60e6, Dice = { "Gold", "Gold", "Gold", "Gold", "Gold" } },
-	FirstLight = { Name = "First Light", Rarity = "Mythic", Price = 200e6, Dice = { "Gold", "Gold", "Gold", "Gold", "Gold", "Gold" } },
+	Eclipse = { Name = "Eclipse", Rarity = "Uncommon", Price = 1e3, Dice = { "Silver", "Silver" } },
+	Canopy = { Name = "Canopy", Rarity = "Uncommon", Price = 3.5e3, Dice = { "Gold", "Silver" } },
+	Driftglass = { Name = "Driftglass", Rarity = "Uncommon", Price = 12e3, Dice = { "Gold", "Gold" } },
+	Salvage = { Name = "Salvage", Rarity = "Rare", Price = 40e3, Dice = { "Silver", "Silver", "Silver" } },
+	Regalia = { Name = "Regalia", Rarity = "Rare", Price = 125e3, Dice = { "Gold", "Silver", "Silver" } },
+	Afterglow = { Name = "Afterglow", Rarity = "Rare", Price = 400e3, Dice = { "Gold", "Gold", "Silver" } },
+	Moonrise = { Name = "Moonrise", Rarity = "Epic", Price = 1.2e6, Dice = { "Gold", "Gold", "Gold" } },
+	Pressure = { Name = "Pressure", Rarity = "Epic", Price = 4e6, Dice = { "Gold", "Silver", "Silver", "Silver" } },
+	Rift = { Name = "Rift", Rarity = "Epic", Price = 13e6, Dice = { "Gold", "Gold", "Silver", "Silver" } },
+	Foundry = { Name = "Foundry", Rarity = "Legendary", Price = 45e6, Dice = { "Gold", "Gold", "Gold", "Gold" } },
+	Supernova = { Name = "Supernova", Rarity = "Legendary", Price = 175e6, Dice = { "Gold", "Gold", "Silver", "Silver", "Silver" } },
+	EventHorizon = { Name = "Event Horizon", Rarity = "Mythic", Price = 750e6, Dice = { "Gold", "Gold", "Gold", "Gold", "Gold" } },
+	FirstLight = { Name = "First Light", Rarity = "Mythic", Price = 4e9, Dice = { "Gold", "Gold", "Gold", "Gold", "Gold", "Gold" } },
 } :: { [string]: Rod }
 
 -- How rods move, only for looks. RodMotion in src/Client plays it. The names of the pieces come from Blender.
@@ -339,18 +341,22 @@ GameConfig.RodMotion = {
 	} :: { [string]: RodGlow },
 }
 
--- The normal chance of each rarity, before the boost. Rolled from top to bottom,
--- and skipped when the region has no fish of that rarity. If nothing hits, it's Common.
--- Fish with their own Chance are rolled before all of these.
+-- What a cast catches. Power comes from the luck and the depth, see Luck. It's 1 at the normal chances.
 GameConfig.CatchChance = {
-	RarestFirst = {
-		{ Rarity = "Secret", Chance = 0.0001 },
-		{ Rarity = "Mythic", Chance = 0.001 },
-		{ Rarity = "Legendary", Chance = 0.004 },
-		{ Rarity = "Epic", Chance = 0.02 },
-		{ Rarity = "Rare", Chance = 0.08 },
-		{ Rarity = "Uncommon", Chance = 0.25 },
+	-- Every rarity has Weight * power ^ Growth, and its chance is its share of all of them together.
+	-- A high Growth means that luck and depth change it a lot.
+	ByPower = {
+		{ Rarity = "Mythic", Weight = 0.0005, Growth = 1 },
+		{ Rarity = "Legendary", Weight = 0.003, Growth = 0.72 },
+		{ Rarity = "Epic", Weight = 0.015, Growth = 0.5 },
+		{ Rarity = "Rare", Weight = 0.08, Growth = 0.28 },
+		{ Rarity = "Uncommon", Weight = 0.3, Growth = 0.15 },
+		{ Rarity = "Common", Weight = 1, Growth = 0 },
 	},
+
+	-- Rolled before those. Luck hardly helps, so they stay very rare in every region and with every rod.
+	Secret = 1 / 15e3, -- all Secrets of a region together. The Forgotten ones have their own Chance in Fish
+	RarestGrowth = 0.2, -- for power above 1. Below 1 it's 1, so a Secret is never more likely than a Mythic
 }
 
 -- Standing at the training spot raises Depth by itself.
@@ -404,25 +410,25 @@ GameConfig.Training = {
 -- Each has a model with its name, without spaces, in ReplicatedStorage.AnchorStations, and colors in Palette.Stations.
 GameConfig.Anchors = {
 	{ Name = "Dockside", Gain = 1, Price = 0 },
-	{ Name = "Bamboo", Gain = 2, Price = 250 },
-	{ Name = "Lifeguard", Gain = 3, Price = 700 },
+	{ Name = "Bamboo", Gain = 2, Price = 200 },
+	{ Name = "Lifeguard", Gain = 3, Price = 650 },
 	{ Name = "Marina", Gain = 5, Price = 2000 },
 	{ Name = "Canopy", Gain = 8, Price = 6000 },
-	{ Name = "Driftglass", Gain = 13, Price = 16e3 },
+	{ Name = "Driftglass", Gain = 13, Price = 17e3 },
 	{ Name = "Salvage", Gain = 20, Price = 45e3 },
 	{ Name = "Regalia", Gain = 32, Price = 120e3 },
-	{ Name = "Afterglow", Gain = 50, Price = 350e3 },
-	{ Name = "Moonrise", Gain = 80, Price = 1e6 },
-	{ Name = "Pressure", Gain = 130, Price = 2.7e6 },
-	{ Name = "Rift", Gain = 200, Price = 7.5e6 },
-	{ Name = "Foundry", Gain = 320, Price = 20e6 },
-	{ Name = "Glacier", Gain = 500, Price = 60e6 },
-	{ Name = "Tempest", Gain = 800, Price = 160e6 },
-	{ Name = "Magma", Gain = 1300, Price = 450e6 },
-	{ Name = "Supernova", Gain = 2000, Price = 1.3e9 },
-	{ Name = "Void", Gain = 3200, Price = 3.5e9 },
-	{ Name = "Event Horizon", Gain = 5000, Price = 10e9 },
-	{ Name = "First Light", Gain = 8000, Price = 28e9 },
+	{ Name = "Afterglow", Gain = 50, Price = 320e3 },
+	{ Name = "Moonrise", Gain = 80, Price = 850e3 },
+	{ Name = "Pressure", Gain = 130, Price = 2.2e6 },
+	{ Name = "Rift", Gain = 200, Price = 6e6 },
+	{ Name = "Foundry", Gain = 320, Price = 15e6 },
+	{ Name = "Glacier", Gain = 500, Price = 40e6 },
+	{ Name = "Tempest", Gain = 800, Price = 100e6 },
+	{ Name = "Magma", Gain = 1300, Price = 240e6 },
+	{ Name = "Supernova", Gain = 2000, Price = 550e6 },
+	{ Name = "Void", Gain = 3200, Price = 1.2e9 },
+	{ Name = "Event Horizon", Gain = 5000, Price = 2.4e9 },
+	{ Name = "First Light", Gain = 8000, Price = 3.5e9 },
 } :: { { Name: string, Gain: number, Price: number } }
 
 GameConfig.Backpack = {
@@ -463,7 +469,7 @@ GameConfig.Pond = {
 
 -- The signs in front of each pond. The training sign sells Anchors.
 GameConfig.Upgrades = {
-	FishLimit = { FirstPrice = 500, PriceGrowth = 2.5, Max = 20 }, -- fish slots in the pond. Every next one costs PriceGrowth times as much
+	FishLimit = { FirstPrice = 500, PriceGrowth = 2.8, Max = 20 }, -- fish slots in the pond. Every next one costs PriceGrowth times as much
 
 	-- Server checks
 	Reach = 40, -- studs from the sign
@@ -474,7 +480,8 @@ GameConfig.Upgrades = {
 GameConfig.FishSize = {
 	Min = 1,
 	Max = 10,
-	Rareness = 15, -- higher makes big fish rarer. The boost lowers it
+	Rareness = 15, -- higher makes big fish rarer
+	Growth = 0.15, -- how fast luck makes big fish more likely. See CatchChance
 	ModelGrowth = 0.25, -- 1 makes the model as many times bigger as its size, 0 not at all
 
 	-- Smallest first. Saves count catches by these names, so don't rename them.
@@ -498,9 +505,9 @@ GameConfig.PondSize = {
 -- What a fish can turn out as, on top of its kind and size. Fish without one are "None".
 -- To add one, add it here and its color in Palette. Saves use the key, so don't rename it.
 GameConfig.Mutations = {
-	Gold = { Chance = 0.02, Income = 2, Material = Enum.Material.Metal, Reflectance = 0.15, Transparency = 0 },
-	Frozen = { Chance = 0.005, Income = 3, Material = Enum.Material.Ice, Reflectance = 0, Transparency = 0.35 },
-	Rainbow = { Chance = 0.001, Income = 5, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0 },
+	Gold = { Weight = 0.02, Growth = 0.45, Income = 2, Material = Enum.Material.Metal, Reflectance = 0.15, Transparency = 0 },
+	Frozen = { Weight = 0.005, Growth = 0.55, Income = 3, Material = Enum.Material.Ice, Reflectance = 0, Transparency = 0.35 },
+	Rainbow = { Weight = 0.001, Growth = 0.65, Income = 5, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0 },
 } :: { [string]: Mutation }
 
 -- How the colors of a Rainbow fish move.
@@ -524,13 +531,14 @@ GameConfig.NewPlayer = {
 -- A pond keeps earning while its owner is away.
 GameConfig.Offline = {
 	MaxSeconds = 8 * 60 * 60,
+	Rate = 1 / 5, -- of what it earns while they play
 	MinSecondsToShow = 60, -- a shorter time away still pays, but without the message
 }
 
 -- Doubloons per second for a fish in a pond. Each region deeper earns more.
 GameConfig.Income = {
 	ByRarity = { Common = 1, Uncommon = 3, Rare = 8, Epic = 25, Legendary = 90, Mythic = 400, Secret = 2500 } :: { [string]: number },
-	RegionMultiplier = 3, -- with 10, a weak rod earned the most in the deepest region
+	RegionMultiplier = 3,
 }
 
 -- The depth and doubloons on the screen.
@@ -598,14 +606,14 @@ GameConfig.Index = {
 
 -- Top to bottom. Every region has a layer with its own scenery in Workspace.Map.FishingLayers.
 GameConfig.Regions = {
-	{ Name = "Coral Reef", Layer = "1_CoralReef", StartDepth = 0, Room = 40, Water = Palette.Water.CoralReef, LuckNeeded = 1, TrainingNeeded = 60 },
-	{ Name = "Kelp Forest", Layer = "2_KelpForest", StartDepth = 50, Room = 42, Water = Palette.Water.KelpForest, LuckNeeded = 3, TrainingNeeded = 200 },
-	{ Name = "Sunken City", Layer = "3_SunkenCity", StartDepth = 150, Room = 46, Water = Palette.Water.SunkenCity, LuckNeeded = 9, TrainingNeeded = 1000 },
-	{ Name = "Midnight Zone", Layer = "4_MidnightZone", StartDepth = 400, Room = 50, Water = Palette.Water.MidnightZone, LuckNeeded = 27, TrainingNeeded = 7000 },
-	{ Name = "The Abyss", Layer = "5_TheAbyss", StartDepth = 800, Room = 56, Water = Palette.Water.TheAbyss, LuckNeeded = 81, TrainingNeeded = 50e3 },
-	{ Name = "Volcanic Trench", Layer = "6_VolcanicTrench", StartDepth = 1500, Room = 64, Water = Palette.Water.VolcanicTrench, LuckNeeded = 243, TrainingNeeded = 300e3 },
-	{ Name = "The Void", Layer = "7_TheVoid", StartDepth = 3000, Room = 72, Water = Palette.Water.TheVoid, LuckNeeded = 729, TrainingNeeded = 1.6e6 },
-	{ Name = "Unknown", Layer = "8_Unknown", StartDepth = 5000, Room = 84, Water = Palette.Water.Unknown, LuckNeeded = 2187, TrainingNeeded = 9e6 },
+	{ Name = "Coral Reef", Layer = "1_CoralReef", StartDepth = 0, Room = 40, Water = Palette.Water.CoralReef, LuckNeeded = 3, TrainingNeeded = 60 },
+	{ Name = "Kelp Forest", Layer = "2_KelpForest", StartDepth = 50, Room = 42, Water = Palette.Water.KelpForest, LuckNeeded = 10, TrainingNeeded = 250 },
+	{ Name = "Sunken City", Layer = "3_SunkenCity", StartDepth = 150, Room = 46, Water = Palette.Water.SunkenCity, LuckNeeded = 36, TrainingNeeded = 1300 },
+	{ Name = "Midnight Zone", Layer = "4_MidnightZone", StartDepth = 400, Room = 50, Water = Palette.Water.MidnightZone, LuckNeeded = 100, TrainingNeeded = 9000 },
+	{ Name = "The Abyss", Layer = "5_TheAbyss", StartDepth = 800, Room = 56, Water = Palette.Water.TheAbyss, LuckNeeded = 300, TrainingNeeded = 60e3 },
+	{ Name = "Volcanic Trench", Layer = "6_VolcanicTrench", StartDepth = 1500, Room = 64, Water = Palette.Water.VolcanicTrench, LuckNeeded = 1000, TrainingNeeded = 350e3 },
+	{ Name = "The Void", Layer = "7_TheVoid", StartDepth = 3000, Room = 72, Water = Palette.Water.TheVoid, LuckNeeded = 3000, TrainingNeeded = 2e6 },
+	{ Name = "Unknown", Layer = "8_Unknown", StartDepth = 5000, Room = 84, Water = Palette.Water.Unknown, LuckNeeded = 12e3, TrainingNeeded = 15e6 },
 } :: { Region }
 
 -- The light and mood of each region, in the same order as Regions. Only for looks.
@@ -747,9 +755,9 @@ GameConfig.Fish = {
 	FalseHook = { Name = "False Hook", Region = 8, Rarity = "Secret", Pond = { Sink = 0.2 } },
 
 	-- Forgotten. They live at every depth, so they have their own chance and income.
-	KrillLion = { Name = "Krill Lion", Rarity = "Forgotten", Chance = 1 / 250e3, Income = 10e6, Pond = { Longest = 22, Sink = 0.2 } },
-	TheFirstTide = { Name = "The First Tide", Rarity = "Forgotten", Chance = 1 / 500e3, Income = 20e6, Pond = { Longest = 36, Sink = 0.2 } },
-	LastCast = { Name = "Last Cast", Rarity = "Forgotten", Chance = 1 / 1e6, Income = 50e6, Pond = { Longest = 42, Sink = 0.2 } },
+	KrillLion = { Name = "Krill Lion", Rarity = "Forgotten", Chance = 1 / 1e6, Income = 10e6, Pond = { Longest = 22, Sink = 0.2 } },
+	TheFirstTide = { Name = "The First Tide", Rarity = "Forgotten", Chance = 1 / 2e6, Income = 20e6, Pond = { Longest = 36, Sink = 0.2 } },
+	LastCast = { Name = "Last Cast", Rarity = "Forgotten", Chance = 1 / 4e6, Income = 50e6, Pond = { Longest = 42, Sink = 0.2 } },
 } :: { [string]: Fish }
 
 GameConfig.RarityColors = Palette.Rarity

@@ -240,7 +240,7 @@ local function applyLimits(data: Data)
 	data.AnchorLevel = math.min(data.AnchorLevel, #GameConfig.Anchors)
 end
 
--- Pays for the time since the player was last here.
+-- Pays for the time since the player was last here, at a part of the normal rate.
 local function payOffline(player: Player, data: Data)
 	local now = os.time()
 	if data.LastPlayed > 0 then
@@ -250,9 +250,10 @@ local function payOffline(player: Player, data: Data)
 			local fish = data.Fish[id]
 			perSecond += FishTraits.income(fish.FishId, fish.Size, fish.Mutation)
 		end
-		data.Doubloons += perSecond * seconds
+		local earnings = math.floor(perSecond * seconds * GameConfig.Offline.Rate)
+		data.Doubloons += earnings
 		player:SetAttribute("OfflineSeconds", seconds)
-		player:SetAttribute("OfflineEarnings", perSecond * seconds)
+		player:SetAttribute("OfflineEarnings", earnings)
 	end
 	data.LastPlayed = now
 end

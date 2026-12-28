@@ -38,23 +38,22 @@ local function randomFish(regionIndex: number, rarity: string): string?
 	return if #ids > 0 then ids[random:NextInteger(1, #ids)] else nil
 end
 
-local function rollFish(regionIndex: number, boost: number): string?
+local function rollFish(regionIndex: number, power: number): string?
+	local rarestBoost = Luck.rarestBoost(power)
 	local roll = random:NextNumber()
 	for id, fish in GameConfig.Fish do
 		if fish.Chance and (fish.Region == nil or fish.Region == regionIndex) then
-			roll -= fish.Chance * boost
+			roll -= fish.Chance * rarestBoost
 			if roll < 0 then
 				return id
 			end
 		end
 	end
-	for _, step in GameConfig.CatchChance.RarestFirst do
-		local id = randomFish(regionIndex, step.Rarity)
-		if id and random:NextNumber() < step.Chance * boost then
-			return id
-		end
+	local secret = randomFish(regionIndex, "Secret")
+	if secret and random:NextNumber() < GameConfig.CatchChance.Secret * rarestBoost then
+		return secret
 	end
-	return randomFish(regionIndex, "Common")
+	return randomFish(regionIndex, Luck.rollRarity(power)) or randomFish(regionIndex, "Common")
 end
 
 -- The /catch command of TestRods picks the next fish, only in Studio.
@@ -159,15 +158,15 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown): any
 	end
 	local dice = Luck.rollDice(rodId)
 	local region = FishingMath.regionAt(depth)
-	local boost = Luck.boost(Luck.total(dice), region)
+	local catchPower = Luck.power(Luck.total(dice), depth)
 
-	local fishId = testFish(player, region) or rollFish(region, boost)
+	local fishId = testFish(player, region) or rollFish(region, catchPower)
 	if not fishId then
 		return nil
 	end
 
 	-- The fish is theirs from here on, even if they leave before the cutscene ends.
-	local size, mutation = FishTraits.rollSize(boost), FishTraits.rollMutation(boost)
+	local size, mutation = FishTraits.rollSize(catchPower), FishTraits.rollMutation(catchPower)
 	local id = Inventory.addCatch(player, fishId, size, mutation)
 	if not id then
 		return nil
