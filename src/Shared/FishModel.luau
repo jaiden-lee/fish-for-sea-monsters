@@ -21,6 +21,7 @@ local FACE_PARTS = { Eye = true, Pupil = true, Mouth = true, MouthIn = true, Too
 local FishModel = {}
 
 FishModel.RAINBOW_TAG = "RainbowFish" -- RainbowFish in src/Client moves the colors of these
+FishModel.AURA_TAG = "AuraFish" -- FishAuras in src/Client puts effects around these
 
 local function setColor(part: BasePart, color: Color3)
 	part.Color = color
@@ -68,7 +69,8 @@ local function mutate(model: Model, mutation: string)
 end
 
 -- Returns nil when the fish has no model. scale is compared to the model as it was made.
-function FishModel.make(fishId: string, mutation: string, scale: number): Model?
+-- weather is its weather mutation. It never changes the colors, so it goes with every other mutation.
+function FishModel.make(fishId: string, mutation: string, scale: number, weather: string?): Model?
 	local template = fishModels:FindFirstChild(fishId)
 	if not template then
 		return nil
@@ -76,6 +78,12 @@ function FishModel.make(fishId: string, mutation: string, scale: number): Model?
 	local model = (template :: Model):Clone()
 	model:ScaleTo(model:GetScale() * scale)
 	mutate(model, mutation)
+	local look = GameConfig.Mutations[mutation]
+	if (weather and GameConfig.WeatherMutations[weather]) or (look and look.Twinkle) then
+		model:SetAttribute("Mutation", mutation)
+		model:SetAttribute("Weather", weather)
+		CollectionService:AddTag(model, FishModel.AURA_TAG)
+	end
 	return model
 end
 

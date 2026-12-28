@@ -80,6 +80,7 @@ Effects.Pictures = {
 	Wisp = { Id = 88101254254166, Frames = 2 },
 	Shard = { Id = 115788682357232, Frames = 2 },
 	Leaf = { Id = 138965164726542, Frames = 2 },
+	Snowflake = { Id = 90759554549289, Frames = 2 },
 	-- These repeat without a seam, for a Beam or a Texture that slides.
 	SeaLight = { Id = 73012024362805, Frames = 1 },
 	Falling = { Id = 73662399632680, Frames = 1 },
@@ -91,6 +92,7 @@ Effects.Pictures = {
 
 local FOAM, WATER, SEA = Palette.Map.Foam, Palette.Map.Shallows, Palette.Map.OpenWater
 local PEARL, BUTTER = Palette.Pearl, Palette.Butter
+local RAIN, STARRY = Palette.Mutation.Rainy, Palette.Mutation.Starry
 local Style = Enum.EasingStyle
 
 -- How see-through water is over its life. Rings are never solid: they come up softly, and are gone before they stop growing.
@@ -266,6 +268,104 @@ Effects.List = {
 		{ Bits = "Streak", Count = 50, Life = { 0.5, 0.9 }, Size = { 7, 5, 0 }, Speed = { 50, 120 }, Spread = 180, Drag = 3, Along = true, Color = "Main", Glow = 0.4 },
 		{ Bits = "Ember", At = 0.1, Count = 50, Life = { 1.4, 3.15 }, Size = { 1.4, 1, 0 }, Vary = 0.5, Speed = { 10, 45 }, Spread = 180, Drag = 1.8, Gravity = -3, Color = "Main", ColorEnd = BUTTER, Glow = 0.6 },
 		{ Light = 60, Power = 9, Time = 1.6, Color = "Main" },
+	},
+
+	-- Weather. The first four keep going, and fall out of a flat box above the camera. ------
+
+	RainFall = {
+		{ Bits = "Streak", Rate = 240, Life = { 0.55, 0.75 }, Size = { 2.6 }, Vary = 0.4, Clear = { 0.2, 0.1, 0.35 }, Speed = { -100, -84 }, Along = true, Color = RAIN:Lerp(FOAM, 0.6) },
+	},
+	SnowFall = {
+		{ Bits = "Snowflake", Rate = 42, Life = { 6, 8 }, Size = { 0.6 }, Vary = 0.3, Clear = { 1, 0, 0, 0, 0.1, 1 }, Speed = { -8, -5 }, Spread = 12, Spin = { -50, 50 }, Color = FOAM, Glow = 0.2 },
+	},
+	WindFall = {
+		{ Bits = "Leaf", Rate = 12, Life = { 1.8, 2.8 }, Size = { 0, 1.1, 1.1, 0 }, Vary = 0.4, Speed = { 30, 46 }, Spread = 8, Gravity = 2, Spin = { -260, 260 }, Color = Palette.Map.Grass, ColorEnd = Palette.Map.Leaf },
+		{ Bits = "Streak", Rate = 16, Life = { 0.8, 1.2 }, Size = { 2, 4.5, 2 }, Clear = { 1, 0.6, 1 }, Speed = { 52, 74 }, Along = true, Color = FOAM },
+	},
+	StarFall = {
+		{ Bits = "Sparkle", Rate = 26, Life = { 4, 6 }, Size = { 0, 1, 0.7, 0 }, Vary = 0.4, Speed = { -9, -5 }, Spread = 20, Spin = { -60, 60 }, Color = STARRY, ColorEnd = BUTTER, Glow = 0.6 },
+	},
+	-- A drop lands on the ground or the water.
+	RainHit = {
+		{ Bits = "Ring", Count = 1, Life = { 0.4, 0.55 }, Size = { 0.3, 1.8, 2.4 }, Clear = { 0.3, 0.5, 1 }, Speed = { 0.01, 0.01 }, Flat = true, Color = FOAM },
+		{ Bits = "Streak", Count = 3, Life = { 0.15, 0.28 }, Size = { 0.7, 0.4, 0 }, Speed = { 5, 10 }, Spread = 45, Gravity = 40, Along = true, Color = RAIN, Extra = true },
+	},
+	-- A roll of wind blows by. Straight up is where it goes.
+	Gust = {
+		{ Mesh = "WindCurl", Count = 1, Life = { 1.5, 2.1 }, Size = { 5, 10, 12 }, Vary = 0.3, Speed = { 36, 50 }, Drag = 0.4, Along = true, Clear = { 1, 0.5, 0.45, 0.6, 1 }, Color = FOAM },
+	},
+	-- Lightning hits the sea.
+	StormBolt = {
+		{ Mesh = "Lightning", From = { 1.7, 4.7, 1.7 }, To = { 1.8, 4.7, 1.8 }, Time = 0.45, Turn = 8, Clear = { 0, 0, 0.7, 0.05, 0.5, 1 }, Color = "Main", Neon = true },
+		{ Bits = "Flare", Count = 1, Life = { 0.3, 0.3 }, Size = { 6, 20, 10 }, Clear = { 0.1, 0.4, 1 }, Color = PEARL, Glow = 0.8, Flash = true },
+		{ Mesh = "ShockRing", From = { 0.4, 1.5, 0.4 }, To = { 2, 1, 2 }, Time = 0.8, Ease = Style.Quint, Color = FOAM, Clear = WAVE },
+		{ Mesh = "SplashCrown", Steps = { { 0.2, 0.05, 0.2 }, { 0.5, 0.6, 0.5 }, { 0.65, 0.45, 0.65 }, { 0.8, 0.05, 0.8 } }, Time = 0.9, Color = WATER, Clear = WET },
+		{ Mesh = "Droplet", Angle = { 180, 180 }, Count = 10, Life = { 0.7, 1.1 }, Size = { 0.9, 0.7, 0.1 }, Vary = 0.5, Speed = { 14, 27 }, Spread = 40, Gravity = 30, Along = true, Color = WATER, Extra = true },
+	},
+	StarTrail = {
+		{ Bits = "Glow", Rate = 60, Life = { 0.35, 0.6 }, Size = { 8, 4, 0 }, Clear = { 0.4, 0.6, 1 }, Color = "Main", Glow = 0.8 },
+		{ Bits = "Sparkle", Rate = 40, Life = { 0.6, 1.3 }, Size = { 2.6, 1.6, 0 }, Vary = 0.4, Speed = { 1, 6 }, Spread = 180, Color = BUTTER, ColorEnd = "Main", Glow = 0.6 },
+	},
+	StarLand = {
+		{ Mesh = "RippleRing", From = { 0.3, 1, 0.3 }, To = { 3.6, 0.6, 3.6 }, Time = 0.9, Ease = Style.Quint, Color = "Main", Clear = WAVE, Neon = true },
+		{ Mesh = "Star", Count = 7, Life = { 0.7, 1.2 }, Size = { 0.6, 2, 0 }, Vary = 0.4, Speed = { 14, 30 }, Spread = 60, Gravity = 26, Drag = 1, Spin = { -260, 260 }, Color = BUTTER, Neon = true },
+		{ Bits = "Sparkle", Count = 18, Life = { 0.6, 1.4 }, Size = { 1.8, 1.2, 0 }, Speed = { 8, 26 }, Spread = 80, Drag = 2, Color = "Main", Glow = 0.6 },
+	},
+
+	-- Around a fish with that mutation, for as long as it's there. A Scale of 1 is for a fish of 10 studs. The first three come out of its little cloud.
+
+	AuraRainy = {
+		{ Bits = "Streak", Rate = 22, Life = { 0.3, 0.42 }, Size = { 0.9 }, Vary = 0.2, Clear = { 0, 0.1, 0.6 }, Speed = { -17, -13 }, Along = true, Color = "Main" },
+	},
+	AuraSnowy = {
+		{ Bits = "Snowflake", Rate = 8, Life = { 1, 1.5 }, Size = { 0.2, 0.8, 0.8, 0 }, Vary = 0.2, Speed = { -5, -3 }, Spread = 25, Spin = { -90, 90 }, Color = "Main", Glow = 0.2 },
+	},
+	AuraLightning = {
+		{ Bits = "Bolt", Rate = 2.5, Life = { 0.12, 0.25 }, Size = { 2.6, 2 }, Speed = { -1, -0.5 }, Angle = { -30, 30 }, Color = "Main", Glow = 0.5 },
+		{ Bits = "Ember", Rate = 5, Life = { 0.4, 0.8 }, Size = { 0.5, 0.3, 0 }, Speed = { -9, -4 }, Spread = 40, Color = "Main", Glow = 0.6 },
+	},
+	AuraWindy = {
+		{ Bits = "Leaf", Rate = 4, Life = { 0.8, 1.3 }, Size = { 0, 0.8, 0 }, Speed = { 3, 7 }, Spread = 90, Spin = { -260, 260 }, Color = Palette.Map.Grass, ColorEnd = Palette.Map.Leaf },
+	},
+	AuraStarry = {
+		{ Bits = "Sparkle", Rate = 9, Life = { 0.8, 1.5 }, Size = { 0, 1.1, 0 }, Vary = 0.4, Speed = { 1, 3 }, Spread = 180, Color = "Main", ColorEnd = BUTTER, Glow = 0.6 },
+	},
+	-- A little bolt from the cloud to the fish. It plays at the fish.
+	FishZap = {
+		{ Mesh = "Lightning", From = { 0.35, 0.34, 0.5 }, To = { 0.4, 0.34, 0.5 }, Time = 0.28, Clear = { 0, 0.1, 0.6, 0, 1 }, Color = "Main", Neon = true },
+		{ Bits = "Sparkle", Count = 6, Life = { 0.25, 0.5 }, Size = { 1, 0.6, 0 }, Speed = { 8, 18 }, Spread = 90, Drag = 3, Color = "Main", Glow = 0.6 },
+	},
+	-- Twinkles on Jade, Ruby and Diamond.
+	AuraGem = {
+		{ Bits = "Sparkle", Rate = 1, Life = { 0.5, 0.9 }, Size = { 0, 1.5, 0 }, Vary = 0.3, Speed = { 0, 0.5 }, Color = PEARL, ColorEnd = "Main", Glow = 0.6, Forward = 1.5 },
+	},
+
+	-- The catch has a mutation from the weather. On top of the effect of its rarity.
+	CatchRainy = {
+		{ Mesh = "SplashCrown", Steps = { { 0.6, 0.05, 0.6 }, { 1.4, 1.2, 1.4 }, { 1.8, 0.9, 1.8 }, { 2.1, 0.05, 2.1 } }, Time = 1, Color = "Main", Clear = WET },
+		{ Mesh = "RippleRing", At = 0.1, From = { 0.4, 1, 0.4 }, To = { 3, 0.6, 3 }, Time = 0.9, Ease = Style.Quint, Color = FOAM, Clear = FAINT },
+		{ Mesh = "Droplet", Angle = { 180, 180 }, Count = 16, Life = { 0.8, 1.3 }, Size = { 1.6, 1.3, 0.1 }, Vary = 0.4, Speed = { 18, 40 }, Spread = 70, Gravity = 40, Along = true, Color = "Main" },
+	},
+	CatchWindy = {
+		{ Mesh = "Vortex", From = { 0.6, 0.6, 0.6 }, To = { 2.2, 1, 2.2 }, Time = 0.9, Turn = 175, Color = "Main", Clear = WAVE },
+		{ Mesh = "WindCurl", Count = 7, Life = { 0.8, 1.3 }, Size = { 2, 5, 5 }, Vary = 0.3, Speed = { 18, 32 }, Spread = 180, Drag = 1.5, Along = true, Clear = { 0.4, 0.2, 0.5 }, Color = "Main" },
+		{ Bits = "Leaf", Count = 18, Life = { 0.9, 1.6 }, Size = { 1.2, 1.2, 0 }, Vary = 0.3, Speed = { 14, 34 }, Spread = 180, Drag = 1.6, Spin = { -300, 300 }, Color = Palette.Map.Grass, ColorEnd = Palette.Map.Leaf },
+	},
+	CatchSnowy = {
+		{ Mesh = "ShardRing", From = { 1, 0.2, 1 }, To = { 2.4, 1.4, 2.4 }, Time = 0.9, Ease = Style.Quint, Rise = -5, Color = Palette.Mutation.Frozen, Clear = { 0.1, 1 } },
+		{ Mesh = "Snowflake", Count = 8, Life = { 0.9, 1.5 }, Size = { 0.8, 3, 0 }, Vary = 0.3, Speed = { 16, 34 }, Spread = 180, Drag = 2, Spin = { -200, 200 }, Color = "Main" },
+		{ Bits = "Snowflake", Count = 26, Life = { 1.2, 2.4 }, Size = { 0.4, 1.2, 0 }, Vary = 0.4, Speed = { 8, 26 }, Spread = 180, Drag = 2, Gravity = 2, Spin = { -120, 120 }, Color = "Main", Glow = 0.3 },
+	},
+	CatchLightning = {
+		{ Mesh = "Lightning", At = 0.12, From = { 1.2, 2.2, 1.2 }, To = { 1.4, 2.2, 1.4 }, Time = 0.5, Clear = { 0, 0, 0.7, 0.05, 0.6, 1 }, Color = "Main", Neon = true },
+		{ Mesh = "ShockRing", At = 0.12, From = { 0.4, 1.2, 0.4 }, To = { 3.6, 0.8, 3.6 }, Time = 0.7, Ease = Style.Quint, Color = "Main", Clear = WAVE, Neon = true },
+		{ Bits = "Bolt", At = 0.12, Count = 8, Life = { 0.15, 0.45 }, Size = { 6, 4 }, Radius = 8, Surface = true, Speed = { 1, 5 }, Angle = { 0, 360 }, Color = "Main", Glow = 0.5 },
+		{ Bits = "Ember", At = 0.12, Count = 24, Life = { 0.6, 1.3 }, Size = { 1, 0.7, 0 }, Speed = { 16, 44 }, Spread = 180, Drag = 2, Gravity = 12, Color = PEARL, ColorEnd = "Main", Glow = 0.6 },
+	},
+	CatchStarry = {
+		{ Mesh = "OrbitRing", From = { 0.5, 1.4, 0.5 }, To = { 3.4, 1, 3.4 }, Time = 1, Ease = Style.Quint, Tilt = 24, Turn = 90, Color = "Main", Clear = { 0.1, 1 }, Neon = true },
+		{ Mesh = "Star", Count = 16, Life = { 0.9, 1.7 }, Size = { 0.6, 2.4, 0 }, Vary = 0.4, Speed = { 18, 42 }, Spread = 180, Drag = 2, Spin = { -260, 260 }, Color = BUTTER, Neon = true },
+		{ Bits = "Sparkle", Count = 34, Life = { 1, 2.2 }, Size = { 1.7, 1.2, 0 }, Speed = { 10, 34 }, Spread = 180, Drag = 2, Color = "Main", ColorEnd = PEARL, Glow = 0.6 },
 	},
 
 	-- Parts of the animations in CatchShow. A Scale of 1 is for a fish of 10 studs. -----

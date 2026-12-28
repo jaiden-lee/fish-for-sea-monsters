@@ -36,6 +36,12 @@ local SMALL = { MapFloat = true, MapFoam = true, MapFlowers = true } -- these re
 
 local SLOW = { MapPalm = true, MapFlowers = true, MapFloat = true, MapFoam = true } -- far from the camera, these move every second frame, which nobody can see
 
+-- WeatherController makes the wind stronger in a storm.
+local windStrength = 1
+Workspace:GetAttributeChangedSignal("WindStrength"):Connect(function()
+	windStrength = Workspace:GetAttribute("WindStrength") :: number? or 1
+end)
+
 local shadowAt: Vector3? = nil -- where the dark shape is, from the middle of the hole
 local shadowTurn = 0
 local shadowShown = 0 -- 0 to 1
@@ -93,6 +99,7 @@ local function lean(config: { Sway: number, Time: number }, root: number): (Movi
 		if GuiService.ReducedMotionEnabled then
 			return item.home
 		end
+		local sway = sway * windStrength
 		local main = wave(time, config.Time, -item.offset)
 		local flutter = wave(time, config.Time * 0.43, -item.offset * 1.7) * 0.25
 		local pivot = item.pivot or CFrame.new(0, item.part.Size.Y / 2 * root, 0)

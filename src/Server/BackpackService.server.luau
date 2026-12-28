@@ -28,8 +28,8 @@ local function buildTool(player: Player): Tool?
 		if not fish then
 			return nil
 		end
-		local fishId, fishSize, mutation = FishTraits.of(fish)
-		local made = FishModel.make(fishId, mutation, 1)
+		local fishId, fishSize, mutation, weather = FishTraits.of(fish)
+		local made = FishModel.make(fishId, mutation, 1, weather)
 		if not made then
 			return nil
 		end

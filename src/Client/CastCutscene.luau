@@ -554,7 +554,7 @@ end
 -- It starts at its normal size and grows by growth, which is 1 for a fish that isn't big.
 -- glow is its mutation or rarity color. The screen is still white from the fight or from CatchShow.
 -- around, if there is one, runs every frame and moves what CatchShow left around the fish.
-function CastCutscene.reveal(self: any, fish: Model, growth: number, rarity: string, glow: Color3, around: ((number) -> ())?)
+function CastCutscene.reveal(self: any, fish: Model, growth: number, rarity: string, glow: Color3, around: ((number) -> ())?, weather: string)
 	self:hideHook()
 
 	local size = fish:GetExtentsSize()
@@ -611,6 +611,9 @@ function CastCutscene.reveal(self: any, fish: Model, growth: number, rarity: str
 	task.delay(reveal.EffectDelay, function()
 		if not self.destroyed then
 			Vfx.play(`Catch{rarity}`, center, { Scale = effectScale, Color = glow, Parent = self.folder })
+			if GameConfig.WeatherMutations[weather] then
+				Vfx.play(`Catch{weather}`, center, { Scale = effectScale, Color = Palette.Mutation[weather], Parent = self.folder })
+			end
 			local shine = reveal.Shine[rarity]
 			if shine then
 				Vfx.start(shine, self.bobber, { Scale = effectScale, Color = glow })

@@ -136,14 +136,15 @@ local function hideLines()
 end
 
 -- Fills in the text around the catch, line by line. Returns when a click may close it.
-local function showCatch(catch: any, name: string, rarity: string, nameColor: Color3, glow: Color3)
+local function showCatch(catch: any, rarity: string, glow: Color3)
 	local settings = GameConfig.CatchReveal
-	reveal.FishName.Text = string.upper(name)
-	reveal.FishName.TextColor3 = nameColor
+	reveal.FishName.RichText = true
+	reveal.FishName.Text = FishTraits.richName(catch.FishId, catch.Mutation, catch.Weather, string.upper)
+	reveal.FishName.TextColor3 = Palette.Ui.Text
 	reveal.Rarity.Text = rarity
 	reveal.Rarity.TextColor3 = GameConfig.RarityColors[rarity]
 	local lines = { reveal.FishName, reveal.Rarity, reveal.Money, reveal.FishSize }
-	CoinText.setRow(reveal.Money, `+{CoinText.format(FishTraits.income(catch.FishId, catch.Size, catch.Mutation))}/s`)
+	CoinText.setRow(reveal.Money, `+{CoinText.format(FishTraits.income(catch.FishId, catch.Size, catch.Mutation, catch.Weather))}/s`)
 	reveal.FishSize.Text = string.upper(FishTraits.sizeLabel(catch.Size))
 
 	hideLines()
@@ -183,7 +184,7 @@ local function throwLine()
 		while not answered do
 			task.wait()
 		end
-		-- The dark shape only shows which kind of fish it is. Its size and mutation stay a surprise.
+		-- The dark shape only shows which kind of fish it is. Its size and mutations stay a surprise.
 		local shape = result and FishModel.make(result.FishId, FishTraits.NO_MUTATION, 1)
 		if not shape then
 			warn("The cast was refused, or the fish has no model")
@@ -191,8 +192,11 @@ local function throwLine()
 			return
 		end
 		local fish = GameConfig.Fish[result.FishId]
-		local growth = FishTraits.modelScale(result.Size)
-		local catch = FishModel.make(result.FishId, result.Mutation, growth) :: Model
+		-- As big as it really is, unless the camera wouldn't have room for that.
+		local normal = shape:GetExtentsSize()
+		local most = GameConfig.CatchReveal.LongestShare * GameConfig.Regions[FishingMath.regionAt(result.Depth)].Room
+		local growth = math.min(FishTraits.modelScale(result.Size), math.max(most / math.max(normal.X, normal.Y, normal.Z), 1))
+		local catch = FishModel.make(result.FishId, result.Mutation, growth, result.Weather) :: Model
 		task.spawn(function()
 			ContentProvider:PreloadAsync({ catch }) -- so its mesh and texture are there in time
 		end)
@@ -224,9 +228,8 @@ local function throwLine()
 			return skipped
 		end)
 		state = "Casting"
-		cutscene:reveal(catch, growth, fish.Rarity, glow, around)
-		local name = FishTraits.fullName(result.FishId, result.Mutation)
-		showCatch(result, name, fish.Rarity, mutationColor or Palette.Ui.Text, glow)
+		cutscene:reveal(catch, growth, fish.Rarity, glow, around, result.Weather)
+		showCatch(result, fish.Rarity, glow)
 		caughtId = result.Id
 		state = "Caught"
 	end)

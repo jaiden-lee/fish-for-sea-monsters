@@ -50,12 +50,30 @@ Palette.Rarity = {
 	Forgotten = hex("#FF4FA8"),
 } :: { [string]: Color3 }
 
--- Gold and Frozen fish are this color. Text about a mutation is too.
+-- Fish with one of the first five are this color. Text about a mutation is too.
 Palette.Mutation = {
 	Gold = hex("#FFC93C"),
 	Frozen = hex("#A6DCFF"),
+	Jade = hex("#3FD98A"),
+	Ruby = hex("#FF3B5C"),
+	Diamond = hex("#D6F6FF"),
 	Rainbow = hex("#FF9BE8"), -- only the text, the fish gets every color
+	-- From the weather. The text and the effects around the fish
+	Rainy = hex("#5CB8FF"),
+	Windy = hex("#A8F0D0"),
+	Snowy = hex("#F2FAFF"),
+	Lightning = hex("#FFE94A"),
+	Starry = hex("#C9A2FF"),
 } :: { [string]: Color3 }
+
+-- What each weather does to the light: Tint covers the whole picture, Sky is the color far away, and Cloud the clouds.
+Palette.Weather = {
+	Rain = { Tint = hex("#CFDDF2"), Sky = hex("#8FB4D6"), Cloud = hex("#8FA3BF") },
+	Wind = { Tint = hex("#F2FBEF"), Sky = hex("#CDEFE6"), Cloud = hex("#F2FBFF") },
+	Snow = { Tint = hex("#E6F1FF"), Sky = hex("#DDEBFA"), Cloud = hex("#DCE8F5") },
+	Thunder = { Tint = hex("#A9B2DC"), Sky = hex("#5B6796"), Cloud = hex("#4A5480") },
+	Stars = { Tint = hex("#B79CF0"), Sky = hex("#7A5BC4"), Cloud = hex("#8E74D6") },
+}
 
 Palette.World = {
 	Sky = hex("#FFD8C9"),
@@ -138,6 +156,12 @@ Palette.Ui = {
 		Orange = fill(hex("#D06A1C")), -- My Creatures and the fish limit
 		Navy = fill(hex("#24508F")), -- the index
 		Blue = fill(hex("#2F63AB")), -- training and its x2
+		-- The weather, only while it's there
+		Rain = fill(hex("#2C6E9E")),
+		Wind = fill(hex("#2F7F6B")),
+		Snow = fill(hex("#5F86AD")),
+		Thunder = fill(hex("#4B4A8F")),
+		Stars = fill(hex("#6B3FA0")),
 		-- Any menu
 		Gold = fill(hex("#FFC928"), true), -- money and rewards
 		Gray = fill(hex("#8A7565")), -- can't be used now

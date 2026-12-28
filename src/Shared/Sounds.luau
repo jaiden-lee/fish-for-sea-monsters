@@ -89,6 +89,11 @@ Sounds.Effects = {
 	Roar = { Id = 9120031442, Volume = 1 }, -- a lion with thunder
 	Blast = { Id = 9120704346, Volume = 0.8, From = 0.28 }, -- a deep explosion
 
+	-- Weather. The loops get their volume from WeatherSky in GameConfig. It also plays Thunder and Notice
+	RainLoop = { Id = 9112854469, Volume = 0 },
+	WindLoop = { Id = 6110983692, Volume = 0 },
+	StarLand = { Id = 9119447936, Volume = 2.5, Speed = 1.3, From = 0.3 }, -- shimmering chimes
+
 	-- Showing the catch
 	Catch = { Id = 9040476898, Volume = 0.5 }, -- Early Bird: a short, happy tropical tune
 	LinePop = { Id = 9117848644, Volume = 0.25, From = 0.14 }, -- each line of text

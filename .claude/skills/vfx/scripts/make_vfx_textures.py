@@ -103,6 +103,15 @@ def ember(x, y, r, t, i): s = [.42, .32, .5, .26][i]; return np.where(r < s * .6
 
 
 # ---- magic and nature
+@picture("Snowflake", 2)
+def snowflake(x, y, r, t, i):                       # three flakes with six arms, and one round one
+    if i == 3: return np.ones_like(r), 1 - fade(r, .42, .6)
+    d = np.angle(np.exp(1j * t * 6)) / 6; u, v = np.cos(d) * r, abs(np.sin(d) * r); long = [.92, .8, .88][i]; m = (v < .075) & (u < long)
+    for at, size in [((.5, .3),), ((.42, .3), (.66, .16)), ((.36, .2), (.6, .24))][i]:
+        a, b = u - at, v; k = np.clip((a + b) / 1.414, 0, size); m |= np.hypot(a - k * .707, b - k * .707) < .06
+    return np.ones_like(r), (m | (r < .17)).astype(float)
+
+
 @picture("Wisp", 2)
 def wisp(x, y, r, t, i):                            # a ghostly flame
     bend = .22 * np.sin(y * 3.2 + i * np.pi / 2) * (y + .8) / 1.6; w = np.where(y < -.4, np.sqrt(np.clip(.27 - (y + .4) ** 2, 0, 1)), .52 * np.clip((.94 - y) / 1.34, 0, 1) ** 1.2); d = abs(x - bend)

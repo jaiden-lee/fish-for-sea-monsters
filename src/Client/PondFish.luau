@@ -21,9 +21,9 @@ PondFish.__index = PondFish
 
 -- Fills in a copy of the FishLabel template.
 function PondFish.setLabel(label: any, fish: Instance)
-	local fishId, size, mutation = FishTraits.of(fish)
-	label.Title.Text = FishTraits.fullName(fishId, mutation)
-	label.Title.TextColor3 = FishTraits.mutationColor(mutation) or Palette.Ui.Text
+	local fishId, size, mutation, weather = FishTraits.of(fish)
+	label.Title.RichText = true
+	label.Title.Text = FishTraits.richName(fishId, mutation, weather)
 	label.Subtitle.Text = FishTraits.details(fishId, size)
 	label.Subtitle.TextColor3 = GameConfig.RarityColors[GameConfig.Fish[fishId].Rarity]
 	CoinText.setRow(label.Money, `{CoinText.format(FishTraits.incomeOf(fish))}/s`)
@@ -38,10 +38,10 @@ local function circleMiddle(fish: Instance, pondSize: Vector3, radius: number, l
 end
 
 function PondFish.new(fish: Instance, pond: Instance, seed: number, labelTemplate: BillboardGui, parent: Instance)
-	local fishId, fishSize, mutation = FishTraits.of(fish)
+	local fishId, fishSize, mutation, weather = FishTraits.of(fish)
 	local look = GameConfig.Fish[fishId].Pond
 
-	local model = FishModel.make(fishId, mutation, FishModel.pondScale(fishId, fishSize)) :: Model
+	local model = FishModel.make(fishId, mutation, FishModel.pondScale(fishId, fishSize), weather) :: Model
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.Anchored = true
@@ -73,7 +73,8 @@ function PondFish.new(fish: Instance, pond: Instance, seed: number, labelTemplat
 	local label = labelTemplate:Clone() :: any
 	PondFish.setLabel(label, fish)
 	-- The ripple is a cylinder on its side, so its X axis points up.
-	label.StudsOffsetWorldSpace = Vector3.new(size.Y * (1 - look.Sink) + 2.5, 0, 0)
+	local cloud = if GameConfig.WeatherMutations[weather] then length * GameConfig.FishAuras.LabelRise else 0
+	label.StudsOffsetWorldSpace = Vector3.new(size.Y * (1 - look.Sink) + 2.5 + cloud, 0, 0)
 	label.Adornee = ripple
 	label.Enabled = true
 	label.Parent = ripple

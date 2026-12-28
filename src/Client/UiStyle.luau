@@ -24,6 +24,7 @@ UiStyle.Images = {
 	Rays = "rbxassetid://105448873365866",
 	Icons = "rbxassetid://85723889354966",
 	MoreIcons = "rbxassetid://116045554816457", -- docs/concept_art/ui/icons-2.png
+	WeatherIcons = "rbxassetid://79640750095315", -- docs/concept_art/ui/icons-3.png
 }
 
 -- In the order of the icon sheet: 4 in a row, 256 pixels each.
@@ -34,6 +35,7 @@ local ICONS = {
 	"Glow", "Pond", "Bobber", "Shop",
 }
 local MORE_ICONS = { "Cart", "BlueFish" } -- on the second sheet, the same way
+local WEATHER_ICONS = { "Rain", "Wind", "Snow", "Thunder", "Stars" } -- on the third
 local ICON_SIZE = 256
 
 local OPEN_TIME = 0.28 -- seconds
@@ -49,9 +51,9 @@ function UiStyle.isCalm(): boolean
 end
 
 function UiStyle.setIcon(image: any, name: string)
-	local more = table.find(MORE_ICONS, name)
-	local index = (more or table.find(ICONS, name) or 1) - 1
-	image.Image = if more then UiStyle.Images.MoreIcons else UiStyle.Images.Icons
+	local more, weather = table.find(MORE_ICONS, name), table.find(WEATHER_ICONS, name)
+	local index = (more or weather or table.find(ICONS, name) or 1) - 1
+	image.Image = if more then UiStyle.Images.MoreIcons elseif weather then UiStyle.Images.WeatherIcons else UiStyle.Images.Icons
 	image.ImageRectSize = Vector2.one * ICON_SIZE
 	image.ImageRectOffset = Vector2.new(index % 4, index // 4) * ICON_SIZE
 end

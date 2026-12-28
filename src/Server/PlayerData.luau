@@ -34,8 +34,9 @@ local ProfileStore = require(script.Parent:WaitForChild("ProfileStore")) :: any
 
 export type Fish = {
 	FishId: string, -- key in GameConfig.Fish
-	Size: number, -- 1 to 10. Very old saves have "Normal", which load() turns into 1
+	Size: number, -- 1 to 100. Very old saves have "Normal", which load() turns into 1
 	Mutation: string, -- key in GameConfig.Mutations, or "None"
+	Weather: string?, -- key in GameConfig.WeatherMutations, or nil without one
 	InPond: boolean, -- false when it's in the player's bag
 }
 
@@ -131,13 +132,19 @@ local function showDiscovered(player: Player, fishId: string)
 end
 
 -- Saves a fish the player just caught. Returns its id, or nil without loaded data.
-function PlayerData.addCatch(player: Player, fishId: string, size: number, mutation: string): string?
+function PlayerData.addCatch(player: Player, fishId: string, size: number, mutation: string, weather: string): string?
 	local data = PlayerData.get(player)
 	if not data then
 		return nil
 	end
 	local id = HttpService:GenerateGUID(false)
-	data.Fish[id] = { FishId = fishId, Size = size, Mutation = mutation, InPond = false }
+	data.Fish[id] = {
+		FishId = fishId,
+		Size = size,
+		Mutation = mutation,
+		Weather = if weather ~= FishTraits.NO_MUTATION then weather else nil,
+		InPond = false,
+	}
 
 	local sizes = data.Caught[fishId] or {}
 	data.Caught[fishId] = sizes
@@ -248,7 +255,7 @@ local function payOffline(player: Player, data: Data)
 		local perSecond = 0
 		for _, id in PlayerData.fishIds(data, true) do
 			local fish = data.Fish[id]
-			perSecond += FishTraits.income(fish.FishId, fish.Size, fish.Mutation)
+			perSecond += FishTraits.income(fish.FishId, fish.Size, fish.Mutation, fish.Weather or FishTraits.NO_MUTATION)
 		end
 		local earnings = math.floor(perSecond * seconds * GameConfig.Offline.Rate)
 		data.Doubloons += earnings

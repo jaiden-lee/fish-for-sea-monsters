@@ -1,6 +1,6 @@
 # Fish for Sea Monsters: game design
 
-Last updated: December 27, 2026
+Last updated: December 28, 2026
 
 This file is the source of truth for how the game works. If the code and this file disagree, ask the team which one is right, then fix the other.
 
@@ -136,10 +136,12 @@ Fish models are in `ReplicatedStorage.FishModels`, and all scripts take them fro
 
 - Every rarity and mutation has a weight, and weight x power ^ growth is its share. Rarer ones have a higher growth, so luck and depth help them most. Bigger sizes get more likely too, but only a little.
 
-| | Common | Uncommon | Rare | Epic | Legendary | Mythic | Gold | Frozen | Rainbow |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Weight | 1 | 0.35 | 0.09 | 0.017 | 0.003 | 0.0005 | 0.02 | 0.005 | 0.001 |
-| Growth | 0 | 0.35 | 0.5 | 0.65 | 0.8 | 1.15 | 0.45 | 0.55 | 0.65 |
+| | Common | Uncommon | Rare | Epic | Legendary | Mythic |
+| --- | --- | --- | --- | --- | --- | --- |
+| Weight | 1 | 0.35 | 0.09 | 0.017 | 0.003 | 0.0005 |
+| Growth | 0 | 0.35 | 0.5 | 0.65 | 0.8 | 1.15 |
+
+The weights of sizes, mutations and weather mutations are in `FishSize`, `Mutations` and `WeatherMutations` in `src/Shared/GameConfig.luau`.
 
 Chance of a Mythic, at the top and the bottom of a region, for four of the [15 rods](#rods):
 
@@ -152,27 +154,36 @@ Chance of a Mythic, at the top and the bottom of a region, for four of the [15 r
 
 With the best rod, Unknown isn't only Commons anymore (asked for by Kai): 45% to 34% Common, 36% to 40% Uncommon, 14% to 18% Rare, 4% to 6% Epic and 1% to 1.8% Legendary.
 
-Chance of any mutation:
+Chance of any mutation, without the ones from the [weather](#weather-prototype):
 
 | Rod | Region 1 | 2 | 3 | 5 | 8 |
 | --- | --- | --- | --- | --- | --- |
-| Dockside | 2.7% to 4.3% | 2% to 3% | 1.5% to 2.2% | 0.9% to 1.4% | 0.5% to 0.7% |
-| Regalia | 9% to 14% | 6% to 10% | 4% to 7% | 2.3% to 3.6% | 1.1% to 1.5% |
-| Foundry | 21% to 32% | 15% to 23% | 11% to 17% | 6% to 9% | 2.2% to 3.4% |
-| First Light | 54% to 67% | 43% to 57% | 34% to 47% | 20% to 30% | 8% to 13% |
+| Dockside | 3.3% to 5.2% | 2.4% to 3.6% | 1.9% to 2.7% | 1.1% to 1.6% | 0.6% to 0.8% |
+| Regalia | 10% to 17% | 7% to 11% | 5% to 8% | 2.8% to 4.4% | 1.3% to 1.9% |
+| Foundry | 24% to 35% | 18% to 27% | 13% to 20% | 7% to 11% | 2.7% to 4.2% |
+| First Light | 57% to 69% | 47% to 60% | 38% to 51% | 23% to 34% | 10% to 15% |
 
-A pond with the best 6 of 200 catches earns about this much per second, from a simulation. Deeper is always better for money, even with a weak rod:
+The rarest ones, Colossal and Diamond, and the chance of Rainy while it rains and Starry in a Star Shower:
+
+| Rod | Colossal, region 1 | Colossal, region 8 | Diamond, region 1 | Diamond, region 8 | Rainy, region 1 | Rainy, region 8 | Starry, region 1 | Starry, region 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Dockside | 0.05% to 0.07% | 0.01% to 0.02% | 0.04% to 0.08% | 0.005% to 0.007% | 17% to 21% | 7% to 9% | 3.5% to 5% | 1% to 1.3% |
+| Regalia | 0.11% to 0.15% | 0.03% | 0.2% to 0.3% | 0.01% to 0.02% | 28% to 34% | 11% to 13% | 8% to 12% | 1.8% to 2.3% |
+| Foundry | 0.2% to 0.3% | 0.04% to 0.06% | 0.6% to 0.9% | 0.03% to 0.06% | 40% to 47% | 16% to 19% | 16% to 22% | 3% to 4% |
+| First Light | 0.5% to 0.7% | 0.1% to 0.14% | 1.8% to 2.4% | 0.16% to 0.3% | 58% to 64% | 27% to 33% | 34% to 44% | 8% to 11% |
+
+A pond with the best 6 of 200 catches earns about this much per second, from a simulation. It counts one weather an hour. One lucky Colossal can earn far more. Deeper is always better for money, even with a weak rod:
 
 | Rod | Region 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Dockside | 600 | 1.1K | 2.9K | 6.6K | 17K | 40K | 106K | 262K |
-| Regalia | 2.5K | 4.3K | 11K | 18K | 33K | 81K | 203K | 491K |
-| Foundry | 15K | 18K | 37K | 69K | 86K | 240K | 419K | 795K |
-| First Light | 60K | 136K | 292K | 488K | 1M | 1.5M | 2.9M | 5M |
+| Dockside | 640 | 1.4K | 3.2K | 8.3K | 17K | 52K | 116K | 303K |
+| Regalia | 5.2K | 5.8K | 12K | 30K | 63K | 103K | 231K | 593K |
+| Foundry | 22K | 41K | 51K | 85K | 142K | 297K | 589K | 1.1M |
+| First Light | 149K | 296K | 638K | 1M | 1.6M | 2.3M | 4.5M | 13M |
 
 **How it works now (prototype):**
 
-- There are 15 rods, listed under [Rods](#rods). Everyone has Dockside. The others are sold in the [rod shop](#shops-prototype). In Studio, type `/rod Regalia` in the chat to use any rod without buying it (names without spaces, such as `/rod FirstLight`), `/money 50000` to set your doubloons, or `/depth 5000` to set your Depth. To see a [catch animation](#casting-prototype), type `/catch Mythic` or `/catch KrillLion` and cast. You keep what you catch. None of them work in the real game.
+- There are 15 rods, listed under [Rods](#rods). Everyone has Dockside. The others are sold in the [rod shop](#shops-prototype). In Studio, type `/rod Regalia` in the chat to use any rod without buying it (names without spaces, such as `/rod FirstLight`), `/money 50000` to set your doubloons, or `/depth 5000` to set your Depth. To see a [catch animation](#casting-prototype), type `/catch Mythic` or `/catch KrillLion` and cast. More words choose how it looks, such as `/catch Pip Colossal Ruby Lightning`. `/give Pip Huge Diamond` puts a fish right into the inventory. `/weather Rain`, `Wind`, `Snow`, `Thunder` or `Stars` starts that [weather](#weather-prototype) for 10 minutes, and `/weather off` stops it. You keep what you catch. None of them work in the real game.
 - The server rolls the dice and the catch. The rules are in `src/Shared/Luck.luau`, and the numbers are `Luck`, `Rods`, `CatchChance` and `LuckNeeded` in `Regions`, all in `src/Shared/GameConfig.luau`.
 
 ### First minute (proposed)
@@ -577,7 +588,7 @@ Players see the pen called a "pond".
   - Equip best fills the pond with the highest-earning fish from the pond and inventory together. The rest go to the inventory.
   - It has no Sell button. Fish are only sold at the [sell shop](#shops-prototype).
 - A pond holds 6 fish at first, and up to 20 with [upgrades](#pen-space).
-- Every fish has its own ID, a size and a mutation, which it keeps wherever it moves. See [Sizes and mutations](#sizes-and-mutations-prototype).
+- Every fish has its own ID, a size, a mutation and maybe a weather mutation, which it keeps wherever it moves. See [Sizes and mutations](#sizes-and-mutations-prototype).
 - Every model in `Workspace.Map.Ponds` is a pond. There are six, one at each pen of [Beacon Falls](#beacon-falls). Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
 - **Deeper and rarer fish are bigger in the pond** (asked for by Kai on December 27, 2026). A Common from region 1 is 8 studs long and a Mythic 16, and every region deeper makes them 8% bigger, so a Mythic from Unknown is 27. The three Forgotten ones are 22, 36 and 42. The numbers are proposed: `PondSize` in `src/Shared/GameConfig.luau`. Bigger fish are bigger in the hand too, but not as much.
@@ -585,31 +596,55 @@ Players see the pen called a "pond".
 
 ### Sizes and mutations (prototype)
 
-Allison asked for both on December 25, 2026. How they work here is **proposed**, and all numbers are placeholders. They are `FishSize`, `Mutations` and `Rainbow` in `src/Shared/GameConfig.luau`, and the rules are in `src/Shared/FishTraits.luau`.
+Allison asked for both on December 25, 2026. Kai asked for much bigger sizes, more gems and [weather mutations](#weather-prototype) on December 27, and that everything can stack. The numbers and the order are **proposed**. They are `FishSize`, `Mutations`, `WeatherMutations` and `Rainbow` in `src/Shared/GameConfig.luau`, and the rules are in `src/Shared/FishTraits.luau`.
 
-**Size** is a number from 1 to 10, with one decimal. Its name comes from the number.
+**Stacking:** a fish has a size, up to one mutation and up to one weather mutation. They are rolled apart and multiply each other. A Colossal (75) Ruby Lightning Pip earns 2 x 75 x 6 x 5 = $4,500 per second instead of $2. [Luck](#luck), the region and the depth count in all three rolls.
 
-| | Normal | Big | Huge | Giant | Colossal |
+**Size** is a number with one decimal, and its name comes from the number. Every step is a lot rarer, bigger and worth more.
+
+| | Normal | Big | Huge | Gigantic | Colossal |
 | --- | --- | --- | --- | --- | --- |
-| Size | 1 to 1.9 | 2 to 3.9 | 4 to 5.9 | 6 to 8.4 | 8.5 to 10 |
-| Share of catches, normally | 86% | 7% | 3% | 3% | 1% |
+| Size, and how many times as much it earns | 1 to 1.9 | 2.5 to 4 | 6 to 9 | 16 to 26 | 50 to 100 |
+| Share of catches, when power is 1 | 90% | 8% | 1.5% | 0.27% | 0.045%, 1 in 2,200 |
+| How many times as long the model is | 1 to 1.3 | 1.4 to 1.6 | 1.9 to 2.2 | 2.7 to 3.2 | 4.1 to 5.2 |
 
-- A size 3 fish earns 3 times as much. The model grows less than the number: size 10 is about 1.8 times as big, so it still fits in a pond.
+- A fish in a pond is never longer than 60 studs. In the reveal it's never bigger than the camera has room for.
 - The number only shows for Big and up. So does the name, except in the reveal of a catch, which also says "Normal".
+- Fish from before keep their number and what they earn. Some have another size name now.
 
-**Mutations** are an extra on any fish of any size. Most fish have none. [Luck](#luck) raises these chances, and makes big sizes more likely.
+**Mutations** are what the fish is made of. Most fish have none.
 
-| | Gold | Frozen | Rainbow |
-| --- | --- | --- | --- |
-| Normal chance | 2% | 0.5% | 0.1% |
-| Earns | x2 | x3 | x5 |
-| Look | Shiny gold | Icy blue, see-through | Colors that keep moving |
+| | Gold | Frozen | Jade | Ruby | Diamond | Rainbow |
+| --- | --- | --- | --- | --- | --- | --- |
+| Weight, next to 1 for none | 2% | 0.7% | 0.3% | 0.12% | 0.04% | 0.015% |
+| Earns | x2 | x3 | x4 | x6 | x12 | x20 |
+| Look | Gold | Icy blue, see-through | Green, twinkles | Red, twinkles | Icy white, twinkles most | Colors that keep moving |
 
 - A script recolors the normal model (`src/Shared/FishModel.luau`), so no fish needs its own gold or frozen model. Eyes, mouths and teeth keep their colors.
 - **For textured models from Blender:** put the texture in a `SurfaceAppearance`, not in the mesh's `TextureID`. Then the mutation tints it and the studs and eyes stay. With `TextureID`, the whole mesh turns one flat color.
-- **Still weak on the new creatures:** the tint only multiplies their colors, so a blue fin on a Gold fish turns green instead of gold. A see-through color layer on top looked washed out.
-- The black shape in the cutscene always has the normal size. The real size and the mutation stay a surprise until the reveal.
-- Fish caught before this are size 1 with no mutation.
+- **Still weak on the new creatures:** the tint only multiplies their colors, so a blue fin on a Gold fish turns green, and Diamond hardly shows. A see-through color layer on top looked washed out, and Roblox's emissive settings multiply too. **What works,** tried in Studio: a grey copy of each creature's texture, tinted. It needs one more picture for each creature.
+- The black shape in the cutscene always has the normal size. The real size and the mutations stay a surprise until the reveal.
+
+### Weather (prototype)
+
+Kai asked for weather events on December 27, 2026: one every hour for 10 to 15 minutes, a timer, and mutations that stack. Which kinds there are, and all numbers, are proposed.
+
+- It starts at every full hour, at the same moment in every server, and lasts 10 to 15 minutes. Nothing is sent: `src/Shared/Weather.luau` works it out from the clock.
+- Every 9 hours have each kind twice and the Star Shower once, in a random order.
+- Fish caught while it's there can get its mutation on top of everything else.
+
+| Weather | Mutation | Chance when power is 1 | Earns | Around the fish |
+| --- | --- | --- | --- | --- |
+| Rain | Rainy | 17% | x2 | A little rain cloud |
+| Windstorm | Windy | 14% | x2.5 | Gusts that circle it, and leaves |
+| Snowfall | Snowy | 11% | x3 | A little snow cloud |
+| Thunderstorm | Lightning | 7% | x5 | A dark cloud that zaps it |
+| Star Shower | Starry | 3.4% | x10 | Three stars that circle it |
+
+- **Timer:** under the Plot and Market buttons. It shows which weather comes next and when. During the weather it has its color and shows what its fish earn and how long it stays. It hides while fishing and training.
+- **What players see:** the light changes, studded clouds move in, and it rains, snows or blows. Lightning and falling stars only hit the hole and the open sea. Plants bend more in the wind. Under water there is no weather, so it never shows in a cutscene.
+- **Catch:** the reveal adds an effect for the weather mutation, on top of the one for the rarity.
+- The code is `WeatherSky`, `WeatherController` and `FishAuras` in `src/Client/`. The numbers are `Weather`, `WeatherMutations`, `WeatherSky`, `FishAuras` and `WeatherTimer` in `GameConfig`.
 
 ### Shops (prototype)
 
@@ -689,6 +724,7 @@ Allison asked for music and sound effects like the ones in Snipe For Animals, on
 - **Dice:** they rattle until the last one lands. Each one sounds higher than the last, and hits harder with more [luck](#luck).
 - **Bite and reveal:** deep pulses while the fish stares, then a lunge, a bite with a boom, and the reel. A short happy tune plays for every catch, and a bigger one for Epic and rarer.
 - **Catch animations:** every movement has its own sound, such as cracks that grow until the glass breaks, a creaking clam, crunching tentacles, rushing water, a growl and roar, and chains.
+- **Weather:** rain, wind, thunder that comes later when it's far away, and chimes for falling stars.
 - **Training:** the anchor's chain and pulley, a soft sound for every gain, and one when the x2 button shows. Players only hear their own.
 - **Menus:** buttons, panels, buying, selling, and a small splash when a fish goes into the pond.
 - **Decided:** no walking or jumping sounds. Roblox's own are turned off for everyone, landing too.
@@ -701,7 +737,7 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 | --- | --- |
 | Doubloons | |
 | Max depth | Starts at 25 m and goes up by training, to 8,000 m at most |
-| Every fish a player owns | Its own ID, type, size, mutation, and whether it's in the pond or the bag |
+| Every fish a player owns | Its own ID, type, size, mutation, weather mutation, and whether it's in the pond or the bag |
 | Fish caught | How many of each type, size name and mutation. The [index](#creature-index-prototype) uses it |
 | Pond fish limit | |
 | Anchor level | Everyone starts at 1, and 20 is the last |

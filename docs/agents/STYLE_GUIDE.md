@@ -79,11 +79,24 @@ These are for text. Cards and pictures use a deeper version, `Palette.Ui.Rarity`
 
 ### Mutations (proposed)
 
-| Gold | Frozen | Rainbow |
-| --- | --- | --- |
-| `#FFC93C` | `#A6DCFF` | `#FF9BE8` |
+| Gold | Frozen | Jade | Ruby | Diamond | Rainbow |
+| --- | --- | --- | --- | --- | --- |
+| `#FFC93C` | `#A6DCFF` | `#3FD98A` | `#FF3B5C` | `#D6F6FF` | `#FF9BE8` |
 
-Gold and Frozen fish take this color, with dark parts a bit darker. Text about a mutation uses it too. A Rainbow fish gets every color, so its hex is only for text.
+From the weather, for the text and the effects around the fish. They never change the fish itself:
+
+| Rainy | Windy | Snowy | Lightning | Starry |
+| --- | --- | --- | --- | --- |
+| `#5CB8FF` | `#A8F0D0` | `#F2FAFF` | `#FFE94A` | `#C9A2FF` |
+
+In a name, each word has its own color, and the kind of fish is white. All but Rainbow give the fish their color, with dark parts a bit darker. Text about a mutation uses it too. A Rainbow fish gets every color, so its hex is only for text.
+
+### Weather (proposed)
+
+Each weather tints the picture, the far sky and its clouds. They are `Palette.Weather`, and the strengths are `WeatherSky` in `GameConfig`. The timer is `Panel`, and takes the color of the weather while it's there: Rain `#2C6E9E`, Wind `#2F7F6B`, Snow `#5F86AD`, Thunder `#4B4A8F` and Stars `#6B3FA0`.
+
+- **Clouds are studded blocks,** the same as the map's own, also the little ones over a fish.
+- Keep it light enough to see the island and the fish, also in a storm.
 
 ### World (proposed)
 

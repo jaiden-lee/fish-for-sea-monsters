@@ -4,8 +4,9 @@
 -- Every fish is a Folder, named with an id that no other fish ever has. It moves
 -- between its owner's Inventory folder and their pond. These attributes are the fish:
 --   FishId    key in GameConfig.Fish
---   Size      a number from 1 to 10
+--   Size      a number from 1 to 100
 --   Mutation  key in GameConfig.Mutations, or "None"
+--   Weather   key in GameConfig.WeatherMutations, or missing
 -- And these only say where it is while it's in the inventory:
 --   Slot      its hotbar slot, or 0 when it's in the backpack
 --   Order     where it comes in the backpack, lowest first
@@ -62,6 +63,7 @@ function Inventory.makeFish(id: string, saved: PlayerData.Fish): Folder
 	fish:SetAttribute("FishId", saved.FishId)
 	fish:SetAttribute("Size", saved.Size)
 	fish:SetAttribute("Mutation", saved.Mutation)
+	fish:SetAttribute("Weather", saved.Weather)
 	return fish
 end
 
@@ -81,9 +83,9 @@ function Inventory.add(player: Player, fish: Folder)
 end
 
 -- Gives the player a new fish. Returns its id, or nil when their data isn't loaded.
-function Inventory.addCatch(player: Player, fishId: string, size: number, mutation: string): string?
+function Inventory.addCatch(player: Player, fishId: string, size: number, mutation: string, weather: string): string?
 	local data = PlayerData.get(player)
-	local id = PlayerData.addCatch(player, fishId, size, mutation)
+	local id = PlayerData.addCatch(player, fishId, size, mutation, weather)
 	if not data or not id then
 		return nil
 	end

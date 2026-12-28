@@ -229,6 +229,42 @@ def cart():
             + f'<path d="{body}" fill="url(#silver)" stroke="{WHITE}" stroke-width="6" stroke-linejoin="round"/>' + wires)
 
 
+def puffy(y=0, color="url(#silver)"):
+    shape = f"M66 {168 + y}Q22 {168 + y} 24 {130 + y}Q28 {98 + y} 62 {98 + y}Q70 {50 + y} 116 {46 + y}Q160 {42 + y} 176 {82 + y}Q232 {80 + y} 234 {126 + y}Q234 {168 + y} 190 {168 + y}Z"
+    a, _ = outlined(f'<path d="{shape}"/>', 13)
+    return a + f'<path d="{shape}" fill="{color}"/><path d="M84 {104 + y}Q90 {76 + y} 118 {72 + y}" fill="none" stroke="{WHITE}" stroke-width="13" stroke-linecap="round"/>'
+
+
+def lines(paths, color, width):
+    return "".join(f'<path d="{p}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>' for c, w in ((INK, width + 26), (color, width)) for p in paths)
+
+
+def rain():
+    return lines(["M78 178L62 220", "M132 178L116 226", "M186 178L170 220"], "#5CB8FF", 18) + puffy(-20)
+
+
+def wind():
+    return lines(["M22 104H150Q196 104 196 68Q196 38 166 38Q142 38 140 60", "M22 150H204Q238 150 236 184Q232 212 204 208Q186 204 188 186", "M40 194H128Q154 194 152 216"], "#A8F0D0", 22)
+
+
+def snow():
+    arms = [f"M128 128L{128 + 98 * sin(k * pi / 3):.0f} {128 - 98 * cos(k * pi / 3):.0f}" for k in range(6)]
+    twigs = [f"M{128 + 62 * sin(k * pi / 3):.0f} {128 - 62 * cos(k * pi / 3):.0f}L{128 + 92 * sin(k * pi / 3 + s):.0f} {128 - 92 * cos(k * pi / 3 + s):.0f}" for k in range(6) for s in (-.38, .38)]
+    return lines(arms + twigs, "#E8F6FF", 15)
+
+
+def thunder():
+    shape = "M142 118L84 186H122L104 244L176 168H136L164 118Z"
+    a, _ = outlined(f'<path d="{shape}"/>', 12)
+    return puffy(-26, "#8E9CC8") + a + f'<path d="{shape}" fill="{GOLD}"/>'
+
+
+def stars():
+    shape = "M160 26L180 74L232 78L192 112L204 162L160 134L116 162L128 112L88 78L140 74Z"
+    a, _ = outlined(f'<path d="{shape}"/>', 13)
+    return lines(["M92 142L34 200", "M118 176L74 222", "M70 112L30 148"], "#C9A2FF", 17) + a + f'<path d="{shape}" fill="{GOLD}"/><path d="M160 60L148 90" stroke="{WHITE}" stroke-width="12" stroke-linecap="round"/>'
+
+
 def bobber():
     return f"""<circle cx="128" cy="140" r="92" fill="{INK}"/><rect x="104" y="14" width="48" height="60" rx="14" fill="{INK}"/>
 <rect x="118" y="28" width="20" height="50" fill="{WHITE}"/><path d="M52 140A76 76 0 0 1 204 140Z" fill="url(#red)"/><path d="M52 140A76 76 0 0 0 204 140Z" fill="url(#silver)"/>
@@ -250,6 +286,10 @@ ICONS = [
 MORE_ICONS = [("Cart", cart()), ("BlueFish", fish("url(#blue)", BLUE))]
 
 
+# The third one, the weather. WEATHER_ICONS in UiStyle.luau. It has room for three more.
+WEATHER_ICONS = [("Rain", rain()), ("Wind", wind()), ("Snow", snow()), ("Thunder", thunder()), ("Stars", stars())]
+
+
 def sheet(icons):
     steel = '<linearGradient id="steelLine" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="230"><stop offset=".6" stop-color="#BCC8CF"/><stop offset=".6" stop-color="#8697A1"/></linearGradient>'
     cells = "".join(
@@ -267,6 +307,7 @@ if __name__ == "__main__":
     render("rays", rays(), 512, 512)
     render("icons", sheet(ICONS), 1024, 1024)
     render("icons-2", sheet(MORE_ICONS), 1024, 256)
+    render("icons-3", sheet(WEATHER_ICONS), 1024, 512)
     whiten("shine")
     whiten("rays")
     names = [name for name, _ in ICONS]

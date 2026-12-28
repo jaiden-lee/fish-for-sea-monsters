@@ -382,6 +382,19 @@ def CloudBank():                                                                
         return cut(d, q[2] + .75, .25)
     return [sculpt(form, 560, .09, False)]
 @piece
+def WindCurl():                                                                     # a gust: a long ribbon that rolls up in front (+Y in Roblox)
+    path = [(-.5 * sin(t * 5), 0, -5 + 7 * t) for t in (i / 14 for i in range(15))]; x, _, z = path[-1]
+    for i in range(1, 27): a = 4.9 * i / 26; r = 1.9 * (1 - .62 * i / 26); path.append((x + 1.9 - r * cos(a) - (1.9 - r) * .5, 0, z + r * sin(a)))
+    return [sweep(path, lambda t: (0, 1, 0), lambda t: .04 + .62 * sin(pi * t ** .8) ** .7, lambda t: .04 + .2 * sin(pi * t ** .9) ** .8)]
+@piece
+def Snowflake():                                                                    # six chunky arms with two twigs each, flat, facing Y
+    b = []
+    for k in range(6):
+        turn = Matrix.Rotation(tau * k / 6, 3, "Y"); limb = lambda r, h: stack([(r * .8, 0), (r, h * .7), (.02, h)], 4, sharp=True)
+        b.append(move(limb(.36, 3.4), (0, 0, 0), turn))
+        for s in (-1, 1): b.append(move(limb(.27, 1.35), turn @ Vector((0, 0, 1.75)), turn @ Matrix.Rotation(s * .95, 3, "Y")))
+    return b
+@piece
 def SeaArch():                                                                      # rock with a hole, worn by water. Origin is on the water
     legs = [(-2.2, 0, -2.6, 1.1), (-2, .1, -.8, .95), (-1.75, 0, .9, 1), (-.9, 0, 2.2, 1.05), (.5, .1, 2.6, .8), (1.7, 0, 1.7, .75), (2.2, 0, .2, .62), (2.35, 0, -1.4, .75), (2.4, 0, -2.6, .95)]
     def form(q):

@@ -100,12 +100,12 @@ local startPress: (InputObject, string, GuiObject) -> ()
 
 local function makeCard(item: Instance): any
 	local card = cardTemplate:Clone()
-	local fishId, size, mutation = FishTraits.of(item)
+	local fishId, size, mutation, weather = FishTraits.of(item)
 	local fish = GameConfig.Fish[fishId]
 	card.Name = item.Name
 	UiStyle.fill(card.Face, Palette.Ui.Rarity[fish.Rarity])
-	card.Face.FishName.Text = FishTraits.fullName(fishId, mutation)
-	card.Face.FishName.TextColor3 = FishTraits.mutationColor(mutation) or Palette.Ui.Text
+	card.Face.FishName.RichText = true
+	card.Face.FishName.Text = FishTraits.richName(fishId, mutation, weather)
 	card.Face.Info.Text = FishTraits.details(fishId, size)
 	ItemPicture.set(card.Face.Picture, fishId, mutation)
 	card.InputBegan:Connect(function(input)

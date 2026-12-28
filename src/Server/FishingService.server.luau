@@ -11,6 +11,7 @@ local GameConfig = require(Shared.GameConfig)
 local FishingMath = require(Shared.FishingMath)
 local FishTraits = require(Shared.FishTraits)
 local Luck = require(Shared.Luck)
+local Weather = require(Shared.Weather)
 local Inventory = require(script.Parent:WaitForChild("Inventory"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 
@@ -56,7 +57,15 @@ local function rollFish(regionIndex: number, power: number): string?
 	return randomFish(regionIndex, Luck.rollRarity(power)) or randomFish(regionIndex, "Common")
 end
 
--- The /catch command of TestRods picks the next fish, only in Studio.
+-- The /catch command of TestRods picks the next fish and how it looks, only in Studio.
+local function testLook(player: Player, name: string): any
+	local wanted = if RunService:IsStudio() then player:GetAttribute(name) else nil
+	if wanted then
+		player:SetAttribute(name, nil)
+	end
+	return wanted
+end
+
 local function testFish(player: Player, regionIndex: number): string?
 	local wanted = if RunService:IsStudio() then player:GetAttribute("TestCatch") :: string? else nil
 	if not wanted then
@@ -171,8 +180,10 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown, region: unk
 	end
 
 	-- The fish is theirs from here on, even if they leave before the cutscene ends.
-	local size, mutation = FishTraits.rollSize(catchPower), FishTraits.rollMutation(catchPower)
-	local id = Inventory.addCatch(player, fishId, size, mutation)
+	local size = testLook(player, "TestSize") or FishTraits.rollSize(catchPower)
+	local mutation = testLook(player, "TestMutation") or FishTraits.rollMutation(catchPower)
+	local weather = testLook(player, "TestFishWeather") or FishTraits.rollWeather(Weather.kindNow(), catchPower)
+	local id = Inventory.addCatch(player, fishId, size, mutation, weather)
 	if not id then
 		return nil
 	end
@@ -184,6 +195,7 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown, region: unk
 		FishId = fishId,
 		Size = size,
 		Mutation = mutation,
+		Weather = weather,
 		Depth = depth,
 		Rod = rodId,
 		Dice = dice, -- what each die landed on

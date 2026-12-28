@@ -70,6 +70,8 @@ If the design doc doesn't have the moment, ask before adding it.
 | `ShardRing` | Crystals shooting out of the ground | 480 |
 | `Lightning` | Bolt with two arms | 104 |
 | `FoamBall` | One big puff of foam | 320 |
+| `WindCurl` | A gust with a rolled end | 328 |
+| `Snowflake` | A thick snowflake | 432 |
 
 Made for the catch animations in `CatchShow.luau`, but free to use anywhere:
 
@@ -89,6 +91,7 @@ Made for the catch animations in `CatchShow.luau`, but free to use anywhere:
 | `ChainLink`, `BigHook` | A chain and a hook |
 | `Lion…` and `ManeLock` | A lion's head with a jaw that opens, and one lock of its mane |
 | `IsleRock`, `IsleGrass`, `IsleTrunk`, `IsleBloom` | A floating island with a cherry tree, in four colors. They share one origin |
+| `StudCloud` | A cloud of three studded blocks, 10 studs long. A Model made of the map's own cloud blocks, so it isn't in the kit. Color its `SurfaceAppearance`s. **Use this one above water** |
 | `SeaArch`, `CloudBank`, `MoonMarks` | A rock arch, a long cloud, and craters for a `Globe` of the same size |
 
 These are light enough to throw many of, with a `Count`:
@@ -118,7 +121,7 @@ All pictures are white with smooth edges, so any color works. Their top is up.
 | `Ember` | Glowing dot | Lava, gold dust |
 | `Swirl` | Spiral | Water pulled in |
 | `Wisp` | Ghostly flame | Ghosts, Unknown |
-| `Shard`, `Leaf` | Crystal, leaf | Small things that drift by |
+| `Shard`, `Leaf`, `Snowflake` | Crystal, leaf, snowflake | Small things that drift by |
 
 **Pictures that slide:** `SeaLight` (light on water), `Falling` (a waterfall) and `Aurora` repeat without a seam. Use them on a `Beam` or a `Texture`, or with `stage:sea` and `stage:ribbon` in `CatchShow.luau`. The top of a picture points along the beam. Draw a new one with `tile`, or an empty border shows as a line.
 
@@ -171,6 +174,14 @@ Work in a temporary folder and delete it afterwards. The scripts can always make
 - Mark layers that aren't needed far away with `Extra`, and bright flashes with `Flash`. Reduce Motion leaves those out.
 - Never more than two flashes in a second.
 - Effects run on the client only. The server sends what happened, never the effect. Rarity always comes from the server.
+
+### Weather and things around a fish
+
+- `src/Client/WeatherSky.local.luau` plays the weather. What falls comes out of a flat box that moves along with the camera, so few bits are enough. Test it with `/weather Rain`.
+- `src/Client/FishAuras.local.luau` puts pieces around every fish with the `AuraFish` tag. A new weather mutation needs a builder there, and `Aura<Name>` and `Catch<Name>` in `Effects`.
+- `Vfx` skips effects more than 150 studs away, divided by their `Scale`. Give something far away a big `Scale` and small sizes.
+- **Next to the map, match the map (asked for by Kai):** smooth clouds looked wrong beside its studded ones.
+- A model that was made smaller remembers its scale, and `ScaleTo` starts from the original. The first clouds came out 15 times too big. Put the parts in a new Model.
 
 ## 7. Save it
 

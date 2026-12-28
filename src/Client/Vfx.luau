@@ -56,6 +56,9 @@ local function folder(): Instance
 	return found
 end
 
+-- Where everything goes that isn't part of something else.
+Vfx.folder = folder
+
 -- A missing effect must never stop a cast, so it only warns.
 local function layersOf(name: string): { Layer }
 	local layers = Effects.List[name]

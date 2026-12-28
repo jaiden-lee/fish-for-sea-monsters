@@ -63,13 +63,33 @@ export type RodGlow = {
 	Flicker: boolean?, -- uneven, like a flame
 }
 
-export type Mutation = {
-	Weight: number, -- how likely it is at the normal chances, next to 1 for no mutation
+-- One of several things a fish can turn out as.
+export type Chance = {
+	Weight: number, -- how likely it is at the normal chances, next to 1 for none of them
 	Growth: number, -- how fast luck raises that. See CatchChance
+}
+
+export type SizeStep = Chance & {
+	Name: string,
+	From: number, -- the smallest and biggest number with this name
+	To: number,
+}
+
+export type Mutation = Chance & {
 	Income: number, -- times the normal doubloons
 	Material: Enum.Material,
 	Reflectance: number,
 	Transparency: number,
+	Twinkle: number?, -- small sparkles around it each second
+}
+
+export type WeatherMutation = Chance & {
+	Income: number, -- times the normal doubloons
+}
+
+export type WeatherKind = {
+	Name: string,
+	Mutation: string, -- key in WeatherMutations
 }
 
 local GameConfig = {}
@@ -262,6 +282,7 @@ GameConfig.CatchReveal = {
 	Shine = { Rare = "ShineSoft", Epic = "ShineSoft", Legendary = "ShineStrong", Mythic = "ShineStrong", Secret = "ShineStrong", Forgotten = "ShineStrong" } :: { [string]: string }, -- stays around the fish
 	PullsWater = { Legendary = true, Mythic = true, Secret = true, Forgotten = true } :: { [string]: boolean }, -- while it fights
 	LineDelay = 0.14, -- seconds between the lines of text
+	LongestShare = 0.8, -- of the room around the fishing line. A bigger fish shows smaller, or the camera would be inside it
 	ContinueDelay = 0.35, -- before a click counts, so a tap that was meant for the dice doesn't close it
 }
 
@@ -479,23 +500,21 @@ GameConfig.Upgrades = {
 	MinSecondsBetweenActions = 0.2,
 }
 
--- Every fish gets a size from Min to Max. A size 3 fish earns 3 times as much.
+-- Every fish gets a size, which is a number. A size 3 fish earns 3 times as much.
+-- Its size, its mutation and its weather mutation are rolled apart, so any of them can come together.
 GameConfig.FishSize = {
 	Min = 1,
-	Max = 10,
-	Rareness = 15, -- higher makes big fish rarer
-	Growth = 0.15, -- how fast luck makes big fish more likely. See CatchChance
-	ModelGrowth = 0.25, -- 1 makes the model as many times bigger as its size, 0 not at all
+	ModelGrowth = 0.36, -- 1 makes the model as many times bigger as its size, 0 not at all. Size 100 is 5.2 times as big
 
-	-- Smallest first. Saves count catches by these names, so don't rename them.
-	-- With these numbers: 86%, 7%, 3%, 3% and 1% of catches at the normal chances.
+	-- Smallest first. The first name is the normal one, and the others are each a lot rarer than the last.
+	-- Saves count catches by these names, so don't rename them. "Giant" is an old one.
 	Names = {
-		{ Name = "Normal", From = 1 },
-		{ Name = "Big", From = 2 },
-		{ Name = "Huge", From = 4 },
-		{ Name = "Giant", From = 6 },
-		{ Name = "Colossal", From = 8.5 },
-	},
+		{ Name = "Normal", From = 1, To = 1.9, Weight = 1, Growth = 0 },
+		{ Name = "Big", From = 2.5, To = 4, Weight = 0.09, Growth = 0.16 },
+		{ Name = "Huge", From = 6, To = 9, Weight = 0.017, Growth = 0.22 },
+		{ Name = "Gigantic", From = 16, To = 26, Weight = 0.003, Growth = 0.28 },
+		{ Name = "Colossal", From = 50, To = 100, Weight = 0.0005, Growth = 0.34 },
+	} :: { SizeStep },
 }
 
 -- How long a normal sized fish is in a pond, in studs. Rarer and deeper is bigger.
@@ -509,9 +528,93 @@ GameConfig.PondSize = {
 -- To add one, add it here and its color in Palette. Saves use the key, so don't rename it.
 GameConfig.Mutations = {
 	Gold = { Weight = 0.02, Growth = 0.45, Income = 2, Material = Enum.Material.Metal, Reflectance = 0.15, Transparency = 0 },
-	Frozen = { Weight = 0.005, Growth = 0.55, Income = 3, Material = Enum.Material.Ice, Reflectance = 0, Transparency = 0.35 },
-	Rainbow = { Weight = 0.001, Growth = 0.65, Income = 5, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0 },
+	Frozen = { Weight = 0.007, Growth = 0.5, Income = 3, Material = Enum.Material.Ice, Reflectance = 0, Transparency = 0.35 },
+	Jade = { Weight = 0.003, Growth = 0.54, Income = 4, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0, Twinkle = 2 },
+	Ruby = { Weight = 0.0012, Growth = 0.57, Income = 6, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0, Twinkle = 3 },
+	Diamond = { Weight = 0.0004, Growth = 0.6, Income = 12, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0, Twinkle = 6 },
+	Rainbow = { Weight = 0.00015, Growth = 0.62, Income = 20, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0 },
 } :: { [string]: Mutation }
+
+-- What a fish can get on top of all that, but only while its weather is there. Saves use the key, so don't rename it.
+-- Their effects are Aura<key> and Catch<key> in Effects.
+GameConfig.WeatherMutations = {
+	Rainy = { Weight = 0.2, Growth = 0.25, Income = 2 },
+	Windy = { Weight = 0.16, Growth = 0.27, Income = 2.5 },
+	Snowy = { Weight = 0.12, Growth = 0.29, Income = 3 },
+	Lightning = { Weight = 0.07, Growth = 0.32, Income = 5 },
+	Starry = { Weight = 0.035, Growth = 0.35, Income = 10 },
+} :: { [string]: WeatherMutation }
+
+-- The weather comes at the start of every hour, the same in every server. src/Shared/Weather.luau works it out from the clock.
+GameConfig.Weather = {
+	Every = 3600, -- seconds from one start to the next
+	MinMinutes = 10, -- how long it stays
+	MaxMinutes = 15,
+	-- Every round has all of these once, in a random order, so nobody waits days for one of them.
+	Round = { "Rain", "Rain", "Wind", "Wind", "Snow", "Snow", "Thunder", "Thunder", "Stars" },
+	Kinds = {
+		Rain = { Name = "Rain", Mutation = "Rainy" },
+		Wind = { Name = "Windstorm", Mutation = "Windy" },
+		Snow = { Name = "Snowfall", Mutation = "Snowy" },
+		Thunder = { Name = "Thunderstorm", Mutation = "Lightning" },
+		Stars = { Name = "Star Shower", Mutation = "Starry" },
+	} :: { [string]: WeatherKind },
+}
+
+-- What the weather looks like on the screen. Studs and seconds.
+export type SkyLook = {
+	Brightness: number, -- of the whole picture, 0 is normal
+	Saturation: number, -- of the colors, 0 is normal
+	Density: number, -- of the air. 0.2 is a clear day
+	Haze: number, -- greys the sky, 0 is a clear day
+	Clouds: number,
+	Wind: number, -- times as much sway of the plants, and as fast clouds
+	Falls: string?, -- the effect that falls around the camera
+	Hits: string?, -- the small effect where it lands
+	Amount: number?, -- times as much of both
+	MomentEvery: number, -- between two gusts, bolts or falling stars
+	Sound: string?,
+	Volume: number?,
+}
+GameConfig.WeatherSky = {
+	ChangeTime = 4, -- how long it takes to come and to go
+	UnderWater = 6, -- studs below the surface where it's gone
+	ShowDistance = 900, -- from the middle of the hole
+	FallWide = 80, -- the square around the camera where things fall
+	FallHeight = 34, -- above the camera
+	HitEvery = 0.11,
+	BoltScale = 3,
+	FlashBrightness = 0.22,
+	FlashTime = 0.5,
+	SoundSpeed = 260, -- studs a second, so thunder from far away comes later
+	StarSize = 7,
+	StarTime = 1.3,
+	Cloud = { MinWide = 90, MaxWide = 160, MinRadius = 170, MaxRadius = 380, MinHeight = 95, MaxHeight = 150, Speed = 0.6 }, -- Speed is degrees a second around the island
+	Kinds = {
+		Rain = { Brightness = -0.05, Saturation = -0.2, Density = 0.32, Haze = 1.8, Clouds = 14, Wind = 1.2, Falls = "RainFall", Hits = "RainHit", Amount = 1, MomentEvery = 0, Sound = "RainLoop", Volume = 0.5 },
+		Wind = { Brightness = 0, Saturation = 0, Density = 0.22, Haze = 0.3, Clouds = 9, Wind = 3, Falls = "WindFall", MomentEvery = 0.9, Sound = "WindLoop", Volume = 0.6 },
+		Snow = { Brightness = 0.02, Saturation = -0.15, Density = 0.32, Haze = 1.8, Clouds = 12, Wind = 0.7, Falls = "SnowFall", MomentEvery = 0, Sound = "WindLoop", Volume = 0.2 },
+		Thunder = { Brightness = -0.04, Saturation = -0.25, Density = 0.36, Haze = 2.4, Clouds = 18, Wind = 2, Falls = "RainFall", Hits = "RainHit", Amount = 1.6, MomentEvery = 6, Sound = "RainLoop", Volume = 0.75 },
+		Stars = { Brightness = -0.1, Saturation = 0, Density = 0.3, Haze = 1.2, Clouds = 5, Wind = 0.8, Falls = "StarFall", MomentEvery = 1.6 },
+	} :: { [string]: SkyLook },
+}
+
+-- What floats around a fish with a mutation from the weather. Lengths are shares of the fish's length.
+GameConfig.FishAuras = {
+	Cloud = { Long = 0.6, Above = 0.16 }, -- Above is from its back to the middle of the cloud
+	LabelRise = 0.3, -- its name in the pond goes this much higher, to make room for the cloud
+	WindSpeed = 2.6, -- how fast the gusts circle it
+	StarSpeed = 1.1,
+	ZapEvery = 2.2, -- seconds between two bolts from a cloud
+}
+
+-- The timer at the top of the screen.
+GameConfig.WeatherTimer = {
+	FullSizeScreenHeight = 800, -- pixels, smaller screens get a smaller timer
+	MinScale = 0.6,
+	Gap = 0.012, -- below the buttons, as a share of the screen height
+	StartPop = 1.5, -- it jumps to this many times its size when the weather starts
+}
 
 -- How the colors of a Rainbow fish move.
 GameConfig.Rainbow = {

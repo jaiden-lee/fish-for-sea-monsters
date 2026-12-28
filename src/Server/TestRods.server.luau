@@ -4,6 +4,9 @@
 --   /money 50000  sets doubloons
 --   /depth 5000   sets how deep a perfect throw goes, in meters
 --   /catch Mythic the next cast catches that rarity, or one fish, such as /catch KrillLion
+--                 More words choose how it looks, in any order: /catch Pip Colossal Ruby Lightning
+--   /give Pip     the same words, but the fish goes right into the inventory
+--   /weather Rain that weather for 10 minutes, or for some seconds: /weather Rain 30. /weather off stops it
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,17 +17,24 @@ if not RunService:IsStudio() then
 	return
 end
 
-local GameConfig = require(ReplicatedStorage:WaitForChild("Shared").GameConfig)
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared.GameConfig)
+local FishTraits = require(Shared.FishTraits)
+local Weather = require(Shared.Weather)
+local Inventory = require(script.Parent:WaitForChild("Inventory"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 
-local function addCommand(name: string, alias: string, run: (Player, string) -> ())
+local function addCommand(name: string, alias: string, run: (Player, string, string) -> ())
 	local command = Instance.new("TextChatCommand")
 	command.Name = name
 	command.PrimaryAlias = alias
 	command.Triggered:Connect(function(source: TextSource, text: string)
 		local player = Players:GetPlayerByUserId(source.UserId)
 		if player and PlayerData.get(player) then
-			run(player, string.match(text, "^%S+%s+(%S+)") or "")
+			local first, rest = string.match(text, "^%S+%s+(%S+)(.*)")
+			run(player, first or "", rest or "")
 		end
 	end)
 	command.Parent = TextChatService
@@ -41,8 +51,58 @@ addCommand("TestRod", "/rod", function(player, wanted)
 	warn(`No rod called "{wanted}"`)
 end)
 
--- FishingService uses this for the next cast, and only in Studio.
-addCommand("TestCatch", "/catch", function(player, wanted)
+-- Finds the key in a list, whatever its capitals are.
+local function keyOf(list: { [string]: any }, wanted: string): string?
+	for key in list do
+		if string.lower(key) == string.lower(wanted) then
+			return key
+		end
+	end
+	return nil
+end
+
+-- "Colossal Ruby Lightning" -> 75, "Ruby", "Lightning". Leaves out what isn't in it.
+local function readLook(words: string): (number?, string?, string?)
+	local size, mutation, weather = nil, nil, nil
+	for word in string.gmatch(words, "%S+") do
+		for _, step in GameConfig.FishSize.Names do
+			if string.lower(step.Name) == string.lower(word) then
+				size = (step.From + step.To) / 2
+			end
+		end
+		mutation = keyOf(GameConfig.Mutations, word) or mutation
+		weather = keyOf(GameConfig.WeatherMutations, word) or weather
+	end
+	return size, mutation, weather
+end
+
+addCommand("TestGive", "/give", function(player, wanted, rest)
+	local id = keyOf(GameConfig.Fish, wanted)
+	if not id then
+		warn(`No fish called "{wanted}"`)
+		return
+	end
+	local size, mutation, weather = readLook(rest)
+	Inventory.addCatch(player, id, size or 1, mutation or FishTraits.NO_MUTATION, weather or FishTraits.NO_MUTATION)
+end)
+
+-- src/Shared/Weather.luau reads these.
+addCommand("TestWeather", "/weather", function(_, wanted, rest)
+	local kind = keyOf(GameConfig.Weather.Kinds, wanted)
+	if not kind and string.lower(wanted) ~= "off" then
+		warn(`No weather called "{wanted}"`)
+		return
+	end
+	Workspace:SetAttribute("TestWeatherEnd", Weather.time() + (tonumber(rest) or 600))
+	Workspace:SetAttribute("TestWeather", kind)
+end)
+
+-- FishingService uses these for the next cast, and only in Studio.
+addCommand("TestCatch", "/catch", function(player, wanted, rest)
+	local size, mutation, weather = readLook(rest)
+	player:SetAttribute("TestSize", size)
+	player:SetAttribute("TestMutation", mutation)
+	player:SetAttribute("TestFishWeather", weather)
 	for id, fish in GameConfig.Fish do
 		if string.lower(id) == string.lower(wanted) or string.lower(fish.Rarity) == string.lower(wanted) then
 			player:SetAttribute("TestCatch", if string.lower(id) == string.lower(wanted) then id else fish.Rarity)

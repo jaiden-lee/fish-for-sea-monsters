@@ -51,6 +51,7 @@ local ORIGIN = {
 	Shell = { 0, 0.3221, -0.5 },
 	ShellInside = { 0, 0.9083, -0.5458 },
 	ShockRing = { 0, -0.5, -0 },
+	Snowflake = { 0, -0, -0 },
 	SpeedLine = { 0, -0, -0 },
 	SpikeBurst = { 0.0812, -0.0812, 0.0812 },
 	SplashCrown = { 0.0128, -0.5, -0.0049 },
@@ -64,6 +65,7 @@ local ORIGIN = {
 	TideWave = { 0, -0.5, -0 },
 	Vortex = { 0.0231, 0.4604, 0.0292 },
 	WaterColumn = { 0, -0.5, -0 },
+	WindCurl = { 0.342, 0.0709, -0 },
 }
 
 -- The solid ones in SHOWN of make_vfx_meshes.py. The picture is Studs of make_vfx_textures.py, and it lies over the part's own color.
