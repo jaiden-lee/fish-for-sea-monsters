@@ -449,8 +449,10 @@ GameConfig.Backpack = {
 GameConfig.Pond = {
 	PlaceReach = 15, -- studs outside the pond where its owner can still place fish
 	EdgeMargin = 6, -- studs a fish keeps from the fence
-	OwnerSignHeight = 17, -- studs from the water to the middle of the owner display
-	OwnerSignSide = 12, -- studs to the right of the entrance, so the buttons at the top don't cover it
+	OwnerSignHeight = 17, -- studs from the water to the middle of the owner display, which floats over the middle of the pond
+	OwnerSignScale = 2.2, -- times its size in StarterGui
+	OwnerSignNearest = 70, -- studs. Closer than this it doesn't get bigger on the screen
+	OwnerSignFarthest = 150, -- studs. Farther than this it doesn't get smaller
 	MarkerTransparency = 0.25, -- of the circle that shows where a fish will go
 
 	-- Server checks

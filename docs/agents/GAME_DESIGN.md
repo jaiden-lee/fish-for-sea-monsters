@@ -625,7 +625,7 @@ This is Allison's design. The numbers are placeholders.
 
 - The money is called doubloons and shows as gold coins.
 - Every fish in a pond earns doubloons each second, from the [Fish income and chances](#fish-income-and-chances) table. Its size and mutation multiply that. Its name, rarity, size and doubloons per second float above it.
-- Above each pond, a bit to the right of its entrance: the owner's name, their avatar picture and what the whole pond earns.
+- Above the middle of each pond: the owner's name, their avatar picture and what the whole pond earns. It's drawn on the screen over the pond, so water, fish and scenery never hide it (asked for by Kai). It hides while fishing and training.
 - Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. Only the pond's owner can buy, by clicking or tapping the button within 40 studs. It's grey when they don't have enough doubloons.
 - The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. On touch screens it sits at the top left, away from the thumbstick. It hides while fishing, but not while training.
 - The money is the `Doubloons` attribute on the Player, which only the server changes.

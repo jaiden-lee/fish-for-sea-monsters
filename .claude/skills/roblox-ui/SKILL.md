@@ -65,6 +65,7 @@ A list has one hidden `CardTemplate` or `SlotTemplate`, and its script clones it
 
 ## Traps
 
+- **A sign in the world that nothing may hide:** draw it on the screen, like `src/Client/PondSigns.luau`. `AlwaysOnTop` on a `BillboardGui` never showed up in Studio's screenshots or videos, so we couldn't check it.
 - The moving part of a bar is `Level`.
 - To change a button's color, use `UiStyle.paint` or `UiStyle.setButton`. They change the face, the shadow and the text color together.
 - Studio remembers what a module returned the first time. That's why `install` works on clones. In Edit mode `UiStyle` can still see an old `Palette`, so the kit gives it colors, not names.

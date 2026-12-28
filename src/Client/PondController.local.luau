@@ -17,6 +17,7 @@ local Palette = require(Shared:WaitForChild("Palette"))
 local PondMath = require(Shared:WaitForChild("PondMath"))
 local MyPond = require(script.Parent:WaitForChild("MyPond"))
 local PondFish = require(script.Parent:WaitForChild("PondFish"))
+local PondSigns = require(script.Parent:WaitForChild("PondSigns"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
 local player = Players.LocalPlayer
@@ -67,15 +68,9 @@ local function hideFish(fish: Instance)
 end
 
 local function watchPond(pond: Instance)
-	local size = pond:GetAttribute("Size") :: Vector3
-	local above = CFrame.new(-GameConfig.Pond.OwnerSignSide, GameConfig.Pond.OwnerSignHeight, -size.Z / 2) -- next to the entrance
-	local anchor = newAnchor("SignAnchor", (pond:GetAttribute("Frame") :: CFrame * above).Position)
-
-	local sign = ownerSign:Clone() :: any
+	local above = (pond:GetAttribute("Frame") :: CFrame) * Vector3.new(0, GameConfig.Pond.OwnerSignHeight, 0)
+	local sign = PondSigns.add(ownerSign, above)
 	sign.Avatar.Ring.Color = pond:GetAttribute("OwnerColor") or Palette.Ui.Text
-	sign.Adornee = anchor
-	sign.Enabled = true
-	sign.Parent = anchor
 
 	local function refreshOwner()
 		local owner = Players:GetPlayerByUserId(pond:GetAttribute("OwnerId") :: number)
