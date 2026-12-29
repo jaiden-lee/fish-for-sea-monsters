@@ -1,6 +1,7 @@
 --!strict
--- The buy buttons on the signs in front of this player's own pond. UpgradeService sets
--- what they show and decides if a purchase counts. A button is grey without enough doubloons.
+-- The buy buttons on the signs in front of every pond. UpgradeService sets what they show
+-- and decides if a purchase counts. A button is grey without enough doubloons, and always at
+-- free ponds and the ponds of others.
 --
 -- The buttons are tagged UpgradeButton, because the map streams in and out.
 
@@ -24,14 +25,14 @@ local function isMine(button: Instance): boolean
 	return model ~= nil and button:IsDescendantOf(model)
 end
 
-local function isTooExpensive(button: Instance): boolean
+local function canBuy(button: Instance): boolean
 	local price = button:GetAttribute("Price") :: number?
 	local money = player:GetAttribute("Doubloons") :: number? or 0
-	return isMine(button) and price ~= nil and money < price
+	return isMine(button) and price ~= nil and money >= price
 end
 
 local function refresh(button: any)
-	UiStyle.paint(button, if isTooExpensive(button) then "Gray" else "Green")
+	UiStyle.paint(button, if canBuy(button) then "Green" else "Gray")
 end
 
 local function refreshAll()
@@ -53,9 +54,9 @@ local function watch(button: Instance)
 		refresh(button)
 	end)
 	button.Activated:Connect(function()
-		if isBuying or not isMine(button) then
+		if isBuying then
 			return
-		elseif isTooExpensive(button) then
+		elseif not canBuy(button) then
 			UiStyle.refuse(button)
 			return
 		end
