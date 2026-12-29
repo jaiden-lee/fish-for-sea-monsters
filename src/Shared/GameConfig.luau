@@ -549,8 +549,7 @@ GameConfig.WeatherMutations = {
 -- The weather comes at the start of every hour, the same in every server. src/Shared/Weather.luau works it out from the clock.
 GameConfig.Weather = {
 	Every = 3600, -- seconds from one start to the next
-	MinMinutes = 10, -- how long it stays
-	MaxMinutes = 15,
+	LastsFor = 900, -- seconds it stays
 	-- Every round has all of these once, in a random order, so nobody waits days for one of them.
 	Round = { "Rain", "Rain", "Wind", "Wind", "Snow", "Snow", "Thunder", "Thunder", "Stars" },
 	Kinds = {

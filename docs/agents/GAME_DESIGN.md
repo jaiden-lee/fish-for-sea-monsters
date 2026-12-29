@@ -627,9 +627,9 @@ Allison asked for both on December 25, 2026. Kai asked for much bigger sizes, mo
 
 ### Weather (prototype)
 
-Kai asked for weather events on December 27, 2026: one every hour for 10 to 15 minutes, a timer, and mutations that stack. Which kinds there are, and all numbers, are proposed.
+Kai asked for weather events on December 27, 2026: one every hour, a timer, and mutations that stack. Which kinds there are, and all numbers, are proposed.
 
-- It starts at every full hour, at the same moment in every server, and lasts 10 to 15 minutes. Nothing is sent: `src/Shared/Weather.luau` works it out from the clock.
+- It starts at every full hour, at the same moment in every server, and always lasts 15 minutes (asked for by Kai on December 28, 2026). Nothing is sent: `src/Shared/Weather.luau` works it out from the clock.
 - Every 9 hours have each kind twice and the Star Shower once, in a random order.
 - **Its mutation only comes during that weather, and then it's likely** (asked for by Kai on December 28, 2026), even with a weak rod. It comes on top of everything else. Luck and region still help a bit.
 

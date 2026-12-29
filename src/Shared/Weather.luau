@@ -26,8 +26,7 @@ end
 
 local function during(index: number): Now
 	local start = index * settings.Every
-	local minutes = Random.new(index):NextInteger(settings.MinMinutes, settings.MaxMinutes)
-	return { Kind = kindOf(index), IsOn = false, StartsAt = start, EndsAt = start + minutes * 60 }
+	return { Kind = kindOf(index), IsOn = false, StartsAt = start, EndsAt = start + settings.LastsFor }
 end
 
 function Weather.time(): number
