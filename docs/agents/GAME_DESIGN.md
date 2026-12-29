@@ -204,7 +204,7 @@ The first version is built (see [How it works now](#how-it-works-now-prototype))
 
 - Training is idle, so players can leave it running. An animation plays, and Depth goes up by a set amount every few moments.
 - Players buy better anchors on the training billboard in front of their pond. There is no anchor shop. A better anchor gives more Depth each time. See [Anchors](#anchors).
-- An x2 button pops up often. Tapping it doubles the training for 6 seconds (5 in the first design, but gains come every 3 seconds), and the animation plays twice as fast. This rewards players who are paying attention. Other sizes, such as x1.5 and x3, can come later.
+- An x2 button pops up often. Tapping it makes gains come twice as often for 6 seconds, and the animation plays twice as fast. Each gain stays the same size (asked for by Allison on December 29, 2026), so +3 every 3 seconds becomes +3 every 1.5 seconds, not +6. This rewards players who are paying attention. Other sizes, such as x1.5 and x3, can come later.
 - Training starts when a player steps on the platform, with no prompt. The camera is fixed on the anchor until they press Leave.
 
 **How it looks (Allison's pick):** the player stands on land and pulls a rope over a wheel. Since December 27, 2026 the wheel hangs on a crane, and every anchor has its own (Kai's design). The anchor drops into a round black hole in the ground, goes out of sight, then comes back out, over and over. The hole is flat black, so nobody can see inside. It needs no water, and it isn't the fishing hole.

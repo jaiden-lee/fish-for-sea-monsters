@@ -64,12 +64,20 @@ local function boostEnds(player: Player): number
 	return player:GetAttribute("BoostEnds") :: number? or 0
 end
 
+-- A boost makes the time between gains pass faster. The gains stay the same size.
 local function gainLoop(player: Player, session: {})
+	local trained = 0 -- seconds since the last gain, with boosted ones counting more
 	while true do
-		task.wait(settings.GainEvery)
+		local dt = task.wait()
 		if sessions[player] ~= session then
 			return
 		end
+		local isBoosted = Workspace:GetServerTimeNow() < boostEnds(player)
+		trained += dt * (if isBoosted then boost.Multiplier else 1)
+		if trained < settings.GainEvery then
+			continue
+		end
+		trained -= settings.GainEvery
 		if not isAtSpot(player) then
 			stop(player)
 			return
@@ -78,9 +86,7 @@ local function gainLoop(player: Player, session: {})
 		if not data then
 			return
 		end
-		local isBoosted = Workspace:GetServerTimeNow() < boostEnds(player)
-		local gain = GameConfig.Anchors[data.AnchorLevel].Gain
-		PlayerData.train(player, gain * (if isBoosted then boost.Multiplier else 1))
+		PlayerData.train(player, GameConfig.Anchors[data.AnchorLevel].Gain)
 	end
 end
 

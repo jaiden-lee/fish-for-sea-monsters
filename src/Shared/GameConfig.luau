@@ -395,8 +395,8 @@ GameConfig.Training = {
 
 	-- The x2 button that pops up while training.
 	Boost = {
-		Multiplier = 2,
-		LastsFor = 6, -- seconds of faster training after a tap. A multiple of GainEvery, so every tap doubles as many gains
+		Multiplier = 2, -- how many times as often gains come. They stay the same size
+		LastsFor = 6, -- seconds of faster training after a tap
 		StaysFor = 4, -- seconds the button waits for a tap
 		MinGap = 3, -- seconds without a button, picked at random between these two
 		MaxGap = 7,
