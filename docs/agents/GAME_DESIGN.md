@@ -101,7 +101,7 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 
 **The dice scene:** `src/Client/LuckScene.luau` plays the water, fish and camera, and `src/Client/LuckRoll.luau` plays the dice. Their numbers are `LuckScene` and `Luck` in `src/Shared/GameConfig.luau`. The bars and the flash are `CinemaGui` in `StarterGui`. With Roblox's Reduce Motion setting, shakes and flashes are much weaker.
 
-**Depth:** casts use the eight [fishing layers](#fishing-layers) in `Workspace.Map.FishingLayers`. The camera, hook and rod only exist on the player's own screen, so casts never get in each other's way. The server loads the layers a cast passes and lets go of them afterwards. The hook falls through the middle, and everything around it grows a bit in deeper regions, because the creatures there are bigger. The numbers are `Regions`, `CastLaunch` and `LayerView` in `src/Shared/GameConfig.luau`.
+**Depth:** casts use the eight [fishing layers](#fishing-layers) in `Workspace.Map.FishingLayers`. The camera, hook and rod only exist on the player's own screen, so casts never get in each other's way. Every region a player can reach loads soon after they join, and a new one when they unlock it, so it's ready before the first cast. The hook falls through the middle, and everything around it grows a bit in deeper regions, because the creatures there are bigger. The numbers are `Regions`, `CastLaunch` and `LayerView` in `src/Shared/GameConfig.luau`.
 
 **Limit:** a cast never goes below 8,000 m, the bottom of Unknown, even with more Depth.
 

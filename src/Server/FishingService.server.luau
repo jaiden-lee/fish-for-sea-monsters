@@ -84,7 +84,7 @@ local function leaveLayers(player: Player)
 	end
 end
 
--- The layers are far below the map, so Roblox only loads one while something there is a focus of the player.
+-- The layers are far below the map. A focus down there loads one, and Roblox only moves thrown effects near a focus.
 local function addFocus(player: Player, position: Vector3): BasePart
 	local focus = Instance.new("Part")
 	focus.Name = "CastFocus"
@@ -127,6 +127,28 @@ local function loadLayers(player: Player, depth: number): ({ Vector3 }, number)
 		end
 	end)
 	return tops, height
+end
+
+-- Every layer the player can reach is sent to them ahead, deepest first, and stays. LayerLoader gets its meshes and
+-- textures then, so the first cast doesn't fall into an empty one. Needs PersistentPerPlayer on the layer.
+local function sendLayers(player: Player)
+	local depth = player:GetAttribute("MaxDepth") :: number? -- nil until their save is loaded
+	if not depth then
+		return
+	end
+	for index = FishingMath.regionAt(depth), 1, -1 do
+		local layer = layers:WaitForChild(GameConfig.Regions[index].Layer) :: Model
+		if not table.find(layer:GetPersistentPlayers(), player) then
+			layer:AddPersistentPlayer(player)
+		end
+	end
+end
+
+local function onPlayerAdded(player: Player)
+	player:GetAttributeChangedSignal("MaxDepth"):Connect(function()
+		sendLayers(player)
+	end)
+	sendLayers(player)
 end
 
 local function isOnCastZone(player: Player): boolean
@@ -206,6 +228,10 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown, region: unk
 end
 
 leaveLayerRemote.OnServerEvent:Connect(leaveLayers)
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, player)
+end
 Players.PlayerRemoving:Connect(function(player)
 	lastCast[player] = nil
 	leaveLayers(player)

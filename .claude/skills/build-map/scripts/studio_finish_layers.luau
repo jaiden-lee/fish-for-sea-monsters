@@ -58,7 +58,7 @@ map:SetAttribute("Center", Vector3.new(700, 0, 0)) -- the middle of the hole, wh
 for name, data in LAYERS do
 	local layer, shift = Instance.new("Model"), shifts[name]
 	layer.Name, layer.Parent = name, map
-	layer.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- RequestStreamAroundAsync then loads all of it
+	layer.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer -- FishingService sends it whole to players who can reach it
 	layer:SetAttribute("Top", data.top) -- LayerMotion reads these three
 	layer:SetAttribute("Height", data.height)
 	layer:SetAttribute("Scale", data.scale)

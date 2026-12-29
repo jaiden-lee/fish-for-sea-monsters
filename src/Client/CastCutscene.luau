@@ -17,6 +17,7 @@ local FishingMath = require(Shared.FishingMath)
 local Palette = require(Shared.Palette)
 local RodModel = require(Shared:WaitForChild("RodModel"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local LayerLoader = require(script.Parent:WaitForChild("LayerLoader"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
@@ -420,15 +421,14 @@ function CastCutscene.setScale(self: any, scale: number)
 end
 
 -- Call this while the screen is white, before the hook falls through the layers. tops has the middle of
--- the top of each one, and height is of the last. Returns when they have loaded, or after a few seconds.
+-- the top of each one, and height is of the last. Returns when they can be shown, or after a few seconds.
 function CastCutscene.enterWater(self: any, tops: { Vector3 }, height: number)
 	self.layerTops, self.layerHeight = tops, height
 	self.room = GameConfig.Regions[#tops].Room
-	local layers = Workspace:WaitForChild("Map"):WaitForChild("FishingLayers")
 	local deadline = os.clock() + GameConfig.LayerView.LoadTime
 	for index = 1, #tops do
 		local name = GameConfig.Regions[index].Layer
-		if not layers:WaitForChild(name, math.max(deadline - os.clock(), 0.1)) then
+		if not LayerLoader.waitFor(name, deadline) then
 			warn(`{name} didn't load in time`)
 		end
 	end

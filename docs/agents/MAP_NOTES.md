@@ -52,7 +52,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 - `src/Client/LayerMotion.local.luau` moves plants, fish schools, jellyfish, glow and light rays, and the giant blinks. Its numbers are `LayerMotion` in `GameConfig`. A layer rests unless the camera is in it.
 - Tested in a playtest with the camera going all the way around: every layer loads whole, moves and runs at about 60 FPS on Kai's laptop. Not tested on a phone.
 - The Void and Unknown have a closed dark box around them, so no sky shows through their gaps.
-- **Loading:** Roblox doesn't load the deep layers by itself, because they're far from the player. `Player:RequestStreamAroundAsync` loads a whole layer in under 0.1 seconds in Studio, but it's unloaded again soon after. So `FishingService` keeps the layers of a cast loaded with `Player:AddReplicationFocus`, and lets go after it.
+- **Loading:** Roblox doesn't load the deep layers by itself, because they're far from the player. So `FishingService` sends every layer a player can reach soon after they join, and each new one when they unlock it, with `Model:AddPersistentPlayer`. They stay loaded. `src/Client/LayerLoader.luau` gets their meshes and textures right away, because Roblox otherwise waits until the camera sees them. A cast stays on the white screen until its layers are ready, for 6 seconds at most (`LayerView.LoadTime`). During a cast there is also a replication focus in each layer, because Roblox only moves thrown effects near one.
 - Gold and orange glow is 20% darker than in Blender, or it turns plain yellow.
 
 To do:
