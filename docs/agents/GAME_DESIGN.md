@@ -186,15 +186,27 @@ A pond with the best 6 of 200 catches earns about this much per second, from a s
 - There are 15 rods, listed under [Rods](#rods). Everyone has Dockside. The others are sold in the [rod shop](#shops-prototype). In Studio, type `/rod Regalia` in the chat to use any rod without buying it (names without spaces, such as `/rod FirstLight`), `/money 50000` to set your doubloons, or `/depth 5000` to set your Depth. To see a [catch animation](#casting-prototype), type `/catch Mythic` or `/catch KrillLion` and cast. More words choose how it looks, such as `/catch Pip Colossal Ruby Lightning`. `/give Pip Huge Diamond` puts a fish right into the inventory. `/weather Rain`, `Wind`, `Snow`, `Thunder` or `Stars` starts that [weather](#weather-prototype) for 10 minutes, and `/weather off` stops it. You keep what you catch. None of them work in the real game.
 - The server rolls the dice and the catch. The rules are in `src/Shared/Luck.luau`, and the numbers are `Luck`, `Rods`, `CatchChance` and `LuckNeeded` in `Regions`, all in `src/Shared/GameConfig.luau`.
 
-### First minute (proposed)
+### Tutorial (prototype)
 
-| Time | What happens |
+Allison asked for this on December 29, 2026, and agreed with the plan. It gives new players a head start in everything, so they want to go on. It takes about 3 minutes, and has no skip button.
+
+| Step | What happens |
 | --- | --- |
-| 0 to 10 s | Player spawns in front of their pond with one big Fish button |
-| 10 to 20 s | First catch, always a Pip |
-| 20 to 35 s | Player walks it to their pen and sees money tick up |
-| 35 to 50 s | The Pip shows up on their rod as their bait |
-| 50 to 60 s | Player tries training and sees the bar for the next region |
+| 1. First cast | Always a Pip |
+| 2. Place it in the pond | $550, only once |
+| 3. Buy a rod | Surge, $400 |
+| 4. Buy an anchor | Bamboo, $150 |
+| 5. Train | Until Kelp Forest opens, about 30 seconds. The x2 button shows right away |
+| 6. Lucky cast | Six gold dice and always a Lime Pop, a Legendary |
+| 7. Place it in the pond | Then the game sends them to Kelp Forest |
+
+- One line of text says what to do. Arrows on the ground, a glowing ring and a floating icon show where, and only for the current step.
+- **No depth in the text (asked for by Allison):** it says "Reach Kelp Forest". The step ends when the player can really fish there, at 50 m. The training bar counts training, not meters, and ends at 60.
+- The whole tutorial is in Coral Reef, also after Kelp Forest opens. The region changes when it's over.
+- The Lime Pop from the tutorial can never be sold, and until the tutorial is over nothing can.
+- Every step is saved, so players go on where they left. Anyone who had caught a fish before there was a tutorial skips it.
+- **To test it in Studio,** type `/tutorial` in the chat, then stop and press Play again: you start as a new player, and stopping halfway works too. `/tutorial off` goes back to your own save, which never changes.
+- The code is `Tutorial` in `src/Server`, and `TutorialGuide` and `TutorialController` in `src/Client`. The numbers are `Tutorial` in `src/Shared/GameConfig.luau`.
 
 ## Training
 
@@ -742,13 +754,13 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 | --- | --- |
 | Doubloons | |
 | Max depth | Starts at 25 m and goes up by training, to 8,000 m at most |
-| Every fish a player owns | Its own ID, type, size, mutation, weather mutation, and whether it's in the pond or the bag |
+| Every fish a player owns | Its own ID, type, size, mutation, weather mutation, whether it's in the pond or the bag, and if it can't be sold |
 | Fish caught | How many of each type, size name and mutation. The [index](#creature-index-prototype) uses it |
 | Pond fish limit | |
 | Anchor level | Everyone starts at 1, and 20 is the last |
 | Rods owned and equipped | Everyone starts with Dockside |
 | Baits owned and equipped | Left over from the old bait shop. Everyone has Worm. The new [bait](#bait) is only for looks and can come from "Fish caught" instead |
-| Tutorial finished | Always no for now |
+| Tutorial | The current step, and if it's finished |
 | Last time played | For offline rewards |
 
 - Not saved: hotbar order, and where a fish is in the pond. When a player joins, their placed fish go to random spots in their pond.

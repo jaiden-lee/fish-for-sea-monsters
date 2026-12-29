@@ -3,7 +3,7 @@
 -- GET teleports them there. The shop and the sign do the selling.
 --
 -- A message comes once, when something becomes affordable. If they spend the money on something
--- else, it can come again later. It waits while they fish, train or have a big panel open.
+-- else, it can come again later. It waits while they fish, train, have a big panel open or do the tutorial.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +17,7 @@ local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
 local MyPond = require(script.Parent:WaitForChild("MyPond"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local Travel = require(script.Parent:WaitForChild("Travel"))
+local TutorialGuide = require(script.Parent:WaitForChild("TutorialGuide"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local settings = GameConfig.Notices
@@ -69,7 +70,7 @@ local function canTrain(): boolean
 end
 
 local function isBusy(): boolean
-	return player:GetAttribute("InScene") == true or UiStyle.isAnyOpen()
+	return player:GetAttribute("InScene") == true or UiStyle.isAnyOpen() or TutorialGuide.step() ~= ""
 end
 
 local function hide()

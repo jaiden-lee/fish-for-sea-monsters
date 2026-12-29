@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared").GameConfig)
+local Tutorial = require(script.Parent:WaitForChild("Tutorial"))
 
 local settings = GameConfig.Travel
 local map = Workspace:WaitForChild("Map")
@@ -112,6 +113,9 @@ local function sendHome(player: Player, character: Model)
 	end
 	if not place or player.Character ~= character then
 		return
+	end
+	if Tutorial.stepOf(player) == "Catch" then
+		place *= CFrame.Angles(0, math.pi, 0) -- new players look at the dock, where they start
 	end
 	pcall(function()
 		player:RequestStreamAroundAsync(place.Position, settings.LoadTime)

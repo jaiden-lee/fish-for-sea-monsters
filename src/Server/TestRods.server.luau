@@ -7,6 +7,8 @@
 --                 More words choose how it looks, in any order: /catch Pip Colossal Ruby Lightning
 --   /give Pip     the same words, but the fish goes right into the inventory
 --   /weather Rain that weather for 10 minutes, or for some seconds: /weather Rain 30. /weather off stops it
+--   /tutorial     starts the tutorial as a new player in the next playtest, and /tutorial off goes back to your own
+--                 save after that. Your own save never changes
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -110,6 +112,12 @@ addCommand("TestCatch", "/catch", function(player, wanted, rest)
 		end
 	end
 	warn(`No fish or rarity called "{wanted}"`)
+end)
+
+addCommand("TestTutorial", "/tutorial", function(player, wanted)
+	local isOff = string.lower(wanted) == "off"
+	PlayerData.setTestSave(player, if isOff then nil else `tutorial{os.time()}`)
+	print(`Stop and press Play again to {if isOff then "play with your own save" else "start as a new player"}`)
 end)
 
 addCommand("TestMoney", "/money", function(player, wanted)

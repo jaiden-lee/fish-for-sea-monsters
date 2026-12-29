@@ -19,6 +19,7 @@ local Luck = require(Shared:WaitForChild("Luck"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local FishCard = require(script.Parent:WaitForChild("FishCard"))
 local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
+local TutorialGuide = require(script.Parent:WaitForChild("TutorialGuide"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local player = Players.LocalPlayer
@@ -63,11 +64,16 @@ end
 local fishCards: { [Instance]: any } = {}
 local canSellAll = false
 
+-- The lucky fish of the tutorial can't be sold, and nothing can until the tutorial is over.
+local function mustKeep(fish: Instance): boolean
+	return fish:GetAttribute("Keep") == true or TutorialGuide.isActive()
+end
+
 local function makeFishCard(fish: Instance): any
 	local card = FishCard.new(sellGui.CardTemplate, fish, sellPanel.List)
 	CoinText.setRow(card.Price, CoinText.format(FishTraits.sellPriceOf(fish)))
 	card.Sell.Activated:Connect(function()
-		if fish.Name == inventory:GetAttribute("Held") then
+		if fish.Name == inventory:GetAttribute("Held") or mustKeep(fish) then
 			UiStyle.refuse(card.Sell)
 		else
 			sell(card.Sell, 5, sellRemote, fish.Name)
@@ -96,7 +102,9 @@ local function refreshSell()
 		local card = fishCards[fish] or makeFishCard(fish)
 		fishCards[fish] = card
 		card.LayoutOrder = index
-		if fish.Name == held then
+		if mustKeep(fish) then
+			UiStyle.setButton(card.Sell, "Keep it", "Gray")
+		elseif fish.Name == held then
 			UiStyle.setButton(card.Sell, "In hand", "Gray")
 		else
 			UiStyle.setButton(card.Sell, "Sell", "Red")
@@ -143,11 +151,11 @@ local function refreshRods()
 	end
 end
 
-local function makeRodCard(rodId: string, rod: GameConfig.Rod)
+local function makeRodCard(rodId: string, rod: GameConfig.Rod, order: number)
 	local region = GameConfig.Regions[Luck.bestRegion(rodId)]
 	local card = rodGui.CardTemplate:Clone()
 	card.Name = rodId
-	card.LayoutOrder = rod.Price
+	card.LayoutOrder = order
 	UiStyle.fill(card, Palette.Ui.Rarity[rod.Rarity])
 	card.RodName.Text = rod.Name
 	card.Rarity.Text = rod.Rarity
@@ -182,8 +190,16 @@ local function makeRodCard(rodId: string, rod: GameConfig.Rod)
 	rodCards[rodId] = card
 end
 
-for rodId, rod in GameConfig.Rods do
-	makeRodCard(rodId, rod)
+-- Cheapest first. The price itself can't be the LayoutOrder, which ends at about 2 billion.
+local rodIds: { string } = {}
+for rodId in GameConfig.Rods do
+	table.insert(rodIds, rodId)
+end
+table.sort(rodIds, function(a, b)
+	return GameConfig.Rods[a].Price < GameConfig.Rods[b].Price
+end)
+for order, rodId in rodIds do
+	makeRodCard(rodId, GameConfig.Rods[rodId], order)
 end
 
 -- Puts the rod that a message was about in the middle of the list.
@@ -281,6 +297,7 @@ inventory.ChildRemoved:Connect(queueRefresh)
 inventory:GetAttributeChangedSignal("Held"):Connect(queueRefresh)
 ownedRods.AttributeChanged:Connect(queueRefresh)
 player:GetAttributeChangedSignal("EquippedRod"):Connect(queueRefresh)
+player:GetAttributeChangedSignal("TutorialStep"):Connect(queueRefresh)
 player:GetAttributeChangedSignal("Doubloons"):Connect(function()
 	if player:GetAttribute("OpenShop") == "RodShop" then
 		queueRefresh()

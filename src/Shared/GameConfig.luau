@@ -498,6 +498,8 @@ GameConfig.Pond = {
 	OwnerSignScale = 2.2, -- times its size in StarterGui
 	OwnerSignNearest = 70, -- studs. Closer than this it doesn't get bigger on the screen
 	OwnerSignFarthest = 150, -- studs. Farther than this it doesn't get smaller
+	OffScreenX = 0.22, -- where a sign goes when its place is out of view, as a share of the screen from the middle
+	OffScreenY = 0.6,
 	WarningTime = 1.6, -- seconds that "Not your plot!" shows
 	MarkerTransparency = 0.25, -- of the circle that shows where a fish will go
 
@@ -658,6 +660,38 @@ GameConfig.NewPlayer = {
 	AnchorLevel = 1,
 	Rod = "Dockside",
 	Bait = "Worm",
+}
+
+-- What new players do first. Tutorial in src/Server decides when a step is done, and TutorialGuide in src/Client shows it.
+-- Saves use the place of a step in Steps, so don't move them.
+GameConfig.Tutorial = {
+	Steps = { "Catch", "Place", "Rod", "Anchor", "Train", "Lucky", "PlaceLucky" },
+	FirstFish = "Pip",
+	Bonus = 550, -- doubloons for placing it. Pays for the rod and the second anchor
+	Rod = "Surge",
+	LuckyFish = "LimePop", -- can't be sold
+	LuckyDiceRod = "FirstLight", -- the lucky cast rolls the dice of this rod
+	FirstBoostGap = 1, -- seconds until the first x2 button
+	PlaceAt = 0.6, -- where the marker for placing a fish is, from the entrance of the pond to its middle
+
+	FinishTime = 30, -- seconds that it shows the way to the next region at the end
+	TextGap = 8, -- pixels under the teleport buttons
+	MinTextHeight = 34, -- pixels
+	TrainingTextAt = 0.76, -- share of the screen height, while training
+
+	-- On the ground, from the player to the spot. In studs.
+	Arrows = {
+		Count = 8,
+		Gap = 6,
+		Speed = 7, -- studs per second
+		First = 3, -- how far from the player they start
+		Last = 4, -- and how far from the spot they end
+		Length = 3.4, -- wide enough to show next to the character
+		Thick = 0.9,
+		Bend = 42, -- degrees
+		PathRadius = 78, -- of the round path, from the middle of the hole
+		StraightBelow = 14, -- degrees around the hole. Closer spots don't need the path
+	},
 }
 
 -- A pond keeps earning while its owner is away.

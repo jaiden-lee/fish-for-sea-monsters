@@ -14,6 +14,7 @@ local Luck = require(Shared.Luck)
 local Weather = require(Shared.Weather)
 local Inventory = require(script.Parent:WaitForChild("Inventory"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
+local Tutorial = require(script.Parent:WaitForChild("Tutorial"))
 
 local map = Workspace:WaitForChild("Map")
 local castZones = map:WaitForChild("FishingHole"):WaitForChild("CastZones") -- one on every dock
@@ -184,6 +185,9 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown, region: unk
 	if not data then
 		return nil
 	end
+	if Tutorial.stepOf(player) ~= "" then
+		region = 1 -- also when training already opened the next one
+	end
 	if region > FishingMath.regionAt(data.MaxDepth) then
 		return nil -- they haven't reached it yet
 	end
@@ -193,10 +197,12 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown, region: unk
 	if not GameConfig.Rods[rodId] then
 		rodId = GameConfig.NewPlayer.Rod -- a rod that isn't in the game anymore
 	end
-	local dice = Luck.rollDice(rodId)
+	local special = Tutorial.nextCatch(player)
+	local diceRod = if special and special.DiceRod then special.DiceRod else rodId
+	local dice = Luck.rollDice(diceRod)
 	local catchPower = Luck.power(Luck.total(dice), depth)
 
-	local fishId = testFish(player, region) or rollFish(region, catchPower)
+	local fishId = if special then special.FishId else testFish(player, region) or rollFish(region, catchPower)
 	if not fishId then
 		return nil
 	end
@@ -206,7 +212,10 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown, region: unk
 	local size = testLook(player, "TestSize") or FishTraits.rollSize(catchPower)
 	local mutation = testLook(player, "TestMutation") or FishTraits.rollMutation(sky, catchPower)
 	local weather = testLook(player, "TestFishWeather") or FishTraits.rollWeather(sky, catchPower)
-	local id = Inventory.addCatch(player, fishId, size, mutation, weather)
+	if special then
+		size, mutation, weather = GameConfig.FishSize.Min, FishTraits.NO_MUTATION, FishTraits.NO_MUTATION
+	end
+	local id = Inventory.addCatch(player, fishId, size, mutation, weather, special ~= nil and special.Keep)
 	if not id then
 		return nil
 	end
@@ -220,7 +229,7 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown, region: unk
 		Mutation = mutation,
 		Weather = weather,
 		Depth = depth,
-		Rod = rodId,
+		Rod = diceRod, -- whose dice they are
 		Dice = dice, -- what each die landed on
 		LayerTops = layerTops, -- the client may not have loaded the layers yet
 		LayerHeight = layerHeight,

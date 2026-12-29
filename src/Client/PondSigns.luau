@@ -19,6 +19,7 @@ type Sign = {
 	Nearest: number, -- closer than this it doesn't get bigger on the screen
 	Farthest: number,
 	MaxDistance: number,
+	KeepOnScreen: boolean,
 }
 
 local player = Players.LocalPlayer
@@ -34,8 +35,9 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 -- template is a BillboardGui with its size in studs. Returns the copy to fill in.
 -- With a function for its position it follows something, and has its real size at every distance.
--- limits, in studs, stops it from getting bigger or smaller on the screen than it is there.
-function PondSigns.add(template: BillboardGui, position: Vector3 | (() -> Vector3), limits: { Nearest: number, Farthest: number }?): any
+-- limits, in studs, stops it from getting bigger or smaller on the screen than it is there. With KeepOnScreen it goes
+-- to the left or right when its place is out of view, and its Side attribute is -1 or 1 then, and otherwise 0.
+function PondSigns.add(template: BillboardGui, position: Vector3 | (() -> Vector3), limits: { Nearest: number, Farthest: number, KeepOnScreen: boolean? }?): any
 	local follows = type(position) == "function"
 	local frame = Instance.new("Frame")
 	frame.Name = "Sign"
@@ -55,6 +57,7 @@ function PondSigns.add(template: BillboardGui, position: Vector3 | (() -> Vector
 		Nearest = if limits then limits.Nearest elseif follows then 1 else settings.OwnerSignNearest,
 		Farthest = if limits then limits.Farthest elseif follows then math.huge else settings.OwnerSignFarthest,
 		MaxDistance = template.MaxDistance,
+		KeepOnScreen = limits ~= nil and limits.KeepOnScreen == true,
 	})
 	return frame
 end
@@ -79,8 +82,17 @@ RunService:BindToRenderStep("PondSigns", Enum.RenderPriority.Camera.Value + 2, f
 	end
 	local pixelsAtOneStud = camera.ViewportSize.Y / (2 * math.tan(math.rad(camera.FieldOfView) / 2))
 	for _, sign in signs do
-		local place = camera:WorldToViewportPoint(sign.Position())
+		local position = sign.Position()
+		local place, isInView = camera:WorldToViewportPoint(position)
 		local frame = sign.Frame
+		if sign.KeepOnScreen then
+			local side = if isInView then 0 elseif camera.CFrame:PointToObjectSpace(position).X < 0 then -1 else 1
+			frame:SetAttribute("Side", side)
+			if side ~= 0 then
+				local screen = camera.ViewportSize * Vector2.new(0.5 + side * settings.OffScreenX, settings.OffScreenY)
+				place = Vector3.new(screen.X, screen.Y, sign.Nearest)
+			end
+		end
 		frame.Visible = place.Z > 1 and place.Z < sign.MaxDistance
 		if frame.Visible then
 			local size = sign.Size * pixelsAtOneStud / math.clamp(place.Z, sign.Nearest, sign.Farthest)

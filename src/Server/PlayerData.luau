@@ -21,6 +21,7 @@
 -- In Studio this uses its own store, so testing never touches real players' saves.
 -- Without "Enable Studio Access to API Services", ProfileStore only pretends to save.
 
+local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,6 +39,7 @@ export type Fish = {
 	Mutation: string, -- key in GameConfig.Mutations, or "None"
 	Weather: string?, -- key in GameConfig.WeatherMutations, or nil without one
 	InPond: boolean, -- false when it's in the player's bag
+	Keep: boolean?, -- true for one that can't be sold, or nil
 }
 
 export type Data = {
@@ -52,6 +54,7 @@ export type Data = {
 	OwnedBaits: { [string]: boolean }, -- bought ones. A bait can be bought once its fish is in Caught
 	EquippedBait: string,
 	TutorialDone: boolean,
+	TutorialStep: number, -- place in GameConfig.Tutorial.Steps
 	LastPlayed: number, -- os.time(), 0 for a new player
 }
 
@@ -68,12 +71,14 @@ local TEMPLATE: Data = {
 	OwnedBaits = { [start.Bait] = true },
 	EquippedBait = start.Bait,
 	TutorialDone = false,
+	TutorialStep = 1,
 	LastPlayed = 0,
 }
 
 local store = ProfileStore.New(if RunService:IsStudio() then "PlayerDataStudio" else "PlayerData", TEMPLATE)
 local profiles: { [Player]: any } = {}
 local loadCallbacks: { (Player, Data) -> () } = {}
+local changeCallbacks: { (Player) -> () } = {}
 
 local PlayerData = {}
 
@@ -90,6 +95,17 @@ function PlayerData.onLoad(callback: (Player, Data) -> ())
 	end
 end
 
+-- Runs callback right after a player gets deeper, buys something, or catches or moves a fish.
+function PlayerData.onChange(callback: (Player) -> ())
+	table.insert(changeCallbacks, callback)
+end
+
+local function changed(player: Player)
+	for _, callback in changeCallbacks do
+		callback(player)
+	end
+end
+
 function PlayerData.addDoubloons(player: Player, amount: number)
 	local data = PlayerData.get(player)
 	if data then
@@ -103,6 +119,7 @@ function PlayerData.addDepth(player: Player, meters: number)
 	if data then
 		data.MaxDepth = math.min(data.MaxDepth + meters, GameConfig.Fishing.MaxDepth)
 		player:SetAttribute("MaxDepth", data.MaxDepth)
+		changed(player)
 	end
 end
 
@@ -121,6 +138,7 @@ function PlayerData.buyUpgrade(player: Player, field: "PondFishLimit" | "AnchorL
 	end
 	PlayerData.addDoubloons(player, -price)
 	data[field] += 1
+	changed(player)
 	return true
 end
 
@@ -132,7 +150,7 @@ local function showDiscovered(player: Player, fishId: string)
 end
 
 -- Saves a fish the player just caught. Returns its id, or nil without loaded data.
-function PlayerData.addCatch(player: Player, fishId: string, size: number, mutation: string, weather: string): string?
+function PlayerData.addCatch(player: Player, fishId: string, size: number, mutation: string, weather: string, keep: boolean?): string?
 	local data = PlayerData.get(player)
 	if not data then
 		return nil
@@ -144,6 +162,7 @@ function PlayerData.addCatch(player: Player, fishId: string, size: number, mutat
 		Mutation = mutation,
 		Weather = if weather ~= FishTraits.NO_MUTATION then weather else nil,
 		InPond = false,
+		Keep = if keep then true else nil,
 	}
 
 	local sizes = data.Caught[fishId] or {}
@@ -153,6 +172,7 @@ function PlayerData.addCatch(player: Player, fishId: string, size: number, mutat
 	sizes[sizeName] = mutations
 	mutations[mutation] = (mutations[mutation] or 0) + 1
 	showDiscovered(player, fishId)
+	changed(player)
 	return id
 end
 
@@ -161,13 +181,16 @@ function PlayerData.setInPond(player: Player, id: string, inPond: boolean)
 	local data = PlayerData.get(player)
 	if data and data.Fish[id] then
 		data.Fish[id].InPond = inPond
+		changed(player)
 	end
 end
 
--- Deletes a fish for good and pays for it. Returns false when it isn't in the player's bag.
+-- Deletes a fish for good and pays for it. Returns false when it isn't in the player's bag, or
+-- can't be sold. In the tutorial nothing can, so they never lose the fish they need.
 function PlayerData.sellFish(player: Player, id: string, price: number): boolean
 	local data = PlayerData.get(player)
-	if not data or not data.Fish[id] or data.Fish[id].InPond then
+	local fish = data and data.Fish[id]
+	if not data or not fish or fish.InPond or fish.Keep or not data.TutorialDone then
 		return false
 	end
 	data.Fish[id] = nil
@@ -199,6 +222,7 @@ function PlayerData.buyRod(player: Player, rodId: string, price: number): boolea
 	PlayerData.addDoubloons(player, -price)
 	data.OwnedRods[rodId] = true
 	showOwnedRod(player, rodId)
+	changed(player)
 	return true
 end
 
@@ -265,10 +289,31 @@ local function payOffline(player: Player, data: Data)
 	data.LastPlayed = now
 end
 
+-- In Studio, someone can play with a test save, and their own one stays as it is. This keeps which one, by user id.
+local testSaves = if RunService:IsStudio() then DataStoreService:GetDataStore("StudioTestSaves") else nil
+
+-- From the next playtest on. A new name starts as a new player, and nil goes back to their own save.
+function PlayerData.setTestSave(player: Player, name: string?)
+	if testSaves then
+		testSaves:SetAsync(tostring(player.UserId), name or "")
+	end
+end
+
+local function saveKey(player: Player): string
+	if testSaves then
+		local ok, name = pcall(testSaves.GetAsync, testSaves, tostring(player.UserId))
+		if ok and typeof(name) == "string" and name ~= "" then
+			print(`Playing with a test save. Type "/tutorial off" in the chat to go back to your own.`)
+			return `Test_{player.UserId}_{name}`
+		end
+	end
+	return `User_{player.UserId}`
+end
+
 local function load(player: Player)
 	-- Keeps trying for as long as the player is here. It also waits for another server
 	-- to finish saving them, so two servers never use the same save.
-	local profile = store:StartSessionAsync(`User_{player.UserId}`, {
+	local profile = store:StartSessionAsync(saveKey(player), {
 		Cancel = function()
 			return player.Parent ~= Players
 		end,

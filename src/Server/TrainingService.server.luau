@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local FishingMath = require(Shared.FishingMath)
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
+local Tutorial = require(script.Parent:WaitForChild("Tutorial"))
 
 local settings = GameConfig.Training
 local boost = settings.Boost
@@ -91,8 +92,10 @@ local function gainLoop(player: Player, session: {})
 end
 
 local function boostLoop(player: Player, session: {})
+	local gap = if Tutorial.stepOf(player) == "Train" then GameConfig.Tutorial.FirstBoostGap else nil
 	while true do
-		task.wait(random:NextNumber(boost.MinGap, boost.MaxGap))
+		task.wait(gap or random:NextNumber(boost.MinGap, boost.MaxGap))
+		gap = nil
 		if sessions[player] ~= session then
 			return
 		end

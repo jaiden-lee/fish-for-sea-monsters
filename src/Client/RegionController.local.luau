@@ -13,6 +13,7 @@ local FishingMath = require(Shared:WaitForChild("FishingMath"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local TutorialGuide = require(script.Parent:WaitForChild("TutorialGuide"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local player = Players.LocalPlayer
@@ -80,9 +81,13 @@ local function setOpen(open: boolean)
 end
 
 -- Starts at the deepest region, and again whenever training opens a new one. Otherwise it keeps their choice.
+-- The whole tutorial is in the first one.
 local function checkDepth()
 	local depth = player:GetAttribute("MaxDepth") :: number?
 	local reached = if depth then FishingMath.regionAt(depth) else 0 -- nil until their save is loaded
+	if TutorialGuide.isActive() then
+		reached = math.min(reached, 1)
+	end
 	if reached ~= deepest and reached > 0 then
 		deepest = reached
 		player:SetAttribute("FishingRegion", reached)
@@ -118,6 +123,7 @@ depthButton.Activated:Connect(function()
 end)
 
 player:GetAttributeChangedSignal("MaxDepth"):Connect(checkDepth)
+player:GetAttributeChangedSignal("TutorialStep"):Connect(checkDepth)
 player:GetAttributeChangedSignal("InScene"):Connect(function()
 	setOpen(false)
 end)

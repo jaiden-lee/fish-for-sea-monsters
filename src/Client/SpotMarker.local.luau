@@ -1,7 +1,7 @@
 --!strict
--- Shows where to stand to train: a glowing ring on the pad, and an icon with "Train" that floats over it.
--- Players only see it at their own pond, and it's gone while they fish or train.
--- The numbers are SpotMarker in GameConfig.
+-- Shows where to go: a glowing ring on the ground, and an icon with a word that floats over it.
+-- It's at the spot of the current tutorial step, and otherwise at the player's own training spot.
+-- Players only see their own, and it's gone while they fish or train. The numbers are SpotMarker in GameConfig.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,8 +10,8 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
-local MyPond = require(script.Parent:WaitForChild("MyPond"))
 local PondSigns = require(script.Parent:WaitForChild("PondSigns"))
+local TutorialGuide = require(script.Parent:WaitForChild("TutorialGuide"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 
@@ -22,9 +22,7 @@ local template = Players.LocalPlayer
 	:WaitForChild("CollectionGui")
 	:WaitForChild("SpotLabel") :: BillboardGui
 
-local pond: Instance? = nil -- the one the marker is at
-local pad: BasePart? = nil -- its color changes with the anchor
-local middle = CFrame.new() -- of the top of the pad
+local spot: TutorialGuide.Spot? = nil -- where the marker is
 
 local function newRing(name: string): MeshPart
 	local ring = ringMesh:Clone()
@@ -46,45 +44,44 @@ local ring = newRing("SpotRing")
 local wave = newRing("SpotWave") -- rises from the ring and fades, again and again
 local label: any = nil
 
--- The pad can be unloaded while the player is far away, so its place is remembered.
+-- The spot of the tutorial step, or their own training spot when there is none.
 local function findSpot(): boolean
-	local mine = MyPond.get()
-	if mine == pond then
-		return pond ~= nil
-	end
-	if label then
+	local title = if spot then spot.Title else nil
+	local step = TutorialGuide.step()
+	local isLoading = Players.LocalPlayer:GetAttribute("TutorialStep") == nil
+	local found = if isLoading then nil elseif step ~= "" then TutorialGuide.spot() else TutorialGuide.trainingSpot()
+	spot = found
+	if label and (not found or found.Title ~= title) then
 		PondSigns.remove(label)
 		label = nil
 	end
-	pond = nil
-	local spot = if mine then MyPond.trainingSpot() else nil
-	local zone = spot and spot:FindFirstChild("Zone")
-	if not zone or not zone:IsA("BasePart") then
-		return false
+	if found and not label then
+		label = PondSigns.add(template, function()
+			local bob = if UiStyle.isCalm() then 0 else math.sin(os.clock() * settings.BobSpeed) * settings.BobHeight
+			return (spot :: TutorialGuide.Spot).Place.Position + Vector3.yAxis * (settings.LabelHeight + bob)
+		end, { Nearest = settings.LabelNearest, Farthest = settings.LabelFarthest, KeepOnScreen = step ~= "" })
+		UiStyle.setIcon(label.Badge.Icon, found.Icon)
+		UiStyle.fill(label.Badge, Palette.Ui.Fills[found.Fill])
 	end
-	pond = mine
-	pad = zone
-	middle = zone.CFrame * CFrame.new(0, zone.Size.Y / 2, 0)
-	label = PondSigns.add(template, function()
-		local bob = if UiStyle.isCalm() then 0 else math.sin(os.clock() * settings.BobSpeed) * settings.BobHeight
-		return middle.Position + Vector3.yAxis * (settings.LabelHeight + bob)
-	end, { Nearest = settings.LabelNearest, Farthest = settings.LabelFarthest })
-	return true
+	if found then
+		local side = label:GetAttribute("Side")
+		label.Title.Text = if side == -1 then `< {found.Title}` elseif side == 1 then `{found.Title} >` else found.Title
+	end
+	return found ~= nil
 end
 
 local function ringColor(): Color3
-	if pad then
-		local hue, saturation = pad.Color:ToHSV()
-		if hue > 0.1 and hue < 0.18 and saturation > 0.5 then
-			return Palette.MarkerOnYellow
-		end
+	local pad = if spot then spot.Pad else nil
+	if not pad then
+		return Palette.MarkerOnYellow -- on the sand
 	end
-	return Palette.Marker
+	local hue, saturation = pad.Color:ToHSV()
+	return if hue > 0.1 and hue < 0.18 and saturation > 0.5 then Palette.MarkerOnYellow else Palette.Marker
 end
 
 local function place(part: MeshPart, width: number, height: number, transparency: number)
 	part.Size = Vector3.new(width, settings.RingHeight, width)
-	part.CFrame = middle * CFrame.new(0, height + settings.RingHeight / 2, 0)
+	part.CFrame = (spot :: TutorialGuide.Spot).Place * CFrame.new(0, height + settings.RingHeight / 2, 0)
 	part.Transparency = transparency
 	part.Color = ringColor()
 end

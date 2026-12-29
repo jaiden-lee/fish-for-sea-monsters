@@ -7,6 +7,7 @@
 --   Size      a number from 1 to 100
 --   Mutation  key in GameConfig.Mutations, or "None"
 --   Weather   key in GameConfig.WeatherMutations, or missing
+--   Keep      true when it can't be sold, or missing
 -- And these only say where it is while it's in the inventory:
 --   Slot      its hotbar slot, or 0 when it's in the backpack
 --   Order     where it comes in the backpack, lowest first
@@ -64,6 +65,7 @@ function Inventory.makeFish(id: string, saved: PlayerData.Fish): Folder
 	fish:SetAttribute("Size", saved.Size)
 	fish:SetAttribute("Mutation", saved.Mutation)
 	fish:SetAttribute("Weather", saved.Weather)
+	fish:SetAttribute("Keep", saved.Keep)
 	return fish
 end
 
@@ -83,9 +85,9 @@ function Inventory.add(player: Player, fish: Folder)
 end
 
 -- Gives the player a new fish. Returns its id, or nil when their data isn't loaded.
-function Inventory.addCatch(player: Player, fishId: string, size: number, mutation: string, weather: string): string?
+function Inventory.addCatch(player: Player, fishId: string, size: number, mutation: string, weather: string, keep: boolean?): string?
 	local data = PlayerData.get(player)
-	local id = PlayerData.addCatch(player, fishId, size, mutation, weather)
+	local id = PlayerData.addCatch(player, fishId, size, mutation, weather, keep)
 	if not data or not id then
 		return nil
 	end
