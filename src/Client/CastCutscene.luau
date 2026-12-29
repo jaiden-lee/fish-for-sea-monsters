@@ -525,7 +525,7 @@ function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 
 	local caughtAt: Vector3 = self.hookPosition
 	local grip = shadow:GetPivot()
-	Sfx.play("Reel")
+	Sfx.play("Fight")
 	self:setReelSpeed(lineSettings.ReelIn)
 	local effects = { Vfx.start("Thrash", self.bobber, { Scale = scale }) }
 	if pullsWater then

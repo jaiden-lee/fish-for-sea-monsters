@@ -68,7 +68,8 @@ Sounds.Effects = {
 	Lunge = { Id = 9120740884, Volume = 0.7, From = 0.08 },
 	Bite = { Id = 9119055432, Volume = 0.6, From = 0.06 }, -- a shark's teeth
 	BiteBoom = { Id = 9125401226, Volume = 1 },
-	Reel = { Id = 9114449412, Volume = 1 },
+	Fight = { Id = 9125558763, Volume = 1, From = 0.04 }, -- a burst of bubbles while the fish thrashes
+	Reel = { Id = 9114449412, Volume = 1 }, -- a rope, only for the chains of Last Cast
 
 	-- The animation of a special catch, CatchShow. It plays many of the others too, higher or lower
 	Rise = { Id = 9125805094, Volume = 0.6 }, -- a tone that climbs, 4 seconds
@@ -95,7 +96,7 @@ Sounds.Effects = {
 	StarLand = { Id = 9119447936, Volume = 2.5, Speed = 1.3, From = 0.3 }, -- shimmering chimes
 
 	-- Showing the catch
-	Catch = { Id = 9040476898, Volume = 0.5 }, -- Early Bird: a short, happy tropical tune
+	Catch = { Id = 9040172806, Volume = 1.2, From = 0.13 }, -- Small Discoveries: a short tune that climbs
 	LinePop = { Id = 9117848644, Volume = 0.25, From = 0.14 }, -- each line of text
 	CatchRare = { Id = 1836860398, Volume = 0.35 }, -- Winning Spirit: for the rarities below
 } :: { [string]: Sound }
