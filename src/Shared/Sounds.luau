@@ -70,7 +70,7 @@ Sounds.Effects = {
 	Bite = { Id = 9119055432, Volume = 0.6, From = 0.06 }, -- a shark's teeth
 	BiteBoom = { Id = 9125401226, Volume = 1 },
 	Fight = { Id = 9125558763, Volume = 1, From = 0.04 }, -- a burst of bubbles while the fish thrashes
-	ReelIn = { Id = 9114451373, Volume = 2, Speed = 0.5, Low = 1200 }, -- a fishing reel, made low and soft
+	ReelIn = { Id = 9114451373, Volume = 0, Speed = 0.5, Low = 1200 }, -- a low, soft reel. Off while Allison tries it without. Volume 2 turns it on
 	Reel = { Id = 9114449412, Volume = 1 }, -- a rope, only for the chains of Last Cast
 
 	-- The animation of a special catch, CatchShow. It plays many of the others too, higher or lower
