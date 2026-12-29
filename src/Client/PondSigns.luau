@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local settings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig")).Pond
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local PondSigns = {}
 
@@ -46,7 +47,7 @@ end
 
 -- After the camera moved, or the signs shake.
 RunService:BindToRenderStep("PondSigns", Enum.RenderPriority.Camera.Value + 2, function()
-	gui.Enabled = not player:GetAttribute("InScene") -- fishing and training
+	gui.Enabled = not UiStyle.isHudHidden()
 	local camera = Workspace.CurrentCamera
 	if not gui.Enabled or not camera then
 		return

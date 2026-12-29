@@ -19,7 +19,7 @@ local nextToShop = shopButton.Position + UDim2.fromScale((belowShop.Y.Scale - sh
 local stats = player.PlayerGui:WaitForChild("StatsGui"):WaitForChild("Root") :: GuiObject
 
 local function refresh()
-	root.Visible = not player:GetAttribute("InScene")
+	root.Visible = not UiStyle.isHudHidden()
 end
 
 local function resize()
@@ -47,6 +47,7 @@ shopButton.Activated:Connect(function()
 end)
 
 player:GetAttributeChangedSignal("InScene"):Connect(refresh)
+player:GetAttributeChangedSignal("InWelcome"):Connect(refresh)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 stats:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 stats:GetPropertyChangedSignal("AbsolutePosition"):Connect(resize)

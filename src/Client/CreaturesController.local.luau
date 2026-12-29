@@ -172,13 +172,14 @@ player:GetAttributeChangedSignal("OpenShop"):Connect(function()
 		setOpen(false)
 	end
 end)
-player:GetAttributeChangedSignal("InScene"):Connect(function()
-	local inScene = player:GetAttribute("InScene") == true
-	if inScene then
+local function refreshVisible()
+	if UiStyle.isHudHidden() then
 		setOpen(false)
 	end
-	gui.Enabled = not inScene
-end)
+	gui.Enabled = not UiStyle.isHudHidden()
+end
+player:GetAttributeChangedSignal("InScene"):Connect(refreshVisible)
+player:GetAttributeChangedSignal("InWelcome"):Connect(refreshVisible)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(resize)
 
@@ -191,4 +192,4 @@ end
 
 resize()
 refresh()
-gui.Enabled = player:GetAttribute("InScene") ~= true -- off in Studio, so it never shows before it is ready
+refreshVisible() -- off in Studio, so it never shows before it is ready

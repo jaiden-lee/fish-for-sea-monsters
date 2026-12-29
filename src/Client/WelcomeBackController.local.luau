@@ -25,6 +25,12 @@ local function formatTime(seconds: number): string
 	return if minutes == 0 then `{hours} h` else `{hours} h {minutes} min`
 end
 
+-- The rest of the UI hides while InWelcome is true.
+local function setOpen(open: boolean)
+	player:SetAttribute("InWelcome", open)
+	UiStyle.setOpen(gui, open)
+end
+
 local function show()
 	local earnings = player:GetAttribute("OfflineEarnings") :: number? or 0
 	local seconds = player:GetAttribute("OfflineSeconds") :: number? or 0
@@ -34,17 +40,18 @@ local function show()
 	local most = if seconds >= settings.MaxSeconds then " (the most it can)" else ""
 	panel.Details.Text = `Your pond earned this in {formatTime(seconds)}{most}`
 	CoinText.setRow(panel.Money, CoinText.format(earnings))
-	UiStyle.setOpen(gui, true)
+	setOpen(true)
 end
 
 panel.Close.Activated:Connect(function()
+	player:SetAttribute("InWelcome", false) -- first, so the coins have doubloons to fly to
 	UiStyle.flyCoins(panel.Close, 12)
-	UiStyle.setOpen(gui, false)
+	setOpen(false)
 end)
 -- Fishing and training need the whole screen.
 player:GetAttributeChangedSignal("InScene"):Connect(function()
 	if player:GetAttribute("InScene") then
-		UiStyle.setOpen(gui, false)
+		setOpen(false)
 	end
 end)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()

@@ -38,7 +38,7 @@ local function refresh()
 	else
 		root.Depth.Face.Label.Text = "..."
 	end
-	root.Visible = not player:GetAttribute("InScene") or player:GetAttribute("IsTraining") == true
+	root.Visible = not UiStyle.isHudHidden() or player:GetAttribute("IsTraining") == true
 end
 
 -- A red "-500" that floats away when something was bought.
@@ -79,6 +79,7 @@ player:GetAttributeChangedSignal("Doubloons"):Connect(function()
 end)
 player:GetAttributeChangedSignal("MaxDepth"):Connect(refresh)
 player:GetAttributeChangedSignal("InScene"):Connect(refresh)
+player:GetAttributeChangedSignal("InWelcome"):Connect(refresh)
 player:GetAttributeChangedSignal("IsTraining"):Connect(refresh)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(resize)

@@ -748,7 +748,7 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 
 - Not saved: hotbar order, and where a fish is in the pond. When a player joins, their placed fish go to random spots in their pond.
 - Doubloons per second is worked out from the placed fish, so it stays right when fish values change.
-- **Offline rewards:** the pond keeps earning at 1/5 of the normal rate while its owner is away, for 8 hours at most (asked for by Kai on December 27, 2026; it was the full rate). They get it when they join, with a short message if they were away for a minute or more.
+- **Offline rewards:** the pond keeps earning at 1/5 of the normal rate while its owner is away, for 8 hours at most (asked for by Kai on December 27, 2026; it was the full rate). They get it when they join, with a short message if they were away for a minute or more. The rest of the UI hides until they close it (asked for by Kai).
 - A catch is saved as the player's from the moment the line is thrown, even if they leave during the cutscene.
 - While a save is loading, the player can't fish and the screen shows "..." for depth and doubloons.
 - A save is only open in one server at a time. Joining a second server closes the first one.

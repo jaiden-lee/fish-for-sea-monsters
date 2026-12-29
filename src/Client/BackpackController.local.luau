@@ -68,7 +68,7 @@ local function isInScene(): boolean
 end
 
 local function toggleBackpack()
-	if not isInScene() then
+	if not UiStyle.isHudHidden() then
 		player:SetAttribute("BackpackOpen", not isOpen())
 	end
 end
@@ -332,15 +332,15 @@ local function resize()
 end
 
 local function refreshVisible()
-	local inScene = isInScene()
-	if inScene and isOpen() then
+	local isHidden = UiStyle.isHudHidden()
+	if isHidden and isOpen() then
 		player:SetAttribute("BackpackOpen", false)
 		return -- this runs again for that change
 	end
 	endPress()
-	root.Visible = not inScene
-	topbarButton.Visible = not inScene
-	inputContext.Enabled = not inScene
+	root.Visible = not isHidden
+	topbarButton.Visible = not isHidden
+	inputContext.Enabled = not isHidden
 	if isOpen() and not panel.Visible then
 		UiStyle.pop(panel, 0.85)
 	end
@@ -401,6 +401,7 @@ for _, item in inventory:GetChildren() do
 end
 
 player:GetAttributeChangedSignal("BackpackOpen"):Connect(refreshVisible)
+player:GetAttributeChangedSignal("InWelcome"):Connect(refreshVisible)
 player:GetAttributeChangedSignal("InScene"):Connect(function()
 	-- The cutscene has its own rod, so put the held one away while it plays.
 	-- After a catch, the new fish comes out instead, even when it had to go in the backpack.

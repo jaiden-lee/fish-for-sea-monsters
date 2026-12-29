@@ -230,6 +230,12 @@ function UiStyle.size(object: any, height: number)
 	object.Size = UDim2.fromScale(height * design.X / design.Y / parent.X, height / parent.Y)
 end
 
+-- Fishing, training and the Welcome back message have the screen for themselves.
+function UiStyle.isHudHidden(): boolean
+	local player = Players.LocalPlayer
+	return player:GetAttribute("InScene") == true or player:GetAttribute("InWelcome") == true
+end
+
 -- How big everything around the edge of the screen is, compared to its design. It's the same for all of them.
 function UiStyle.hudScale(): number
 	local settings = GameConfig.Hud
