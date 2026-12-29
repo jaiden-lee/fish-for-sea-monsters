@@ -1,6 +1,7 @@
 --!strict
 -- Handles moving items around, and shows what a player holds to everyone.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,6 +13,7 @@ local RodModel = require(Shared.RodModel)
 local Inventory = require(script.Parent:WaitForChild("Inventory"))
 
 local TOOL_NAME = "HeldItem"
+local FISH_TAG = "HeldFish" -- HeldLabel shows text over every Tool with this tag
 local lastAction: { [Player]: number } = {}
 
 -- A Tool, because Roblox then does the arm pose and shows it to other players.
@@ -20,6 +22,9 @@ local function buildTool(player: Player): Tool?
 	local model: Model
 	local offset: CFrame
 	local isRod = held == Inventory.ROD
+	local tool = Instance.new("Tool")
+	tool.Name = TOOL_NAME
+	tool.CanBeDropped = false
 	if isRod then
 		model = RodModel.make(player:GetAttribute("EquippedRod") :: string?, true)
 		offset = CFrame.Angles(math.rad(-40), 0, 0) -- the rod model points up, so lean it forward
@@ -34,17 +39,21 @@ local function buildTool(player: Player): Tool?
 			return nil
 		end
 		model = made
+		-- For the text over it: what FishTraits.of reads, and how high the fish reaches above the hand.
+		tool:SetAttribute("FishId", fishId)
+		tool:SetAttribute("Size", fishSize)
+		tool:SetAttribute("Mutation", mutation)
+		tool:SetAttribute("Weather", weather)
+		CollectionService:AddTag(tool, FISH_TAG)
 		local size = model:GetExtentsSize()
 		local longest = FishModel.heldLength(fishId, fishSize)
 		local scale = longest / math.max(size.X, size.Y, size.Z)
 		model:ScaleTo(model:GetScale() * scale)
 		local spot = GameConfig.Backpack
 		offset = CFrame.new(0, size.Y * scale * spot.HeldRise, -size.Z * scale * spot.HeldForward)
+		local cloud = if GameConfig.WeatherMutations[weather] then longest * GameConfig.FishAuras.LabelRise else 0
+		tool:SetAttribute("Top", size.Y * scale * (0.5 + spot.HeldRise) + cloud)
 	end
-
-	local tool = Instance.new("Tool")
-	tool.Name = TOOL_NAME
-	tool.CanBeDropped = false
 
 	local handle = Instance.new("Part")
 	handle.Name = "Handle"

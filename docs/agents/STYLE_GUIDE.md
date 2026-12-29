@@ -1,6 +1,6 @@
 # Style guide
 
-Last updated: December 27, 2026
+Last updated: December 29, 2026
 
 How the game looks: colors, menus, sea creatures, 3D models and the map. Read this before making anything a player can see.
 
@@ -166,7 +166,7 @@ Which shade each menu has, and everything below, is proposed. The code for these
 | `Gold` | `#FFC928` | Money and rewards: Welcome Back |
 | `Gray` | `#8A7565` | Can't be used now. It shakes "no" when tapped |
 
-- **Text** is white with a thick dark outline, and small details are `#FFDDA8`. On `Gold` it's dark brown without an outline. Money is `Gold`.
+- **Text** is white with a thick dark outline, and small details are `#FFDDA8`. On `Gold` it's dark brown without an outline. Money is `Gold`. What a fish earns is green, `Palette.Ui.Income` (`#9BF25A`), in the hotbar, the backpack and over a held fish, as in Allison's screenshots.
 - **Fish and rods:** their card or picture has their rarity color.
 - **Hotbar:** the held item has a white outline, and the slot a fish would drop into has a `Gold` one.
 - A new menu gets its own color. Reuse one only for something that belongs together, like the fish limit and My Creatures.

@@ -1,6 +1,6 @@
 # Fish for Sea Monsters: game design
 
-Last updated: December 28, 2026
+Last updated: December 29, 2026
 
 This file is the source of truth for how the game works. If the code and this file disagree, ask the team which one is right, then fix the other.
 
@@ -578,6 +578,10 @@ Players see the pen called a "pond".
 - A catch goes into the first free hotbar slot, or into the backpack when the hotbar is full. Either way, the player holds it after the reveal. The backpack has no limit.
 - The ` key and the backpack button in the top bar open and close the backpack.
 - Empty hotbar slots only show while the backpack is open. The other slots keep their own numbers and close the gap.
+- **What an item shows (asked for by Allison, from screenshots of Snipe For Animals):**
+  - A hotbar slot has the fish's income per second at the top and its mutation at the bottom. With a mutation from the weather too, that is one per line.
+  - A backpack card has its mutation at the top left, then its picture, name and income per second.
+  - Over a fish in a hand float its mutation, name, size and income per second. Proposed: other players see it too.
 - Players drag fish between hotbar slots and in and out of the backpack. Dropping one on another swaps them.
 - Clicking an item or pressing its number holds it. The hotbar hides while fishing.
 - A held fish sits in the hand, almost at its middle (asked for by Kai). `Backpack.HeldRise` and `HeldForward` in `GameConfig` move it.
@@ -723,7 +727,7 @@ Allison asked for music and sound effects like the ones in Snipe For Animals, on
 - **Music (Allison's pick):** "Classic Easter" by AXS Music, over and over. It gets quieter while fishing.
 - **Throwing:** a whoosh, a boom as the hook shoots off with the reel spinning, a splash with a boom, then another whoosh and bubbles on the way down, and a boom when it stops. An underwater hum plays until the player is back at the surface.
 - **Dice:** they rattle until the last one lands. Each one sounds higher than the last, and hits harder with more [luck](#luck).
-- **Bite and reveal:** deep pulses while the fish stares, then a lunge, a bite with a boom, and the reel. A short happy tune plays for every catch, and a bigger one for Epic and rarer.
+- **Bite and reveal:** deep pulses while the fish stares, then a lunge, a bite with a boom, and a burst of bubbles while it fights. A short tune that climbs plays for every catch, and a bigger one for Epic and rarer. Allison didn't like a reel or rope sound for the fight, or a tune that goes down and up for the catch.
 - **Catch animations:** every movement has its own sound, such as cracks that grow until the glass breaks, a creaking clam, crunching tentacles, rushing water, a growl and roar, and chains.
 - **Weather:** rain, wind, thunder that comes later when it's far away, and chimes for falling stars.
 - **Training:** the anchor's chain and pulley, a soft sound for every gain, and one when the x2 button shows. Players only hear their own.

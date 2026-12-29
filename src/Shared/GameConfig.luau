@@ -461,6 +461,7 @@ GameConfig.Backpack = {
 	HeldGrowth = 0.5, -- how much bigger fish grow in the hand too. 0 is not at all, 1 is just as much
 	HeldRise = 0.2, -- how far the middle of the fish is above the hand, as a share of its height
 	HeldForward = 0.1, -- and in front of it, as a share of its length
+	HeldLabelGap = 0.3, -- studs between the fish in a hand and the text over it
 	DragDistance = 8, -- pixels to move before a press becomes a drag
 	TouchHoldTime = 0.2, -- seconds a finger rests on a scrolling list before it drags
 	WidthPerScreenHeight = 0.9, -- width of the full hotbar, compared to the screen height

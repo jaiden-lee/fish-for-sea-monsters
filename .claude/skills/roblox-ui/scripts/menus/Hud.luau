@@ -107,11 +107,17 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	Kit.border(slot.Face, "DropOutline", 5, gold, "Outer", { ZIndex = 6, Enabled = false })
 	Kit.picture(slot.Face, 3, 5, 58)
 	Kit.text(slot.Face, "Number", 5, 2, 20, 20, "1", { Align = "Left", Stroke = 0.1, Props = { ZIndex = 5 } })
+	Kit.text(slot.Face, "Income", 17, 3, 45, 15, "", { Align = "Right", Color = Ui.Income, Stroke = 0.12, Props = { ZIndex = 5 } })
+	Kit.text(slot.Face, "MutationAbove", 3, 34, 58, 14, "", { Stroke = 0.12, Props = { ZIndex = 5 } })
+	Kit.text(slot.Face, "Mutation", 3, 47, 58, 14, "", { Stroke = 0.12, Props = { ZIndex = 5 } })
 
 	local card = item("CardTemplate", 106, 108, 16)
-	Kit.picture(card.Face, 19, 0, 68)
-	Kit.text(card.Face, "FishName", 3, 61, 100, 25, "", { Stroke = 0.1, Props = { ZIndex = 4 } })
-	Kit.text(card.Face, "Info", 3, 85, 100, 19, "", { Stroke = 0.1, Color = Ui.TextShade, Props = { ZIndex = 4 } })
+	Kit.picture(card.Face, 20, 4, 66)
+	Kit.text(card.Face, "Mutation", 6, 4, 94, 17, "", { Align = "Left", Stroke = 0.1, Props = { ZIndex = 4 } })
+	Kit.text(card.Face, "FishName", 3, 63, 100, 24, "", { Stroke = 0.1, Props = { ZIndex = 4 } })
+	local earns = Kit.money(card.Face, "Money", 3, 86, 100, 18)
+	earns.ZIndex = 4
+	earns.Amount.TextColor3 = Ui.Income
 
 	-- Coins that fly to the doubloons -----------------------------------------
 	local effects = Kit.gui("EffectsGui", 20)

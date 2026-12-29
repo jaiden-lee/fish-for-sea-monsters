@@ -26,6 +26,21 @@ return function(Kit: any, _: any, Palette: any): { ScreenGui }
 	Kit.text(fish, "Subtitle", 0, 60, 360, 36, "", { Max = 100, Stroke = 0.1 })
 	Kit.money(fish, "Money", 0, 97, 360, 47)
 
+	-- Over the fish in a player's hand. The lines are at the bottom, so there's no gap without a mutation.
+	local held = billboard("HeldLabel", 6, 2.8, 80)
+	local lines = Kit.group(held, "Lines", 0, 0, 240, 112)
+	local stack = Instance.new("UIListLayout")
+	stack.SortOrder = Enum.SortOrder.LayoutOrder
+	stack.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	stack.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	stack.Parent = lines
+	Kit.text(lines, "Mutation", 0, 0, 240, 23, "", { Max = 100, Stroke = 0.1, Props = { LayoutOrder = 1 } })
+	Kit.text(lines, "Title", 0, 0, 240, 36, "", { Max = 100, Stroke = 0.1, Props = { LayoutOrder = 2 } })
+	Kit.text(lines, "SizeName", 0, 0, 240, 23, "", { Max = 100, Stroke = 0.1, Props = { LayoutOrder = 3 } })
+	local earns = Kit.money(lines, "Money", 0, 0, 240, 28)
+	earns.LayoutOrder = 4
+	earns.Amount.TextColor3 = Ui.Income
+
 	local sign = billboard("OwnerSign", 16, 11, 300)
 	Kit.text(sign, "Title", 0, 0, 640, 84, "", { Max = 100, Stroke = 0.1 })
 	local avatar = Kit.make("ImageLabel", sign, "Avatar", 212, 100, 216, 216, { BackgroundColor3 = Ui.Fills.Blue.Color, ZIndex = 3 })

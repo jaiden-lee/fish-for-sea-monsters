@@ -105,27 +105,33 @@ function FishTraits.sellPriceOf(fish: Instance): number
 	return FishTraits.incomeOf(fish) * GameConfig.Shops.SellSeconds[rarity]
 end
 
--- "Ruby Rainy", each word in its own color, or "" for a fish without either. The label needs RichText.
-function FishTraits.richMutations(mutation: string, weather: string): string
+-- The mutation and weather that a fish really has, so without NO_MUTATION. Each one has a color in Palette.Mutation.
+function FishTraits.mutationWords(mutation: string, weather: string): { string }
 	local words = {}
 	for _, word in { mutation, weather } do
-		local color = Palette.Mutation[word]
-		if color then
-			table.insert(words, `<font color="#{color:ToHex()}">{word}</font>`)
+		if Palette.Mutation[word] then
+			table.insert(words, word)
 		end
+	end
+	return words
+end
+
+-- "Ruby Rainy", each word in its own color, or "" for a fish without either. The label needs RichText.
+-- change can make every word big, such as string.upper.
+function FishTraits.richMutations(mutation: string, weather: string, change: ((string) -> string)?): string
+	local words = {}
+	for _, word in FishTraits.mutationWords(mutation, weather) do
+		table.insert(words, `<font color="#{Palette.Mutation[word]:ToHex()}">{if change then change(word) else word}</font>`)
 	end
 	return table.concat(words, " ")
 end
 
 -- "Ruby Rainy Pip". The label needs RichText. change can make every word big, such as string.upper.
 function FishTraits.richName(fishId: string, mutation: string, weather: string, change: ((string) -> string)?): string
-	local words = FishTraits.richMutations(mutation, weather)
+	local words = FishTraits.richMutations(mutation, weather, change)
 	local name = GameConfig.Fish[fishId].Name
 	if change then
 		name = change(name)
-		words = string.gsub(words, ">([^<]+)<", function(word)
-			return `>{change(word)}<`
-		end)
 	end
 	return if words == "" then name else `{words} {name}`
 end

@@ -141,6 +141,7 @@ Palette.Ui = {
 	TextOutline = BARK,
 	Text = WHITE,
 	TextShade = hex("#FFDDA8"), -- small text
+	Income = hex("#9BF25A"), -- what a fish earns, in the hotbar, the backpack and over the player's hand
 	Rim = hex("#A5683C"), -- the line inside the outline of a panel
 	fillOf = fill, -- for a color from outside the menus, such as the water of a region
 
