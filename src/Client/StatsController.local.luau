@@ -65,11 +65,11 @@ local function showSpent()
 end
 
 -- On a touch screen the thumbstick is at the bottom left, so there this is at the top.
-local top = root.Position
+local bottom = root.Position
 local function resize()
 	local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	root.AnchorPoint = Vector2.new(0, if isTouch then 0 else 1)
-	root.Position = if isTouch then top else UDim2.fromScale(top.X.Scale, 1 - top.Y.Scale)
+	root.Position = if isTouch then UDim2.fromScale(bottom.X.Scale, 1 - bottom.Y.Scale) else bottom
 	UiStyle.size(root, ROOT_HEIGHT * UiStyle.hudScale())
 end
 
