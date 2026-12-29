@@ -188,7 +188,7 @@ Also proposed:
 - Doubloons are a round gold coin with a dark brown edge. Copy a `Money` row that `Kit.money` made, and set it with `src/Shared/CoinText.luau`.
 - The two signs in front of a pond are `BeamDark` boards in a `Beam` frame, on copies of the map's pen posts, with a colored header.
 - Everything you tap is at least 44 px tall on a phone, and the main button is bigger.
-- **Everything around the edge of the screen has one scale (asked for by Kai),** `UiStyle.hudScale()`, so no button looks too big next to the others. Nothing important goes at the bottom left or right, because phones have the thumbstick and jump button there.
+- **Everything around the edge of the screen has one scale (asked for by Kai),** `UiStyle.hudScale()`, so no button looks too big next to the others. On touch screens nothing goes at the bottom left or right, because the thumbstick and jump button are there.
 - The icons and textures are drawn by `make_ui_art.py` in the [`roblox-ui` skill](../../.claude/skills/roblox-ui/SKILL.md), in flat colors with a dark brown outline, and saved in `docs/concept_art/ui/`. No emoji, because they look different on every device.
 
 ## Visual effects (proposed)

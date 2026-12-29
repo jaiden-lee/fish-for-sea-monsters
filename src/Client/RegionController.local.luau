@@ -5,6 +5,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinText = require(Shared:WaitForChild("CoinText"))
@@ -55,6 +56,15 @@ local function refresh()
 	end
 end
 
+-- It expands away from the edge: up from the bottom of the screen, and down on a touch screen, where the stats are at the top.
+local function place()
+	local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local middle, half = depthButton.Position.Y.Scale, depthButton.Size.Y.Scale / 2
+	panel.AnchorPoint = Vector2.new(0, if isTouch then 0 else 1)
+	panel.Position = UDim2.fromScale(0, if isTouch then middle + half + GAP else middle - half - GAP)
+	depthButton.Face.Arrow.Rotation = if isOpen == isTouch then -90 else 90
+end
+
 local function setOpen(open: boolean)
 	if open == isOpen then
 		return
@@ -62,7 +72,7 @@ local function setOpen(open: boolean)
 	isOpen = open
 	panel.Visible = open
 	gui.DisplayOrder = if open then closedOrder + 2 else closedOrder -- over the hotbar, which it touches on phones
-	depthButton.Face.Arrow.Rotation = if open then -90 else 90
+	place()
 	Sfx.play(if open then "Open" else "Close")
 	if open then
 		UiStyle.pop(panel, OPEN_FROM)
@@ -121,10 +131,8 @@ player:GetAttributeChangedSignal("OpenShop"):Connect(function()
 		setOpen(false)
 	end
 end)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(place)
 
--- It expands down from the button.
-panel.AnchorPoint = Vector2.zero
-panel.Position = UDim2.fromScale(0, depthButton.Position.Y.Scale + depthButton.Size.Y.Scale / 2 + GAP)
-depthButton.Face.Arrow.Rotation = 90
+place()
 refresh()
 checkDepth()

@@ -1,8 +1,9 @@
 --!strict
--- The depth and doubloons at the top left of the screen, far from the thumbstick of phones. RegionController makes the depth a button.
+-- The depth and doubloons at the bottom left of the screen, or at the top left on touch screens. RegionController makes the depth a button.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinText = require(Shared:WaitForChild("CoinText"))
@@ -63,7 +64,12 @@ local function showSpent()
 	end)
 end
 
+-- On a touch screen the thumbstick is at the bottom left, so there this is at the top.
+local top = root.Position
 local function resize()
+	local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	root.AnchorPoint = Vector2.new(0, if isTouch then 0 else 1)
+	root.Position = if isTouch then top else UDim2.fromScale(top.X.Scale, 1 - top.Y.Scale)
 	UiStyle.size(root, ROOT_HEIGHT * UiStyle.hudScale())
 end
 
@@ -75,5 +81,6 @@ player:GetAttributeChangedSignal("MaxDepth"):Connect(refresh)
 player:GetAttributeChangedSignal("InScene"):Connect(refresh)
 player:GetAttributeChangedSignal("IsTraining"):Connect(refresh)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(resize)
 resize()
 refresh()

@@ -27,9 +27,10 @@ local function resize()
 	local scale = UiStyle.hudScale()
 	local height = root:GetAttribute("Design").Y * scale
 	UiStyle.size(root, height)
-	-- Small screens have no room in the middle. There they are right below the money, and side by side, away from the thumbstick.
+	-- Phones have the money above these, and no room in the middle. There they are right below the money, and side by side, away from the thumbstick.
 	local statsBottom = (stats.AbsolutePosition.Y + stats.AbsoluteSize.Y - gui.AbsolutePosition.Y) / screen
-	local highest = statsBottom + settings.StatsGap + height / 2 / screen
+	local isBelowStats = stats.AnchorPoint.Y == 0
+	local highest = if isBelowStats then statsBottom + settings.StatsGap + height / 2 / screen else 0
 	root.Position = UDim2.fromScale(root.Position.X.Scale, math.max(UiStyle.middle(gui), highest))
 	indexButton.Position = if highest > settings.LowestStack then nextToShop else belowShop
 end
@@ -48,5 +49,6 @@ end)
 player:GetAttributeChangedSignal("InScene"):Connect(refresh)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 stats:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+stats:GetPropertyChangedSignal("AbsolutePosition"):Connect(resize)
 resize()
 refresh()
