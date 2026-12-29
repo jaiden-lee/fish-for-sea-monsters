@@ -1,24 +1,20 @@
 --!strict
--- The depth and doubloons at the bottom left of the screen. RegionController makes the depth a button.
+-- The depth and doubloons at the top left of the screen, far from the thumbstick of phones. RegionController makes the depth a button.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinText = require(Shared:WaitForChild("CoinText"))
-local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local player = Players.LocalPlayer
 local gui = player:WaitForChild("PlayerGui"):WaitForChild("StatsGui") :: any
 local root = gui:WaitForChild("Root")
-local settings = GameConfig.Stats
 local SPENT_TIME = 1.2 -- seconds
 
 local ROOT_HEIGHT = root:GetAttribute("Design").Y
-local desktopPosition = root.Position
 
 local showMoney = UiStyle.counter(function(amount)
 	root.Money.Amount.Text = CoinText.format(amount)
@@ -67,14 +63,8 @@ local function showSpent()
 	end)
 end
 
--- On a touch screen the thumbstick is at the bottom left, so this moves to the top left.
 local function resize()
-	local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	root.AnchorPoint = Vector2.new(0, if isTouch then 0 else 1)
-	root.Position = if isTouch
-		then UDim2.new(desktopPosition.X, UDim.new(settings.TouchTop, 0))
-		else desktopPosition
-	UiStyle.size(root, ROOT_HEIGHT * math.clamp(gui.AbsoluteSize.Y / settings.FullSizeScreenHeight, settings.MinScale, 1.4))
+	UiStyle.size(root, ROOT_HEIGHT * UiStyle.hudScale())
 end
 
 player:GetAttributeChangedSignal("Doubloons"):Connect(function()
@@ -85,6 +75,5 @@ player:GetAttributeChangedSignal("MaxDepth"):Connect(refresh)
 player:GetAttributeChangedSignal("InScene"):Connect(refresh)
 player:GetAttributeChangedSignal("IsTraining"):Connect(refresh)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
-UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(resize)
 resize()
 refresh()

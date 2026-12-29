@@ -583,7 +583,7 @@ Players see the pen called a "pond".
 - A held fish sits in the hand, almost at its middle (asked for by Kai). `Backpack.HeldRise` and `HeldForward` in `GameConfig` move it.
 - To place the fish they're holding, players click or tap a spot in their own pond, from inside it or close by. An orange circle follows the mouse to show where it will go. There are no fixed spots.
 - Trying it in any other pond, also a free one, shows "Not your plot!" in red for a moment (asked for by Kai).
-- **My Creatures** is a panel on the right side of the screen. A square button on its edge slides it in and out. It lists the fish in the pond, best earner first, and works from anywhere on the map.
+- **My Creatures** is a panel on the right side of the screen. A square button on its edge, in the exact middle of the screen height (asked for by Kai), slides it in and out. It lists the fish in the pond, best earner first, and works from anywhere on the map.
   - Pick up moves a fish to the inventory. That is the only way to take one out of the pond.
   - Equip best fills the pond with the highest-earning fish from the pond and inventory together. The rest go to the inventory.
   - It has no Sell button. Fish are only sold at the [sell shop](#shops-prototype).
@@ -641,7 +641,7 @@ Kai asked for weather events on December 27, 2026: one every hour for 10 to 15 m
 | Thunderstorm | Lightning | 44% | x5 | A dark cloud that zaps it |
 | Star Shower | Starry | 35% | x10 | Three stars that circle it |
 
-- **Timer:** under the Plot and Market buttons. It shows which weather comes next and when. During the weather it has its color and says which fish are there, such as "Rainy fish now!", and how long it stays. It hides while fishing and training.
+- **Timer (Kai's design):** only the weather's icon with the time next to it, right above the My Creatures button. It's grey while the weather is on its way, and in color while it's there. Pointing at it, or tapping it on a phone, shows more: which weather it is, which fish it brings and what they earn. It hides while fishing and training.
 - **What players see:** the light changes, studded clouds move in, and it rains, snows or blows. Lightning and falling stars only hit the hole and the open sea. Plants bend more in the wind. Under water there is no weather, so it never shows in a cutscene.
 - **Catch:** the reveal adds an effect for the weather mutation, on top of the one for the rarity.
 - The code is `WeatherSky`, `WeatherController` and `FishAuras` in `src/Client/`. The numbers are `Weather`, `WeatherMutations`, `WeatherSky`, `FishAuras` and `WeatherTimer` in `GameConfig`.
@@ -671,14 +671,14 @@ This is Allison's design. The numbers are placeholders.
 - Every fish in a pond earns doubloons each second, from the [Fish income and chances](#fish-income-and-chances) table. Its size and mutation multiply that. Its name, rarity, size and doubloons per second float above it.
 - Above the middle of each pond: the owner's name, their avatar picture and what the whole pond earns. It's drawn on the screen over the pond, so water, fish and scenery never hide it (asked for by Kai). It hides while fishing and training.
 - Two billboards stand at the front of each pond: the fish limit upgrade and the training upgrade. Only the pond's owner can buy, by clicking or tapping the button within 40 studs. It's grey when they don't have enough doubloons.
-- The bottom left of the screen shows the player's depth with an anchor, and their doubloons below it. The depth is also the button to [pick a region](#casting-prototype), in `RegionController`. On touch screens it sits at the top left, away from the thumbstick. It hides while fishing, but not while training.
+- The top left of the screen shows the player's depth with an anchor, and their doubloons below it, far from the thumbstick of phones (asked for by Kai). The depth is also the button to [pick a region](#casting-prototype), in `RegionController`. It hides while fishing, but not while training.
 - The money is the `Doubloons` attribute on the Player, which only the server changes.
 
 ### Teleport buttons (prototype)
 
 Allison asked for these on December 26, 2026. The details are proposed.
 
-- Two buttons at the top center of the screen. **Plot** brings players to the entrance of their own pond, and **Market** to the place between the two stalls. Market is a proposed name: it was called Shop until the [shop for Robux](#shop-and-index-buttons-prototype) got a button with that name.
+- Two buttons at the top center of the screen, up in the bar with Roblox's own buttons (asked for by Kai). On an upright phone they are below it, on the right. **Plot** brings players to the entrance of their own pond, and **Market** to the place between the two stalls. Market is a proposed name: it was called Shop until the [shop for Robux](#shop-and-index-buttons-prototype) got a button with that name.
 - They hide while fishing and training. Plot is grey for players without a pond.
 - The server moves the player, once per second at most. The code is `TravelService`, `Travel` and `TravelController`, and the numbers are `Travel` in `src/Shared/GameConfig.luau`.
 
@@ -686,7 +686,7 @@ Allison asked for these on December 26, 2026. The details are proposed.
 
 Allison asked for these on December 27, 2026, from a screenshot of Snipe For Animals.
 
-- They are in the middle of the left side of the screen, one above the other, so the thumbstick on phones never covers them. They hide while fishing and training.
+- They are in the middle of the left side of the screen, one above the other. On small phones they are side by side, so the thumbstick never covers them. They hide while fishing and training.
 - **Shop** is red with a shopping cart (asked for by Kai) and will sell things for Robux. There is no shop yet, so the button only says "Soon!".
 - **Index** opens the [Creature Index](#creature-index-prototype).
 - The code is `MenuController`, and the numbers are `Menu` in `src/Shared/GameConfig.luau`.

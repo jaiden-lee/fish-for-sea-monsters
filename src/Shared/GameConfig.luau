@@ -609,12 +609,13 @@ GameConfig.FishAuras = {
 	ZapEvery = 2.2, -- seconds between two bolts from a cloud
 }
 
--- The timer at the top of the screen.
+-- The weather icon and timer on the right of the screen.
 GameConfig.WeatherTimer = {
-	FullSizeScreenHeight = 800, -- pixels, smaller screens get a smaller timer
-	MinScale = 0.6,
-	Gap = 0.012, -- below the buttons, as a share of the screen height
+	AboveButton = 50, -- from the middle of the My Creatures button to the bottom of this, at full size
 	StartPop = 1.5, -- it jumps to this many times its size when the weather starts
+	WaitingTransparency = 0.35, -- of the grey icon and time, while the weather isn't there yet
+	DetailsPop = 0.7, -- how big the details are when they start to open
+	TapTime = 5, -- seconds the details stay after a tap on a touch screen
 }
 
 -- How the color of a Rainbow fish fades. RainbowFish in src/Client does it.
@@ -649,19 +650,17 @@ GameConfig.Income = {
 	RegionMultiplier = 3,
 }
 
--- The depth and doubloons on the screen.
-GameConfig.Stats = {
-	FullSizeScreenHeight = 800, -- pixels, smaller screens get smaller text
-	MinScale = 0.6,
-	TouchTop = 0.02, -- how far down the screen it starts on touch screens, far from the thumbstick
+-- Everything around the edge of the screen has one scale, so it always fits together. UiStyle.hudScale works it out.
+GameConfig.Hud = {
+	FullSizeScreen = Vector2.new(1000, 800), -- pixels. Smaller screens get smaller buttons, and bigger ones bigger
+	MinScale = 0.6, -- every button is at least 44 pixels tall at this
+	MaxScale = 1.4,
 }
 
 -- The Shop and Index buttons on the left of the screen.
 GameConfig.Menu = {
-	FullSizeScreenHeight = 800, -- pixels, smaller screens get smaller buttons
-	MinScale = 0.6,
-	Middle = 0.5, -- how far down the screen their middle is
-	TouchMiddle = 0.46, -- higher on touch screens, to stay away from the thumbstick
+	LowestStack = 0.48, -- if their middle has to be lower than this share of the screen, they go side by side
+	StatsGap = 0.02, -- at least this far below the money, as a share of the screen height
 	SoonTime = 1.5, -- seconds the Shop button says "Soon!", until there is a shop
 }
 
@@ -703,8 +702,7 @@ GameConfig.Travel = {
 	SignDistance = 9, -- studs in front of the training sign
 	HomeDelay = 0.1, -- seconds after spawning, when Roblox is done moving the character itself
 	HomeWait = 20, -- seconds to wait at most for a save and a free pond
-	FullSizeScreenHeight = 800, -- pixels, smaller screens get smaller buttons
-	MinScale = 0.6,
+	TopbarGap = 8, -- pixels to stay away from the backpack button in the top bar
 }
 
 -- The My Creatures panel.

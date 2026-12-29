@@ -4,7 +4,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
@@ -14,16 +13,25 @@ local player = Players.LocalPlayer
 local gui = player:WaitForChild("PlayerGui"):WaitForChild("MenuGui") :: any
 local root = gui:WaitForChild("Root")
 local shopButton = root:WaitForChild("ShopButton")
+local indexButton = root:WaitForChild("IndexButton")
+local belowShop = indexButton.Position
+local nextToShop = shopButton.Position + UDim2.fromScale((belowShop.Y.Scale - shopButton.Position.Y.Scale) * root:GetAttribute("Design").Y / root:GetAttribute("Design").X, 0)
+local stats = player.PlayerGui:WaitForChild("StatsGui"):WaitForChild("Root") :: GuiObject
 
 local function refresh()
 	root.Visible = not player:GetAttribute("InScene")
 end
 
 local function resize()
-	local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	root.Position = UDim2.fromScale(root.Position.X.Scale, if isTouch then settings.TouchMiddle else settings.Middle)
-	local scale = math.clamp(gui.AbsoluteSize.Y / settings.FullSizeScreenHeight, settings.MinScale, 1.4)
-	UiStyle.size(root, root:GetAttribute("Design").Y * scale)
+	local screen = gui.AbsoluteSize.Y
+	local scale = UiStyle.hudScale()
+	local height = root:GetAttribute("Design").Y * scale
+	UiStyle.size(root, height)
+	-- Small screens have no room in the middle. There they are right below the money, and side by side, away from the thumbstick.
+	local statsBottom = (stats.AbsolutePosition.Y + stats.AbsoluteSize.Y - gui.AbsolutePosition.Y) / screen
+	local highest = statsBottom + settings.StatsGap + height / 2 / screen
+	root.Position = UDim2.fromScale(root.Position.X.Scale, math.max(UiStyle.middle(gui), highest))
+	indexButton.Position = if highest > settings.LowestStack then nextToShop else belowShop
 end
 
 local presses = 0
@@ -39,6 +47,6 @@ end)
 
 player:GetAttributeChangedSignal("InScene"):Connect(refresh)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
-UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(resize)
+stats:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
 refresh()

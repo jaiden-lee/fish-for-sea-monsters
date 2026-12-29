@@ -8,7 +8,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	-- Depth and doubloons -----------------------------------------------------
 	-- The depth is a button that expands into Regions, to pick where to fish. RegionController paints both.
 	local stats = Kit.gui("StatsGui", 4) -- over the Shop and Index buttons
-	local root = Kit.root(stats, "Root", 290, 142, 0.014, 0.975, Vector2.new(0, 1))
+	local root = Kit.root(stats, "Root", 290, 142, 0.014, 0.02, Vector2.new(0, 0))
 
 	local depth = Kit.button(root, "Depth", 0, 0, 250, 76, "Navy", nil, { Round = 18 })
 	Kit.icon(depth.Face, "Icon", 8, 10, 56, "Anchor")

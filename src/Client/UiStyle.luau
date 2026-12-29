@@ -9,8 +9,11 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
-local Palette = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Palette"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Palette = require(Shared:WaitForChild("Palette"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
 type Fill = Palette.Fill
@@ -225,6 +228,20 @@ function UiStyle.size(object: any, height: number)
 	local design: Vector2 = object:GetAttribute("Design")
 	local parent: Vector2 = object.Parent.AbsoluteSize
 	object.Size = UDim2.fromScale(height * design.X / design.Y / parent.X, height / parent.Y)
+end
+
+-- How big everything around the edge of the screen is, compared to its design. It's the same for all of them.
+function UiStyle.hudScale(): number
+	local settings = GameConfig.Hud
+	local share = (Workspace.CurrentCamera :: Camera).ViewportSize / settings.FullSizeScreen
+	return math.clamp(math.min(share.X, share.Y), settings.MinScale, settings.MaxScale)
+end
+
+-- Where the middle of the whole screen is, as a share of the height of a ScreenGui that starts below the top bar.
+function UiStyle.middle(gui: ScreenGui): number
+	local topBar = GuiService:GetGuiInset().Y
+	local middle = (Workspace.CurrentCamera :: Camera).ViewportSize.Y / 2 - topBar
+	return (middle - gui.AbsolutePosition.Y) / gui.AbsoluteSize.Y
 end
 
 -- Makes a panel as big as fits.

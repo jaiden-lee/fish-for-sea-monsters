@@ -93,7 +93,7 @@ In a name, each word has its own color, and the kind of fish is white. All but R
 
 ### Weather (proposed)
 
-Each weather tints the picture, the far sky and its clouds. They are `Palette.Weather`, and the strengths are `WeatherSky` in `GameConfig`. The timer is `Panel`, and takes the color of the weather while it's there: Rain `#2C6E9E`, Wind `#2F7F6B`, Snow `#5F86AD`, Thunder `#4B4A8F` and Stars `#6B3FA0`.
+Each weather tints the picture, the far sky and its clouds. They are `Palette.Weather`, and the strengths are `WeatherSky` in `GameConfig`. The timer is only an icon and the time, without a box: `Gray` while waiting, and in the mutation's text color while it's there. Its card of details is `Panel`, or the color of the weather while it's there: Rain `#2C6E9E`, Wind `#2F7F6B`, Snow `#5F86AD`, Thunder `#4B4A8F` and Stars `#6B3FA0`.
 
 - **Clouds are studded blocks,** the same as the map's own, also the little ones over a fish.
 - Keep it light enough to see the island and the fish, also in a storm.
@@ -188,6 +188,7 @@ Also proposed:
 - Doubloons are a round gold coin with a dark brown edge. Copy a `Money` row that `Kit.money` made, and set it with `src/Shared/CoinText.luau`.
 - The two signs in front of a pond are `BeamDark` boards in a `Beam` frame, on copies of the map's pen posts, with a colored header.
 - Everything you tap is at least 44 px tall on a phone, and the main button is bigger.
+- **Everything around the edge of the screen has one scale (asked for by Kai),** `UiStyle.hudScale()`, so no button looks too big next to the others. Nothing important goes at the bottom left or right, because phones have the thumbstick and jump button there.
 - The icons and textures are drawn by `make_ui_art.py` in the [`roblox-ui` skill](../../.claude/skills/roblox-ui/SKILL.md), in flat colors with a dark brown outline, and saved in `docs/concept_art/ui/`. No emoji, because they look different on every device.
 
 ## Visual effects (proposed)

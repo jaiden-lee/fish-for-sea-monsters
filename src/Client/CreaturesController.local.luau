@@ -21,6 +21,7 @@ local TOP_HEIGHT = 98
 local BOTTOM_HEIGHT = 80
 local BUTTON_HEIGHT = 58
 local TAB_HEIGHT = 92
+local TAB_GAP = 24 -- between the button and the panel
 
 local player = Players.LocalPlayer
 local ponds = ReplicatedStorage:WaitForChild("Ponds")
@@ -144,7 +145,10 @@ local function resize()
 	place(panel.List, TOP_HEIGHT, height - TOP_HEIGHT - BOTTOM_HEIGHT)
 	place(panel.EquipBest, height - BOTTOM_HEIGHT + 8, BUTTON_HEIGHT)
 	place(panel.Empty, TOP_HEIGHT + 32, 24)
-	place(panel.Tab, (height - TAB_HEIGHT) / 2, TAB_HEIGHT)
+	-- The button is smaller than the panel on phones, like the other buttons around the screen, and in the middle of it.
+	local tab = TAB_HEIGHT * UiStyle.hudScale() / scale
+	panel.Tab.Size = UDim2.fromScale(tab / design.X, tab / height)
+	panel.Tab.Position = UDim2.fromScale(-(TAB_GAP + tab / 2) / design.X, 0.5 + (UiStyle.middle(gui) - 0.5) * screen.Y / (height * scale))
 
 	local half = panel.Size.X.Scale / 2
 	openX = 1 - half - settings.ScreenMargin / screen.X
