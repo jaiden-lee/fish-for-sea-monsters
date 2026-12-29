@@ -230,6 +230,7 @@ Not chosen: [slamming onto a stone pad](../concept_art/training/a-on-land.png), 
 ### How it works now (prototype)
 
 - Every pond has its own `TrainingSpot` inside its model in `Workspace.Map.Ponds`: a small pier next to the pond, made from a copy of the map's own dock.
+- **Marker (asked for by Allison on December 29, 2026):** a glowing ring lies on the pad, and an anchor icon with "Train" floats over it, so players see that they can use it. They only see it at their own pond, and it hides while they fish or train. How it looks is proposed. The code is `src/Client/SpotMarker.local.luau`, and the numbers are `SpotMarker` in `src/Shared/GameConfig.luau`.
 - **Stations:** the crane next to the player shows the owner's anchor, and everyone sees it. The drum and crank turn with the rope, the anchor swings, and later ones glow and have parts that spin. Better ones have a thicker, fancier rope, and the pad has their color. The models are `ReplicatedStorage.AnchorStations`, and `src/Client/TrainingAnchor.local.luau` shows and moves them. How they are made is in section 8 of the [stud-modeling skill](../../.claude/skills/stud-modeling/SKILL.md).
 - Only the pond's owner can train there, and players without a pond can't train yet.
 - Everyone sees the anchors of the others move. The camera, screen and x2 button are each player's own, and an x2 only speeds up that player's anchor.

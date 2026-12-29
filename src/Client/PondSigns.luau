@@ -34,7 +34,8 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 -- template is a BillboardGui with its size in studs. Returns the copy to fill in.
 -- With a function for its position it follows something, and has its real size at every distance.
-function PondSigns.add(template: BillboardGui, position: Vector3 | (() -> Vector3)): any
+-- limits, in studs, stops it from getting bigger or smaller on the screen than it is there.
+function PondSigns.add(template: BillboardGui, position: Vector3 | (() -> Vector3), limits: { Nearest: number, Farthest: number }?): any
 	local follows = type(position) == "function"
 	local frame = Instance.new("Frame")
 	frame.Name = "Sign"
@@ -51,8 +52,8 @@ function PondSigns.add(template: BillboardGui, position: Vector3 | (() -> Vector
 			return position
 		end,
 		Size = Vector2.new(template.Size.X.Scale, template.Size.Y.Scale) * (if follows then 1 else settings.OwnerSignScale),
-		Nearest = if follows then 1 else settings.OwnerSignNearest,
-		Farthest = if follows then math.huge else settings.OwnerSignFarthest,
+		Nearest = if limits then limits.Nearest elseif follows then 1 else settings.OwnerSignNearest,
+		Farthest = if limits then limits.Farthest elseif follows then math.huge else settings.OwnerSignFarthest,
 		MaxDistance = template.MaxDistance,
 	})
 	return frame

@@ -41,6 +41,12 @@ return function(Kit: any, _: any, Palette: any): { ScreenGui }
 	earns.LayoutOrder = 4
 	earns.Amount.TextColor3 = Ui.Income
 
+	-- Over the player's own training spot. SpotMarker shows it.
+	local spot = billboard("SpotLabel", 6.5, 6.5, 300)
+	local badge = Kit.box(spot, "Badge", 46, 0, 168, 168, "Blue", { Round = 44, Outline = 10, Rim = 6, Tile = 24, StudTransparency = 0.85 })
+	Kit.icon(badge, "Icon", 17, 17, 134, "Anchor", { Rotation = -8 })
+	Kit.text(spot, "Title", 0, 180, 260, 78, "Train", { Max = 100, Stroke = 0.1 })
+
 	local sign = billboard("OwnerSign", 16, 11, 300)
 	Kit.text(sign, "Title", 0, 0, 640, 84, "", { Max = 100, Stroke = 0.1 })
 	local avatar = Kit.make("ImageLabel", sign, "Avatar", 212, 100, 216, 216, { BackgroundColor3 = Ui.Fills.Blue.Color, ZIndex = 3 })

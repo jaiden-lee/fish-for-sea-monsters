@@ -434,6 +434,20 @@ GameConfig.Training = {
 	SwapTime = 0.3, -- seconds the old station stays after that
 }
 
+-- The glowing ring and the floating "Train" at the player's own training spot, so they see that they can use it.
+GameConfig.SpotMarker = {
+	RingWidth = 5.4, -- studs. The pad is 8.4 x 6
+	RingHeight = 0.3,
+	RingPulse = 0.05, -- how much it grows and shrinks
+	WaveTime = 1.8, -- seconds the second ring takes to rise and fade
+	WaveHeight = 2.2, -- studs
+	LabelHeight = 9, -- studs over the pad, to the middle of the label
+	LabelNearest = 30, -- studs. Closer than this it doesn't get bigger on the screen
+	LabelFarthest = 75, -- studs. Farther than this it doesn't get smaller
+	BobHeight = 0.35, -- studs
+	BobSpeed = 2.4, -- radians per second
+}
+
 -- Every anchor in order. Gain is the training it gives every GainEvery seconds. How much training a region
 -- needs is TrainingNeeded in Regions. That grows faster than Gain, so every region takes longer than the last.
 -- Saves use the position in this list, so only add new ones at the end.

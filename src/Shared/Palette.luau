@@ -11,6 +11,8 @@ Palette.Pearl = hex("#FFF6E9")
 Palette.Butter = hex("#FFD66B")
 Palette.Glow = hex("#C8FFD4")
 Palette.Ink = hex("#14183A")
+Palette.Marker = hex("#FFB000") -- the glowing ring at a spot that players can use
+Palette.MarkerOnYellow = hex("#1E6BFF") -- the same ring on a yellow pad, where gold would not show
 
 -- Color at the top of each region.
 Palette.Water = {
