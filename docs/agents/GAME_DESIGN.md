@@ -399,7 +399,6 @@ Region 1 values:
 | | Common | Uncommon | Rare | Epic | Legendary | Mythic | Secret |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Income per second | $2 | $5 | $14 | $40 | $130 | $500 | $3,000 |
-| Sells for this much of its income | 10 minutes | 15 minutes | 30 minutes | 1 hour | 2 hours | 4 hours | 8 hours |
 | Chance when power is 1 | 68% | 24% | 6.2% | 1.2% | 0.2% | 0.03% | 0.007% |
 
 Each region deeper:
@@ -409,10 +408,10 @@ Each region deeper:
 
 Rules behind the table:
 
-- **Selling is worth it, most of all for rare fish** (asked for by Kai on December 27, 2026). It was 60 seconds of income for every fish, from Allison's reference screenshot. Now cashing in a rare catch can pay for the next upgrade, while keeping it earns more in the long run. Forgotten ones also sell for 8 hours. The numbers are proposed: `Shops.SellSeconds` in `src/Shared/GameConfig.luau`.
+- **Every fish sells for 10 minutes of its income,** whatever its rarity (asked for by Allison on December 29, 2026). Rare fish still sell for more, because they earn more. Before that the time went up with rarity, from 10 minutes for a Common to 8 hours for a Secret (asked for by Kai on December 27), so one Lime Pop sold for $936K and paid for everything in the first three regions. The number is `Shops.SellSeconds` in `src/Shared/GameConfig.luau`.
 - The Forgotten ones are rolled first, then Secret. If neither hits, the other rarities share the rest, as explained under [Luck](#luck).
 
-Example: Whisker is Epic in region 2, so it earns $120 per second and sells for $432K.
+Example: Whisker is Epic in region 2, so it earns $120 per second and sells for $72K.
 
 ### Anchors
 
@@ -494,21 +493,21 @@ The numbers are `Upgrades.FishLimit` in `src/Shared/GameConfig.luau`.
 
 **Asked for by Kai on December 27, 2026:** getting to the end takes many hours of real play, up to a few days, but the start is fast, so nobody gives up.
 
-From a simple simulation, not real players. It's from before weather mutations became likely on December 28, 2026. Ponds earn about 10% to 45% more since then, so it may go a bit faster. It assumes half the time is spent training and half fishing, 25 seconds for each cast, x2 now and then, always buying the cheapest upgrade, and selling what doesn't fit in the pond. It leaves out offline income.
+From a simple simulation on December 29, 2026, not real players. It has the weather and today's selling prices. It assumes half the time is spent training and half fishing, 25 seconds for each cast, x2 now and then, always buying the cheapest upgrade, and selling what doesn't fit in the pond. It leaves out offline income.
 
 | End of region | Time played | Anchor | Rod |
 | --- | --- | --- | --- |
-| 1. Coral Reef | 2 minutes | 2 | 2 |
-| 2. Kelp Forest | 9 minutes | 4 | 3 |
+| 1. Coral Reef | 2 minutes | 2 | 1 |
+| 2. Kelp Forest | 8 minutes | 4 | 3 |
 | 3. Sunken City | 24 minutes | 6 | 5 |
 | 4. Midnight Zone | 1 hour | 9 | 7 |
-| 5. The Abyss | 2 hours 25 minutes | 11 | 10 |
-| 6. Volcanic Trench | 5 hours | 14 | 11 |
-| 7. The Void | 10 hours 40 minutes | 17 | 13 |
-| 8. Unknown, 8,000 m | 20 hours 30 minutes | 20 | 15 |
+| 5. The Abyss | 2 hours 20 minutes | 11 | 10 |
+| 6. Volcanic Trench | 4 hours 40 minutes | 14 | 11 |
+| 7. The Void | 9 hours 40 minutes | 17 | 13 |
+| 8. Unknown, 8,000 m | 18 hours 30 minutes | 20 | 15 |
 
-- Lucky players need about 17 hours and unlucky ones 23. The last rod comes after about 17.
-- Selling what doesn't fit in the pond brings in about 14% of all money. Selling every fish is faster in the first hours, but slower in the end: about 25 hours.
+- Lucky players need about 16 hours and unlucky ones 20.
+- Selling what doesn't fit in the pond brings in about 4% of all money. Selling every fish and keeping none in the pond is as fast for the first hour, but takes about 43 hours in the end.
 
 ## Map (Layout A)
 

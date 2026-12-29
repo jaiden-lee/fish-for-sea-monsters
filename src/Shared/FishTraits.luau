@@ -101,8 +101,7 @@ end
 
 -- Doubloons for selling it.
 function FishTraits.sellPriceOf(fish: Instance): number
-	local rarity = GameConfig.Fish[(FishTraits.of(fish))].Rarity
-	return FishTraits.incomeOf(fish) * GameConfig.Shops.SellSeconds[rarity]
+	return FishTraits.incomeOf(fish) * GameConfig.Shops.SellSeconds
 end
 
 -- The mutation and weather that a fish really has, so without NO_MUTATION. Each one has a color in Palette.Mutation.

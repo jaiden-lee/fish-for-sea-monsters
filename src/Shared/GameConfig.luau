@@ -699,17 +699,7 @@ GameConfig.Notices = {
 
 -- The sell shop and the rod shop. Each is a model in Workspace.Map.Shops.
 GameConfig.Shops = {
-	-- A fish sells for this many seconds of its income. Rarer ones are worth many hours, so selling one can pay for the next upgrade.
-	SellSeconds = {
-		Common = 600,
-		Uncommon = 900,
-		Rare = 1800,
-		Epic = 3600,
-		Legendary = 2 * 3600,
-		Mythic = 4 * 3600,
-		Secret = 8 * 3600,
-		Forgotten = 8 * 3600,
-	} :: { [string]: number },
+	SellSeconds = 600, -- every fish sells for this many seconds of its income
 
 	-- Server checks
 	MinSecondsBetweenActions = 0.1,
