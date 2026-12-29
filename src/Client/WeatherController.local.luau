@@ -43,7 +43,13 @@ local function refresh()
 	UiStyle.fill(details, Palette.Ui.Fills[if now.IsOn then now.Kind else "Panel"])
 	details.Title.Text = kind.Name
 	details.When.Text = if now.IsOn then "Here now!" else "Coming next"
-	details.Fish.Text = `Catch <font color="#{color:ToHex()}">{kind.Mutation}</font> fish`
+	local names = { `<font color="#{color:ToHex()}">{kind.Mutation}</font>` }
+	for id, look in GameConfig.Mutations do
+		if look.Weather == now.Kind then
+			table.insert(names, `<font color="#{Palette.Mutation[id]:ToHex()}">{id}</font>`)
+		end
+	end
+	details.Fish.Text = `Catch {table.concat(names, " and ")} fish`
 	details.Earns.Text = `They earn x{GameConfig.WeatherMutations[kind.Mutation].Income}`
 	if justStarted then
 		UiStyle.pop(root, settings.StartPop)

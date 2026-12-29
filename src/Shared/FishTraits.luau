@@ -39,11 +39,17 @@ function FishTraits.rollSize(power: number): number
 	return math.floor(size * 10 + 0.5) / 10
 end
 
-function FishTraits.rollMutation(power: number): string
-	return pick(GameConfig.Mutations :: any, power, 1) or FishTraits.NO_MUTATION
+-- kind is the weather right now, a key in GameConfig.Weather.Kinds, or nil without any. Some mutations need one.
+function FishTraits.rollMutation(kind: string?, power: number): string
+	local list = {}
+	for id, look in GameConfig.Mutations do
+		if not look.Weather or look.Weather == kind then
+			list[id] = look
+		end
+	end
+	return pick(list :: any, power, 1) or FishTraits.NO_MUTATION
 end
 
--- kind is the weather right now, a key in GameConfig.Weather.Kinds, or nil without any.
 function FishTraits.rollWeather(kind: string?, power: number): string
 	if not kind then
 		return FishTraits.NO_MUTATION

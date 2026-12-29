@@ -154,14 +154,14 @@ Chance of a Mythic, at the top and the bottom of a region, for four of the [15 r
 
 With the best rod, Unknown isn't only Commons anymore (asked for by Kai): 45% to 34% Common, 36% to 40% Uncommon, 14% to 18% Rare, 4% to 6% Epic and 1% to 1.8% Legendary.
 
-Chance of any mutation, without the ones from the [weather](#weather-prototype):
+Chance of any mutation, without Frozen and the others from the [weather](#weather-prototype):
 
 | Rod | Region 1 | 2 | 3 | 5 | 8 |
 | --- | --- | --- | --- | --- | --- |
-| Dockside | 3.3% to 5.2% | 2.4% to 3.6% | 1.9% to 2.7% | 1.1% to 1.6% | 0.6% to 0.8% |
-| Regalia | 10% to 17% | 7% to 11% | 5% to 8% | 2.8% to 4.4% | 1.3% to 1.9% |
-| Foundry | 24% to 35% | 18% to 27% | 13% to 20% | 7% to 11% | 2.7% to 4.2% |
-| First Light | 57% to 69% | 47% to 60% | 38% to 51% | 23% to 34% | 10% to 15% |
+| Dockside | 2.6% to 4.1% | 1.9% to 2.8% | 1.5% to 2.1% | 0.9% to 1.3% | 0.4% to 0.6% |
+| Regalia | 8% to 13% | 6% to 9% | 4% to 7% | 2.2% to 3.4% | 1% to 1.5% |
+| Foundry | 20% to 29% | 14% to 22% | 10% to 16% | 5% to 9% | 2.1% to 3.3% |
+| First Light | 50% to 63% | 40% to 53% | 32% to 44% | 19% to 28% | 8% to 12% |
 
 The rarest ones, Colossal and Diamond, and the chance of Rainy while it rains and Starry in a Star Shower:
 
@@ -616,7 +616,7 @@ Allison asked for both on December 25, 2026. Kai asked for much bigger sizes, mo
 
 | | Gold | Frozen | Jade | Ruby | Diamond | Rainbow |
 | --- | --- | --- | --- | --- | --- | --- |
-| Weight, next to 1 for none | 2% | 0.7% | 0.3% | 0.12% | 0.04% | 0.015% |
+| Weight, next to 1 for none | 2% | 12%, only in Snowfall | 0.3% | 0.12% | 0.04% | 0.015% |
 | Earns | x2 | x3 | x4 | x6 | x12 | x20 |
 | Look | Gold | Icy blue, see-through | Green, twinkles | Red, twinkles | Icy white, twinkles most | One color at a time, fading smoothly through the rainbow |
 
@@ -632,6 +632,7 @@ Kai asked for weather events on December 27, 2026: one every hour, a timer, and 
 - It starts at every full hour, at the same moment in every server, and always lasts 15 minutes (asked for by Kai on December 28, 2026). Nothing is sent: `src/Shared/Weather.luau` works it out from the clock.
 - Every 9 hours have each kind twice and the Star Shower once, in a random order.
 - **Its mutation only comes during that weather, and then it's likely** (asked for by Kai on December 28, 2026), even with a weak rod. It comes on top of everything else. Luck and region still help a bit.
+- **Frozen only comes during Snowfall** (asked for by Kai on December 28, 2026). It's a normal mutation, so it can stack with Snowy, but not with Gold or Ruby. Proposed: about 11% of catches with Dockside and 15% with First Light in region 1, and 6% and 14% in region 8.
 
 | Weather | Mutation | Chance when power is 1 | Earns | Around the fish |
 | --- | --- | --- | --- | --- |

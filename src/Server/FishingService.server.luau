@@ -180,9 +180,10 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown, region: unk
 	end
 
 	-- The fish is theirs from here on, even if they leave before the cutscene ends.
+	local sky = Weather.kindNow()
 	local size = testLook(player, "TestSize") or FishTraits.rollSize(catchPower)
-	local mutation = testLook(player, "TestMutation") or FishTraits.rollMutation(catchPower)
-	local weather = testLook(player, "TestFishWeather") or FishTraits.rollWeather(Weather.kindNow(), catchPower)
+	local mutation = testLook(player, "TestMutation") or FishTraits.rollMutation(sky, catchPower)
+	local weather = testLook(player, "TestFishWeather") or FishTraits.rollWeather(sky, catchPower)
 	local id = Inventory.addCatch(player, fishId, size, mutation, weather)
 	if not id then
 		return nil

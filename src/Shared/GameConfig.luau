@@ -81,6 +81,7 @@ export type Mutation = Chance & {
 	Reflectance: number,
 	Transparency: number,
 	Twinkle: number?, -- small sparkles around it each second
+	Weather: string?, -- key in Weather.Kinds. It only comes while that weather is there
 }
 
 export type WeatherMutation = Chance & {
@@ -528,7 +529,7 @@ GameConfig.PondSize = {
 -- To add one, add it here and its color in Palette. Saves use the key, so don't rename it.
 GameConfig.Mutations = {
 	Gold = { Weight = 0.02, Growth = 0.45, Income = 2, Material = Enum.Material.Metal, Reflectance = 0.15, Transparency = 0 },
-	Frozen = { Weight = 0.007, Growth = 0.5, Income = 3, Material = Enum.Material.Ice, Reflectance = 0, Transparency = 0.35 },
+	Frozen = { Weight = 0.12, Growth = 0.15, Income = 3, Material = Enum.Material.Ice, Reflectance = 0, Transparency = 0.35, Weather = "Snow" },
 	Jade = { Weight = 0.003, Growth = 0.54, Income = 4, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0, Twinkle = 2 },
 	Ruby = { Weight = 0.0012, Growth = 0.57, Income = 6, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0, Twinkle = 3 },
 	Diamond = { Weight = 0.0004, Growth = 0.6, Income = 12, Material = Enum.Material.SmoothPlastic, Reflectance = 0, Transparency = 0, Twinkle = 6 },
