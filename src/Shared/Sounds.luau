@@ -69,6 +69,7 @@ Sounds.Effects = {
 	Bite = { Id = 9119055432, Volume = 0.6, From = 0.06 }, -- a shark's teeth
 	BiteBoom = { Id = 9125401226, Volume = 1 },
 	Fight = { Id = 9125558763, Volume = 1, From = 0.04 }, -- a burst of bubbles while the fish thrashes
+	ReelIn = { Id = 9114451373, Volume = 0.7 }, -- Fishing Reel 14: a reel that winds in, during the fight
 	Reel = { Id = 9114449412, Volume = 1 }, -- a rope, only for the chains of Last Cast
 
 	-- The animation of a special catch, CatchShow. It plays many of the others too, higher or lower
@@ -97,7 +98,7 @@ Sounds.Effects = {
 
 	-- Showing the catch
 	CatchHit = { Id = 1835331298, Volume = 0.6, From = 0.08 }, -- Clobber Fest Hit: a huge, deep hit
-	Catch = { Id = 9119076600, Volume = 0.8, From = 0.09 }, -- Shing Ringy: a bright metal shing, for every catch
+	Catch = { Id = 9125635650, Volume = 0.8, From = 0.2 }, -- bright, magical chimes, for every catch
 	LinePop = { Id = 9117848644, Volume = 0.25, From = 0.14 }, -- each line of text
 	CatchRare = { Id = 1836860398, Volume = 0.35 }, -- Winning Spirit: for the rarities below
 } :: { [string]: Sound }

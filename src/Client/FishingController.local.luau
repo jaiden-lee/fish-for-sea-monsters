@@ -150,7 +150,7 @@ local function showCatch(catch: any, rarity: string, glow: Color3)
 	hideLines()
 	Sfx.play("Catch")
 	if Sounds.RareCatches[rarity] then
-		Sfx.play("CatchRare", 0.6) -- under the shing
+		Sfx.play("CatchRare", 0.6) -- under the chimes
 	end
 	UiStyle.burst(reveal.TapArea, "Sparkle", glow, settings.Sparkles)
 	for index, line in lines do

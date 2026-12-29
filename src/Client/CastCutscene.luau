@@ -511,7 +511,7 @@ function CastCutscene._restoreLighting(self: any)
 end
 
 -- The dark fish is on the hook, side on so players can guess what it is. It pulls harder and
--- harder, with a boom each time. Then the screen turns white and everything is quiet.
+-- harder while the reel winds in. Then the screen turns white and everything is quiet.
 -- pullsWater is for the rarest ones.
 function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 	-- Fish models face -Z, so the mouth is half the model's length in front.
@@ -528,6 +528,7 @@ function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 	local caughtAt: Vector3 = self.hookPosition
 	local grip = shadow:GetPivot()
 	Sfx.play("Fight")
+	Sfx.play("ReelIn")
 	Sfx.fadeMusic(0, 0.4)
 	self:setReelSpeed(lineSettings.ReelIn)
 	local effects = { Vfx.start("Thrash", self.bobber, { Scale = scale }) }
@@ -543,7 +544,6 @@ function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 			strength = tug / #timing.Tugs
 			pulledAt = time
 			tug += 1
-			Sfx.play("DieBoom", 0.5 + strength, 1.2 - 0.5 * strength)
 			self:shake(timing.TugShake * strength, 5 * strength)
 			self:effect("Bite", caughtAt, { Scale = 0.3 + 0.3 * strength })
 		end
@@ -561,6 +561,7 @@ function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 		self.onFlash(alpha)
 	end)
 	Sfx.stop("Fight")
+	Sfx.stop("ReelIn")
 	self.hookPosition = caughtAt
 	self.fieldOfViewGoal = wide
 	shadow:Destroy()
@@ -675,6 +676,7 @@ function CastCutscene.destroy(self: any)
 	self.onFlash(0)
 	self.destroyed = true
 	Sfx.stop("Fight")
+	Sfx.stop("ReelIn")
 	RunService:UnbindFromRenderStep(CAMERA_STEP)
 	for _, connection in self.connections do
 		connection:Disconnect()
