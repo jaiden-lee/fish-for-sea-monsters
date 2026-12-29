@@ -25,10 +25,10 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	Kit.picture(square, 4, 4, 96)
 	Kit.icon(square, "Icon", 12, 12, 80, "Anchor")
 
-	Kit.text(panel, "Heading", 136, 70, 300, 22, "You can now buy", { Align = "Left", Color = Ui.TextShade })
-	Kit.text(panel, "ItemName", 136, 93, 300, 38, "", { Align = "Left", Stroke = 0.1 })
+	Kit.text(panel, "Heading", 136, 67, 300, 21, "You can now buy", { Align = "Left", Color = Ui.TextShade })
+	Kit.text(panel, "ItemName", 136, 88, 300, 34, "", { Align = "Left", Stroke = 0.1 })
 	Kit.money(panel, "Money", 136, 136, 150, 38, "Left")
-	Kit.button(panel, "Get", 300, 128, 142, 54, "Green", "GET", { Pad = 7, Pulse = true, Sweep = true, Props = { ZIndex = 4 } })
+	Kit.button(panel, "Get", 300, 131, 142, 50, "Green", "GET", { Pad = 7, Pulse = true, Sweep = true, Props = { ZIndex = 4 } })
 	local time = Kit.bar(panel, "Time", 16, 188, 428, 8, "Orange")
 	time.Amount:Destroy()
 

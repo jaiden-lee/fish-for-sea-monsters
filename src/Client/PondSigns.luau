@@ -1,5 +1,5 @@
 --!strict
--- Draws the sign of every pond on the screen, right where it would float in the world.
+-- Draws the sign of every pond, and the text over held fish, on the screen, right where it would float in the world.
 -- That way fish, water and scenery can never hide it. The menus stay on top of it.
 
 local Players = game:GetService("Players")
@@ -12,7 +12,14 @@ local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local PondSigns = {}
 
-type Sign = { Frame: Frame, Position: Vector3, Size: Vector2, MaxDistance: number }
+type Sign = {
+	Frame: Frame,
+	Position: () -> Vector3,
+	Size: Vector2, -- studs
+	Nearest: number, -- closer than this it doesn't get bigger on the screen
+	Farthest: number,
+	MaxDistance: number,
+}
 
 local player = Players.LocalPlayer
 local signs: { Sign } = {}
@@ -26,7 +33,9 @@ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 
 -- template is a BillboardGui with its size in studs. Returns the copy to fill in.
-function PondSigns.add(template: BillboardGui, position: Vector3): any
+-- With a function for its position it follows something, and has its real size at every distance.
+function PondSigns.add(template: BillboardGui, position: Vector3 | (() -> Vector3)): any
+	local follows = type(position) == "function"
 	local frame = Instance.new("Frame")
 	frame.Name = "Sign"
 	frame.AnchorPoint = Vector2.one / 2
@@ -38,11 +47,26 @@ function PondSigns.add(template: BillboardGui, position: Vector3): any
 	frame.Parent = gui
 	table.insert(signs, {
 		Frame = frame,
-		Position = position,
-		Size = Vector2.new(template.Size.X.Scale, template.Size.Y.Scale),
+		Position = if type(position) == "function" then position else function()
+			return position
+		end,
+		Size = Vector2.new(template.Size.X.Scale, template.Size.Y.Scale) * (if follows then 1 else settings.OwnerSignScale),
+		Nearest = if follows then 1 else settings.OwnerSignNearest,
+		Farthest = if follows then math.huge else settings.OwnerSignFarthest,
 		MaxDistance = template.MaxDistance,
 	})
 	return frame
+end
+
+-- frame is what add returned.
+function PondSigns.remove(frame: Frame)
+	for index, sign in signs do
+		if sign.Frame == frame then
+			table.remove(signs, index)
+			break
+		end
+	end
+	frame:Destroy()
 end
 
 -- After the camera moved, or the signs shake.
@@ -54,11 +78,11 @@ RunService:BindToRenderStep("PondSigns", Enum.RenderPriority.Camera.Value + 2, f
 	end
 	local pixelsAtOneStud = camera.ViewportSize.Y / (2 * math.tan(math.rad(camera.FieldOfView) / 2))
 	for _, sign in signs do
-		local place = camera:WorldToViewportPoint(sign.Position)
+		local place = camera:WorldToViewportPoint(sign.Position())
 		local frame = sign.Frame
 		frame.Visible = place.Z > 1 and place.Z < sign.MaxDistance
 		if frame.Visible then
-			local size = sign.Size * settings.OwnerSignScale * pixelsAtOneStud / math.clamp(place.Z, settings.OwnerSignNearest, settings.OwnerSignFarthest)
+			local size = sign.Size * pixelsAtOneStud / math.clamp(place.Z, sign.Nearest, sign.Farthest)
 			frame.Position = UDim2.fromOffset(place.X, place.Y)
 			frame.Size = UDim2.fromOffset(size.X, size.Y)
 			frame.ZIndex = -math.round(place.Z) -- closer signs in front

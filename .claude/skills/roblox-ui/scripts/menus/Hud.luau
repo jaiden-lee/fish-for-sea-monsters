@@ -114,6 +114,7 @@ return function(Kit: any, UiStyle: any, Palette: any): { ScreenGui }
 	local card = item("CardTemplate", 106, 108, 16)
 	Kit.picture(card.Face, 20, 4, 66)
 	Kit.text(card.Face, "Mutation", 6, 4, 94, 17, "", { Align = "Left", Stroke = 0.1, Props = { ZIndex = 4 } })
+	Kit.text(card.Face, "MutationBelow", 6, 20, 94, 17, "", { Align = "Left", Stroke = 0.1, Props = { ZIndex = 4 } })
 	Kit.text(card.Face, "FishName", 3, 63, 100, 24, "", { Stroke = 0.1, Props = { ZIndex = 4 } })
 	local earns = Kit.money(card.Face, "Money", 3, 86, 100, 18)
 	earns.ZIndex = 4

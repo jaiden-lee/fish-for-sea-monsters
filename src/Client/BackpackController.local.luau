@@ -103,18 +103,25 @@ local function incomeText(item: Instance): string
 	return `{CoinText.format(FishTraits.incomeOf(item))}/s`
 end
 
+-- word is a mutation or weather, or nil for nothing.
+local function writeWord(label: any, word: string?)
+	label.Text = if word then string.upper(word) else ""
+	label.TextColor3 = if word then Palette.Mutation[word] else Palette.Ui.Text
+end
+
 local function makeCard(item: Instance): any
 	local card = cardTemplate:Clone()
 	local fishId, _, mutation, weather = FishTraits.of(item)
 	local fish = GameConfig.Fish[fishId]
 	card.Name = item.Name
 	UiStyle.fill(card.Face, Palette.Ui.Rarity[fish.Rarity])
-	card.Face.Mutation.RichText = true
-	card.Face.Mutation.Text = FishTraits.richMutations(mutation, weather, string.upper)
+	local words = FishTraits.mutationWords(mutation, weather)
+	writeWord(card.Face.Mutation, words[1])
+	writeWord(card.Face.MutationBelow, words[2])
 	card.Face.FishName.Text = fish.Name
 	CoinText.setRow(card.Face.Money, incomeText(item))
 	-- What the search box looks through.
-	card:SetAttribute("Words", string.lower(`{table.concat(FishTraits.mutationWords(mutation, weather), " ")} {fish.Name}`))
+	card:SetAttribute("Words", string.lower(`{table.concat(words, " ")} {fish.Name}`))
 	ItemPicture.set(card.Face.Picture, fishId, mutation)
 	card.InputBegan:Connect(function(input)
 		startPress(input, item.Name, card)
@@ -132,11 +139,8 @@ local function writeSlot(face: any, item: Instance?)
 	end
 	face.Income.Text = if item then incomeText(item) else ""
 	-- With only one word it goes on the lowest line.
-	for index, label in { face.Mutation, face.MutationAbove } do
-		local word = words[#words + 1 - index]
-		label.Text = if word then string.upper(word) else ""
-		label.TextColor3 = if word then Palette.Mutation[word] else Palette.Ui.Text
-	end
+	writeWord(face.Mutation, words[#words])
+	writeWord(face.MutationAbove, if #words > 1 then words[1] else nil)
 end
 
 local function refresh()
