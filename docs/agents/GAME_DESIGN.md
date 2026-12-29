@@ -71,7 +71,7 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 4. The hook stops and the scene turns cinematic: black bars, darker water and a slow zoom. The rod's dice roll in front, while a black shape of the fish circles behind the hook.
 5. The dice land one by one and the [luck](#luck) number climbs. Every landing shakes the scene, stronger with more luck, and the fish comes closer. A tap lands all dice at once.
 6. The fish stares at the hook, lunges and bites, and the screen flashes. It always has the normal size of its kind, so players can guess what it is but not how big.
-7. The fish fights for a moment, the whole screen turns white, and the catch is revealed right there in the water. It grows to its real size and shows its mutation. See the reveal below.
+7. The fish fights for 1.3 seconds and pulls three times, each time harder, while the camera closes in a bit. Then the whole screen turns white and quiet, and the catch is revealed right there in the water. It grows to its real size and shows its mutation. See the reveal below.
 8. One click anywhere continues. The player is back on the dock, out of fishing, with the catch in their hand. They have to step off the green area before it starts again.
 
 **The launch:** Allison asked for much more impact on December 26, 2026, like the shot in Snipe For Animals: a very fast camera, particles around the hook and a far swing. The details are proposed. A cast always starts at the top (asked for by Kai), and the name of each region shows as the hook enters it. The drop takes 0.6 seconds more for every region, so about 5.6 seconds to the very bottom. The code is `src/Client/CastLaunch.luau`, and its numbers are `CastLaunch` in `src/Shared/GameConfig.luau`.
@@ -85,7 +85,7 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 - **Rare catches:** from Epic up, an animation plays first. See the catch animations below.
 - **Ponds:** a small splash when a fish is placed.
 
-**The white flash (Allison's pick):** after the luck scene, right before the catch shows, still underwater. It stays fully white for 0.2 seconds and covers the whole screen, also next to a notch. It's `FlashGui` in `StarterGui`.
+**The white flash (Allison's pick):** after the luck scene, right before the catch shows, still underwater. It stays fully white for 0.3 seconds, without music, and covers the whole screen, also next to a notch. It's `FlashGui` in `StarterGui`.
 
 **Catch animations (proposed):** Kai asked for these on December 26, 2026: smooth, and more dramatic with every rarity. They play after the bite, as black shapes and light. The white flash and the reveal come after them. A tap skips one after a second. The code is `src/Client/CatchShow.luau`, its numbers are `CatchShow` in `src/Shared/GameConfig.luau`, and the [`cutscene` skill](../../.claude/skills/cutscene/SKILL.md) explains how to make more.
 
@@ -727,7 +727,7 @@ Allison asked for music and sound effects like the ones in Snipe For Animals, on
 - **Music (Allison's pick):** "Classic Easter" by AXS Music, over and over. It gets quieter while fishing.
 - **Throwing:** a whoosh, a boom as the hook shoots off with the reel spinning, a splash with a boom, then another whoosh and bubbles on the way down, and a boom when it stops. An underwater hum plays until the player is back at the surface.
 - **Dice:** they rattle until the last one lands. Each one sounds higher than the last, and hits harder with more [luck](#luck).
-- **Bite and reveal:** deep pulses while the fish stares, then a lunge, a bite with a boom, and a burst of bubbles while it fights. A short tune that climbs plays for every catch, and a bigger one for Epic and rarer. Allison didn't like a reel or rope sound for the fight, or a tune that goes down and up for the catch.
+- **Bite and reveal:** deep pulses while the fish stares, then a lunge, a bite with a boom, and bubbles while it fights, with a deeper, louder hit for every pull. The music stops for this. After the quiet white flash, the catch lands with a huge hit, a splash and a bright metal "shing". The hit and splash are louder the rarer it is. Rare and up also get chimes, and Epic and up a bigger tune. Allison asked for the impact and the shing. Allison didn't like a reel or rope sound, a buzzing riser or too much suspense for the fight, or a trumpet or a tune that goes down and up for the catch.
 - **Catch animations:** every movement has its own sound, such as cracks that grow until the glass breaks, a creaking clam, crunching tentacles, rushing water, a growl and roar, and chains.
 - **Weather:** rain, wind, thunder that comes later when it's far away, and chimes for falling stars.
 - **Training:** the anchor's chain and pulley, a soft sound for every gain, and one when the x2 button shows. Players only hear their own.

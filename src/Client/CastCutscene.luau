@@ -16,6 +16,7 @@ local GameConfig = require(Shared.GameConfig)
 local FishingMath = require(Shared.FishingMath)
 local Palette = require(Shared.Palette)
 local RodModel = require(Shared:WaitForChild("RodModel"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
@@ -509,8 +510,9 @@ function CastCutscene._restoreLighting(self: any)
 	end
 end
 
--- The dark fish is on the hook. It fights for a moment, side on so players can guess
--- what it is, and the screen turns white. pullsWater is for the rarest ones.
+-- The dark fish is on the hook, side on so players can guess what it is. It pulls harder and
+-- harder, with a boom each time. Then the screen turns white and everything is quiet.
+-- pullsWater is for the rarest ones.
 function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 	-- Fish models face -Z, so the mouth is half the model's length in front.
 	local reach = shadow:GetExtentsSize().Z / 2
@@ -526,22 +528,41 @@ function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 	local caughtAt: Vector3 = self.hookPosition
 	local grip = shadow:GetPivot()
 	Sfx.play("Fight")
+	Sfx.fadeMusic(0, 0.4)
 	self:setReelSpeed(lineSettings.ReelIn)
 	local effects = { Vfx.start("Thrash", self.bobber, { Scale = scale }) }
 	if pullsWater then
 		table.insert(effects, Vfx.start("PullIn", self.bobber, { Scale = scale }))
 	end
+	local wide: number = self.fieldOfViewGoal
+	local close = wide * (1 - (1 - timing.FightZoom) * CastCutscene.effectAmount())
+	local tug, pulledAt, strength = 1, 0, 0
 	animate(timing.FightTime, function(alpha)
 		local time = alpha * timing.FightTime
-		local shake = Vector3.new(math.sin(time * 55), math.cos(time * 48), 0) * 0.7 * scale * (1 - alpha * 0.7)
+		if timing.Tugs[tug] and time >= timing.Tugs[tug] then
+			strength = tug / #timing.Tugs
+			pulledAt = time
+			tug += 1
+			Sfx.play("DieBoom", 0.5 + strength, 1.2 - 0.5 * strength)
+			self:shake(timing.TugShake * strength, 5 * strength)
+			self:effect("Bite", caughtAt, { Scale = 0.3 + 0.3 * strength })
+		end
+		-- A pull drags it down and back, and it springs up again.
+		local pull = strength * math.exp(-9 * (time - pulledAt))
+		local shake = Vector3.new(math.sin(time * 55), math.cos(time * 48), 0) * (0.15 + 0.4 * alpha) * scale
+		shake -= (forward * 0.6 + UP) * 2.2 * pull * scale
 		self.hookPosition = caughtAt + shake
 		shadow:PivotTo(grip + shake)
+		self.fieldOfViewGoal = wide + (close - wide) * alpha
 	end)
 
 	-- Fully white for a moment, so nobody misses it.
 	animate(timing.FlashTime, function(alpha)
 		self.onFlash(alpha)
 	end)
+	Sfx.stop("Fight")
+	self.hookPosition = caughtAt
+	self.fieldOfViewGoal = wide
 	shadow:Destroy()
 	for _, effect in effects do
 		effect.stop()
@@ -607,6 +628,20 @@ function CastCutscene.reveal(self: any, fish: Model, growth: number, rarity: str
 	circle(0)
 	self.onStep = circle
 
+	-- The big hit, right as the white clears.
+	local impact = reveal.Impact[rarity]
+	Sfx.play("CatchHit", impact)
+	Sfx.play("Splash", impact, 0.85)
+	if reveal.Shine[rarity] then
+		Sfx.play("LuckDone", impact)
+	end
+	self:shake(reveal.ImpactShake * impact, reveal.ImpactZoom * impact)
+	task.delay(reveal.MusicBack, function()
+		if not self.destroyed then
+			Sfx.fadeMusic(Sounds.Music.SceneVolume, 1.5)
+		end
+	end)
+
 	local effectScale = biggest * reveal.EffectPerStud
 	task.delay(reveal.EffectDelay, function()
 		if not self.destroyed then
@@ -639,6 +674,7 @@ function CastCutscene.destroy(self: any)
 	end
 	self.onFlash(0)
 	self.destroyed = true
+	Sfx.stop("Fight")
 	RunService:UnbindFromRenderStep(CAMERA_STEP)
 	for _, connection in self.connections do
 		connection:Disconnect()

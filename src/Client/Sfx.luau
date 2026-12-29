@@ -86,6 +86,13 @@ function Sfx.play(name: string, volume: number?, speed: number?)
 	chosen:Play()
 end
 
+-- Cuts an effect off.
+function Sfx.stop(name: string)
+	for _, player in players[name] do
+		player:Stop()
+	end
+end
+
 -- Repeats an effect until the returned player, or its parent, is destroyed.
 function Sfx.loop(name: string, parent: Instance): AudioPlayer
 	local player = newPlayer(name, Sounds.Effects[name], effects, parent)
@@ -110,9 +117,9 @@ function Sfx.playSong(song: Sound): boolean
 	return canPlay
 end
 
--- share is a part of the normal music volume.
-function Sfx.fadeMusic(share: number)
-	TweenService:Create(music, TweenInfo.new(Sounds.Music.FadeTime), { Volume = Sounds.Music.Volume * share }):Play()
+-- share is a part of the normal music volume. time is in seconds.
+function Sfx.fadeMusic(share: number, time: number?)
+	TweenService:Create(music, TweenInfo.new(time or Sounds.Music.FadeTime), { Volume = Sounds.Music.Volume * share }):Play()
 end
 
 return Sfx

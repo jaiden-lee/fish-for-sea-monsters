@@ -107,9 +107,12 @@ GameConfig.Fishing = {
 	ZoneTolerance = 6, -- studs a player may be outside the green area, to allow for lag
 
 	-- Cutscene timing, in seconds
-	FightTime = 0.9, -- how long the black shape shakes on the hook, so players can guess what it is
+	FightTime = 1.3, -- how long the black shape fights on the hook, so players can guess what it is
+	Tugs = { 0.45, 0.8, 1.1 }, -- when it pulls, in seconds. Each pull is stronger than the last
+	TugShake = 0.8, -- of the last pull
+	FightZoom = 0.85, -- how far the camera closes in by the end, as a share of the view
 	FlashTime = 0.08, -- how fast the screen turns white before and after the reveal
-	FlashHoldTime = 0.2, -- how long it stays fully white before the reveal
+	FlashHoldTime = 0.3, -- how long it stays fully white and quiet before the reveal
 }
 
 -- The throw and the plunge. Zooms are in degrees, and weaker with Reduce Motion, like the shakes.
@@ -278,6 +281,11 @@ GameConfig.CatchReveal = {
 	RaysSize = 2.6, -- times the camera distance
 	RaysSpeed = 14, -- degrees per second
 	Sparkles = 18,
+	-- How hard the catch hits: how loud, and how much the camera shakes
+	Impact = { Common = 0.75, Uncommon = 0.85, Rare = 1, Epic = 1.15, Legendary = 1.25, Mythic = 1.35, Secret = 1.5, Forgotten = 1.5 } :: { [string]: number },
+	ImpactShake = 1.6,
+	ImpactZoom = 12, -- degrees
+	MusicBack = 2.5, -- seconds until the music returns
 	EffectDelay = 0.2, -- the burst of its rarity waits until the flash is nearly gone
 	EffectPerStud = 0.1, -- how big that burst is, for every stud of the fish's longest side
 	Shine = { Rare = "ShineSoft", Epic = "ShineSoft", Legendary = "ShineStrong", Mythic = "ShineStrong", Secret = "ShineStrong", Forgotten = "ShineStrong" } :: { [string]: string }, -- stays around the fish

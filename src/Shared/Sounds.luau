@@ -96,7 +96,8 @@ Sounds.Effects = {
 	StarLand = { Id = 9119447936, Volume = 2.5, Speed = 1.3, From = 0.3 }, -- shimmering chimes
 
 	-- Showing the catch
-	Catch = { Id = 9040172806, Volume = 1.2, From = 0.13 }, -- Small Discoveries: a short tune that climbs
+	CatchHit = { Id = 1835331298, Volume = 0.6, From = 0.08 }, -- Clobber Fest Hit: a huge, deep hit
+	Catch = { Id = 9119076600, Volume = 0.8, From = 0.09 }, -- Shing Ringy: a bright metal shing, for every catch
 	LinePop = { Id = 9117848644, Volume = 0.25, From = 0.14 }, -- each line of text
 	CatchRare = { Id = 1836860398, Volume = 0.35 }, -- Winning Spirit: for the rarities below
 } :: { [string]: Sound }
