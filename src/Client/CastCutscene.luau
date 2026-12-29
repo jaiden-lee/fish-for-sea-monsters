@@ -633,9 +633,6 @@ function CastCutscene.reveal(self: any, fish: Model, growth: number, rarity: str
 	local impact = reveal.Impact[rarity]
 	Sfx.play("CatchHit", impact)
 	Sfx.play("Splash", impact, 0.85)
-	if reveal.Shine[rarity] then
-		Sfx.play("LuckDone", impact)
-	end
 	self:shake(reveal.ImpactShake * impact, reveal.ImpactZoom * impact)
 	task.delay(reveal.MusicBack, function()
 		if not self.destroyed then

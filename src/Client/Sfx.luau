@@ -46,7 +46,17 @@ local function newPlayer(name: string, sound: Sound, fader: AudioFader, parent: 
 	player.Volume = sound.Volume
 	player.PlaybackSpeed = sound.Speed or 1
 	player.PlaybackRegion = NumberRange.new(sound.From or 0, sound.To or 600)
-	connect(player, fader)
+	if sound.Low then
+		local filter = Instance.new("AudioFilter")
+		filter.FilterType = Enum.AudioFilterType.Lowpass24dB
+		filter.Frequency = sound.Low
+		filter.Q = 0.7
+		filter.Parent = player
+		connect(player, filter)
+		connect(filter, fader)
+	else
+		connect(player, fader)
+	end
 	player.Parent = parent
 	return player
 end

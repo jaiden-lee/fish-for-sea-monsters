@@ -90,8 +90,8 @@ An empty background makes a big moment feel small. The First Tide is the example
 - **Every movement you see has a sound at the same moment:** cracks, creaks, chains, splashes, wind. Use `Sfx.play(name, volume, speed)` in a cue.
 - **Each step of a build-up sounds deeper and louder** than the last. A break has three parts: a crack, the smash, and pieces that fall.
 - Skip the silence at the start of a recording with `From` in `Sounds.luau`, or it comes late. Measure how loud it is: the first glass sound was nearly silent, and nobody heard it.
-- Silence right before a hit makes it louder. The fight before the white flash is the example: three pulls that get stronger, no music, 0.3 seconds of quiet, then a hit, a splash and bright chimes at once. It's short, without a riser or drone: Allison found those buzzing and too much suspense.
-- One nice sound isn't enough for a big moment (Allison's feedback). Layer a deep hit, something bright and something wet.
+- Silence right before a hit makes it louder. The fight before the white flash is the example: three pulls that get stronger, no music, 0.3 seconds of quiet, then a hit, a splash and the catch tune at once. It's short, without a riser or drone: Allison found those buzzing and too much suspense.
+- One nice sound isn't enough for a big moment (Allison's feedback). Layer a deep hit, the tune and something wet. Keep it low: Allison finds high-pitched sounds annoying.
 
 ## 6. Camera
 

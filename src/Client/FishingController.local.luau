@@ -148,10 +148,7 @@ local function showCatch(catch: any, rarity: string, glow: Color3)
 	reveal.FishSize.Text = string.upper(FishTraits.sizeLabel(catch.Size))
 
 	hideLines()
-	Sfx.play("Catch")
-	if Sounds.RareCatches[rarity] then
-		Sfx.play("CatchRare", 0.6) -- under the chimes
-	end
+	Sfx.play(if Sounds.RareCatches[rarity] then "CatchRare" else "Catch")
 	UiStyle.burst(reveal.TapArea, "Sparkle", glow, settings.Sparkles)
 	for index, line in lines do
 		line.Visible = true
