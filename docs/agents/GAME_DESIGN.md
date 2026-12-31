@@ -1,6 +1,6 @@
 # Fish for Sea Monsters: game design
 
-Last updated: December 29, 2026
+Last updated: December 30, 2026
 
 This file is the source of truth for how the game works. If the code and this file disagree, ask the team which one is right, then fix the other.
 
@@ -775,6 +775,8 @@ What to save, ProfileStore and the 8 hours are Allison's decisions. The code is 
 - Playtests in Studio have their own saves, separate from the real game. They are only kept when "Enable Studio Access to API Services" is on in the experience's settings.
 
 ## Making money (proposed)
+
+Ideas for offers, prices and where they show, asked for by Kai on December 30, 2026: [`MONETIZATION.md`](MONETIZATION.md). Nothing in it is agreed yet.
 
 - Sell fixed-price items: rod skins, pen themes, 2x training, extra pen slots, private servers.
 - **Don't sell cash for Robux at launch.** Rods change the odds of a random catch, so paid cash could bring casts under Roblox's paid random item rules, which require showing exact odds and restricting some players. Check Roblox's current policy first.

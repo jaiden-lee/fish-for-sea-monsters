@@ -68,6 +68,7 @@ Before building anything a player can see, open the matching image. Paths are fr
 | Map, models, lighting, GUI objects | The shared place in Roblox Studio (Team Create) |
 | Design decisions | `docs/agents/GAME_DESIGN.md` |
 | Style rules | `docs/agents/STYLE_GUIDE.md` |
+| Ideas for selling things for Robux | `docs/agents/MONETIZATION.md` |
 | How to build a map | `.claude/skills/build-map/SKILL.md` |
 | How to build a menu | `.claude/skills/roblox-ui/SKILL.md` |
 | How to make a visual effect | `.claude/skills/vfx/SKILL.md` |
