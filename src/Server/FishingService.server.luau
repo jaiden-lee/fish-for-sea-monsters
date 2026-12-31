@@ -40,19 +40,20 @@ local function randomFish(regionIndex: number, rarity: string): string?
 	return if #ids > 0 then ids[random:NextInteger(1, #ids)] else nil
 end
 
-local function rollFish(regionIndex: number, power: number): string?
-	local rarestBoost = Luck.rarestBoost(power)
+local function rollFish(regionIndex: number, luck: number, depth: number): string?
+	local power = Luck.power(luck, depth)
+	local forgottenBoost = Luck.forgottenBoost(luck, depth)
 	local roll = random:NextNumber()
 	for id, fish in GameConfig.Fish do
 		if fish.Chance and (fish.Region == nil or fish.Region == regionIndex) then
-			roll -= fish.Chance * rarestBoost
+			roll -= fish.Chance * forgottenBoost
 			if roll < 0 then
 				return id
 			end
 		end
 	end
 	local secret = randomFish(regionIndex, "Secret")
-	if secret and random:NextNumber() < GameConfig.CatchChance.Secret * rarestBoost then
+	if secret and random:NextNumber() < GameConfig.CatchChance.Secret * Luck.rarestBoost(power) then
 		return secret
 	end
 	return randomFish(regionIndex, Luck.rollRarity(power)) or randomFish(regionIndex, "Common")
@@ -200,9 +201,10 @@ castRemote.OnServerInvoke = function(player: Player, power: unknown, region: unk
 	local special = Tutorial.nextCatch(player)
 	local diceRod = if special and special.DiceRod then special.DiceRod else rodId
 	local dice = Luck.rollDice(diceRod)
-	local catchPower = Luck.power(Luck.total(dice), depth)
+	local luck = Luck.total(dice)
+	local catchPower = Luck.power(luck, depth)
 
-	local fishId = if special then special.FishId else testFish(player, region) or rollFish(region, catchPower)
+	local fishId = if special then special.FishId else testFish(player, region) or rollFish(region, luck, depth)
 	if not fishId then
 		return nil
 	end

@@ -384,9 +384,17 @@ GameConfig.CatchChance = {
 		{ Rarity = "Common", Weight = 1, Growth = 0 },
 	},
 
-	-- Rolled before those. Luck hardly helps, so they stay very rare in every region and with every rod.
+	-- Rolled before those. Luck hardly helps a Secret, so it stays very rare in every region and with every rod.
 	Secret = 1 / 15e3, -- all Secrets of a region together. The Forgotten ones have their own Chance in Fish
 	RarestGrowth = 0.2, -- for power above 1. Below 1 it's 1, so a Secret is never more likely than a Mythic
+
+	-- The Forgotten ones get likelier all the way down, with every rod. What the region needs doesn't count for them.
+	-- Their Chance in Fish is at the very top, with NormalLuck. Keep them rarer than a Secret, also with the first rod in the last region.
+	Forgotten = {
+		NormalLuck = 200,
+		LuckGrowth = 0.45,
+		DeepestBoost = 5, -- times as likely at the very bottom as at the very top. Every region adds the same share
+	},
 }
 
 -- Standing at the training spot raises Depth by itself.

@@ -332,7 +332,7 @@ Added December 25, 2026. Kai made them catchable on December 27, 2026: very rare
 | Unknown | [The Ferryman](../concept_art/fish/09-Secret-and-Forgotten/79-81-Secret.png) | 220 m | 1 in 30,000 | A lighthouse sweeps the dock |
 | Unknown | [False Hook](../concept_art/fish/09-Secret-and-Forgotten/79-81-Secret.png) | 0.6 m | 1 in 30,000 | A second bobber blinks and sprouts arms |
 
-**Forgotten:** can be caught at every depth, including the starting area.
+**Forgotten:** can be caught at every depth, including the starting area. **They get likelier the deeper the hook is, but stay the rarest catch everywhere** (asked for by Kai on December 30, 2026). The chances in this table are at the very top, with x200 luck.
 
 | Creature | Size | Chance per catch | Special catch animation |
 | --- | --- | --- | --- |
@@ -345,18 +345,20 @@ Added December 25, 2026. Kai made them catchable on December 27, 2026: very rare
 
 **How it works (proposed):**
 
-- [Luck](#luck) and depth raise these chances only a little (growth 0.2). With too little luck for the region they drop as fast as a Mythic's, so a Secret is never more likely than a Mythic.
+- **Secret:** [luck](#luck) and depth raise the chance only a little (growth 0.2). With too little luck for the region they drop as fast as a Mythic's, so a Secret is never more likely than a Mythic.
+- **Forgotten:** the chance grows evenly from region to region, to 5 times as much at the very bottom. More luck helps too (growth 0.45), but what the region needs doesn't count. So deeper is always better, with every rod. The numbers are `CatchChance.Forgotten` in `src/Shared/GameConfig.luau`.
+- On average, a Forgotten is always rarer than a Secret or a Mythic from the same depth. It's closest with Dockside in Unknown, where a Secret is 1.6 times as likely. Check that again after changing any of these numbers.
 - A Secret earns $3,000 per second in region 1 and 3 times more in every region deeper, so $6.6M in Unknown. That's about 6 times a Mythic from the same region.
 - A Forgotten earns the same wherever it's caught: Krill Lion $10M, The First Tide $20M and Last Cast $50M per second.
 - The [index](#creature-index-prototype) shows Secrets in their region, and the Forgotten ones in a last section, "Any depth".
 
 How often a cast gives one, on average:
 
-| Rod | Secret, region 1 | Secret, region 4 | Secret, region 8 | Any Forgotten, region 1 |
-| --- | --- | --- | --- | --- |
-| Dockside | 1 in 14,000 | 45,000 | 360,000 | 1 in 520,000 |
-| Foundry | 1 in 5,100 | 8,100 | 16,000 | 1 in 195,000 |
-| First Light | 1 in 2,800 | 4,500 | 8,200 | 1 in 108,000 |
+| Rod | Secret, region 1 | Secret, region 4 | Secret, region 8 | Any Forgotten, region 1 | Any Forgotten, region 4 | Any Forgotten, region 8 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Dockside | 1 in 14,000 | 45,000 | 360,000 | 1 in 3,300,000 | 1,800,000 | 810,000 |
+| Foundry | 1 in 5,100 | 8,100 | 16,000 | 1 in 390,000 | 210,000 | 94,000 |
+| First Light | 1 in 2,800 | 4,500 | 8,200 | 1 in 101,000 | 55,000 | 24,000 |
 
 ### Fishing layers
 

@@ -38,9 +38,17 @@ function Luck.power(luck: number, depth: number): number
 	return if power < 1 then power ^ settings.WeakPower else power
 end
 
--- What the normal chance of a Secret or Forgotten fish is multiplied by.
+-- What the normal chance of a Secret is multiplied by.
 function Luck.rarestBoost(power: number): number
 	return if power < 1 then power else power ^ GameConfig.CatchChance.RarestGrowth
+end
+
+-- What the normal chance of a Forgotten fish is multiplied by. Deeper is always better, with any rod.
+function Luck.forgottenBoost(luck: number, depth: number): number
+	local settings = GameConfig.CatchChance.Forgotten
+	local index, progress = FishingMath.regionProgress(depth)
+	local deep = (index - 1 + progress) / #GameConfig.Regions
+	return (luck / settings.NormalLuck) ^ settings.LuckGrowth * settings.DeepestBoost ^ deep
 end
 
 -- The rarity of a catch that isn't Secret or Forgotten.
