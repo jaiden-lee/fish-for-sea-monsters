@@ -282,7 +282,7 @@ GameConfig.CatchReveal = {
 	RaysSpeed = 14, -- degrees per second
 	Sparkles = 18,
 	-- How hard the catch hits: how loud, and how much the camera shakes
-	Impact = { Common = 0.75, Uncommon = 0.85, Rare = 1, Epic = 1.15, Legendary = 1.25, Mythic = 1.35, Secret = 1.5, Forgotten = 1.5 } :: { [string]: number },
+	Impact = { Common = 0.92, Uncommon = 0.96, Rare = 1, Epic = 1.15, Legendary = 1.25, Mythic = 1.35, Secret = 1.5, Forgotten = 1.5 } :: { [string]: number },
 	ImpactShake = 1.6,
 	ImpactZoom = 12, -- degrees
 	MusicBack = 2.5, -- seconds until the music returns

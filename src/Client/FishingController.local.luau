@@ -153,6 +153,9 @@ local function showCatch(catch: any, rarity: string, glow: Color3)
 	for index, line in lines do
 		line.Visible = true
 		Sfx.play("LinePop", 1, 1 + 0.12 * index) -- each line sounds higher
+		if line == reveal.Money then
+			Sfx.play("Coins", 0.6)
+		end
 		UiStyle.pop(line, 0.3)
 		task.wait(settings.LineDelay)
 	end
@@ -241,6 +244,7 @@ local function leaveWithCatch()
 	Sfx.play("Click")
 	sequence = task.spawn(function()
 		fadeFlash(0, 1, GameConfig.Fishing.FlashTime)
+		Sfx.moment("Surface")
 		player:SetAttribute("NewCatch", caughtId) -- BackpackController puts it in their hand
 		stopFishing()
 		fadeFlash(1, 0, GameConfig.CatchReveal.ClearTime)

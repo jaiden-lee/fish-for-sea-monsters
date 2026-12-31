@@ -27,16 +27,21 @@ local function connect(from: Instance, to: Instance)
 	wire.Parent = from
 end
 
-local function newFader(name: string): AudioFader
+local function newFader(name: string, target: Instance): AudioFader
 	local fader = Instance.new("AudioFader")
 	fader.Name = name
 	fader.Parent = folder
-	connect(fader, output)
+	connect(fader, target)
 	return fader
 end
 
-local effects = newFader("Effects")
-local music = newFader("Music")
+local limiter = Instance.new("AudioLimiter")
+limiter.MaxLevel = Sounds.Loudest
+limiter.Parent = folder
+connect(limiter, output)
+
+local effects = newFader("Effects", limiter)
+local music = newFader("Music", output)
 music.Volume = Sounds.Music.Volume
 
 local function newPlayer(name: string, sound: Sound, fader: AudioFader, parent: Instance): AudioPlayer
@@ -94,6 +99,19 @@ function Sfx.play(name: string, volume: number?, speed: number?)
 	chosen.PlaybackSpeed = (sound.Speed or 1) * (speed or 1) * vary
 	chosen.TimePosition = sound.From or 0
 	chosen:Play()
+end
+
+-- Plays all layers of a moment in Sounds.Moments. volume and speed count for every layer.
+function Sfx.moment(name: string, volume: number?, speed: number?)
+	for _, layer in Sounds.Moments[name] do
+		local loud = (layer.Volume or 1) * (volume or 1)
+		local fast = (layer.Speed or 1) * (speed or 1)
+		if layer.Delay then
+			task.delay(layer.Delay, Sfx.play, layer.Name, loud, fast)
+		else
+			Sfx.play(layer.Name, loud, fast)
+		end
+	end
 end
 
 -- Cuts an effect off.

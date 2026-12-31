@@ -234,8 +234,7 @@ function LuckScene.play(
 
 	-- Bite. The flash hides the cut to the side view.
 	local bite = settings.Bite
-	Sfx.play("Bite")
-	Sfx.play("BiteBoom")
+	Sfx.moment("Bite")
 	cutscene.hookPosition = rest
 	white = bite.White * effect
 	pulse = effect

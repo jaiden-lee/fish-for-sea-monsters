@@ -26,6 +26,9 @@ Sounds.Music = {
 	} :: { Sound },
 }
 
+-- Many loud sounds at once never go over this, so they don't crackle. In decibels.
+Sounds.Loudest = -1
+
 Sounds.Effects = {
 	-- Menus
 	Hover = { Id = 10066931761, Volume = 0.35 },
@@ -100,9 +103,69 @@ Sounds.Effects = {
 	-- Showing the catch
 	CatchHit = { Id = 1835331298, Volume = 0.35, From = 0.08 }, -- Clobber Fest Hit: a huge, deep hit
 	Catch = { Id = 9040476898, Volume = 0.5 }, -- Early Bird: a short, happy tropical tune. Allison's pick
-	LinePop = { Id = 9117848644, Volume = 0.25, From = 0.14 }, -- each line of text
+	LinePop = { Id = 9117848644, Volume = 0.35, From = 0.14 }, -- each line of text
 	CatchRare = { Id = 1836860398, Volume = 0.35 }, -- Winning Spirit: for the rarities below
 } :: { [string]: Sound }
+
+-- Big moments are several sounds on top of each other: a deep one to feel, one with a clear start, and water.
+-- Sfx.moment plays them. Volume and Speed multiply the numbers above, and Delay is in seconds.
+export type Layer = { Name: string, Volume: number?, Speed: number?, Delay: number? }
+
+Sounds.Moments = {
+	Bite = {
+		{ Name = "Bite" },
+		{ Name = "BiteBoom" },
+		{ Name = "Blast", Volume = 0.35, Speed = 1.25 },
+		{ Name = "Splash", Volume = 0.5, Speed = 0.75 },
+	},
+	-- Every pull in the fight. Louder and deeper each time
+	Tug = {
+		{ Name = "BiteBoom", Volume = 1.1, Speed = 0.9 },
+		{ Name = "Splash", Volume = 1.1, Speed = 1.15 },
+		{ Name = "Lunge", Volume = 0.9, Speed = 0.8 },
+	},
+	-- The fish is pulled up, as the screen turns white
+	Haul = {
+		{ Name = "Throw", Volume = 1.4, Speed = 0.8 },
+		{ Name = "Surge", Volume = 0.9, Speed = 1.3 },
+	},
+	-- The catch shows. It has to hit harder than the bite, or the end feels weak. On top of it come the tune and the lines of text
+	Catch = {
+		{ Name = "CatchHit", Volume = 1.5 },
+		{ Name = "Blast", Volume = 1.5, Speed = 0.9 },
+		{ Name = "BiteBoom", Volume = 0.9, Speed = 0.8 },
+		{ Name = "Splash", Volume = 1.4, Speed = 0.85 },
+		{ Name = "Geyser", Speed = 1.3, Delay = 0.06 },
+		{ Name = "BoostTake", Volume = 0.8, Delay = 0.2 }, -- with the burst of its rarity
+	},
+	CatchEpic = {
+		{ Name = "Sweep", Volume = 0.8, Speed = 1.1 },
+		{ Name = "LuckDone", Volume = 0.7, Delay = 0.25 },
+	},
+	CatchMythic = {
+		{ Name = "Thunder", Volume = 0.9, Speed = 0.9 },
+		{ Name = "Shards", Volume = 0.7, Delay = 0.3 },
+	},
+	-- A fish that isn't of normal size grows, right after the hit
+	Grow = {
+		{ Name = "BiteBoom", Volume = 0.8, Speed = 0.65, Delay = 0.22 },
+		{ Name = "Clunk", Volume = 0.3, Speed = 0.6, Delay = 0.22 },
+	},
+	-- Back on the dock with the catch in hand
+	Surface = {
+		{ Name = "Splash", Volume = 0.6, Speed = 1.2 },
+		{ Name = "Throw", Volume = 0.6, Speed = 1.1 },
+	},
+} :: { [string]: { Layer } }
+
+-- What plays on top of Catch.
+Sounds.CatchExtras = {
+	Epic = { "CatchEpic" },
+	Legendary = { "CatchEpic" },
+	Mythic = { "CatchEpic", "CatchMythic" },
+	Secret = { "CatchEpic", "CatchMythic" },
+	Forgotten = { "CatchEpic", "CatchMythic" },
+} :: { [string]: { string } }
 
 Sounds.RareCatches = { Epic = true, Legendary = true, Mythic = true, Secret = true, Forgotten = true } :: { [string]: boolean }
 

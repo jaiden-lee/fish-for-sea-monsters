@@ -544,6 +544,7 @@ function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 			strength = tug / #timing.Tugs
 			pulledAt = time
 			tug += 1
+			Sfx.moment("Tug", 0.4 + 0.6 * strength, 1.2 - 0.3 * strength)
 			self:shake(timing.TugShake * strength, 5 * strength)
 			self:effect("Bite", caughtAt, { Scale = 0.3 + 0.3 * strength })
 		end
@@ -557,11 +558,15 @@ function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 	end)
 
 	-- Fully white for a moment, so nobody misses it.
+	Sfx.moment("Haul")
 	animate(timing.FlashTime, function(alpha)
 		self.onFlash(alpha)
 	end)
 	Sfx.stop("Fight")
 	Sfx.stop("ReelIn")
+	-- Only the whoosh of Haul is left, so the hit after it feels bigger.
+	Sfx.stop("BiteBoom")
+	Sfx.stop("Splash")
 	self.hookPosition = caughtAt
 	self.fieldOfViewGoal = wide
 	shadow:Destroy()
@@ -631,8 +636,13 @@ function CastCutscene.reveal(self: any, fish: Model, growth: number, rarity: str
 
 	-- The big hit, right as the white clears.
 	local impact = reveal.Impact[rarity]
-	Sfx.play("CatchHit", impact)
-	Sfx.play("Splash", impact, 0.85)
+	Sfx.moment("Catch", impact)
+	for _, extra in Sounds.CatchExtras[rarity] or {} do
+		Sfx.moment(extra)
+	end
+	if growth > 1.35 then -- Big and up
+		Sfx.moment("Grow", math.min(0.6 + 0.2 * growth, 1.3))
+	end
 	self:shake(reveal.ImpactShake * impact, reveal.ImpactZoom * impact)
 	task.delay(reveal.MusicBack, function()
 		if not self.destroyed then
