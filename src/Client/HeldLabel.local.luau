@@ -21,8 +21,11 @@ local labels: { [Instance]: any } = {}
 local function add(tool: Instance)
 	local fishId, size, mutation, weather = FishTraits.of(tool)
 	local mutations = FishTraits.richMutations(mutation, weather, string.upper)
-	local handle = tool:WaitForChild("Handle") :: BasePart
-	if not tool:IsDescendantOf(game) then
+	local character = tool.Parent
+	local holder = if tool:GetAttribute("Overhead")
+		then character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		else tool:WaitForChild("Handle") :: BasePart
+	if not holder or not tool:IsDescendantOf(game) then
 		return -- put away already
 	end
 	-- The lines are at the bottom of the label, so it starts right over the fish.
@@ -30,7 +33,7 @@ local function add(tool: Instance)
 
 	-- Drawn on the screen like the pond signs, or those would cover it.
 	local label = PondSigns.add(template, function()
-		return handle.Position + Vector3.yAxis * rise
+		return holder.Position + Vector3.yAxis * rise
 	end)
 	labels[tool] = label
 	label.Lines.Mutation.RichText = true

@@ -562,11 +562,10 @@ function CastCutscene.fight(self: any, shadow: Model, pullsWater: boolean)
 	animate(timing.FlashTime, function(alpha)
 		self.onFlash(alpha)
 	end)
-	Sfx.stop("Fight")
-	Sfx.stop("ReelIn")
 	-- Only the whoosh of Haul is left, so the hit after it feels bigger.
-	Sfx.stop("BiteBoom")
-	Sfx.stop("Splash")
+	for _, name in { "Fight", "ReelIn", "BiteBoom", "Splash" } do
+		Sfx.stop(name, 0.15)
+	end
 	self.hookPosition = caughtAt
 	self.fieldOfViewGoal = wide
 	shadow:Destroy()
@@ -682,8 +681,7 @@ function CastCutscene.destroy(self: any)
 	end
 	self.onFlash(0)
 	self.destroyed = true
-	Sfx.stop("Fight")
-	Sfx.stop("ReelIn")
+	Sfx.fadeAll(Sounds.LeaveFade, self.folder) -- the catch and the water die out softly
 	RunService:UnbindFromRenderStep(CAMERA_STEP)
 	for _, connection in self.connections do
 		connection:Disconnect()

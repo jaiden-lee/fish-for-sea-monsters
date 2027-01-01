@@ -117,10 +117,11 @@ local function longestSide(size: Vector3): number
 	return math.max(size.X, size.Y, size.Z)
 end
 
--- How many studs long a fish of this size is in a pond.
+-- How many studs long a fish of this size is, in a pond and when a player holds it up.
 function FishModel.pondLength(fishId: string, size: number): number
 	local fish, settings = GameConfig.Fish[fishId], GameConfig.PondSize
-	local length = fish.Pond.Longest or settings.ByRarity[fish.Rarity] * settings.RegionGrowth ^ ((fish.Region or 1) - 1)
+	local step = FishTraits.step(fishId)
+	local length = fish.Pond.Longest or (if step then settings.BySteps[step] else settings.Secret) * settings.RegionGrowth ^ ((fish.Region or 1) - 1)
 	return math.min(length * FishTraits.modelScale(size), settings.Max)
 end
 
@@ -128,12 +129,6 @@ end
 function FishModel.pondScale(fishId: string, size: number): number
 	local template = fishModels:WaitForChild(fishId) :: Model
 	return FishModel.pondLength(fishId, size) / longestSide(template:GetExtentsSize())
-end
-
--- How many studs long it is in a player's hand. Big fish are bigger there too, but not as much.
-function FishModel.heldLength(fishId: string, size: number): number
-	local settings = GameConfig.Backpack
-	return settings.HeldSize * (FishModel.pondLength(fishId, size) / settings.HeldFrom) ^ settings.HeldGrowth
 end
 
 return FishModel

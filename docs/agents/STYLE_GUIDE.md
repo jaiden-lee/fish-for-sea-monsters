@@ -1,6 +1,6 @@
 # Style guide
 
-Last updated: December 29, 2026
+Last updated: January 1, 2027
 
 How the game looks: colors, menus, sea creatures, 3D models and the map. Read this before making anything a player can see.
 
@@ -73,7 +73,11 @@ Kai asked on December 25, 2026 for lighting that fits the mood of each region.
 | --- | --- | --- | --- | --- | --- |
 | `#D5DEE3` | `#6CC45A` | `#4FA3E8` | `#B884F5` | `#FFC233` | `#FF5F57` |
 
-Proposed, for the two rarest tiers: Secret `#2EF2D0` and Forgotten `#FF4FA8`.
+Proposed, for the tiers above Mythic, in order:
+
+| Ascended | Divine | Celestial | Eternal | Secret | Forgotten |
+| --- | --- | --- | --- | --- | --- |
+| `#FF8A2B` | `#FFF0A6` | `#7C86FF` | `#C4FF45` | `#2EF2D0` | `#FF4FA8` |
 
 These are for text. Cards and pictures use a deeper version, `Palette.Ui.Rarity`. For Common that's slate, `#5C7482`. Always write the rarity name too, so it never depends on color alone.
 
@@ -96,7 +100,7 @@ In a name, each word has its own color, and the kind of fish is white. All but R
 Each weather tints the picture, the far sky and its clouds. They are `Palette.Weather`, and the strengths are `WeatherSky` in `GameConfig`. The timer is only an icon and the time, without a box: `Gray` while waiting, and in the mutation's text color while it's there. Its card of details is `Panel`, or the color of the weather while it's there: Rain `#2C6E9E`, Wind `#2F7F6B`, Snow `#5F86AD`, Thunder `#4B4A8F` and Stars `#6B3FA0`.
 
 - **Clouds are studded blocks,** the same as the map's own, also the little ones over a fish.
-- Keep it light enough to see the island and the fish, also in a storm.
+- **Bright and calm, never bleak (asked for by Kai).** Colors stay strong, also in a storm. Few raindrops, thin and see-through, and soft lightning.
 
 ### World (proposed)
 
@@ -201,6 +205,7 @@ Kai asked for these on December 26, 2026. Follow the [`vfx` skill](../../.claude
 - **One big clear shape first,** then rings and bits that slow down and shrink.
 - **Water looks like the map's water (asked for by Kai):** square studs in patches of blue, white and grey, with white tips and foam, and a bit see-through. This goes for splashes, spouts, waves and the sea in cutscenes. Thin rings and mist are `Foam`. **Light** is `Pearl`, and the accent `Butter`.
 - **Catches** use the rarity or mutation color with `Pearl`. Rarer means another shape and timing, not only more bits.
+- **Glowing colors are mixed with `Ink` first,** by a quarter to almost half, or orange, gold and lime all turn yellow. Beams of light stay behind the fish.
 - **Catch animations** go from Epic to Forgotten, each with its own idea. Movement is slow before a hit and fast through it, nothing freezes, and everything fades or shrinks away softly. Follow the [`cutscene` skill](../../.claude/skills/cutscene/SKILL.md).
 - **Glow and lights** are for bites and rewards, and for small things in dark regions.
 - Never cover the fish or the text for more than a moment.

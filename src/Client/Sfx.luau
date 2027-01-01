@@ -72,6 +72,32 @@ for name, sound in Sounds.Effects do
 	players[name] = { newPlayer(name, sound, effects, folder) }
 end
 
+-- Every time a player starts gets its own number, so a fade that is still waiting can't touch the next sound.
+local plays: { [AudioPlayer]: number } = {}
+local fades: { [AudioPlayer]: Tween } = {}
+
+local function newPlay(player: AudioPlayer): number
+	if fades[player] then
+		fades[player]:Cancel()
+		fades[player] = nil
+	end
+	plays[player] = (plays[player] or 0) + 1
+	return plays[player]
+end
+
+-- Gets softer until it's silent, then stops.
+local function fadeOut(player: AudioPlayer, time: number)
+	local play = newPlay(player)
+	local tween = TweenService:Create(player, TweenInfo.new(time, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Volume = 0 })
+	fades[player] = tween
+	tween:Play()
+	task.delay(time, function()
+		if plays[player] == play then
+			player:Stop()
+		end
+	end)
+end
+
 -- Plays an effect once. volume and speed multiply the numbers in Sounds.
 function Sfx.play(name: string, volume: number?, speed: number?)
 	local sound = Sounds.Effects[name]
@@ -95,10 +121,19 @@ function Sfx.play(name: string, volume: number?, speed: number?)
 	end
 	local chosen = player :: AudioPlayer
 	local vary = 1 + (sound.Vary or 0) * (math.random() * 2 - 1)
+	local play = newPlay(chosen)
 	chosen.Volume = sound.Volume * (volume or 1)
 	chosen.PlaybackSpeed = (sound.Speed or 1) * (speed or 1) * vary
 	chosen.TimePosition = sound.From or 0
 	chosen:Play()
+	if sound.Fade and chosen.IsReady then
+		local length = (math.min(sound.To or math.huge, chosen.TimeLength) - (sound.From or 0)) / chosen.PlaybackSpeed
+		task.delay(math.max(length - sound.Fade, 0), function()
+			if plays[chosen] == play then
+				fadeOut(chosen, math.min(sound.Fade, length))
+			end
+		end)
+	end
 end
 
 -- Plays all layers of a moment in Sounds.Moments. volume and speed count for every layer.
@@ -114,10 +149,33 @@ function Sfx.moment(name: string, volume: number?, speed: number?)
 	end
 end
 
--- Cuts an effect off.
-function Sfx.stop(name: string)
+-- Cuts an effect off, or fades it out first if there is a time.
+function Sfx.stop(name: string, time: number?)
 	for _, player in players[name] do
-		player:Stop()
+		if time and player.IsPlaying then
+			fadeOut(player, time)
+		else
+			newPlay(player)
+			player:Stop()
+		end
+	end
+end
+
+-- Fades out every effect that plays right now, and the loops inside of parent, which may be destroyed right after.
+function Sfx.fadeAll(time: number, parent: Instance?)
+	for name in players do
+		for _, player in players[name] do
+			if player.IsPlaying then
+				fadeOut(player, time)
+			end
+		end
+	end
+	for _, loop in if parent then parent:GetDescendants() else {} do
+		if loop:IsA("AudioPlayer") then
+			loop.Parent = folder
+			TweenService:Create(loop, TweenInfo.new(time), { Volume = 0 }):Play()
+			task.delay(time, loop.Destroy, loop)
+		end
 	end
 end
 

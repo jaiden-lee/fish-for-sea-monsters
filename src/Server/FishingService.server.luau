@@ -30,10 +30,11 @@ leaveLayerRemote.Name = "LeaveLayer"
 local castRemote = Instance.new("RemoteFunction")
 castRemote.Name = "CastLine"
 
-local function randomFish(regionIndex: number, rarity: string): string?
+-- Without a region it looks in all of them.
+local function randomFish(regionIndex: number?, rarity: string): string?
 	local ids = {}
 	for id, fish in GameConfig.Fish do
-		if (fish.Region == nil or fish.Region == regionIndex) and fish.Rarity == rarity then
+		if (not regionIndex or not fish.Region or fish.Region == regionIndex) and fish.Rarity == rarity then
 			table.insert(ids, id)
 		end
 	end
@@ -56,7 +57,7 @@ local function rollFish(regionIndex: number, luck: number, depth: number): strin
 	if secret and random:NextNumber() < GameConfig.CatchChance.Secret * Luck.rarestBoost(power) then
 		return secret
 	end
-	return randomFish(regionIndex, Luck.rollRarity(power)) or randomFish(regionIndex, "Common")
+	return randomFish(regionIndex, GameConfig.Regions[regionIndex].Rarities[Luck.rollStep(power)])
 end
 
 -- The /catch command of TestRods picks the next fish and how it looks, only in Studio.
@@ -74,7 +75,7 @@ local function testFish(player: Player, regionIndex: number): string?
 		return nil
 	end
 	player:SetAttribute("TestCatch", nil)
-	return if GameConfig.Fish[wanted] then wanted else randomFish(regionIndex, wanted)
+	return if GameConfig.Fish[wanted] then wanted else randomFish(regionIndex, wanted) or randomFish(nil, wanted)
 end
 
 local function leaveLayers(player: Player)

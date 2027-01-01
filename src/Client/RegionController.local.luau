@@ -127,6 +127,11 @@ player:GetAttributeChangedSignal("TutorialStep"):Connect(checkDepth)
 player:GetAttributeChangedSignal("InScene"):Connect(function()
 	setOpen(false)
 end)
+player:GetAttributeChangedSignal("IndexOpen"):Connect(function()
+	if player:GetAttribute("IndexOpen") then
+		setOpen(false)
+	end
+end)
 player:GetAttributeChangedSignal("BackpackOpen"):Connect(function()
 	if player:GetAttribute("BackpackOpen") then
 		setOpen(false)

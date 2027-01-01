@@ -24,6 +24,7 @@ export type Region = {
 	Water: Color3, -- water color at the top of the region
 	LuckNeeded: number, -- the luck that gives the normal chances at its top. Less makes everything good rarer
 	TrainingNeeded: number, -- training to get from its top to its bottom, see Anchors
+	Rarities: { string }, -- its six rarities, from step 1, the most common, to step 6. Chances, income and size in the pond go by step
 }
 
 export type Fish = {
@@ -103,7 +104,7 @@ GameConfig.Fishing = {
 	MeterSweepTime = 0.85, -- seconds for the marker to go from bottom to top
 
 	-- Server checks
-	MinSecondsBetweenCasts = 4,
+	MinSecondsBetweenCasts = 6,
 	ZoneTolerance = 6, -- studs a player may be outside the green area, to allow for lag
 
 	-- Cutscene timing, in seconds
@@ -282,14 +283,14 @@ GameConfig.CatchReveal = {
 	RaysSpeed = 14, -- degrees per second
 	Sparkles = 18,
 	-- How hard the catch hits: how loud, and how much the camera shakes
-	Impact = { Common = 0.92, Uncommon = 0.96, Rare = 1, Epic = 1.15, Legendary = 1.25, Mythic = 1.35, Secret = 1.5, Forgotten = 1.5 } :: { [string]: number },
+	Impact = { Common = 0.92, Uncommon = 0.96, Rare = 1, Epic = 1.15, Legendary = 1.25, Mythic = 1.35, Ascended = 1.38, Divine = 1.42, Celestial = 1.45, Eternal = 1.48, Secret = 1.5, Forgotten = 1.5 } :: { [string]: number },
 	ImpactShake = 1.6,
 	ImpactZoom = 12, -- degrees
 	MusicBack = 2.5, -- seconds until the music returns
 	EffectDelay = 0.2, -- the burst of its rarity waits until the flash is nearly gone
 	EffectPerStud = 0.1, -- how big that burst is, for every stud of the fish's longest side
-	Shine = { Rare = "ShineSoft", Epic = "ShineSoft", Legendary = "ShineStrong", Mythic = "ShineStrong", Secret = "ShineStrong", Forgotten = "ShineStrong" } :: { [string]: string }, -- stays around the fish
-	PullsWater = { Legendary = true, Mythic = true, Secret = true, Forgotten = true } :: { [string]: boolean }, -- while it fights
+	Shine = { Rare = "ShineSoft", Epic = "ShineSoft", Legendary = "ShineStrong", Mythic = "ShineStrong", Ascended = "ShineStrong", Divine = "ShineStrong", Celestial = "ShineStrong", Eternal = "ShineStrong", Secret = "ShineStrong", Forgotten = "ShineStrong" } :: { [string]: string }, -- stays around the fish
+	PullsWater = { Legendary = true, Mythic = true, Ascended = true, Divine = true, Celestial = true, Eternal = true, Secret = true, Forgotten = true } :: { [string]: boolean }, -- while it fights
 	LineDelay = 0.14, -- seconds between the lines of text
 	LongestShare = 0.8, -- of the room around the fishing line. A bigger fish shows smaller, or the camera would be inside it
 	ContinueDelay = 0.35, -- before a click counts, so a tap that was meant for the dice doesn't close it
@@ -299,6 +300,7 @@ GameConfig.CatchReveal = {
 -- src/Client/CatchShow.luau. One unit there is a tenth of the fish.
 GameConfig.CatchShow = {
 	Speed = 1.15, -- how fast all of them play
+	StepSpeed = { 1.6, 1.3 }, -- times as fast for the two most common rarities of a region, because deep down those have one in every cast
 	-- Time bends around every hit: it slows down right before it, rushes through it and settles.
 	SlowTo = 0.6, -- how much slower at the slowest moment, as a share
 	SlowTime = 0.17, -- how wide that dip is
@@ -373,20 +375,21 @@ GameConfig.RodMotion = {
 
 -- What a cast catches. Power comes from the luck and the depth, see Luck. It's 1 at the normal chances.
 GameConfig.CatchChance = {
-	-- Every rarity has Weight * power ^ Growth, and its chance is its share of all of them together.
+	-- The steps of a region, from its most common rarity to its rarest. Region.Rarities says which rarity each one is.
+	-- Every step has Weight * power ^ Growth, and its chance is its share of all of them together.
 	-- A high Growth means that luck and depth change it a lot.
-	ByPower = {
-		{ Rarity = "Mythic", Weight = 0.0005, Growth = 1.15 },
-		{ Rarity = "Legendary", Weight = 0.003, Growth = 0.8 },
-		{ Rarity = "Epic", Weight = 0.017, Growth = 0.65 },
-		{ Rarity = "Rare", Weight = 0.09, Growth = 0.5 },
-		{ Rarity = "Uncommon", Weight = 0.35, Growth = 0.35 },
-		{ Rarity = "Common", Weight = 1, Growth = 0 },
-	},
+	BySteps = {
+		{ Weight = 1, Growth = 0 },
+		{ Weight = 0.35, Growth = 0.35 },
+		{ Weight = 0.09, Growth = 0.5 },
+		{ Weight = 0.017, Growth = 0.65 },
+		{ Weight = 0.003, Growth = 0.8 },
+		{ Weight = 0.0005, Growth = 1.15 },
+	} :: { Chance },
 
 	-- Rolled before those. Luck hardly helps a Secret, so it stays very rare in every region and with every rod.
 	Secret = 1 / 15e3, -- all Secrets of a region together. The Forgotten ones have their own Chance in Fish
-	RarestGrowth = 0.2, -- for power above 1. Below 1 it's 1, so a Secret is never more likely than a Mythic
+	RarestGrowth = 0.2, -- for power above 1. Below 1 it's 1, so a Secret is never more likely than the rarest step
 
 	-- The Forgotten ones get likelier all the way down, with every rod. What the region needs doesn't count for them.
 	-- Their Chance in Fish is at the very top, with NormalLuck. Keep them rarer than a Secret, also with the first rod in the last region.
@@ -486,10 +489,12 @@ GameConfig.Anchors = {
 GameConfig.Backpack = {
 	HotbarSlots = 10, -- slot 1 is always the rod
 	MinSecondsBetweenActions = 0.05,
-	HeldSize = 3.5, -- studs, the longest side of a fish in a player's hand, if it's HeldFrom studs long in a pond
+	HeldOverhead = 12, -- studs. A fish at least this long in a pond is just as big over the player's head, held up with both arms
+	HeldSize = 3.5, -- studs, the longest side of a smaller fish, in the hand, if it's HeldFrom studs long in a pond
 	HeldFrom = 8,
 	HeldGrowth = 0.5, -- how much bigger fish grow in the hand too. 0 is not at all, 1 is just as much
-	HeldRise = 0.2, -- how far the middle of the fish is above the hand, as a share of its height
+	HeldGap = 0.15, -- studs between a player's head and the fish over it
+	HeldRise = 0.2, -- in the hand: how far the middle of the fish is above the hand, as a share of its height
 	HeldForward = 0.1, -- and in front of it, as a share of its length
 	HeldLabelGap = 0.3, -- studs between the fish in a hand and the text over it
 	DragDistance = 8, -- pixels to move before a press becomes a drag
@@ -553,7 +558,8 @@ GameConfig.FishSize = {
 
 -- How long a normal sized fish is in a pond, in studs. Rarer and deeper is bigger.
 GameConfig.PondSize = {
-	ByRarity = { Common = 8, Uncommon = 9, Rare = 10.5, Epic = 12, Legendary = 14, Mythic = 16, Secret = 18 } :: { [string]: number },
+	BySteps = { 8, 9, 10.5, 12, 14, 16 }, -- from the most common rarity of a region to its rarest
+	Secret = 18,
 	RegionGrowth = 1.08, -- times bigger for every region deeper
 	Max = 60, -- also for the biggest sizes. A pond is 84 studs wide
 }
@@ -618,18 +624,18 @@ GameConfig.WeatherSky = {
 	FallHeight = 34, -- above the camera
 	HitEvery = 0.11,
 	BoltScale = 3,
-	FlashBrightness = 0.22,
+	FlashBrightness = 0.1,
 	FlashTime = 0.5,
 	SoundSpeed = 260, -- studs a second, so thunder from far away comes later
 	StarSize = 7,
 	StarTime = 1.3,
 	Cloud = { MinWide = 90, MaxWide = 160, MinRadius = 170, MaxRadius = 380, MinHeight = 95, MaxHeight = 150, Speed = 0.6 }, -- Speed is degrees a second around the island
 	Kinds = {
-		Rain = { Brightness = -0.05, Saturation = -0.2, Density = 0.32, Haze = 1.8, Clouds = 14, Wind = 1.2, Falls = "RainFall", Hits = "RainHit", Amount = 1, MomentEvery = 0, Sound = "RainLoop", Volume = 0.5 },
-		Wind = { Brightness = 0, Saturation = 0, Density = 0.22, Haze = 0.3, Clouds = 9, Wind = 3, Falls = "WindFall", MomentEvery = 0.9, Sound = "WindLoop", Volume = 0.6 },
-		Snow = { Brightness = 0.02, Saturation = -0.15, Density = 0.32, Haze = 1.8, Clouds = 12, Wind = 0.7, Falls = "SnowFall", MomentEvery = 0, Sound = "WindLoop", Volume = 0.2 },
-		Thunder = { Brightness = -0.04, Saturation = -0.25, Density = 0.36, Haze = 2.4, Clouds = 18, Wind = 2, Falls = "RainFall", Hits = "RainHit", Amount = 1.6, MomentEvery = 6, Sound = "RainLoop", Volume = 0.75 },
-		Stars = { Brightness = -0.1, Saturation = 0, Density = 0.3, Haze = 1.2, Clouds = 5, Wind = 0.8, Falls = "StarFall", MomentEvery = 1.6 },
+		Rain = { Brightness = 0, Saturation = -0.03, Density = 0.23, Haze = 0.4, Clouds = 9, Wind = 1.2, Falls = "RainFall", Hits = "RainHit", Amount = 0.3, MomentEvery = 0, Sound = "RainLoop", Volume = 0.4 },
+		Wind = { Brightness = 0, Saturation = 0, Density = 0.22, Haze = 0.2, Clouds = 7, Wind = 2.5, Falls = "WindFall", Amount = 0.7, MomentEvery = 1.6, Sound = "WindLoop", Volume = 0.5 },
+		Snow = { Brightness = 0.01, Saturation = -0.03, Density = 0.23, Haze = 0.5, Clouds = 9, Wind = 0.7, Falls = "SnowFall", Amount = 0.7, MomentEvery = 0, Sound = "WindLoop", Volume = 0.2 },
+		Thunder = { Brightness = -0.01, Saturation = -0.05, Density = 0.26, Haze = 0.7, Clouds = 12, Wind = 1.8, Falls = "RainFall", Hits = "RainHit", Amount = 0.45, MomentEvery = 9, Sound = "RainLoop", Volume = 0.55 },
+		Stars = { Brightness = -0.03, Saturation = 0, Density = 0.25, Haze = 0.5, Clouds = 5, Wind = 0.8, Falls = "StarFall", MomentEvery = 2 },
 	} :: { [string]: SkyLook },
 }
 
@@ -711,7 +717,8 @@ GameConfig.Offline = {
 
 -- Doubloons per second for a fish in a pond. Each region deeper earns more.
 GameConfig.Income = {
-	ByRarity = { Common = 2, Uncommon = 5, Rare = 14, Epic = 40, Legendary = 130, Mythic = 500, Secret = 3000 } :: { [string]: number },
+	BySteps = { 2, 5, 14, 40, 130, 500 }, -- from the most common rarity of a region to its rarest
+	Secret = 3000,
 	RegionMultiplier = 3,
 }
 
@@ -777,16 +784,25 @@ GameConfig.Index = {
 	ShowRarity = true, -- false hides the rarity names and colors
 }
 
+-- From the most common to the rarest. Secret and Forgotten are above all of these, and have their own rules.
+GameConfig.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Ascended", "Divine", "Celestial", "Eternal", "Secret", "Forgotten" }
+
+-- The six rarities of a region, from its most common one.
+local function steps(first: string): { string }
+	local from = table.find(GameConfig.RarityOrder, first) :: number
+	return table.move(GameConfig.RarityOrder, from, from + 5, 1, {})
+end
+
 -- Top to bottom. Every region has a layer with its own scenery in Workspace.Map.FishingLayers.
 GameConfig.Regions = {
-	{ Name = "Coral Reef", Layer = "1_CoralReef", StartDepth = 0, Room = 40, Water = Palette.Water.CoralReef, LuckNeeded = 3, TrainingNeeded = 60 },
-	{ Name = "Kelp Forest", Layer = "2_KelpForest", StartDepth = 50, Room = 42, Water = Palette.Water.KelpForest, LuckNeeded = 7, TrainingNeeded = 270 },
-	{ Name = "Sunken City", Layer = "3_SunkenCity", StartDepth = 150, Room = 46, Water = Palette.Water.SunkenCity, LuckNeeded = 15, TrainingNeeded = 1800 },
-	{ Name = "Midnight Zone", Layer = "4_MidnightZone", StartDepth = 400, Room = 50, Water = Palette.Water.MidnightZone, LuckNeeded = 30, TrainingNeeded = 13e3 },
-	{ Name = "The Abyss", Layer = "5_TheAbyss", StartDepth = 800, Room = 56, Water = Palette.Water.TheAbyss, LuckNeeded = 65, TrainingNeeded = 100e3 },
-	{ Name = "Volcanic Trench", Layer = "6_VolcanicTrench", StartDepth = 1500, Room = 64, Water = Palette.Water.VolcanicTrench, LuckNeeded = 130, TrainingNeeded = 580e3 },
-	{ Name = "The Void", Layer = "7_TheVoid", StartDepth = 3000, Room = 72, Water = Palette.Water.TheVoid, LuckNeeded = 280, TrainingNeeded = 4.6e6 },
-	{ Name = "Unknown", Layer = "8_Unknown", StartDepth = 5000, Room = 84, Water = Palette.Water.Unknown, LuckNeeded = 600, TrainingNeeded = 38e6 },
+	{ Name = "Coral Reef", Layer = "1_CoralReef", StartDepth = 0, Room = 40, Water = Palette.Water.CoralReef, LuckNeeded = 3, TrainingNeeded = 60, Rarities = steps("Common") },
+	{ Name = "Kelp Forest", Layer = "2_KelpForest", StartDepth = 50, Room = 42, Water = Palette.Water.KelpForest, LuckNeeded = 7, TrainingNeeded = 270, Rarities = steps("Common") },
+	{ Name = "Sunken City", Layer = "3_SunkenCity", StartDepth = 150, Room = 46, Water = Palette.Water.SunkenCity, LuckNeeded = 15, TrainingNeeded = 1800, Rarities = steps("Uncommon") },
+	{ Name = "Midnight Zone", Layer = "4_MidnightZone", StartDepth = 400, Room = 50, Water = Palette.Water.MidnightZone, LuckNeeded = 30, TrainingNeeded = 13e3, Rarities = steps("Rare") },
+	{ Name = "The Abyss", Layer = "5_TheAbyss", StartDepth = 800, Room = 56, Water = Palette.Water.TheAbyss, LuckNeeded = 65, TrainingNeeded = 100e3, Rarities = steps("Epic") },
+	{ Name = "Volcanic Trench", Layer = "6_VolcanicTrench", StartDepth = 1500, Room = 64, Water = Palette.Water.VolcanicTrench, LuckNeeded = 130, TrainingNeeded = 580e3, Rarities = steps("Legendary") },
+	{ Name = "The Void", Layer = "7_TheVoid", StartDepth = 3000, Room = 72, Water = Palette.Water.TheVoid, LuckNeeded = 280, TrainingNeeded = 4.6e6, Rarities = steps("Legendary") },
+	{ Name = "Unknown", Layer = "8_Unknown", StartDepth = 5000, Room = 84, Water = Palette.Water.Unknown, LuckNeeded = 600, TrainingNeeded = 38e6, Rarities = steps("Legendary") },
 } :: { Region }
 
 -- The light and mood of each region, in the same order as Regions. Only for looks.
@@ -848,70 +864,70 @@ GameConfig.Fish = {
 	Sawgrass = { Name = "Sawgrass", Region = 2, Rarity = "Mythic", Pond = { Sink = 0.2 } },
 
 	-- Sunken City
-	Gilt = { Name = "Gilt", Region = 3, Rarity = "Common", Pond = { Sink = 0.2 } },
-	Compass = { Name = "Compass", Region = 3, Rarity = "Common", Pond = { Sink = 0.2 } },
-	UrchinKing = { Name = "Urchin King", Region = 3, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
-	Lockpick = { Name = "Lockpick", Region = 3, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
-	Relic = { Name = "Relic", Region = 3, Rarity = "Rare", Pond = { Sink = 0.2 } },
-	Cathedral = { Name = "Cathedral", Region = 3, Rarity = "Rare", Pond = { Sink = 0.2 } },
-	Gargoyle = { Name = "Gargoyle", Region = 3, Rarity = "Epic", Pond = { Sink = 0.2 } },
-	Chariot = { Name = "Chariot", Region = 3, Rarity = "Legendary", Pond = { Sink = 0.2 } },
-	Vaultkeeper = { Name = "Vaultkeeper", Region = 3, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Gilt = { Name = "Gilt", Region = 3, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	Compass = { Name = "Compass", Region = 3, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
+	UrchinKing = { Name = "Urchin King", Region = 3, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Lockpick = { Name = "Lockpick", Region = 3, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Relic = { Name = "Relic", Region = 3, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	Cathedral = { Name = "Cathedral", Region = 3, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	Gargoyle = { Name = "Gargoyle", Region = 3, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Chariot = { Name = "Chariot", Region = 3, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Vaultkeeper = { Name = "Vaultkeeper", Region = 3, Rarity = "Ascended", Pond = { Sink = 0.2 } },
 
 	-- Midnight Zone
-	Dome = { Name = "Dome", Region = 4, Rarity = "Common", Pond = { Sink = 0.2 } },
-	SugarMoon = { Name = "Sugar Moon", Region = 4, Rarity = "Common", Pond = { Sink = 0.2 } },
-	Velvet = { Name = "Velvet", Region = 4, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
-	Strobe = { Name = "Strobe", Region = 4, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
-	Chandelier = { Name = "Chandelier", Region = 4, Rarity = "Rare", Pond = { Sink = 0.2 } },
-	Shroud = { Name = "Shroud", Region = 4, Rarity = "Rare", Pond = { Sink = 0.2 } },
-	Lanternjaw = { Name = "Lanternjaw", Region = 4, Rarity = "Epic", Pond = { Sink = 0.2 } },
-	NightNurse = { Name = "Night Nurse", Region = 4, Rarity = "Legendary", Pond = { Sink = 0.2 } },
-	ThimbleKraken = { Name = "Thimble Kraken", Region = 4, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Dome = { Name = "Dome", Region = 4, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	SugarMoon = { Name = "Sugar Moon", Region = 4, Rarity = "Rare", Pond = { Sink = 0.2 } },
+	Velvet = { Name = "Velvet", Region = 4, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	Strobe = { Name = "Strobe", Region = 4, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	Chandelier = { Name = "Chandelier", Region = 4, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Shroud = { Name = "Shroud", Region = 4, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Lanternjaw = { Name = "Lanternjaw", Region = 4, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	NightNurse = { Name = "Night Nurse", Region = 4, Rarity = "Ascended", Pond = { Sink = 0.2 } },
+	ThimbleKraken = { Name = "Thimble Kraken", Region = 4, Rarity = "Divine", Pond = { Sink = 0.2 } },
 
 	-- The Abyss
-	Pillbox = { Name = "Pillbox", Region = 5, Rarity = "Common", Pond = { Sink = 0.2 } },
-	Lance = { Name = "Lance", Region = 5, Rarity = "Common", Pond = { Sink = 0.2 } },
-	Rustwalker = { Name = "Rustwalker", Region = 5, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
-	Chisel = { Name = "Chisel", Region = 5, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
-	Harpsong = { Name = "Harpsong", Region = 5, Rarity = "Rare", Pond = { Sink = 0.2 } },
-	Sickle = { Name = "Sickle", Region = 5, Rarity = "Rare", Pond = { Sink = 0.2 } },
-	Ripper = { Name = "Ripper", Region = 5, Rarity = "Epic", Pond = { Sink = 0.2 } },
-	Undertow = { Name = "Undertow", Region = 5, Rarity = "Legendary", Pond = { Sink = 0.2 } },
-	WidowKraken = { Name = "Widow Kraken", Region = 5, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Pillbox = { Name = "Pillbox", Region = 5, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	Lance = { Name = "Lance", Region = 5, Rarity = "Epic", Pond = { Sink = 0.2 } },
+	Rustwalker = { Name = "Rustwalker", Region = 5, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Chisel = { Name = "Chisel", Region = 5, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Harpsong = { Name = "Harpsong", Region = 5, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Sickle = { Name = "Sickle", Region = 5, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Ripper = { Name = "Ripper", Region = 5, Rarity = "Ascended", Pond = { Sink = 0.2 } },
+	Undertow = { Name = "Undertow", Region = 5, Rarity = "Divine", Pond = { Sink = 0.2 } },
+	WidowKraken = { Name = "Widow Kraken", Region = 5, Rarity = "Celestial", Pond = { Sink = 0.2 } },
 
 	-- Volcanic Trench
-	Matchstick = { Name = "Matchstick", Region = 6, Rarity = "Common", Pond = { Sink = 0.2 } },
-	Bellows = { Name = "Bellows", Region = 6, Rarity = "Common", Pond = { Sink = 0.2 } },
-	Kiln = { Name = "Kiln", Region = 6, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
-	Boiler = { Name = "Boiler", Region = 6, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
-	Tongs = { Name = "Tongs", Region = 6, Rarity = "Rare", Pond = { Sink = 0.2 } },
-	Cinderback = { Name = "Cinderback", Region = 6, Rarity = "Rare", Pond = { Sink = 0.2 } },
-	Furnace = { Name = "Furnace", Region = 6, Rarity = "Epic", Pond = { Sink = 0.2 } },
-	BrassMakara = { Name = "Brass Makara", Region = 6, Rarity = "Legendary", Pond = { Sink = 0.2 } },
-	PyreDrake = { Name = "Pyre Drake", Region = 6, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Matchstick = { Name = "Matchstick", Region = 6, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Bellows = { Name = "Bellows", Region = 6, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Kiln = { Name = "Kiln", Region = 6, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Boiler = { Name = "Boiler", Region = 6, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Tongs = { Name = "Tongs", Region = 6, Rarity = "Ascended", Pond = { Sink = 0.2 } },
+	Cinderback = { Name = "Cinderback", Region = 6, Rarity = "Ascended", Pond = { Sink = 0.2 } },
+	Furnace = { Name = "Furnace", Region = 6, Rarity = "Divine", Pond = { Sink = 0.2 } },
+	BrassMakara = { Name = "Brass Makara", Region = 6, Rarity = "Celestial", Pond = { Sink = 0.2 } },
+	PyreDrake = { Name = "Pyre Drake", Region = 6, Rarity = "Eternal", Pond = { Sink = 0.2 } },
 
 	-- The Void
-	Glitch = { Name = "Glitch", Region = 7, Rarity = "Common", Pond = { Sink = 0.2 } },
-	Parasol = { Name = "Parasol", Region = 7, Rarity = "Common", Pond = { Sink = 0.2 } },
-	Monolith = { Name = "Monolith", Region = 7, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
-	Veilwing = { Name = "Veilwing", Region = 7, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
-	Hollow = { Name = "Hollow", Region = 7, Rarity = "Rare", Pond = { Sink = 0.2 } },
-	StarChain = { Name = "Star Chain", Region = 7, Rarity = "Rare", Pond = { Sink = 0.2 } },
-	Charybdis = { Name = "Charybdis", Region = 7, Rarity = "Epic", Pond = { Sink = 0.2 } },
-	EclipseKraken = { Name = "Eclipse Kraken", Region = 7, Rarity = "Legendary", Pond = { Sink = 0.2 } },
-	GlassWyrm = { Name = "Glass Wyrm", Region = 7, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Glitch = { Name = "Glitch", Region = 7, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Parasol = { Name = "Parasol", Region = 7, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Monolith = { Name = "Monolith", Region = 7, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Veilwing = { Name = "Veilwing", Region = 7, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Hollow = { Name = "Hollow", Region = 7, Rarity = "Ascended", Pond = { Sink = 0.2 } },
+	StarChain = { Name = "Star Chain", Region = 7, Rarity = "Ascended", Pond = { Sink = 0.2 } },
+	Charybdis = { Name = "Charybdis", Region = 7, Rarity = "Divine", Pond = { Sink = 0.2 } },
+	EclipseKraken = { Name = "Eclipse Kraken", Region = 7, Rarity = "Celestial", Pond = { Sink = 0.2 } },
+	GlassWyrm = { Name = "Glass Wyrm", Region = 7, Rarity = "Eternal", Pond = { Sink = 0.2 } },
 
 	-- Unknown
-	Tollkeeper = { Name = "Tollkeeper", Region = 8, Rarity = "Common", Pond = { Sink = 0.2 } },
-	BoneChoir = { Name = "Bone Choir", Region = 8, Rarity = "Common", Pond = { Sink = 0.2 } },
-	Cataclysm = { Name = "Cataclysm", Region = 8, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
-	Scylla = { Name = "Scylla", Region = 8, Rarity = "Uncommon", Pond = { Sink = 0.2 } },
-	Worldcoil = { Name = "Worldcoil", Region = 8, Rarity = "Rare", Pond = { Sink = 0.2 } },
-	IslandKraken = { Name = "Island Kraken", Region = 8, Rarity = "Rare", Pond = { Sink = 0.2 } },
-	TheDeepOne = { Name = "The Deep One", Region = 8, Rarity = "Epic", Pond = { Sink = 0.2 } },
-	TideEmperor = { Name = "Tide Emperor", Region = 8, Rarity = "Legendary", Pond = { Sink = 0.2 } },
-	Endless = { Name = "Endless", Region = 8, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Tollkeeper = { Name = "Tollkeeper", Region = 8, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	BoneChoir = { Name = "Bone Choir", Region = 8, Rarity = "Legendary", Pond = { Sink = 0.2 } },
+	Cataclysm = { Name = "Cataclysm", Region = 8, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Scylla = { Name = "Scylla", Region = 8, Rarity = "Mythic", Pond = { Sink = 0.2 } },
+	Worldcoil = { Name = "Worldcoil", Region = 8, Rarity = "Ascended", Pond = { Sink = 0.2 } },
+	IslandKraken = { Name = "Island Kraken", Region = 8, Rarity = "Ascended", Pond = { Sink = 0.2 } },
+	TheDeepOne = { Name = "The Deep One", Region = 8, Rarity = "Divine", Pond = { Sink = 0.2 } },
+	TideEmperor = { Name = "Tide Emperor", Region = 8, Rarity = "Celestial", Pond = { Sink = 0.2 } },
+	Endless = { Name = "Endless", Region = 8, Rarity = "Eternal", Pond = { Sink = 0.2 } },
 
 	-- Secret. Those in one region share its chance.
 	ReefRoyal = { Name = "Reef Royal", Region = 1, Rarity = "Secret", Pond = { Sink = 0.2 } },

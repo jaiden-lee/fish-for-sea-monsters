@@ -227,7 +227,8 @@ local function throwLine()
 		skipped = false
 		state = "Showing"
 		hideLines()
-		local around = CatchShow.play(cutscene, result.FishId, fish.Rarity, shadow, glow, math.max(size.X, size.Y, size.Z), showCaption, function()
+		local pace = GameConfig.CatchShow.StepSpeed[FishTraits.step(result.FishId) or 0] or 1
+		local around = CatchShow.play(cutscene, result.FishId, fish.Rarity, shadow, glow, math.max(size.X, size.Y, size.Z), pace, showCaption, function()
 			return skipped
 		end)
 		state = "Casting"
@@ -244,9 +245,9 @@ local function leaveWithCatch()
 	Sfx.play("Click")
 	sequence = task.spawn(function()
 		fadeFlash(0, 1, GameConfig.Fishing.FlashTime)
-		Sfx.moment("Surface")
 		player:SetAttribute("NewCatch", caughtId) -- BackpackController puts it in their hand
 		stopFishing()
+		Sfx.moment("Surface") -- after stopFishing, which fades out everything that plays
 		fadeFlash(1, 0, GameConfig.CatchReveal.ClearTime)
 	end)
 end
@@ -307,6 +308,8 @@ RunService.PreRender:Connect(function()
 		elseif not mustStepOff and humanoid.FloorMaterial ~= Enum.Material.Air then
 			startAiming()
 		end
+	elseif state == "Aiming" and root and not FishingMath.isInAnyZone(zones, (root :: BasePart).Position, GameConfig.Fishing.ZoneTolerance) then
+		stopFishing() -- a teleport took them away
 	elseif state == "Aiming" then
 		-- Up and down at a steady speed.
 		local phase = ((os.clock() - aimStarted) / GameConfig.Fishing.MeterSweepTime) % 2

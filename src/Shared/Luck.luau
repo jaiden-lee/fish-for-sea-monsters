@@ -51,21 +51,21 @@ function Luck.forgottenBoost(luck: number, depth: number): number
 	return (luck / settings.NormalLuck) ^ settings.LuckGrowth * settings.DeepestBoost ^ deep
 end
 
--- The rarity of a catch that isn't Secret or Forgotten.
-function Luck.rollRarity(power: number): string
-	local steps = GameConfig.CatchChance.ByPower
+-- Which of the six steps of its region a catch is, if it isn't Secret or Forgotten. 1 is the most common.
+function Luck.rollStep(power: number): number
+	local steps = GameConfig.CatchChance.BySteps
 	local total = 0
 	for _, step in steps do
 		total += step.Weight * power ^ step.Growth
 	end
 	local roll = random:NextNumber() * total
-	for _, step in steps do
+	for index, step in steps do
 		roll -= step.Weight * power ^ step.Growth
 		if roll < 0 then
-			return step.Rarity
+			return index
 		end
 	end
-	return "Common"
+	return 1
 end
 
 -- The deepest region where the rod's average luck is enough for the normal chances at its top.

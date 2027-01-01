@@ -17,10 +17,12 @@ local FISH_TAG = "HeldFish" -- HeldLabel shows text over every Tool with this ta
 local lastAction: { [Player]: number } = {}
 
 -- A Tool, because Roblox then does the arm pose and shows it to other players.
-local function buildTool(player: Player): Tool?
+-- A big fish is as big as in the pond and held up over the head, and HeldPose in src/Client raises both arms. Smaller ones are in the hand.
+local function buildTool(player: Player, character: Model): Tool?
 	local held = Inventory.folderOf(player):GetAttribute("Held")
 	local model: Model
 	local offset: CFrame
+	local holder: BasePart? = nil -- a big fish is fixed to the body, and everything else to the hand
 	local isRod = held == Inventory.ROD
 	local tool = Instance.new("Tool")
 	tool.Name = TOOL_NAME
@@ -39,20 +41,38 @@ local function buildTool(player: Player): Tool?
 			return nil
 		end
 		model = made
-		-- For the text over it: what FishTraits.of reads, and how high the fish reaches above the hand.
+		-- For the text over it: what FishTraits.of reads, and how high the fish reaches above the body or hand that holds it.
 		tool:SetAttribute("FishId", fishId)
 		tool:SetAttribute("Size", fishSize)
 		tool:SetAttribute("Mutation", mutation)
 		tool:SetAttribute("Weather", weather)
 		CollectionService:AddTag(tool, FISH_TAG)
+		local spot = GameConfig.Backpack
 		local size = model:GetExtentsSize()
-		local longest = FishModel.heldLength(fishId, fishSize)
+		local longest = FishModel.pondLength(fishId, fishSize)
+		local overhead = longest >= spot.HeldOverhead
+		if not overhead then
+			longest = spot.HeldSize * (longest / spot.HeldFrom) ^ spot.HeldGrowth
+		end
 		local scale = longest / math.max(size.X, size.Y, size.Z)
 		model:ScaleTo(model:GetScale() * scale)
-		local spot = GameConfig.Backpack
-		offset = CFrame.new(0, size.Y * scale * spot.HeldRise, -size.Z * scale * spot.HeldForward)
+		local top: number
+		if overhead then
+			local root, head = character:FindFirstChild("HumanoidRootPart") :: BasePart?, character:FindFirstChild("Head") :: BasePart?
+			if not root or not head then
+				return nil
+			end
+			holder = root
+			local low = root.CFrame:PointToObjectSpace(head.Position).Y + head.Size.Y / 2 + spot.HeldGap
+			offset = CFrame.new(0, low + size.Y * scale / 2, 0) * CFrame.Angles(0, -math.pi / 2, 0) -- sideways, so everyone sees all of it
+			top = low + size.Y * scale
+		else
+			offset = CFrame.new(0, size.Y * scale * spot.HeldRise, -size.Z * scale * spot.HeldForward)
+			top = size.Y * scale * (0.5 + spot.HeldRise)
+		end
 		local cloud = if GameConfig.WeatherMutations[weather] then longest * GameConfig.FishAuras.LabelRise else 0
-		tool:SetAttribute("Top", size.Y * scale * (0.5 + spot.HeldRise) + cloud)
+		tool:SetAttribute("Top", top + cloud)
+		tool:SetAttribute("Overhead", overhead)
 	end
 
 	local handle = Instance.new("Part")
@@ -65,7 +85,10 @@ local function buildTool(player: Player): Tool?
 	handle.Massless = true
 	handle.Parent = tool
 
-	model:PivotTo(handle.CFrame * offset)
+	local base = holder or handle
+	-- From the middle of the model, which isn't always its pivot.
+	local middle = if not isRod then model:GetBoundingBox():ToObjectSpace(model:GetPivot()) else CFrame.identity
+	model:PivotTo(base.CFrame * offset * middle)
 	for _, part in model:GetDescendants() do
 		-- A rod has its own joints, so its reel can turn. Only its body is held.
 		if part:IsA("BasePart") and (not isRod or part == model.PrimaryPart) then
@@ -74,8 +97,9 @@ local function buildTool(player: Player): Tool?
 			part.CanQuery = false
 			part.CanTouch = false
 			part.Massless = true
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = handle
+			local weld = Instance.new("Weld")
+			weld.C0 = base.CFrame:ToObjectSpace(part.CFrame)
+			weld.Part0 = base
 			weld.Part1 = part
 			weld.Parent = part
 		end
@@ -98,7 +122,7 @@ local function refreshHeld(player: Player)
 		end
 	end
 	if humanoid.Health > 0 then
-		local tool = buildTool(player)
+		local tool = buildTool(player, character)
 		if tool then
 			humanoid:EquipTool(tool)
 		end

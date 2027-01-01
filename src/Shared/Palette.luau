@@ -48,6 +48,10 @@ Palette.Rarity = {
 	Legendary = hex("#FFC233"),
 	Mythic = hex("#FF5F57"),
 	-- Proposed
+	Ascended = hex("#FF8A2B"),
+	Divine = hex("#FFF0A6"),
+	Celestial = hex("#7C86FF"),
+	Eternal = hex("#C4FF45"),
 	Secret = hex("#2EF2D0"),
 	Forgotten = hex("#FF4FA8"),
 } :: { [string]: Color3 }
@@ -70,11 +74,11 @@ Palette.Mutation = {
 
 -- What each weather does to the light: Tint covers the whole picture, Sky is the color far away, and Cloud the clouds.
 Palette.Weather = {
-	Rain = { Tint = hex("#CFDDF2"), Sky = hex("#8FB4D6"), Cloud = hex("#8FA3BF") },
+	Rain = { Tint = hex("#F0F6FF"), Sky = hex("#BFE4FA"), Cloud = hex("#CFDFF0") },
 	Wind = { Tint = hex("#F2FBEF"), Sky = hex("#CDEFE6"), Cloud = hex("#F2FBFF") },
-	Snow = { Tint = hex("#E6F1FF"), Sky = hex("#DDEBFA"), Cloud = hex("#DCE8F5") },
-	Thunder = { Tint = hex("#A9B2DC"), Sky = hex("#5B6796"), Cloud = hex("#4A5480") },
-	Stars = { Tint = hex("#B79CF0"), Sky = hex("#7A5BC4"), Cloud = hex("#8E74D6") },
+	Snow = { Tint = hex("#F2F8FF"), Sky = hex("#DDEBFA"), Cloud = hex("#DCE8F5") },
+	Thunder = { Tint = hex("#DDE2F8"), Sky = hex("#A3B4E0"), Cloud = hex("#8C99C8") },
+	Stars = { Tint = hex("#E0D2FF"), Sky = hex("#B49CF0"), Cloud = hex("#B8A4F0") },
 }
 
 Palette.World = {

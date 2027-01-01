@@ -101,10 +101,6 @@ end
 
 -- Built the first time it opens, because every picture is a small 3D view.
 local function build()
-	local function worth(fishId: string): number -- puts the rarities in order
-		local fish = GameConfig.Fish[fishId]
-		return fish.Income or GameConfig.Income.ByRarity[fish.Rarity]
-	end
 	for index = 1, #GameConfig.Regions + 1 do
 		local region = GameConfig.Regions[index]
 		local fishIds = {}
@@ -117,7 +113,7 @@ local function build()
 			continue
 		end
 		table.sort(fishIds, function(a, b)
-			local incomeA, incomeB = worth(a), worth(b)
+			local incomeA, incomeB = FishTraits.baseIncome(a), FishTraits.baseIncome(b)
 			return if incomeA == incomeB then a < b else incomeA < incomeB
 		end)
 
@@ -158,6 +154,7 @@ local function setOpen(open: boolean)
 		player:SetAttribute("OpenShop", "")
 	end
 	UiStyle.setOpen(gui, open)
+	player:SetAttribute("IndexOpen", open) -- the region panel closes
 end
 
 openButton.Activated:Connect(function()

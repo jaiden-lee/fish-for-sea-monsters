@@ -51,7 +51,7 @@ local function refresh()
 	end
 	details.Fish.Text = `Catch {table.concat(names, " and ")} fish`
 	details.Earns.Text = `They earn x{GameConfig.WeatherMutations[kind.Mutation].Income}`
-	if justStarted then
+	if justStarted and gui.Enabled then -- not in the middle of a cutscene
 		UiStyle.pop(root, settings.StartPop)
 		Sfx.play("Notice")
 	end

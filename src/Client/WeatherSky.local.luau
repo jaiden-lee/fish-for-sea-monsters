@@ -192,7 +192,7 @@ local function start(kind: string)
 		fall = part
 		falling = Vfx.start(look.Falls, part, { Amount = look.Amount })
 	end
-	local sound = if look.Sound then Sfx.loop(look.Sound, folder) else nil
+	local sound = if look.Sound then Sfx.loop(look.Sound, script) else nil
 	if sound then
 		sound.Volume = 0
 	end
@@ -243,7 +243,8 @@ RunService.PreRender:Connect(function(dt)
 	local camera = Workspace.CurrentCamera :: Camera
 	grade.Parent = camera
 	local at = camera.CFrame.Position
-	local isAbove = at.Y > middle.Y - settings.UnderWater and ((at - middle) * Vector3.new(1, 0, 1)).Magnitude < settings.ShowDistance
+	-- Secret and other rare catches show in an empty place high up. There is no weather there either.
+	local isAbove = at.Y > middle.Y - settings.UnderWater and at.Y < middle.Y + settings.ShowDistance and ((at - middle) * Vector3.new(1, 0, 1)).Magnitude < settings.ShowDistance
 	if isAbove ~= shown then
 		shown = isAbove
 		folder.Parent = if shown then Workspace else nil

@@ -12,6 +12,7 @@ export type Sound = {
 	Low: number?, -- Hz. Takes out everything higher, so it sounds softer
 	From: number?, -- seconds. Skips silence at the start
 	To: number?, -- seconds. Stops, or loops, here
+	Fade: number?, -- seconds. The end gets softer for this long, so it doesn't stop all at once
 }
 
 local Sounds = {}
@@ -28,6 +29,9 @@ Sounds.Music = {
 
 -- Many loud sounds at once never go over this, so they don't crackle. In decibels.
 Sounds.Loudest = -1
+
+-- Closing a cutscene fades everything that still plays for this long, in seconds.
+Sounds.LeaveFade = 1.4
 
 Sounds.Effects = {
 	-- Menus
@@ -90,7 +94,7 @@ Sounds.Effects = {
 	Clunk = { Id = 9125665221, Volume = 1.5, From = 0.13 }, -- heavy metal
 	Sweep = { Id = 9125357282, Volume = 0.9, From = 1 }, -- a big, airy whoosh
 	Surge = { Id = 9120607006, Volume = 0.8, From = 0.42 }, -- a wave rushes in
-	Geyser = { Id = 9120558177, Volume = 0.7, From = 0.65, To = 4.5 }, -- water shoots up
+	Geyser = { Id = 9120558177, Volume = 0.7, From = 0.65, To = 4.5, Fade = 1.8 }, -- water shoots up
 	Growl = { Id = 9125470377, Volume = 1.6, From = 0.05 },
 	Roar = { Id = 9120031442, Volume = 1 }, -- a lion with thunder
 	Blast = { Id = 9120704346, Volume = 0.8, From = 0.28 }, -- a deep explosion
@@ -101,10 +105,10 @@ Sounds.Effects = {
 	StarLand = { Id = 9119447936, Volume = 2.5, Speed = 1.3, From = 0.3 }, -- shimmering chimes
 
 	-- Showing the catch
-	CatchHit = { Id = 1835331298, Volume = 0.35, From = 0.08 }, -- Clobber Fest Hit: a huge, deep hit
-	Catch = { Id = 9040476898, Volume = 0.5 }, -- Early Bird: a short, happy tropical tune. Allison's pick
+	CatchHit = { Id = 1835331298, Volume = 0.35, From = 0.08, Fade = 2 }, -- Clobber Fest Hit: a huge, deep hit
+	Catch = { Id = 9040476898, Volume = 0.5, Fade = 0.7 }, -- Early Bird: a short, happy tropical tune. Allison's pick
 	LinePop = { Id = 9117848644, Volume = 0.35, From = 0.14 }, -- each line of text
-	CatchRare = { Id = 1836860398, Volume = 0.35 }, -- Winning Spirit: for the rarities below
+	CatchRare = { Id = 1836860398, Volume = 0.35, Fade = 1.5 }, -- Winning Spirit: for the rarities below
 } :: { [string]: Sound }
 
 -- Big moments are several sounds on top of each other: a deep one to feel, one with a clear start, and water.
@@ -163,10 +167,14 @@ Sounds.CatchExtras = {
 	Epic = { "CatchEpic" },
 	Legendary = { "CatchEpic" },
 	Mythic = { "CatchEpic", "CatchMythic" },
+	Ascended = { "CatchEpic", "CatchMythic" },
+	Divine = { "CatchEpic", "CatchMythic" },
+	Celestial = { "CatchEpic", "CatchMythic" },
+	Eternal = { "CatchEpic", "CatchMythic" },
 	Secret = { "CatchEpic", "CatchMythic" },
 	Forgotten = { "CatchEpic", "CatchMythic" },
 } :: { [string]: { string } }
 
-Sounds.RareCatches = { Epic = true, Legendary = true, Mythic = true, Secret = true, Forgotten = true } :: { [string]: boolean }
+Sounds.RareCatches = { Epic = true, Legendary = true, Mythic = true, Ascended = true, Divine = true, Celestial = true, Eternal = true, Secret = true, Forgotten = true } :: { [string]: boolean }
 
 return Sounds

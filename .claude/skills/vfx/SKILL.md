@@ -46,6 +46,7 @@ If the design doc doesn't have the moment, ask before adding it.
 - **Shrink to nothing.** End `Size` at 0 instead of only fading. See-through bits look muddy.
 - **Vary it.** Life, speed, size and spin are ranges, so no two bits are the same.
 - **Two or three colors:** one main color, `Pearl` or `Foam` for light, and one accent. All from `Palette.luau`.
+- **Weather is calm (asked for by Kai).** Few thin, see-through raindrops. Too many, or a dark grey picture, is too much at once.
 - **Glow is for rewards.** `Neon` and a high `Glow` everywhere makes nothing special.
 - **Rarer means another shape and timing,** not just more bits. See the `Catch…` effects: Common is one ring, Mythic breathes in first.
 - **Water looks like the map's water (asked for by Kai).** Water and foam meshes have its square studs and its blue, white and grey patches. Never plain and smooth, because that looks like the texture didn't load. See "How to give water its studs" below.

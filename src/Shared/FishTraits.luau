@@ -74,13 +74,24 @@ function FishTraits.modelScale(size: number): number
 	return size ^ GameConfig.FishSize.ModelGrowth
 end
 
+-- How rare it is in its region: 1 is the most common rarity there and 6 the rarest. nil for Secret and Forgotten.
+function FishTraits.step(fishId: string): number?
+	local fish = GameConfig.Fish[fishId]
+	return if fish.Region then table.find(GameConfig.Regions[fish.Region].Rarities, fish.Rarity) else nil
+end
+
+-- Doubloons per second without its size and mutations.
+function FishTraits.baseIncome(fishId: string): number
+	local fish, settings = GameConfig.Fish[fishId], GameConfig.Income
+	local step = FishTraits.step(fishId)
+	return fish.Income or (if step then settings.BySteps[step] else settings.Secret) * settings.RegionMultiplier ^ ((fish.Region or 1) - 1)
+end
+
 -- Doubloons per second.
 function FishTraits.income(fishId: string, size: number, mutation: string, weather: string): number
-	local fish = GameConfig.Fish[fishId]
 	local look = GameConfig.Mutations[mutation]
 	local sky = GameConfig.WeatherMutations[weather]
-	local base = fish.Income or GameConfig.Income.ByRarity[fish.Rarity] * GameConfig.Income.RegionMultiplier ^ ((fish.Region or 1) - 1)
-	local income = base
+	local income = FishTraits.baseIncome(fishId)
 		* size
 		* (if look then look.Income else 1)
 		* (if sky then sky.Income else 1)

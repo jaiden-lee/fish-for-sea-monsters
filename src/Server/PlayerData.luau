@@ -330,7 +330,9 @@ local function load(player: Player)
 	end)
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
-		player:Kick("You joined from somewhere else, so this game was saved and closed.")
+		player:Kick(if ProfileStore.IsClosing
+			then "This server is restarting. Your game is saved, please rejoin."
+			else "You joined from somewhere else, so this game was saved and closed.")
 	end)
 
 	if player.Parent ~= Players then

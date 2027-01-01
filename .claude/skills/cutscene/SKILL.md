@@ -25,7 +25,7 @@ Write this down before any code, with a time for each:
 5. **Settle:** everything slows down, and the fish is clear to see.
 
 - One idea per scene that you can say in a sentence: "small clams give a big one their pearls", "tentacles crush a crystal".
-- Rarer means another idea, place and rhythm, not only more bits. Epic is 2 to 3 seconds, Legendary 4, Mythic 5, Secret 6 to 7, Forgotten 8 to 9.
+- Rarer means another idea, place and rhythm, not only more bits. Epic is 2 to 3 seconds, Legendary 4, Mythic to Divine 5, Celestial 5 to 6, Eternal 6, Secret 6 to 7, Forgotten 8 to 9.
 - Don't show the rarity early, and never change what the server decided.
 - Check `GAME_DESIGN.md` for a reveal idea of that creature first.
 
@@ -126,7 +126,10 @@ An empty background makes a big moment feel small. The First Tide is the example
 
 - **Light rays showed their blunt ends.** Make them so long that they end outside the picture.
 
-- **Neon in a light color turns white.** For big things use `SmoothPlastic`, or mix the color with `Ink`.
+- **Neon in a light color turns white, and orange, gold or lime turn yellow.** Mix the color with `Ink` by 0.25 to 0.45, or use `SmoothPlastic` for big things.
+- **A beam of light hid the fish,** because even a faint cone is solid in front of it. Put it at `stage:behind(14)`.
+- **Flat meshes stood on their edge.** `Corona`, `RippleRing` and `OrbitRing` lie flat. Turn them with `turn(-90, 0, 0)` to face the camera. `RayFan` already does.
+- **A closed shape was shown from its side,** so nobody understood it. Look from the front while it's closed.
 - **A glowing ring covered the fish.** The camera was inside it. See `near` above.
 - **A dark fish in front of a dark sky** can't be seen. Give it some `heat`.
 - **You could see through the closed clam.** The halves met at one point and were moved apart so they wouldn't cross. Model halves with a straight hinge and rims that fit into each other, and put a light inside.

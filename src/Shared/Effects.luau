@@ -245,6 +245,56 @@ Effects.List = {
 		{ Light = 60, At = 0.4, Power = 7, Time = 1.1, Color = "Main" },
 	},
 
+	-- It rises: rings and a column of light go up, and the sparks keep climbing.
+	CatchAscended = {
+		{ Mesh = "ShockRing", From = { 0.5, 2, 0.5 }, To = { 4.6, 1, 4.6 }, Time = 0.8, Ease = Style.Quint, Color = "Main", Clear = WAVE, Neon = true },
+		{ Mesh = "OrbitRing", From = { 1, 1.5, 1 }, To = { 2.4, 1, 2.4 }, Time = 1.1, Rise = 9, Turn = 90, Color = "Main", Clear = { 0, 0.3, 1 }, Neon = true },
+		{ Mesh = "OrbitRing", At = 0.18, From = { 1, 1.5, 1 }, To = { 2, 1, 2 }, Time = 1.1, Rise = 9, Turn = -90, Color = BUTTER, Clear = { 0, 0.3, 1 }, Neon = true },
+		{ Mesh = "Helix", From = { 1.8, 0.3, 1.8 }, To = { 2.6, 2.6, 2.6 }, Time = 1.1, Turn = 175, Rise = -9, Color = "Main", Clear = { 0.1, 1 }, Neon = true },
+		{ Bits = "Flare", Count = 1, Life = { 0.35, 0.35 }, Size = { 6, 34, 24 }, Clear = { 0, 0.2, 1 }, Color = PEARL, Glow = 0.8, Forward = -4, Flash = true },
+		{ Bits = "Rays", Count = 3, Life = { 1.8, 2.3 }, Size = { 8, 52, 58 }, Clear = { 0.25, 0.5, 1 }, Angle = { 0, 360 }, Spin = { -24, 24 }, Color = "Main", Glow = 0.8, Forward = -8 },
+		{ Bits = "Streak", Count = 44, Life = { 0.5, 0.9 }, Size = { 6, 4, 0 }, Speed = { 45, 95 }, Spread = 70, Drag = 2.5, Along = true, Color = "Main", Glow = 0.5 },
+		{ Mesh = "Star", At = 0.05, Count = 20, Life = { 1, 1.9 }, Size = { 0.8, 3, 0 }, Vary = 0.4, Speed = { 20, 50 }, Spread = 120, Drag = 2, Gravity = -12, Spin = { -260, 260 }, Color = BUTTER, Neon = true },
+		{ Bits = "Ember", At = 0.1, Count = 36, Life = { 1.2, 2.6 }, Size = { 1.4, 1, 0 }, Vary = 0.5, Speed = { 8, 30 }, Spread = 180, Drag = 2, Gravity = -10, Color = "Main", ColorEnd = BUTTER, Glow = 0.6 },
+		{ Light = 60, Power = 6, Time = 1.1, Color = "Main" },
+	},
+	-- Soft and bright: a cross of light, slow rings, and feathers of light that float down.
+	CatchDivine = {
+		{ Bits = "Flare", Count = 1, Life = { 0.6, 0.6 }, Size = { 6, 46, 34 }, Clear = { 0, 0.2, 1 }, Color = PEARL, Glow = 0.8, Forward = -4, Flash = true },
+		{ Mesh = "RippleRing", From = { 0.4, 2, 0.4 }, To = { 5, 1, 5 }, Time = 1.2, Ease = Style.Quint, Color = "Main", Clear = WAVE, Neon = true },
+		{ Mesh = "RippleRing", At = 0.2, From = { 0.4, 2, 0.4 }, To = { 4.2, 1, 4.2 }, Time = 1.2, Ease = Style.Quint, Tilt = 30, Color = BUTTER, Clear = FAINT, Neon = true },
+		{ Mesh = "RippleRing", At = 0.4, From = { 0.4, 2, 0.4 }, To = { 3.6, 1, 3.6 }, Time = 1.2, Ease = Style.Quint, Tilt = -30, Color = PEARL, Clear = FAINT, Neon = true },
+		{ Bits = "Rays", Count = 4, Life = { 2.2, 3 }, Size = { 8, 56, 62 }, Clear = { 0.15, 0.45, 1 }, Angle = { 0, 360 }, Spin = { -16, 16 }, Color = "Main", Glow = 0.9, Forward = -8 },
+		{ Mesh = "SpeedLine", At = 0.05, Count = 22, Life = { 1.4, 2.6 }, Size = { 1, 3.4, 3, 0 }, Vary = 0.35, Speed = { 16, 38 }, Spread = 180, Drag = 2.6, Gravity = 5, Spin = { -90, 90 }, Color = PEARL, Neon = true },
+		{ Bits = "Sparkle", At = 0.1, Count = 44, Life = { 1.2, 2.8 }, Size = { 1.8, 1.3, 0 }, Radius = 5, Speed = { 6, 30 }, Spread = 180, Drag = 2, Gravity = 2, Spin = { -90, 90 }, Color = "Main", ColorEnd = PEARL, Glow = 0.7 },
+		{ Light = 60, Power = 7, Time = 1.5, Color = "Main" },
+	},
+	-- A new star: pulled in, then rings like orbits and stars that fly out far.
+	CatchCelestial = {
+		{ Bits = "Swirl", Count = 2, Life = { 0.3, 0.3 }, Size = { 34, 18, 2 }, Clear = { 0.6, 0.1, 0 }, Spin = { 380, 460 }, Color = "Main", Forward = -5 },
+		{ Mesh = "SpikeBurst", At = 0.25, From = { 0.6, 0.6, 0.6 }, To = { 4.6, 4.6, 4.6 }, Time = 0.45, Ease = Style.Quint, Turn = 50, Color = PEARL, Clear = { 0, 1 }, Neon = true, Flash = true },
+		{ Mesh = "OrbitRing", At = 0.25, From = { 0.4, 1.5, 0.4 }, To = { 3, 1, 3 }, Time = 1.2, Ease = Style.Quint, Tilt = 20, Turn = 120, Color = "Main", Clear = { 0, 0.3, 1 }, Neon = true },
+		{ Mesh = "OrbitRing", At = 0.35, From = { 0.4, 1.5, 0.4 }, To = { 4, 1, 4 }, Time = 1.3, Ease = Style.Quint, Tilt = -28, Turn = -120, Color = BUTTER, Clear = { 0, 0.3, 1 }, Neon = true },
+		{ Mesh = "RippleRing", At = 0.3, From = { 0.5, 1.5, 0.5 }, To = { 5.6, 1, 5.6 }, Time = 1.2, Ease = Style.Quint, Color = "Main", Clear = WAVE, Neon = true },
+		{ Bits = "Rays", At = 0.25, Count = 3, Life = { 2, 2.6 }, Size = { 8, 54, 60 }, Clear = { 0.2, 0.5, 1 }, Angle = { 0, 360 }, Spin = { -30, 30 }, Color = "Main", Glow = 0.8, Forward = -8 },
+		{ Mesh = "Star", At = 0.28, Count = 28, Life = { 1.1, 2.2 }, Size = { 0.6, 3.2, 0 }, Vary = 0.5, Speed = { 28, 68 }, Spread = 180, Drag = 1.9, Spin = { -280, 280 }, Color = PEARL, Neon = true },
+		{ Bits = "Sparkle", At = 0.3, Count = 44, Life = { 1.2, 3 }, Size = { 1.8, 1.2, 0 }, Radius = 8, Speed = { 4, 30 }, Spread = 180, Drag = 2, Color = "Main", ColorEnd = PEARL, Glow = 0.7 },
+		{ Light = 60, At = 0.25, Power = 7, Time = 1.3, Color = "Main" },
+	},
+	-- Three rings like ticks of a clock, each bigger, and splinters of time all around.
+	CatchEternal = {
+		{ Mesh = "SpikeBurst", From = { 0.6, 0.6, 0.6 }, To = { 4.8, 4.8, 4.8 }, Time = 0.45, Ease = Style.Quint, Turn = 60, Color = PEARL, Clear = { 0, 1 }, Neon = true, Flash = true },
+		{ Mesh = "ShockRing", From = { 0.4, 2, 0.4 }, To = { 3.4, 1, 3.4 }, Time = 0.8, Ease = Style.Quint, Color = "Main", Clear = WAVE, Neon = true },
+		{ Mesh = "ShockRing", At = 0.28, From = { 0.4, 2, 0.4 }, To = { 4.8, 1, 4.8 }, Time = 0.9, Ease = Style.Quint, Color = BUTTER, Clear = FAINT, Neon = true },
+		{ Mesh = "ShockRing", At = 0.56, From = { 0.4, 2, 0.4 }, To = { 6.2, 1, 6.2 }, Time = 1.1, Ease = Style.Quint, Color = "Main", Clear = WAVE, Neon = true },
+		{ Mesh = "ShardRing", At = 0.05, From = { 1.2, 0.2, 1.2 }, To = { 3.2, 2.2, 3.2 }, Time = 1, Ease = Style.Quint, Rise = -6, Color = "Main", Clear = { 0, 1 }, Extra = true },
+		{ Bits = "Rays", Count = 4, Life = { 2.2, 3 }, Size = { 8, 58, 64 }, Clear = { 0.15, 0.45, 1 }, Angle = { 0, 360 }, Spin = { -40, 40 }, Color = "Main", Glow = 0.8, Forward = -8 },
+		{ Mesh = "Shard", At = 0.05, Count = 24, Life = { 0.9, 1.8 }, Size = { 1, 3.4, 0 }, Vary = 0.4, Speed = { 28, 66 }, Spread = 180, Drag = 2, Along = true, Color = "Main", Neon = true },
+		{ Mesh = "Star", At = 0.28, Count = 20, Life = { 1.1, 2.2 }, Size = { 0.8, 3.2, 0 }, Vary = 0.4, Speed = { 24, 60 }, Spread = 180, Drag = 1.9, Spin = { -280, 280 }, Color = PEARL, Neon = true },
+		{ Bits = "Ember", At = 0.1, Count = 44, Life = { 1.3, 3 }, Size = { 1.4, 1, 0 }, Vary = 0.5, Speed = { 10, 42 }, Spread = 180, Drag = 1.9, Color = "Main", ColorEnd = PEARL, Glow = 0.6 },
+		{ Light = 60, Power = 8, Time = 1.5, Color = "Main" },
+	},
+
 	CatchSecret = {
 		{ Mesh = "SpikeBurst", From = { 0.6, 0.6, 0.6 }, To = { 5, 5, 5 }, Time = 0.45, Ease = Style.Quint, Turn = 60, Color = PEARL, Clear = { 0, 1 }, Neon = true, Flash = true },
 		{ Mesh = "OrbitRing", From = { 0.4, 2, 0.4 }, To = { 5, 1.5, 5 }, Time = 1.1, Ease = Style.Quint, Turn = 90, Color = "Main", Clear = { 0, 1 }, Neon = true },
@@ -273,7 +323,7 @@ Effects.List = {
 	-- Weather. The first four keep going, and fall out of a flat box above the camera. ------
 
 	RainFall = {
-		{ Bits = "Streak", Rate = 240, Life = { 0.55, 0.75 }, Size = { 2.6 }, Vary = 0.4, Clear = { 0.2, 0.1, 0.35 }, Speed = { -100, -84 }, Along = true, Color = RAIN:Lerp(FOAM, 0.6) },
+		{ Bits = "Streak", Rate = 240, Life = { 0.55, 0.75 }, Size = { 2.6 }, Vary = 0.4, Clear = { 0.5, 0.35, 0.6 }, Speed = { -92, -76 }, Along = true, Color = RAIN:Lerp(FOAM, 0.6) },
 	},
 	SnowFall = {
 		{ Bits = "Snowflake", Rate = 42, Life = { 6, 8 }, Size = { 0.6 }, Vary = 0.3, Clear = { 1, 0, 0, 0, 0.1, 1 }, Speed = { -8, -5 }, Spread = 12, Spin = { -50, 50 }, Color = FOAM, Glow = 0.2 },
@@ -288,7 +338,7 @@ Effects.List = {
 	-- A drop lands on the ground or the water.
 	RainHit = {
 		{ Bits = "Ring", Count = 1, Life = { 0.4, 0.55 }, Size = { 0.3, 1.8, 2.4 }, Clear = { 0.3, 0.5, 1 }, Speed = { 0.01, 0.01 }, Flat = true, Color = FOAM },
-		{ Bits = "Streak", Count = 3, Life = { 0.15, 0.28 }, Size = { 0.7, 0.4, 0 }, Speed = { 5, 10 }, Spread = 45, Gravity = 40, Along = true, Color = RAIN, Extra = true },
+		{ Bits = "Streak", Count = 2, Life = { 0.15, 0.28 }, Size = { 0.7, 0.4, 0 }, Speed = { 5, 10 }, Spread = 45, Gravity = 40, Along = true, Color = RAIN, Extra = true },
 	},
 	-- A roll of wind blows by. Straight up is where it goes.
 	Gust = {

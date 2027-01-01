@@ -1,6 +1,6 @@
 # Fish for Sea Monsters: game design
 
-Last updated: December 30, 2026
+Last updated: January 1, 2027
 
 This file is the source of truth for how the game works. If the code and this file disagree, ask the team which one is right, then fix the other.
 
@@ -81,7 +81,7 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 - **Cast:** the rod leaves a swoosh, and the hook a trail. It hits the water with a big crown of water that curls over and falls back, a jet from the middle and spreading rings.
 - **On the way down:** bubbles, and small things that drift by in each region, such as leaves or embers.
 - **Bite:** a comic burst, rings and bubbles. While a Legendary or Mythic fights, the water is pulled in.
-- **Catch:** every rarity has its own effect, from one ring for a Common to a pulled-in swirl, shockwaves and lightning for a Mythic. They show after the white flash.
+- **Catch:** every rarity has its own effect, from one ring for a Common to a pulled-in swirl, shockwaves and lightning for a Mythic, and bigger ones above that. They show after the white flash.
 - **Rare catches:** from Epic up, an animation plays first. See the catch animations below.
 - **Ponds:** a small splash when a fish is placed.
 
@@ -94,8 +94,14 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 | Epic | Ribbons of light wind up around the fish and burst |
 | Legendary | A giant clam rises on its own reef. Three small clams give it their pearls, and it opens on golden light |
 | Mythic | Tentacles curl around a crystal with the fish inside, and crush it |
+| Ascended | It climbs to the light. Rings fall past it and become steps below it, then all fly up around it |
+| Divine | Two big wings are closed around it. They open wide under a halo |
+| Celestial | It's the dark sun of a little world. The planets line up, fall into it, and it lights up |
+| Eternal | A giant clock counts to twelve while the fish grows up. Then time runs backwards and breaks |
 | Secret | The water breaks like glass. The fish is in an empty place, with rings of light |
 | Forgotten | Each creature has its own, from the ideas under [Secret and Forgotten](#secret-and-forgotten-creatures-proposed): Krill Lion's golden lion, The First Tide's rising world, with floating islands on a moonlit sea, and Last Cast's eclipse and chains |
+
+**In deep regions the two most common rarities play their animation faster** (proposed), 1.6 and 1.3 times, because players see them so often: Legendary and Mythic in the last three regions. The numbers are `CatchShow.StepSpeed`.
 
 **The reveal:** this is Allison's design, from a screenshot of Snipe For Animals. It's still part of the cutscene, with black bars and light rays behind the fish. The fish stays still, and the camera circles it. The name and rarity are above it, its earnings and size below it, and "Click to continue" is in the bottom bar. Doing it underwater, at the depth of the catch, is proposed, so the region is the backdrop. The numbers are `CatchReveal` in `src/Shared/GameConfig.luau`, and the texts are `Reveal` in `CinemaGui`.
 
@@ -122,7 +128,7 @@ Fish models are in `ReplicatedStorage.FishModels`, and all scripts take them fro
 **Asked for by Kai on December 27, 2026:**
 
 - The odds get better all the way down a region. The top of the next one is a lot harder again, with fewer rare fish and mutations, even with the same luck.
-- So every region is harder than the last. A great rod in Coral Reef often gives a Mythic, also with a mutation. In deep water Mythics are very hard to get.
+- So every region is harder than the last. A great rod in Coral Reef often gives its best fish, a Mythic, also with a mutation. In deep water the best ones, such as an Eternal, are very hard to get.
 - Secrets are very, very rare, and Forgotten ones even more, in every region and with every rod.
 
 **Proposed:** all the numbers here.
@@ -134,16 +140,17 @@ Fish models are in `ReplicatedStorage.FishModels`, and all scripts take them fro
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Luck needed | 3 | 7 | 15 | 30 | 65 | 130 | 280 | 600 |
 
-- Every rarity and mutation has a weight, and weight x power ^ growth is its share. Rarer ones have a higher growth, so luck and depth help them most. Bigger sizes get more likely too, but only a little.
+- **Every region has six steps of rarity,** from its most common to its rarest. Which rarities those are is under [Rarities](#rarities). The chances go by step, so the same numbers work in every region.
+- Every step and mutation has a weight, and weight x power ^ growth is its share. Rarer ones have a higher growth, so luck and depth help them most. Bigger sizes get more likely too, but only a little.
 
-| | Common | Uncommon | Rare | Epic | Legendary | Mythic |
+| Step in the region | 1 | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Weight | 1 | 0.35 | 0.09 | 0.017 | 0.003 | 0.0005 |
 | Growth | 0 | 0.35 | 0.5 | 0.65 | 0.8 | 1.15 |
 
 The weights of sizes, mutations and weather mutations are in `FishSize`, `Mutations` and `WeatherMutations` in `src/Shared/GameConfig.luau`.
 
-Chance of a Mythic, at the top and the bottom of a region, for four of the [15 rods](#rods):
+Chance of the rarest step (Mythic in region 1, Eternal in region 8), at the top and the bottom of a region, for four of the [15 rods](#rods):
 
 | Rod | Region 1 | 2 | 3 | 5 | 8 |
 | --- | --- | --- | --- | --- | --- |
@@ -152,7 +159,7 @@ Chance of a Mythic, at the top and the bottom of a region, for four of the [15 r
 | Foundry | 2.9% to 6.6% | 1.5% to 3.5% | 0.8% to 2% | 0.2% to 0.6% | 0.03% to 0.07% |
 | First Light | 21% to 35% | 13% to 24% | 8% to 16% | 2.7% to 6.2% | 0.4% to 1.1% |
 
-With the best rod, Unknown isn't only Commons anymore (asked for by Kai): 45% to 34% Common, 36% to 40% Uncommon, 14% to 18% Rare, 4% to 6% Epic and 1% to 1.8% Legendary.
+With the best rod, Unknown gives (asked for by Kai, so it isn't always the same): 45% to 34% Legendary, 36% to 40% Mythic, 14% to 18% Ascended, 4% to 6% Divine and 1% to 1.8% Celestial.
 
 Chance of any mutation, without Frozen and the others from the [weather](#weather-prototype):
 
@@ -273,11 +280,34 @@ Not built yet. This replaces the old bait shop, where every fish unlocked a bait
 
 **Decided by Kai on December 26, 2026:** the 72 creatures from the [creature sheets](#creature-sheets) are the fish of the game, nine in each region. Rarities and numbers are proposed.
 
-- In each region, the smallest creature on the sheets is the most common and the biggest is the Mythic: 2 Common, 2 Uncommon, 2 Rare, 1 Epic, 1 Legendary and 1 Mythic. Two fish of the same rarity share its chance.
+- In each region, the smallest creature on the sheets is the most common and the biggest is the rarest. The first three steps have 2 creatures each and the last three 1. Two fish of the same rarity share its chance.
 - The six old fish, such as Minnow and Captain Kraken, are out of the game, and the ones players owned disappear. Their models are kept in `ServerStorage.OldFishModels`.
 - The 15 [Secret and Forgotten creatures](#secret-and-forgotten-creatures-proposed) can be caught too since December 27, 2026 (asked for by Kai). They are very rare.
 
-| Region | Depth | Common | Uncommon | Rare | Epic | Legendary | Mythic |
+### Rarities
+
+**Asked for by Kai on January 1, 2027:** common rarities drop out as you go down, and new ones come in above Mythic. Secret and Forgotten stay the rarest. Which region starts where, and the four new names, are proposed.
+
+**The order, from most common to rarest:** Common, Uncommon, Rare, Epic, Legendary, Mythic, Ascended, Divine, Celestial, Eternal, Secret, Forgotten.
+
+| Region | Step 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1. Coral Reef | Common | Uncommon | Rare | Epic | Legendary | Mythic |
+| 2. Kelp Forest | Common | Uncommon | Rare | Epic | Legendary | Mythic |
+| 3. Sunken City | Uncommon | Rare | Epic | Legendary | Mythic | Ascended |
+| 4. Midnight Zone | Rare | Epic | Legendary | Mythic | Ascended | Divine |
+| 5. The Abyss | Epic | Legendary | Mythic | Ascended | Divine | Celestial |
+| 6. Volcanic Trench | Legendary | Mythic | Ascended | Divine | Celestial | Eternal |
+| 7. The Void | Legendary | Mythic | Ascended | Divine | Celestial | Eternal |
+| 8. Unknown | Legendary | Mythic | Ascended | Divine | Celestial | Eternal |
+
+- Every region also has its Secrets, and a Forgotten can come from any depth.
+- **The chances and the money didn't change.** Step 1 is as common as a Common always was, it only has a cooler name and effects. So a Legendary from Unknown is easy to get there, and one from Coral Reef is not.
+- The order is `RarityOrder` and the steps are `Rarities` in `Regions`, in `src/Shared/GameConfig.luau`.
+
+### Fish in each region
+
+| Region | Depth | Step 1 | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1. Coral Reef | 0 m | Pip, Button | Peach Snap, Skipper | Coconut, Pom Pom | Fanfare | Lime Pop | Sundae |
 | 2. Kelp Forest | 50 m | Bluebell, Ribbon | Pickle, Flicker | Kite, Tangle | Whisker | Scissor | Sawgrass |
@@ -345,10 +375,10 @@ Added December 25, 2026. Kai made them catchable on December 27, 2026: very rare
 
 **How it works (proposed):**
 
-- **Secret:** [luck](#luck) and depth raise the chance only a little (growth 0.2). With too little luck for the region they drop as fast as a Mythic's, so a Secret is never more likely than a Mythic.
+- **Secret:** [luck](#luck) and depth raise the chance only a little (growth 0.2). With too little luck for the region they drop as fast as those of the rarest step, so a Secret is never more likely than that.
 - **Forgotten:** the chance grows evenly from region to region, to 5 times as much at the very bottom. More luck helps too (growth 0.45), but what the region needs doesn't count. So deeper is always better, with every rod. The numbers are `CatchChance.Forgotten` in `src/Shared/GameConfig.luau`.
-- On average, a Forgotten is always rarer than a Secret or a Mythic from the same depth. It's closest with Dockside in Unknown, where a Secret is 1.6 times as likely. Check that again after changing any of these numbers.
-- A Secret earns $3,000 per second in region 1 and 3 times more in every region deeper, so $6.6M in Unknown. That's about 6 times a Mythic from the same region.
+- On average, a Forgotten is always rarer than a Secret or the rarest step from the same depth. It's closest with Dockside in Unknown, where a Secret is 1.6 times as likely. Check that again after changing any of these numbers.
+- A Secret earns $3,000 per second in region 1 and 3 times more in every region deeper, so $6.6M in Unknown. That's about 6 times the rarest step of the same region.
 - A Forgotten earns the same wherever it's caught: Krill Lion $10M, The First Tide $20M and Last Cast $50M per second.
 - The [index](#creature-index-prototype) shows Secrets in their region, and the Forgotten ones in a last section, "Any depth".
 
@@ -410,7 +440,7 @@ None of these numbers are final. Keep them easy to change.
 
 Region 1 values:
 
-| | Common | Uncommon | Rare | Epic | Legendary | Mythic | Secret |
+| Step in the region | 1 | 2 | 3 | 4 | 5 | 6 | Secret |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Income per second | $2 | $5 | $14 | $40 | $130 | $500 | $3,000 |
 | Chance when power is 1 | 68% | 24% | 6.2% | 1.2% | 0.2% | 0.03% | 0.007% |
@@ -423,9 +453,9 @@ Each region deeper:
 Rules behind the table:
 
 - **Every fish sells for 10 minutes of its income,** whatever its rarity (asked for by Allison on December 29, 2026). Rare fish still sell for more, because they earn more. Before that the time went up with rarity, from 10 minutes for a Common to 8 hours for a Secret (asked for by Kai on December 27), so one Lime Pop sold for $936K and paid for everything in the first three regions. The number is `Shops.SellSeconds` in `src/Shared/GameConfig.luau`.
-- The Forgotten ones are rolled first, then Secret. If neither hits, the other rarities share the rest, as explained under [Luck](#luck).
+- The Forgotten ones are rolled first, then Secret. If neither hits, the six steps of the region share the rest, as explained under [Luck](#luck).
 
-Example: Whisker is Epic in region 2, so it earns $120 per second and sells for $72K.
+Example: Whisker is step 4 in region 2 (Epic), so it earns $120 per second and sells for $72K.
 
 ### Anchors
 
@@ -598,7 +628,7 @@ Players see the pen called a "pond".
   - Over a fish in a hand float its mutation, name, size and income per second. Proposed: other players see it too.
 - Players drag fish between hotbar slots and in and out of the backpack. Dropping one on another swaps them.
 - Clicking an item or pressing its number holds it. The hotbar hides while fishing.
-- A held fish sits in the hand, almost at its middle (asked for by Kai). `Backpack.HeldRise` and `HeldForward` in `GameConfig` move it.
+- **Big fish are held up over the head with both arms, as big as in the pond** (asked for by Kai on January 1, 2027), so others see how massive they are. That's every fish of at least 12 studs, which is proposed. Smaller ones are in the hand, almost at their middle. The camera never changes for it. The numbers start with `Held` in `Backpack` in `GameConfig`. The code is `BackpackService` and `src/Client/HeldPose.local.luau`, and the fish hides while its owner fishes or trains.
 - To place the fish they're holding, players click or tap a spot in their own pond, from inside it or close by. An orange circle follows the mouse to show where it will go. There are no fixed spots.
 - Trying it in any other pond, also a free one, shows "Not your plot!" in red for a moment (asked for by Kai).
 - **My Creatures** is a panel on the right side of the screen. A square button on its edge, in the exact middle of the screen height (asked for by Kai), slides it in and out. It lists the fish in the pond, best earner first, and works from anywhere on the map.
@@ -609,7 +639,7 @@ Players see the pen called a "pond".
 - Every fish has its own ID, a size, a mutation and maybe a weather mutation, which it keeps wherever it moves. See [Sizes and mutations](#sizes-and-mutations-prototype).
 - Every model in `Workspace.Map.Ponds` is a pond. There are six, one at each pen of [Beacon Falls](#beacon-falls). Each player gets one free pond. When there are more players than ponds, the rest wait until one is free.
 - The server owns the inventory and what is placed. Each client draws and moves the fish itself.
-- **Deeper and rarer fish are bigger in the pond** (asked for by Kai on December 27, 2026). A Common from region 1 is 8 studs long and a Mythic 16, and every region deeper makes them 8% bigger, so a Mythic from Unknown is 27. The three Forgotten ones are 22, 36 and 42. The numbers are proposed: `PondSize` in `src/Shared/GameConfig.luau`. Bigger fish are bigger in the hand too, but not as much.
+- **Deeper and rarer fish are bigger in the pond** (asked for by Kai on December 27, 2026). A Common from region 1 is 8 studs long and a Mythic 16, and every region deeper makes them 8% bigger, so a Mythic from Unknown is 27. The three Forgotten ones are 22, 36 and 42. The numbers are proposed: `PondSize` in `src/Shared/GameConfig.luau`. A Common is step 1 here, and a Mythic step 6.
 - A fish's height in the water is its `Pond` entry in `src/Shared/GameConfig.luau`. `Longest` there gives it its own length.
 
 ### Sizes and mutations (prototype)
@@ -662,6 +692,7 @@ Kai asked for weather events on December 27, 2026: one every hour, a timer, and 
 
 - **Timer (Kai's design):** only the weather's icon with the time next to it, right above the My Creatures button. It's grey while the weather is on its way, and in color while it's there. Pointing at it, or tapping it on a phone, shows more: which weather it is, which fish it brings and what they earn. It hides while fishing and training.
 - **What players see:** the light changes, studded clouds move in, and it rains, snows or blows. Lightning and falling stars only hit the hole and the open sea. Plants bend more in the wind. Under water there is no weather, so it never shows in a cutscene.
+- **Calm and bright, never bleak** (asked for by Kai on January 1, 2027): only a few thin raindrops, soft lightning, and the colors of the island stay strong.
 - **Catch:** the reveal adds an effect for the weather mutation, on top of the one for the rarity.
 - The code is `WeatherSky`, `WeatherController` and `FishAuras` in `src/Client/`. The numbers are `Weather`, `WeatherMutations`, `WeatherSky`, `FishAuras` and `WeatherTimer` in `GameConfig`.
 
@@ -742,6 +773,7 @@ Allison asked for music and sound effects like the ones in Snipe For Animals, on
 - **Throwing:** a whoosh, a boom as the hook shoots off with the reel spinning, a splash with a boom, then another whoosh and bubbles on the way down, and a boom when it stops. An underwater hum plays until the player is back at the surface.
 - **Dice:** they rattle until the last one lands. Each one sounds higher than the last, and hits harder with more [luck](#luck).
 - **Bite and reveal:** deep pulses while the fish stares, then a lunge, a bite with a boom, and bubbles while it fights. Each of its three pulls has a splash and a boom, louder and deeper every time (Kai asked for a more satisfying catch on December 30, 2026). The reel is off, because Allison is trying it without one. The music stops for this. In the white flash there's only a whoosh as the fish is pulled up. Then the catch lands with a huge hit, a deep blast, a splash, water shooting up, a sparkle and a short, happy tune. It's the loudest moment of a cast, and louder the rarer it is. Epic and up have a bigger tune, a big whoosh and chimes, and Mythic and up also thunder and falling glass. Big and larger fish get a heavy thump as they grow. Coins ring as the money shows, and a splash plays back on the dock. The layers are `Moments` in `src/Shared/Sounds.luau`, and the details are proposed. **Allison's pick:** the original catch tune, after trying a trumpet, a sword and chimes. For the fight, Allison didn't like the first reel, which sounded like a rope, high-pitched reels, thuds that sounded like wood, a buzzing riser or too much suspense.
+- **After a catch the sounds fade out softly** (asked for by Kai on January 1, 2027), over 1.4 seconds, instead of stopping at once. The number is `Sounds.LeaveFade`, and `Fade` of one sound sets how it ends by itself.
 - **Catch animations:** every movement has its own sound, such as cracks that grow until the glass breaks, a creaking clam, crunching tentacles, rushing water, a growl and roar, and chains.
 - **Weather:** rain, wind, thunder that comes later when it's far away, and chimes for falling stars.
 - **Training:** the anchor's chain and pulley, a soft sound for every gain, and one when the x2 button shows. Players only hear their own.
