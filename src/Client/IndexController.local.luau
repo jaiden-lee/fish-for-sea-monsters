@@ -155,7 +155,7 @@ local function setOpen(open: boolean)
 		player:SetAttribute("OpenShop", "")
 	end
 	UiStyle.setOpen(gui, open)
-	player:SetAttribute("IndexOpen", open) -- the region panel closes
+	player:SetAttribute("IndexOpen", open) -- the region panel closes, and My Creatures on small screens
 end
 
 openButton.Activated:Connect(function()
@@ -171,6 +171,12 @@ player:GetAttributeChangedSignal("BackpackOpen"):Connect(function()
 end)
 player:GetAttributeChangedSignal("OpenShop"):Connect(function()
 	if player:GetAttribute("OpenShop") ~= "" then
+		setOpen(false)
+	end
+end)
+-- My Creatures needs the room on small screens.
+player:GetAttributeChangedSignal("IndexOpen"):Connect(function()
+	if not player:GetAttribute("IndexOpen") then
 		setOpen(false)
 	end
 end)

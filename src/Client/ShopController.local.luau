@@ -307,7 +307,8 @@ end)
 local lastShop = ""
 RunService.Heartbeat:Connect(function()
 	-- Only changes when walking in or out, so a shop closed with the X stays closed.
-	local here = shopHere()
+	-- The Welcome Back message comes first.
+	local here = if player:GetAttribute("InWelcome") then "" else shopHere()
 	if here ~= lastShop then
 		lastShop = here
 		player:SetAttribute("OpenShop", here)

@@ -97,7 +97,7 @@ end
 
 -- Opening and closing -------------------------------------------------------
 
--- On small screens there's no room for this and the backpack.
+-- On small screens there's no room for this and another panel.
 local function isNarrow(): boolean
 	return gui.AbsoluteSize.X < settings.NarrowScreenWidth
 end
@@ -123,6 +123,7 @@ local function setOpen(open: boolean)
 	if open and isNarrow() then
 		player:SetAttribute("BackpackOpen", false)
 		player:SetAttribute("OpenShop", "")
+		player:SetAttribute("IndexOpen", false)
 	end
 end
 
@@ -169,6 +170,11 @@ player:GetAttributeChangedSignal("BackpackOpen"):Connect(function()
 end)
 player:GetAttributeChangedSignal("OpenShop"):Connect(function()
 	if player:GetAttribute("OpenShop") ~= "" and isNarrow() then
+		setOpen(false)
+	end
+end)
+player:GetAttributeChangedSignal("IndexOpen"):Connect(function()
+	if player:GetAttribute("IndexOpen") and isNarrow() then
 		setOpen(false)
 	end
 end)
