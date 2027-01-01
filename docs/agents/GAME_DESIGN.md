@@ -94,8 +94,8 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 | Epic | Ribbons of light wind up around the fish and burst |
 | Legendary | A giant clam rises on its own reef. Three small clams give it their pearls, and it opens on golden light |
 | Mythic | Tentacles curl around a crystal with the fish inside, and crush it |
-| Ascended | It climbs to the light. Rings fall past it and become steps below it, then all fly up around it |
-| Divine | Two big wings are closed around it. They open wide under a halo |
+| Ascended | It climbs to a sun while the dark sky turns pink. Rings fall past it and become steps below it, then shoot up around it |
+| Divine | High over the clouds, two big wings are closed around it. They open wide under a halo |
 | Celestial | It's the dark sun of a little world. The planets line up, fall into it, and it lights up |
 | Eternal | A giant clock counts to twelve while the fish grows up. Then time runs backwards and breaks |
 | Secret | The water breaks like glass. The fish is in an empty place, with rings of light |
@@ -628,7 +628,7 @@ Players see the pen called a "pond".
   - Over a fish in a hand float its mutation, name, size and income per second. Proposed: other players see it too.
 - Players drag fish between hotbar slots and in and out of the backpack. Dropping one on another swaps them.
 - Clicking an item or pressing its number holds it. The hotbar hides while fishing.
-- **Big fish are held up over the head with both arms, as big as in the pond** (asked for by Kai on January 1, 2027), so others see how massive they are. That's every fish of at least 12 studs, which is proposed. Smaller ones are in the hand, almost at their middle. The camera never changes for it. The numbers start with `Held` in `Backpack` in `GameConfig`. The code is `BackpackService` and `src/Client/HeldPose.local.luau`, and the fish hides while its owner fishes or trains.
+- **Big fish are held up over the head with both arms, as big as in the pond** (asked for by Kai on January 1, 2027), so others see how massive they are. That's every fish of at least 12 studs, which is proposed. Smaller ones are in the hand, almost at their middle. The camera never changes for it. When the fish hides its own player, it turns see-through on their screen only (proposed). The numbers start with `Held` in `Backpack` in `GameConfig`. The code is `BackpackService` and `src/Client/HeldPose.local.luau`, and the fish hides while its owner fishes or trains.
 - To place the fish they're holding, players click or tap a spot in their own pond, from inside it or close by. An orange circle follows the mouse to show where it will go. There are no fixed spots.
 - Trying it in any other pond, also a free one, shows "Not your plot!" in red for a moment (asked for by Kai).
 - **My Creatures** is a panel on the right side of the screen. A square button on its edge, in the exact middle of the screen height (asked for by Kai), slides it in and out. It lists the fish in the pond, best earner first, and works from anywhere on the map.

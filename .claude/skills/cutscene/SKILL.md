@@ -120,7 +120,8 @@ An empty background makes a big moment feel small. The First Tide is the example
 4. Skip it early and late. Leave and die in the middle. Nothing may stay in `Workspace`, and the light has to come back.
 5. Try a very small fish, a very big one, a shallow region and a deep one.
 6. Phone-sized screen, and Reduce Motion.
-7. If someone else is playing in Studio, wait. Freezing or stopping their playtest looks like a bug to them.
+7. **Several new scenes at once:** give each one to its own agent, which only writes its own `SHOWS` function. The main session plays every scene, sends back what isn't right and commits.
+8. If someone else is playing in Studio, wait. Freezing or stopping their playtest looks like a bug to them.
 
 ## 9. Things that went wrong before
 

@@ -828,88 +828,154 @@ end
 --------------------------------------------------------------------------
 -- Ascended: it climbs to the light. Rings come down one after another, and every one it swims through becomes a step below it.
 function SHOWS.Ascended(stage: any): Show
-	local DAWN, FIRE = Palette.Map.DeepWater:Lerp(INK, 0.45), Palette.Rarity.Ascended:Lerp(INK, 0.4) -- darker, or Neon turns yellow
-	local PASS, HOLD, BOOM = { 1.3, 2.1, 2.75, 3.25, 3.65 }, 4.05, 4.55
+	local NIGHT, DUSK = Palette.Map.DeepWater:Lerp(INK, 0.45), Palette.World.CoralPink:Lerp(INK, 0.35)
+	local FIRE = Palette.Rarity.Ascended:Lerp(INK, 0.4) -- darker, or Neon turns yellow
+	local PASS, HOLD, BOOM, LAST = { 1.2, 1.9, 2.5, 2.95, 3.3 }, 3.65, 4.1, 4.98
 	local FALL = 1.1 -- seconds a ring takes to reach the fish
-	local beams = { stage:piece("LightCone", BUTTER, true, 0.93), stage:piece("LightCone", PEARL, true, 0.93) }
+	local VIEW = 28 -- where the camera ends. The clouds are on the other side of the fish
+	local ENDS = { -16, -13.5, -11, 9, 12.5 } -- how high every ring is at the end. None of them is in front of the fish or the sun
+	local sun, halo = stage:piece("Globe", GOLD:Lerp(INK, 0.3), true), stage:piece("Globe", FIRE, true, 0.6)
+	local rays = stage:pieceList(10, "LightCone", BUTTER, true, 0.92)
+	local beams = { stage:piece("LightCone", Palette.World.Sky, true, 1), stage:piece("LightCone", PEARL, true, 1) }
 	local rings = stage:pieceList(#PASS, "OrbitRing", FIRE, true)
-	local lines = stage:pieceList(18, "SpeedLine", FOAM, true, 0.6)
-	local ribbons = { stage:piece("Helix", FIRE, true, 0.15), stage:piece("Helix", GOLD:Lerp(INK, 0.35), true, 0.3) }
+	local lines = stage:pieceList(16, "SpeedLine", FOAM, true, 0.5)
+	local clouds = stage:pieceList(12, "CloudBank", Palette.World.CoralPink:Lerp(PEARL, 0.55))
+
+	-- How close the light is, from 0 to 1. Every ring brings it a big step closer, and the last step is the biggest.
+	local function closeness(t: number): number
+		local close = 0
+		for index, at in PASS do
+			close += (0.08 + 0.02 * index) * smooth(t, at - 0.1, at + 0.55, Style.Quint, Direction.Out)
+		end
+		return close + 0.3 * smooth(t, BOOM - 0.05, BOOM + 0.45, Style.Quint, Direction.Out)
+	end
 
 	local cues = {
 		{ At = 0.05, Run = function()
 			Sfx.play("SceneStart", 1, 1.1)
-			Sfx.play("RiseLong", 1.1, 1.2)
+			Sfx.play("RiseLong", 1.1, 1.3)
 			stage:effect("ShowBubbles", Vector3.new(0, -8, 0), 2)
 		end },
 	}
 	for index, at in PASS do
 		table.insert(cues, { At = at, Run = function()
 			stage:shake(0.25 + 0.12 * index, 2 + 1.5 * index)
-			stage:effect("ShowBeat", Vector3.zero, 0.7 + 0.12 * index, FIRE)
-			Sfx.play("BoostTake", 0.5 + 0.1 * index, 0.8 + 0.14 * index) -- every step sounds higher
+			stage:effect("ShowLeak", Vector3.new(0, 1, 0), 0.6 + 0.1 * index, FIRE, turn(180, 0, 0)) -- it stays behind, so it flies down
+			Sfx.play("BoostTake", 0.5 + 0.1 * index, 0.7 + 0.1 * index) -- every step sounds higher
 			Sfx.play("DieBoom", 0.6 + 0.2 * index, 0.7 + 0.08 * index)
-			Sfx.play("Lunge", 0.6, 1 + 0.1 * index)
+			Sfx.play("Lunge", 0.6, 1 + 0.08 * index)
 		end })
 	end
 	table.insert(cues, { At = HOLD, Run = function()
 		stage:effect("ShowInhale", Vector3.zero, 1.4, FIRE)
 	end })
 	table.insert(cues, { At = BOOM, Run = function()
-		stage:shake(1.8, 16)
-		stage:effect("ShowOpen", Vector3.zero, 1.5, FIRE)
-		stage:effect("ShowBurst", Vector3.zero, 1.6, FIRE)
+		stage:shake(1.6, 14)
+		stage:effect("ShowOpen", Vector3.new(0, -8, 0), 1.5, FIRE) -- low, so its rings don't cross the fish
+		stage:effect("ShowEmbers", Vector3.new(0, -4, 0), 1.5, FIRE)
 		Sfx.play("BiteBoom", 1.3, 0.85)
-		Sfx.play("Geyser", 1, 1.2)
-		Sfx.play("LuckDone", 1, 1.1)
+		Sfx.play("Blast", 0.7, 0.9)
+		Sfx.play("Sweep", 1.2, 0.9)
+		Sfx.play("LuckDone", 1, 1)
+	end })
+	table.insert(cues, { At = LAST, Run = function()
+		stage:shake(1, 8)
+		stage:effect("ShowBurst", Vector3.zero, 1.6, FIRE)
+		Sfx.play("BiteBoom", 0.9, 1.1)
 	end })
 	return {
-		Length = 5,
-		Hits = { { PASS[1], 0.3 }, { PASS[5], 0.5 }, { BOOM, 1.1 } },
+		Length = 5.3,
+		Hits = { { PASS[1], 0.3 }, { PASS[5], 0.5 }, { BOOM, 1.1 }, { LAST, 0.3 } },
 		Cues = cues,
 		Update = function(t)
-			stage:dim(0.85 * smooth(t, 0, 1), DAWN)
-			local boom = smooth(t, BOOM, BOOM + 0.4, Style.Quint, Direction.Out)
+			local close = closeness(t)
+			local boom = smooth(t, BOOM, BOOM + 0.45, Style.Quint, Direction.Out)
 			local hold = smooth(t, HOLD, BOOM, Style.Quad, Direction.In) * (1 - boom)
-			local pulse = 0
+			-- The dark water turns into a pink sky.
+			stage:dim(mix(0.85, 0.96, close) * smooth(t, 0, 1), NIGHT:Lerp(DUSK, close))
+			-- First it looks up to the light, then down on the steps and clouds.
+			local yaw = mix(VIEW - 60 * stage.calm, VIEW, smooth(t, 0, PASS[5])) + 8 * smooth(t, BOOM, 5.3) * stage.calm
+			stage:look(yaw, mix(-0.3, 0.16, smooth(t, 0.3, 2.6)), mix(18, 14, smooth(t, 0.5, PASS[5])) - 2 * hold + 5 * boom, Vector3.new(0, 1, 0), 1.7)
+
+			local pulse, leap = 0, 0
 			for index, at in PASS do
 				pulse += kick(t, at, 7)
-				local low = -5.5 - 2.3 * (#PASS - index) -- where it waits as a step
+				leap += smooth(t, at - 0.25, at + 0.05) * (1 - smooth(t, at + 0.05, at + 0.6))
+				local below = #PASS - index
+				local low = -5.5 - 2.3 * below -- where it waits as a step
 				local y = if t < at then mix(34, 0, smooth(t, at - FALL, at, Style.Quad, Direction.In)) else mix(0, low, smooth(t, at, at + 0.7, Style.Quint, Direction.Out))
-				local size = (1.25 + 0.5 * kick(t, at, 5) + 0.12 * (#PASS - index) * smooth(t, at, at + 0.7)) * smooth(t, at - FALL, at - FALL + 0.3)
-				-- At the end all steps fly up around the fish.
-				y = mix(y, 4 * (index - 3), boom)
-				stage:put(rings[index], CFrame.new(0, y - 1.5 * hold, 0) * turn(0, t * (if index % 2 == 0 then 60 else -60) * stage.calm, 0), Vector3.new(size + 1.2 * boom, 1.3, size + 1.2 * boom))
+				local size = (1.25 + 0.5 * kick(t, at, 5) + 0.12 * below * smooth(t, at, at + 0.7)) * smooth(t, at - FALL, at - FALL + 0.3)
+				-- At the end the last two shoot up over it, so fast that they hardly cross it. The others open wide below.
+				local flown = smooth(t, BOOM - 0.06 + 0.03 * below, BOOM + 0.34 + 0.03 * below, Style.Quint, Direction.Out)
+				local lean = if ENDS[index] > 0 then flown else 0
+				local side = if index % 2 == 0 then 1 else -1
+				y = mix(y - 1.5 * hold, ENDS[index] + 1.2 * smooth(t, BOOM, 5.3), flown)
+				size = mix(size, 2, flown)
+				stage:put(rings[index], CFrame.new(0, y, 0) * turn(7 * side * lean, 0, 5 * side * lean) * turn(0, t * 60 * side * stage.calm, 0), Vector3.new(size, 1.3, size))
 			end
-			local up = smooth(t, 0.3, 1.3) * (1 - smooth(t, HOLD, BOOM))
-			stage:fish(CFrame.new(0, 0.5 * math.sin(t * 2.5), 0) * turn(50 * up, 20 + 12 * math.sin(t * 6) * up, 8 * math.sin(t * 4.3)), 1 + 0.06 * math.min(pulse, 1) + 0.1 * boom, 0.25 * math.min(pulse, 1) + 0.6 * hold + boom)
-			-- The water rushes down past it, faster and faster.
-			local way = 14 * t + 6 * t * t
+			pulse = math.min(pulse, 1)
+
+			-- It glows a bit in the dark, and is a black shape in front of the sun at the end.
+			local climb = smooth(t, 0.3, 1.2) * (1 - smooth(t, HOLD, BOOM + 0.1))
+			local lit = smooth(t, 0, 0.6) * (1 - smooth(t, PASS[5], BOOM - 0.05))
+			stage:fish(CFrame.new(0, 0.4 * math.sin(t * 2.5) + 1.3 * leap, 0) * turn(55 * climb, mix(20, 48, boom) + 12 * math.sin(t * 7) * climb, 8 * math.sin(t * 4.3) * (1 - boom)), 1 + 0.06 * pulse + 0.15 * boom, (0.14 + 0.3 * pulse) * lit)
+
+			-- The sun starts as a small light far up, and ends right behind the fish. It's flat and looks at the camera.
+			local up = mix(15, 0, close)
+			local across = (mix(0.35, 1.9, close) + 0.12 * pulse - 0.15 * hold) * smooth(t, 0, 0.8)
+			local wide = across * (1.28 + 0.04 * math.sin(t * 3))
+			stage:put(sun, stage:behind(13) * CFrame.new(0, up, 0), Vector3.new(across, across, 0.03))
+			stage:put(halo, stage:behind(14) * CFrame.new(0, up, 0), Vector3.new(wide, wide, 0.03))
+			-- They lean to the camera, so they leave the picture before the fog swallows them.
+			for index, ray in rays do
+				local broad = if index % 2 == 0 then 1.5 else 0.9
+				stage:put(ray, stage:behind(15) * CFrame.new(0, up, 0) * turn(0, 0, index * 36 + t * 12) * turn(-45, 0, 0), Vector3.new(broad, 3.5, 0.3) * boom)
+			end
+			for index, beam in beams do -- its light falls on the fish, until the sun itself is there
+				local broad = (if index == 1 then 2.8 else 1.5) * smooth(t, 0, 1) * (1 + 0.2 * pulse)
+				beam.Part.Transparency = mix(0.9, 1, smooth(close, 0.3, 0.7))
+				stage:put(beam, stage:behind(14.5 + 0.5 * index) * CFrame.new(0, up, 0) * turn(0, 0, 180 + 3 * math.sin(t * 0.8 + index)), Vector3.new(broad, 5, 0.3))
+			end
+
+			local far = turn(0, -VIEW, 0) -- Z goes away from the camera
+			-- Clouds fall past it like the rings do, and lie below it when it reaches the sun.
+			for index, cloud in clouds do
+				local back = index <= 6
+				local at = 1.5 + 0.19 * ((index * 5) % 12)
+				local x = if back then (index - 3.5) * 14 else (index - 9.5) * 13 + 5
+				local low = (if back then -11 else -12) - 1.2 * (index % 2) + 0.3 * math.sin(t * 1.5 + index)
+				local y = mix(42, low, smooth(t, at - 0.8, at + 0.5)) - 1.5 * hold
+				local size = (if back then 3 else 2.4) * smooth(t, at - 0.8, at - 0.5)
+				stage:put(cloud, far * CFrame.new(x * (1 + 0.12 * boom) + 0.6 * t, y, if back then 20 else 9), size)
+			end
+			-- The water rushes down past it, faster and faster. Never between it and the camera.
+			local way = 18 * t + 9 * t * t
 			for index, line in lines do
 				local share = ((way + index * 11.7) % 54) / 54
-				local angle = index * 2.4
-				local far = 15 + 3.5 * (index % 4)
-				stage:put(line, CFrame.new(math.cos(angle) * far, mix(28, -26, share), math.sin(angle) * far) * turn(180, 0, 0), Vector3.new(0.25, 0.4 + 0.1 * t, 0.25) * math.sin(math.pi * share) * smooth(t, 0.2, 1) * (1 - boom))
+				local angle = math.rad(-5 + 190 * ((index * 0.382) % 1))
+				local out = 13 + 3.5 * (index % 4)
+				stage:put(line, turn(0, -yaw, 0) * CFrame.new(math.cos(angle) * out, mix(28, -26, share), math.sin(angle) * out) * turn(180, 0, 0), Vector3.new(0.15, 0.5 + 0.14 * t, 0.15) * math.sin(math.pi * share) * smooth(t, 0.2, 1) * (1 - boom))
 			end
-			for index, beam in beams do
-				local wide = (if index == 1 then 2.6 else 1.3) * smooth(t, 0, 1.2) * (1 + 0.15 * math.min(pulse, 1) + 0.8 * boom)
-				stage:put(beam, CFrame.new(stage:behind(14).Position + Vector3.new(0, 44, 0)) * turn(0, 0, 180 + 3 * math.sin(t * 0.8 + index)), Vector3.new(wide, 5, wide))
-			end
-			for index, ribbon in ribbons do
-				local high = 2 * smooth(t, BOOM - 0.1, BOOM + 0.35, Style.Quint, Direction.Out)
-				stage:put(ribbon, CFrame.new(0, -9, 0) * turn(0, t * (if index == 1 then 300 else -240) * stage.calm, 0), Vector3.new(1.9 + 0.4 * index, high, 1.9 + 0.4 * index) * (if high > 0 then 1 else 0))
-			end
-			local turned = smooth(t, 0, BOOM)
-			stage:look(mix(28 - 120 * stage.calm, 28, turned), mix(-0.28, 0.2, turned), mix(18, 14, smooth(t, 0.5, 3.6)) - 2 * hold + 5 * boom, Vector3.new(0, 1, 0), 1.7)
 		end,
-		-- Its steps turn below it, then sink away one by one.
+		-- A soft sun low behind it, over a row of clouds and two of its steps. All of it stays behind the fish, so the text has room.
 		After = function(t)
 			local left = gone(t)
-			stage:dim(0.5 * (1 - left), DAWN)
-			for index, ring in rings do
-				local own = smooth(left, 0.1 * index, 0.5 + 0.1 * index)
-				local size = (1.3 + 0.22 * index) * (1 - own)
-				stage:put(ring, CFrame.new(0, -5.5 - 2.2 * index - 8 * own + 0.25 * math.sin(t * 1.4 + index), 0) * turn(0, t * (if index % 2 == 0 then 24 else -24), 0), Vector3.new(size, 1 - own, size))
+			stage:dim(0.6 * (1 - left), DUSK)
+			sun.Part.Transparency, halo.Part.Transparency = mix(0.55, 1, left), mix(0.82, 1, left)
+			local low = stage:behind(26) * CFrame.new(0, -0.5 - 5 * left, 0)
+			stage:put(sun, low, Vector3.new(2.4, 2.4, 0.03))
+			stage:put(halo, low * CFrame.new(0, 0, 1), Vector3.new(3, 3, 0.03) * (1 + 0.02 * math.sin(t * 2)))
+			local ahead = stage:behind(1).Position * Vector3.new(1, 0, 1)
+			local level = CFrame.lookAt(Vector3.zero, -ahead) -- Z goes away from the camera, and Y straight up
+			for index = 1, 2 do
+				local own = smooth(left, 0.2 * index - 0.2, 0.4 + 0.2 * index)
+				local size = (0.9 + 0.4 * index) * (1 - own)
+				stage:put(rings[index], level * CFrame.new(0, -11.5 - 2 * index - 6 * own + 0.25 * math.sin(t * 1.4 + index), 17) * turn(0, t * (if index == 2 then 24 else -24), 0), Vector3.new(size, 1 - own, size))
+			end
+			for index = 1, 8 do
+				local x = (index - 4.5) * 10 + 0.6 * t
+				clouds[index].Part.Transparency = smooth(left, 0.2, 1)
+				stage:put(clouds[index], level * CFrame.new(x, -14 - index % 2 + 0.3 * math.sin(t * 1.2 + index) - 6 * left, 21 - 0.006 * x * x), if left < 1 then 2.2 else 0)
 			end
 		end,
 	}
@@ -918,60 +984,97 @@ end
 ---------------------------------------------------------------------------
 -- Divine: two big wings are closed around it. They flinch three times, then open wide on a halo of light.
 function SHOWS.Divine(stage: any): Show
-	local DUSK, GOLDEN = Palette.Water.MidnightZone:Lerp(INK, 0.6), GOLD:Lerp(INK, 0.35)
+	-- Neon makes colors stronger, so the sky is a greyish violet here, and the light is darker or it turns yellow.
+	local DUSK, LIGHT = Palette.Water.MidnightZone:Lerp(INK, 0.75):Lerp(Palette.World.CoralPink, 0.24), BUTTER:Lerp(INK, 0.28)
 	local KNOCKS, OPEN, FLAP, BOOM = { 1.3, 1.9, 2.4 }, 3.1, 4, 4.7
-	-- Every wing has a long golden row behind a short white one.
-	local LAYERS = { { Count = 9, Long = 1.75, Wide = 2.6, Back = 0.8 }, { Count = 7, Long = 1.15, Wide = 2.2, Back = 0 } }
+	-- Every wing has three rows, from the long golden one at the back to the short one in front. Long is for its first and last feather while
+	-- it's open, and Shut while it's closed. They aren't Neon, so the light gives every feather its own edge.
+	local LAYERS = {
+		{ Count = 9, Long = { 1.75, 0.9 }, Shut = 1.05, Wide = 2.8, Color = GOLD:Lerp(Palette.Map.Lantern, 0.5):Lerp(INK, 0.06) },
+		{ Count = 7, Long = { 1.15, 0.7 }, Shut = 0.72, Wide = 3, Color = PEARL:Lerp(INK, 0.12) },
+		{ Count = 5, Long = { 0.65, 0.45 }, Shut = 0.42, Wide = 2.8, Color = PEARL:Lerp(INK, 0.04) },
+	}
 	local feathers = {}
 	for side = -1, 1, 2 do
-		for index, layer in LAYERS do
+		for row, layer in LAYERS do
 			for number = 1, layer.Count do
-				table.insert(feathers, { Piece = stage:piece("SpeedLine", if index == 1 then GOLDEN else PEARL:Lerp(INK, 0.25), true), Side = side, Layer = layer, Share = (number - 1) / (layer.Count - 1) })
+				local color = layer.Color:Lerp(INK, if number % 2 == 0 then 0.1 else 0) -- two shades take turns
+				table.insert(feathers, { Piece = stage:piece("SpeedLine", color), Side = side, Layer = layer, Share = (number - 1) / (layer.Count - 1), Back = 0.55 * (1 - row) - 0.14 * (number - 1) })
 			end
 		end
 	end
-	local halo, rim = stage:piece("OrbitRing", BUTTER, true), stage:piece("RippleRing", PEARL, true, 0.35)
-	local rays = { stage:piece("RayFan", BUTTER, true, 0.65), stage:piece("RayFan", PEARL, true, 0.8) }
-	local beam = stage:piece("LightCone", BUTTER, true, 0.94)
+	local halo, rim = stage:piece("OrbitRing", LIGHT, true), stage:piece("RippleRing", PEARL:Lerp(INK, 0.3), true, 0.5)
+	local rays = { stage:piece("RayFan", LIGHT, true, 0.88), stage:piece("RayFan", PEARL:Lerp(INK, 0.3), true, 0.94) }
+	local beam = stage:piece("LightCone", LIGHT, true, 0.93)
+	local glows = { stage:piece("Globe", LIGHT, true), stage:piece("Globe", LIGHT, true, 0.74), stage:piece("Globe", LIGHT, true, 0.88) } -- flat, one behind the other
+	local clouds = stage:pieceList(10, "CloudBank", PEARL:Lerp(Palette.World.Sky, 0.6):Lerp(DUSK, 0.15))
 
-	-- fold gets where a feather is, from 0 at the top to 1 at the bottom, and returns 0 for open and 1 for closed around the fish.
+	local function leave()
+		stage:void(DUSK, Palette.World.Sky:Lerp(INK, 0.18))
+	end
+	-- fold gets where a feather is, from 0 at the top to 1 at the bottom, and returns 0 for open and 1 for closed in front of the fish.
+	-- Closed, they hang from an arch and their tips meet in the middle. They open like a fan, around the outside. beat swings them to the front.
 	local function wings(frame: CFrame, size: number, beat: number, fold: (number) -> number)
 		for _, feather in feathers do
 			local share, side, layer = feather.Share, feather.Side, feather.Layer
 			local shut = fold(share)
-			local long = layer.Long * (1 - 0.5 * share)
-			local angle = mix(mix(12, 122, share), mix(20, 160, share), shut) -- from straight up to the outside
-			local root = CFrame.new(side * mix(2, 5, shut) * size, 1 * size, layer.Back * size)
-			stage:put(feather.Piece, frame * root * turn(0, side * ((if side == 1 then 150 else 143) * shut + beat * (0.5 + share)), 0) * turn(0, 0, -side * angle) * CFrame.new(0, (5 * long + 0.8) * size, 0), Vector3.new(layer.Wide * (1 - 0.3 * share), long, 0.45) * size)
+			local arch = math.rad(mix(68, -18, share))
+			local closed = Vector3.new(6.3 * math.cos(arch), 2 + 7 * math.sin(arch), -1.5)
+			local root = Vector3.new(mix(6, 1.8, share), mix(6, 0.5, share), 7):Lerp(closed, shut)
+			local lean = math.deg(math.asin((closed.X - 0.5) / 8.4)) -- so its tip ends at the gap in the middle
+			local angle = mix(mix(55, 130, share), 180 + lean, shut) -- from straight up to the outside
+			local long = mix(mix(layer.Long[1], layer.Long[2], share), layer.Shut, shut)
+			stage:put(
+				feather.Piece,
+				frame * CFrame.new(side * root.X * size, root.Y * size, (root.Z + feather.Back) * size) * turn(0, side * (mix(12, -36, shut) + beat * (1 - 0.5 * share)), 0) * turn(0, 0, -side * angle) * CFrame.new(0, 5 * long * size, 0),
+				Vector3.new(layer.Wide * (1 - 0.2 * share), long, 0.45) * size
+			)
 		end
+	end
+	-- A ring of clouds far below, all the way around.
+	local function sky(t: number)
+		stage:showSky()
+		for index, cloud in clouds do
+			local low = index % 2 == 0
+			local size = if low then Vector3.new(8.5, 5.5, 4) else Vector3.new(8, 6.5, 4)
+			stage:put(cloud, turn(0, index * 36 + 12 + t * (if low then 0.8 else 0.5), 0) * CFrame.new(0, (if low then -27 else -23) + 0.5 * math.sin(t * 0.8 + index * 2), if low then 60 else 78), size)
+		end
+	end
+	local function crown(frame: CFrame, size: number, t: number)
+		local top = frame * turn(-20, 0, 0) -- its front is lower, so you look into it
+		stage:put(halo, top * turn(0, t * 50 * stage.calm, 0), Vector3.new(size, 1.6 * size, size))
+		stage:put(rim, top, 1.1 * size)
 	end
 	local function knock(index: number)
 		return function()
 			stage:shake(0.3 + 0.2 * index, 3 + 2 * index)
-			stage:effect("ShowLeak", Vector3.new(0, 2, -3), 0.7 + 0.25 * index)
-			Sfx.play("DieBoom", 0.8 + 0.3 * index, 0.65 + 0.1 * index)
-			Sfx.play("Throw", 0.5 + 0.2 * index, 0.7 + 0.1 * index)
-			Sfx.play("BoostTake", 0.4 + 0.15 * index, 0.7 + 0.15 * index)
+			stage:effect("ShowBeat", Vector3.zero, 0.5 + 0.15 * index, LIGHT)
+			Sfx.play("DieBoom", 0.8 + 0.3 * index, 0.75 - 0.07 * index) -- deeper every time
+			Sfx.play("Throw", 0.5 + 0.2 * index, 0.9 - 0.08 * index)
+			Sfx.play("BoostTake", 0.4 + 0.15 * index, 0.7 + 0.1 * index)
 		end
 	end
 	return {
 		Length = 5.15,
 		Hits = { { KNOCKS[3], 0.4 }, { OPEN, 1.1 }, { BOOM, 0.9 } },
+		Leave = leave,
 		Cues = {
-			{ At = 0.05, Run = function()
+			{ At = 0, Run = function()
+				leave()
+				stage:effect("ShowStars", Vector3.zero, 1.2, BUTTER)
+				stage:effect("ShowEmbers", Vector3.zero, 1.6, BUTTER)
 				Sfx.play("SceneStart", 1, 0.9)
 				Sfx.play("Rise", 1.1, 0.9)
-				stage:effect("ShowEmbers", Vector3.zero, 1.6, BUTTER)
 			end },
 			{ At = KNOCKS[1], Run = knock(1) },
 			{ At = KNOCKS[2], Run = knock(2) },
 			{ At = KNOCKS[3], Run = knock(3) },
 			{ At = OPEN - 0.4, Run = function()
-				stage:effect("ShowInhale", Vector3.zero, 1.2, BUTTER)
+				stage:effect("ShowInhale", Vector3.zero, 1.2, LIGHT)
 			end },
 			{ At = OPEN, Run = function()
 				stage:shake(1.4, 13)
-				stage:effect("ShowOpen", Vector3.zero, 1.5, BUTTER)
+				stage:effect("ShowOpen", Vector3.zero, 1.5, LIGHT)
 				Sfx.play("Sweep", 1.3, 0.8)
 				Sfx.play("LuckDone", 1.1, 0.9)
 				Sfx.play("BiteBoom", 1.1, 0.8)
@@ -983,51 +1086,72 @@ function SHOWS.Divine(stage: any): Show
 			end },
 			{ At = BOOM, Run = function()
 				stage:shake(1.5, 14)
-				stage:effect("ShowBurst", Vector3.zero, 1.8, BUTTER)
-				Sfx.play("BiteBoom", 1.2, 1)
-				Sfx.play("LuckDone", 0.8, 1.3)
+				stage:effect("ShowBurst", Vector3.zero, 1.8, LIGHT)
+				Sfx.play("BiteBoom", 1.3, 0.9)
+				Sfx.play("LuckDone", 0.8, 1.1)
 			end },
 		},
 		Update = function(t)
-			stage:dim(0.88 * smooth(t, 0, 1), DUSK)
 			local come = smooth(t, 0, 1.2, Style.Quint, Direction.Out)
+			local open = smooth(t, OPEN, OPEN + 0.7, Style.Quint, Direction.Out)
 			local boom = smooth(t, BOOM, BOOM + 0.4, Style.Quint, Direction.Out)
-			local flinch = 0
+			local hold = smooth(t, OPEN - 0.45, OPEN - 0.02, Style.Quad, Direction.In) * (1 - open) -- it presses shut right before
+			local flinch, warm = 0, 0
 			for index, at in KNOCKS do
-				flinch += (0.1 + 0.05 * index) * kick(t, at, 6)
+				flinch += (0.03 + 0.035 * index) * smooth(t, at, at + 0.07) * kick(t, at, 4.5)
+				warm += smooth(t, at, at + 0.25, Style.Back, Direction.Out) / 3
 			end
-			local hold = smooth(t, OPEN - 0.45, OPEN - 0.02, Style.Quad, Direction.In) * (if t < OPEN then 1 else 0)
-			local breathe = 3 * math.sin(t * 2.2)
-			local beat = breathe + 42 * math.sin(math.pi * smooth(t, FLAP - 0.25, FLAP + 0.45)) -- one big flap, forward and back
-			local body = CFrame.new(0, mix(24, 0, come) + 0.4 * math.sin(t * 1.8), 0)
-			wings(body * turn(0, 12, 0), 1 - 0.06 * hold + 0.25 * boom, beat, function(share)
-				return 1 - flinch - smooth(t, OPEN + 0.14 * share, OPEN + 0.75 + 0.14 * share, Style.Back, Direction.Out) * (1 - flinch)
+			-- The camera first, because the light stands behind the fish from there.
+			local near = smooth(t, 0.6, 2.8)
+			local yaw = mix(26 * stage.calm, 0, smooth(t, 0, 2.6)) - 7 * smooth(t, OPEN, 5.6)
+			stage:look(yaw, mix(0.28, 0.09, near), mix(17, 12.5, near) - 0.7 * hold + 4.5 * open + 1.5 * boom, Vector3.new(0, mix(-0.5, 2, open), 0), 1.8)
+			sky(t)
+
+			local stroke = smooth(t, FLAP - 0.4, FLAP + 0.45)
+			local beat = 3 * math.sin(t * 2.2) - 30 * math.sin(2 * math.pi * stroke) -- one big flap: back, then to the front
+			local body = CFrame.new(0, mix(24, 0, come) + 0.35 * math.sin(t * 1.8), 0)
+			wings(body, 1 - 0.05 * hold + 0.12 * boom, beat, function(share)
+				return 1 - flinch * (1 - hold) - smooth(t, OPEN + 0.14 * share, OPEN + 0.7 + 0.14 * share, Style.Back, Direction.Out) * (1 - flinch)
 			end)
-			stage:fish(body * turn(0, 12, 0), mix(0.8, 1, smooth(t, OPEN, OPEN + 0.5)) + 0.1 * boom, 0.5 * hold + 0.25 * kick(t, OPEN, 3) + smooth(t, BOOM - 0.3, BOOM + 0.1, Style.Quad, Direction.In))
-			local crowned = smooth(t, OPEN + 0.35, OPEN + 0.95, Style.Back, Direction.Out)
-			local top = body * CFrame.new(0, mix(18, 8.5, crowned), 0) * turn(14, 0, 0)
-			stage:put(halo, top * turn(0, t * 50 * stage.calm, 0), 0.8 * crowned * (1 + 0.5 * boom))
-			stage:put(rim, top, 1 * crowned * (1 + 0.5 * boom))
+			local lift = 1.2 * open + 0.9 * math.sin(math.pi * stroke) -- the flap carries it up a bit
+			stage:fish(body * CFrame.new(0, lift, 0) * turn(4 * math.sin(t * 1.5), 32 + 6 * math.sin(t * 1.1), 0), mix(0.75, 1.3, open) + 0.1 * boom, 0.35 * hold + smooth(t, BOOM - 0.3, BOOM + 0.1, Style.Quad, Direction.In))
+
+			local crowned = smooth(t, OPEN + 0.3, OPEN + 0.9, Style.Back, Direction.Out)
+			crown(body * CFrame.new(0, mix(20, 8.9, crowned), 0), 0.85 * crowned * (1 + 0.4 * boom), t)
+			-- Closed, the light fills the space between the wings and shines out of the gap. Then it stands behind the fish.
+			local pulse = 1 + 0.03 * math.sin(t * 3)
+			for index, glow in glows do
+				local place = stage:behind(mix(4.5, 12, open) + index) + Vector3.new(0, body.Y + lift, 0)
+				if index == 1 then
+					glow.Part.Transparency = mix(0.1, 0.5, open)
+					stage:put(glow, place, Vector3.new(mix(0.85, 1.35, open), mix(1.25, 1.35, open), 0.03) * pulse * (1 + 0.5 * boom))
+				else
+					local wide = mix(0.3 + (0.9 + 0.4 * index) * warm, 0.9 + 0.75 * index, open) * pulse * (1 - 0.15 * hold) * (1 + 0.5 * boom)
+					stage:put(glow, place, Vector3.new(wide, wide, 0.03))
+				end
+			end
 			for index, fan in rays do
-				local grown = (if index == 1 then 15 else 12) * smooth(t, OPEN, OPEN + 0.6, Style.Back, Direction.Out)
-				stage:put(fan, stage:behind(20 + index) * turn(0, 0, t * (if index == 1 then 14 else -20)), grown)
+				-- So long that their ends are never in the picture.
+				local grown = 20 * smooth(t, OPEN, OPEN + 0.5, Style.Quint, Direction.Out)
+				stage:put(fan, stage:behind(20 + index) * turn(0, 0, t * (if index == 1 then 9 else -13) * stage.calm), grown)
 			end
-			local wide = 2.4 * come * (1 - 0.6 * smooth(t, OPEN, OPEN + 0.8))
-			stage:put(beam, CFrame.new(stage:behind(14).Position + Vector3.new(0, 44, 0)) * turn(0, 0, 180), Vector3.new(wide, 5, wide))
-			local near = smooth(t, 0.8, 3)
-			stage:look(mix(12 + 40 * stage.calm, 18, smooth(t, 0, 2)), mix(0.3, 0.06, near), mix(17, 11.5, near) + 7.5 * smooth(t, OPEN, OPEN + 1, Style.Quint, Direction.Out) + 2 * boom, Vector3.new(0, 1.5, 0), 1.8)
+			local wide = 2.4 * come * (1 + 0.3 * open)
+			stage:put(beam, CFrame.new(stage:behind(18).Position * Vector3.new(1, 0, 1) + Vector3.new(0, 55, 0)) * turn(0, 0, 180), Vector3.new(wide, 9, wide))
 		end,
-		-- The wings stay behind it and beat slowly, then fold and shrink away.
+		-- The wings stay behind it and beat slowly, then fold down and shrink away. The clouds and a faint light stay.
 		After = function(t)
+			sky(t)
 			local left = gone(t)
-			stage:dim(0.5 * (1 - left), DUSK)
 			local out = smooth(t, 0, 0.9, Style.Back, Direction.Out)
-			wings(stage:behind(9) + Vector3.new(0, -1, 0), 0.95 * (1 - left), 12 * math.sin(t * 2.4), function(share)
-				return 1 - out + 0.8 * smooth(left, 0.3 * (1 - share), 0.7 + 0.3 * (1 - share))
+			wings(stage:behind(9) * CFrame.new(0, -1, 0), 0.9 * (1 - left), 10 * math.sin(t * 2.4), function(share)
+				return 0.5 * (1 - out) + 0.45 * smooth(left, 0.3 * (1 - share), 0.7 + 0.3 * (1 - share))
 			end)
-			local top = CFrame.new(0, 7.5 + 0.3 * math.sin(t * 1.5), 0)
-			stage:put(halo, top * turn(0, t * 30, 0), 0.55 * out * (1 - left))
-			stage:put(rim, top, 0.72 * out * (1 - left))
+			crown(stage:behind(8) * CFrame.new(0, 8 + 0.3 * math.sin(t * 1.5), 0), 0.75 * out * (1 - left), t)
+			for index = 2, 3 do
+				glows[index].Part.Transparency = 0.7 + 0.08 * index
+				local wide = (0.3 + 0.7 * index) * out * (1 + 0.03 * math.sin(t * 2 + index))
+				stage:put(glows[index], stage:behind(18 + index) * CFrame.new(0, 1, 0), Vector3.new(wide, wide, 0.03))
+			end
 		end,
 	}
 end
@@ -1035,38 +1159,99 @@ end
 ---------------------------------------------------------------------------
 -- Celestial: it's the dark sun of its own little world. The planets line up one by one, fall into it, and it lights up.
 function SHOWS.Celestial(stage: any): Show
-	local SPACE = Palette.Water.TheAbyss:Lerp(INK, 0.62)
+	local VIOLET = Palette.Rarity.Celestial
+	local SPACE = Palette.Water.TheAbyss:Lerp(Palette.Water.TheVoid, 0.5):Lerp(INK, 0.3)
+	local FIRE = Palette.Rarity.Ascended:Lerp(GOLD, 0.3):Lerp(INK, 0.38) -- darker, or Neon turns yellow
 	-- How far from the sun, how big, how fast, when it takes its place in the line, and its color.
 	local PLANETS = {
 		{ Far = 8.5, Big = 0.17, Turns = 620, Set = 2.5, Color = Palette.World.CoralPink },
 		{ Far = 11.5, Big = 0.24, Turns = -500, Set = 2.85, Color = Palette.Map.Lantern },
 		{ Far = 15, Big = 0.3, Turns = 430, Set = 3.15, Color = Palette.Map.Shallows },
 		{ Far = 19.5, Big = 0.44, Turns = -360, Set = 3.4, Color = Palette.Rarity.Celestial },
-		{ Far = 24.5, Big = 0.34, Turns = 300, Set = 3.6, Color = Palette.Map.Grass },
+		{ Far = 25, Big = 0.34, Turns = 300, Set = 3.6, Color = Palette.Map.Grass },
 	}
 	local LINE, FALL, BOOM = 200, 4.1, 5.1 -- where the line points, in degrees, and when they fall in
 	local LEAN = turn(8, 0, 10)
-	local globes, paths = {}, stage:pieceList(#PLANETS, "RippleRing", Palette.Rarity.Celestial, true, 0.9)
+	local globes, trails = {}, {}
 	for index, planet in PLANETS do
 		globes[index] = stage:piece("Globe", planet.Color)
+		-- Three arcs of light that follow each planet, thinner and fainter to the end.
+		trails[index] = {}
+		for part, clear in { { 0.15, 0.5 }, { 0.5, 0.75 }, { 0.75, 1 } } do
+			local trail = stage:ribbon("Glow", planet.Color, NumberSequence.new(clear[1], clear[2]), 1, 0)
+			trail.Beam.Texture = "" -- a plain line
+			trail.Beam.FaceCamera = true
+			trails[index][part] = trail
+		end
 	end
-	local belt, marks = stage:piece("RippleRing", BUTTER, true, 0.1), stage:piece("MoonMarks", PLANETS[3].Color:Lerp(INK, 0.25))
-	local flames = { stage:piece("Corona", GOLD:Lerp(INK, 0.3), true), stage:piece("Corona", Palette.Rarity.Celestial:Lerp(INK, 0.3), true, 0.25) }
+	local belt, marks = stage:piece("RippleRing", BUTTER:Lerp(INK, 0.3), true, 0.25), stage:piece("MoonMarks", PLANETS[3].Color:Lerp(INK, 0.25))
+	local flames = { stage:piece("Corona", FIRE, true, 0.12), stage:piece("Corona", VIOLET:Lerp(INK, 0.35), true, 0.45) }
+	local halo = stage:ribbon("Glow", VIOLET:Lerp(PEARL, 0.3), NumberSequence.new(0), 1, 0) -- behind the fish, so its outline shows
 	local FACING = turn(-90, 0, 0) -- turns something flat to the camera
 	local light = stage:piece("SpeedLine", PEARL, true, 0.2)
 
+	-- Far away: two bands of colored dust all the way around, and a few big stars.
+	local bands, stars = {}, {}
+	for index, color in { VIOLET:Lerp(INK, 0.3), Palette.Rarity.Epic:Lerp(Palette.World.CoralPink, 0.35):Lerp(INK, 0.35) } do
+		bands[index] = {
+			Arcs = {},
+			Plane = if index == 1 then turn(0, -20, 0) * turn(14, 0, 0) else turn(0, 60, 0) * turn(18, 0, 0),
+			Wide = if index == 1 then 62 else 40,
+			Speed = if index == 1 then 1.6 else -2.4, -- degrees per second
+		}
+		for part = 1, 3 do
+			bands[index].Arcs[part] = stage:ribbon("Aurora", color, NumberSequence.new(0.45), 90, 0)
+		end
+	end
+	local random = Random.new(8) -- always the same sky
+	for index = 1, 16 do
+		local up, around = math.rad(random:NextNumber(-42, 24)), math.rad(index * 22.5 + random:NextNumber(-8, 8))
+		stars[index] = {
+			Piece = stage:piece("Star", (if index % 3 == 0 then BUTTER else PEARL):Lerp(INK, 0.25), true),
+			To = Vector3.new(math.sin(around) * math.cos(up), math.sin(up), math.cos(around) * math.cos(up)),
+			Size = random:NextNumber(0.45, 1),
+			Speed = random:NextNumber(1.5, 3.5),
+		}
+	end
+
+	-- Bends a ribbon around the middle of a plane, from one angle on.
+	local function arc(ribbon: any, plane: CFrame, far: number, from: number, sweep: number, wide: number, wideEnd: number)
+		local along = if sweep < 0 then 90 else -90
+		local bend = far * 4 / 3 * math.tan(math.rad(math.abs(sweep) / 4))
+		local function spot(angle: number): CFrame
+			return plane * turn(0, -angle, 0) * CFrame.new(far, 0, 0) * turn(0, along, 0)
+		end
+		stage:putRibbon(ribbon, spot(from), spot(from + sweep), wide, wideEnd, bend, bend)
+	end
+	local function backdrop(t: number)
+		stage:showSky()
+		local far = math.min(130, 700 / stage.unit) -- a giant fish would push it out of the sky
+		for _, band in bands do
+			for part, ribbon in band.Arcs do
+				ribbon.Beam.TextureLength = far * stage.unit * math.pi * 2 / 9 -- three pictures in every arc, so they join
+				arc(ribbon, band.Plane, far, part * 120 + t * band.Speed, 120, band.Wide * far / 130, band.Wide * far / 130)
+			end
+		end
+		for index, star in stars do
+			stage:put(star.Piece, CFrame.lookAt(star.To * far, Vector3.zero), star.Size * far / 130 * (1 + 0.3 * math.sin(t * star.Speed + index)))
+		end
+	end
+
 	local function leave()
 		stage:void(SPACE, Palette.WaterLight.TheVoid.Shade)
+		stage:holder() -- takes the ribbons along
 	end
 	local cues = {
 		{ At = 0, Run = function()
 			leave()
-			stage:effect("ShowStars", Vector3.zero, 1.2, Palette.Rarity.Celestial)
+			-- Two clouds of small stars behind everything, so none of them comes close to the camera.
+			stage:effect("ShowStars", Vector3.new(-25, -5, 45), 0.85, VIOLET)
+			stage:effect("ShowStars", Vector3.new(45, -8, 20), 0.85, VIOLET)
 			Sfx.play("SceneStart", 1, 0.7)
 			Sfx.play("RiseLong", 1.1, 1.05)
 		end },
 		{ At = 0.35, Run = function()
-			stage:effect("ShowBurst", Vector3.zero, 1.1, Palette.Rarity.Celestial)
+			stage:effect("ShowBurst", Vector3.zero, 0.8, VIOLET)
 			stage:shake(0.7, 7)
 			Sfx.play("Blast", 0.7, 1.1)
 		end },
@@ -1075,20 +1260,26 @@ function SHOWS.Celestial(stage: any): Show
 		table.insert(cues, { At = planet.Set, Run = function()
 			stage:shake(0.2 + 0.12 * index, 2 + index)
 			local out = LEAN * turn(0, -LINE, 0) * CFrame.new(planet.Far, 0, 0)
-			stage:effect("ShowBeat", out.Position, 0.25 + 0.08 * index, planet.Color)
+			stage:effect("ShowBeat", out.Position, if index == #PLANETS then 0.38 else 0.08 + 0.4 * planet.Big, planet.Color, LEAN)
 			Sfx.play("Clunk", 0.5 + 0.1 * index, 1.5 - 0.15 * index) -- every planet is heavier than the last
 			Sfx.play("BoostTake", 0.5, 0.7 + 0.16 * index)
 		end })
 	end
 	table.insert(cues, { At = FALL, Run = function()
-		stage:effect("ShowInhale", Vector3.zero, 1.5, Palette.Rarity.Celestial)
+		stage:effect("ShowInhale", Vector3.zero, 1.2, VIOLET)
 		Sfx.play("Sweep", 1.1, 0.7)
 		Sfx.play("Rise", 1.1, 1.8)
 	end })
+	for index in PLANETS do
+		table.insert(cues, { At = FALL + 0.45 + 0.1 * index, Run = function() -- the sun swallows one
+			stage:shake(0.3 + 0.08 * index, 0)
+			Sfx.play("DieBoom", 0.6 + 0.15 * index, 1.2 - 0.1 * index)
+		end })
+	end
 	table.insert(cues, { At = BOOM, Run = function()
 		stage:shake(2, 18)
 		stage:effect("ShowBurst", Vector3.zero, 2, BUTTER)
-		stage:effect("ShowOpen", Vector3.zero, 1.9, Palette.Rarity.Celestial)
+		stage:effect("ShowOpen", Vector3.zero, 1.9, VIOLET)
 		Sfx.play("Blast", 1.2, 0.75)
 		Sfx.play("BiteBoom", 1.4, 0.7)
 		Sfx.play("LuckDone", 1, 0.8)
@@ -1099,57 +1290,67 @@ function SHOWS.Celestial(stage: any): Show
 		Leave = leave,
 		Cues = cues,
 		Update = function(t)
-			stage:showSky()
+			backdrop(t)
 			local boom = smooth(t, BOOM, BOOM + 0.4, Style.Quint, Direction.Out)
 			local eaten = 0
 			for index, planet in PLANETS do
 				local out = smooth(t, 0.35 + 0.08 * index, 1.2 + 0.1 * index, Style.Back, Direction.Out)
-				-- Fast at first, and it glides into its place in the line.
+				-- Fast at first, and it glides into its place in the line. Later it falls in around the far side, so it never covers the fish.
 				local angle = LINE + planet.Turns * stage.calm * (1 - smooth(t, 0, planet.Set, Style.Sine, Direction.Out))
 				local falls = smooth(t, FALL + 0.1 * index, FALL + 0.45 + 0.1 * index, Style.Quad, Direction.In)
 				eaten += kick(t, FALL + 0.45 + 0.1 * index, 6)
-				local spot = LEAN * turn(0, -angle - 160 * falls, 0) * CFrame.new(planet.Far * out * (1 - falls), 0, 0)
+				local spot = LEAN * turn(0, -angle + 160 * falls, 0) * CFrame.new(planet.Far * out * (1 - falls), 0, 0)
 				local big = planet.Big * out * (1 + 0.35 * kick(t, planet.Set, 5)) * (1 - 0.75 * falls) * (if falls < 1 then 1 else 0)
 				stage:put(globes[index], spot * turn(0, t * 60, 0), big)
 				if index == 4 then
-					stage:put(belt, spot * turn(24, 0, 12), Vector3.new(big * 1.9, big * 1.5, big * 1.9))
+					stage:put(belt, spot * turn(24, 0, 12), Vector3.new(big * 1.6, big * 1.5, big * 1.6))
 				elseif index == 3 then
 					stage:put(marks, spot * turn(0, t * 60, 0), big * 1.02)
 				end
-				local track = planet.Far / 5 * smooth(t, 0.5 + 0.08 * index, 1.5 + 0.08 * index, Style.Quint, Direction.Out) * (1 - falls)
-				stage:put(paths[index], LEAN, Vector3.new(track, 0.25, track))
+				local drawn = smooth(t, 0.5 + 0.08 * index, 1.7 + 0.08 * index, Style.Quad, Direction.Out)
+				local wide = 0.34 * drawn * (1 - smooth(falls, 0, 0.6))
+				local sweep = 120 * drawn * math.sign(planet.Turns)
+				for part, trail in trails[index] do
+					arc(trail, LEAN, planet.Far * out * (1 - falls), angle - 160 * falls + sweep * (part - 1), sweep, wide * (1.15 - 0.25 * part), wide * (0.9 - 0.25 * part))
+				end
 			end
-			-- A line of light runs through all planets when the last one is in place.
+			-- A line of light shoots out through all planets when the last one is in place.
 			local shine = smooth(t, PLANETS[5].Set, PLANETS[5].Set + 0.2, Style.Quint, Direction.Out) * (1 - smooth(t, FALL + 0.1, FALL + 0.6))
-			stage:put(light, LEAN * turn(0, -LINE, 0) * CFrame.new(13, 0, 0) * turn(0, 0, -90), Vector3.new(0.5, 2.9, 0.5) * shine)
-			stage:fish(turn(6 * math.sin(t * 1.3), 20 + 25 * math.sin(t * 0.7), 0), 0.75 + 0.1 * math.min(eaten, 2) + 0.25 * smooth(t, FALL, BOOM) + 0.15 * boom, 0.3 * math.min(eaten, 1.5) + boom)
+			stage:put(light, LEAN * turn(0, -LINE, 0) * CFrame.new(5 + 11 * shine, 0, 0) * turn(0, 0, -90), Vector3.new(0.4, 2.2, 0.4) * shine)
+			stage:fish(turn(6 * math.sin(t * 1.3), 45 + 18 * math.sin(t * 0.7), 0), 0.75 + 0.1 * math.min(eaten, 2) + 0.25 * smooth(t, FALL, BOOM) + 0.15 * boom, 0.3 * math.min(eaten, 1.5) + boom)
 			for index, flame in flames do
-				local grown = ((if index == 1 then 1.5 else 1.85) * smooth(t, 0.35, 1, Style.Back, Direction.Out) + 0.35 * eaten) * (1 + 1.4 * boom)
+				local flicker = 1 + 0.03 * math.sin(t * 6 + index * 2)
+				local grown = flicker * ((if index == 1 then 1.5 else 1.85) * smooth(t, 0.35, 1, Style.Back, Direction.Out) + 0.35 * eaten + 0.25 * kick(t, PLANETS[5].Set, 4)) * (1 + 1.4 * boom)
 				stage:put(flame, stage:behind(7 + index) * FACING * turn(0, t * (if index == 1 then 22 else -16), 0), Vector3.new(grown, 1, grown))
 			end
+			-- Seen through the hole in the flames. It goes out when the fish itself lights up.
+			local wide, back = 30 * smooth(t, 0.35, 1.1, Style.Back, Direction.Out) + 5 * eaten, stage:behind(10)
+			halo.Beam.TextureLength = math.max(wide, TINY) * stage.unit -- the picture exactly once
+			halo.Beam.Transparency = NumberSequence.new(0.05 + 0.7 * smooth(t, BOOM - 0.15, BOOM + 0.15))
+			stage:putRibbon(halo, back * CFrame.new(-wide / 2, 0, 0), back * CFrame.new(wide / 2, 0, 0), wide, wide, 0, 0)
 			local turned = smooth(t, 0, 4)
-			stage:look(mix(20 - 90 * stage.calm, 20, turned), mix(0.22, 0.5, smooth(t, 0.3, 2.8)) - 0.35 * smooth(t, FALL, BOOM), mix(12, 20, smooth(t, 0.3, 1.8)) - 7 * smooth(t, FALL, BOOM, Style.Quad, Direction.In) + 6 * boom, nil, 2.4)
+			stage:look(mix(20 - 90 * stage.calm, 20, turned), mix(0.34, 0.5, smooth(t, 0.3, 2.8)) - 0.35 * smooth(t, FALL, BOOM), mix(12, 20, smooth(t, 0.3, 1.8)) - 7 * smooth(t, FALL, BOOM, Style.Quad, Direction.In) + 6 * boom, nil, 2.4)
 		end,
-		-- The planets come back out and circle behind it.
+		-- The planets come back out on one wide orbit behind it, low enough to stay away from the text.
 		After = function(t)
-			stage:showSky()
+			backdrop(6 + t)
 			local left = gone(t)
 			local out = smooth(t, 0, 1.1, Style.Back, Direction.Out)
-			local back = stage:behind(13)
 			for index, planet in PLANETS do
 				local angle = math.rad(index * 72 + t * 24)
-				local spot = back * CFrame.new(math.cos(angle) * 12 * out, math.sin(angle) * 8.5 * out, 0)
+				local spot = stage:behind(15) * CFrame.new(math.cos(angle) * 16 * out, math.sin(angle) * 4 * out, math.sin(angle) * 5 * out)
 				local big = planet.Big * 0.75 * out * (1 - smooth(left, 0.1 * index, 0.5 + 0.1 * index))
 				stage:put(globes[index], spot, big)
 				if index == 4 then
-					stage:put(belt, spot * turn(60, 0, 15), Vector3.new(big * 1.9, big * 1.5, big * 1.9))
+					stage:put(belt, spot * turn(60, 0, 15), Vector3.new(big * 1.6, big * 1.5, big * 1.6))
 				elseif index == 3 then
 					stage:put(marks, spot, big * 1.02)
 				end
 			end
 			for index, flame in flames do
-				local grown = (if index == 1 then 2 else 2.5) * out * (1 - left)
-				stage:put(flame, stage:behind(17 + index) * FACING * turn(0, t * (if index == 1 then 14 else -10), 0), Vector3.new(grown, 1, grown))
+				local grown = (if index == 1 then 1.6 else 2) * out * (1 - left)
+				flame.Part.Transparency = 0.2 + 0.2 * index
+				stage:put(flame, stage:behind(23 + index) * FACING * turn(0, t * (if index == 1 then 14 else -10), 0), Vector3.new(grown, 1, grown))
 			end
 		end,
 	}
@@ -1158,21 +1359,59 @@ end
 ---------------------------------------------------------------------------
 -- Eternal: a giant clock counts to twelve, faster and faster, while the fish grows up. Time stops, runs backwards and breaks.
 function SHOWS.Eternal(stage: any): Show
-	local NIGHT, LIGHT = Palette.Water.Unknown:Lerp(INK, 0.35), Palette.Rarity.Eternal:Lerp(Palette.Map.Leaf, 0.35):Lerp(INK, 0.25) -- darker, or Neon turns yellow
-	local DIM = LIGHT:Lerp(INK, 0.72)
-	local TWELVE, BACK, BOOM = 3.9, 4.55, 5.6
+	local NIGHT = Palette.WaterLight.Unknown.Fog:Lerp(INK, 0.2) -- light enough to see the dark fish
+	local LIGHT = Palette.Rarity.Eternal:Lerp(Palette.Map.Leaf, 0.35):Lerp(INK, 0.25) -- darker, or Neon turns yellow
+	local DIM, BRASS, WHITE = LIGHT:Lerp(INK, 0.72), BUTTER:Lerp(INK, 0.4), PEARL:Lerp(INK, 0.25)
+	local TEAL = Palette.Map.Shallows:Lerp(INK, 0.45) -- only the clock itself is lime
+	local TWELVE, BACK, BOOM = 3.75, 4.4, 5.35
 	local HOUR = {}
 	for hour = 1, 12 do
 		HOUR[hour] = 0.6 + (TWELVE - 0.6) * ((hour - 1) / 11) ^ 0.62
 	end
-	local marks, lit = stage:pieceList(12, "Shard", DIM), stage:pieceList(12, "Shard", LIGHT, true)
-	local rims = { stage:piece("RippleRing", LIGHT, true), stage:piece("OrbitRing", BUTTER, true), stage:piece("RippleRing", PEARL, true, 0.8) }
-	local hands = { stage:piece("SpeedLine", PEARL, true), stage:piece("SpeedLine", BUTTER, true) }
-	local ghosts = stage:pieceList(5, "SpeedLine", LIGHT, true, 0.6)
 	local FACING = turn(-90, 0, 0) -- turns something flat to the camera
+
+	-- The clock: its marks, rims and hands, and soft light on its face, so the dark fish in front of it is easy to see.
+	local marks = stage:pieceList(12, "Shard", DIM, true)
+	local rims = { stage:piece("RippleRing", LIGHT, true), stage:piece("OrbitRing", BRASS, true), stage:piece("RippleRing", TEAL, true, 0.3) }
+	local RIMS = { 3.3, 2.85, 1.75 } -- how wide
+	local hands = { stage:piece("SpeedLine", WHITE, true), stage:piece("SpeedLine", BRASS, true) }
+	local ghosts = stage:pieceList(4, "SpeedLine", LIGHT, true, 0.6)
+	local FACES = { { Wide = 3, Clear = 0.9 }, { Wide = 2.1, Clear = 0.87 }, { Wide = 1.3, Clear = 0.82 } }
+	local faces, panes = {}, {}
+	for index, face in FACES do
+		faces[index] = stage:piece("Globe", TEAL, true, face.Clear)
+	end
+	for index = 1, 12 do
+		panes[index] = stage:piece("Pane", if index % 3 == 0 then BRASS else LIGHT, true) -- what is left of the rim
+	end
+
+	-- Dark wheels far behind it, left and right of the clock. Side and High are seen from the camera, and Turns is how fast it turns with the long hand.
+	local WHEELS = {
+		{ Side = 50, High = 15, Far = 50, Size = 3.2, Turns = 0.5, Light = 0.11 },
+		{ Side = -51, High = -14, Far = 50, Size = 3.4, Turns = -0.5, Light = 0.11 },
+		{ Side = -58, High = 27, Far = 75, Size = 3, Turns = 0.5, Light = 0.06 },
+		{ Side = 57, High = -32, Far = 75, Size = 2.9, Turns = -0.5, Light = 0.06 },
+	}
+	local wheels: { { [string]: any } } = {}
+	for index, wheel in WHEELS do
+		local color = NIGHT:Lerp(Palette.Map.Shallows, wheel.Light) -- only a bit lighter than the sky
+		wheels[index] = {
+			Teeth = stage:pieceList(2, "OrbitRing", color, true),
+			Rim = stage:piece("RippleRing", color, true),
+			Needle = stage:piece("SpeedLine", NIGHT:Lerp(BRASS, 2.5 * wheel.Light), true),
+		}
+	end
+	local stars = {}
+	for index = 1, 14 do
+		stars[index] = stage:piece("Star", if index % 3 == 0 then LIGHT else WHITE, true)
+	end
 
 	local function leave()
 		stage:void(NIGHT, Palette.WaterLight.Unknown.Shade)
+	end
+	-- Always the same number from 0 to 1 for a piece, so they all differ.
+	local function own(index: number, by: number): number
+		return (index * by) % 1
 	end
 	-- Where the long hand is, in degrees. It jumps to every hour, and later runs all the way back.
 	local function hand(t: number): number
@@ -1180,23 +1419,59 @@ function SHOWS.Eternal(stage: any): Show
 		for _, at in HOUR do
 			angle += 30 * smooth(t, at - 0.02, at + 0.14, Style.Back, Direction.Out)
 		end
-		return angle - 1440 * stage.calm * smooth(t, BACK, BOOM, Style.Quad, Direction.In)
+		return angle - 1080 * stage.calm * smooth(t, BACK, BOOM, Style.Quad, Direction.In)
 	end
-	-- The clock stands behind the fish. frame looks at the camera.
-	local function clock(frame: CFrame, t: number, size: number, angle: number, far: number, glow: (number) -> number)
-		for hour = 1, 12 do
-			local at = frame * turn(0, 0, hour * 30) * CFrame.new(0, far, 0) -- seen from the front this runs clockwise
-			local wide = (if hour % 3 == 0 then 0.62 else 0.42) * size
+	-- A place on the clock: angle clockwise, and far from its middle. When it breaks, the piece there flies past the camera, always around the fish.
+	local function thrown(angle: number, far: number, age: number, out: number, ahead: number): CFrame
+		local way = 1 - math.exp(-1.8 * age) + 0.12 * age
+		return turn(0, 0, angle) * CFrame.new(0, far + out * way, -ahead * way) * turn(ahead * 6 * way * stage.calm, ahead * 3.5 * way * stage.calm, out * 9 * way * stage.calm)
+	end
+	-- The clock stands behind the fish. frame looks at the camera, and age is how long ago it broke. With outside, the hands stay out of the middle.
+	local function clock(frame: CFrame, size: number, angle: number, age: number, shiver: (number) -> number, glow: (number) -> number, outside: boolean?)
+		for hour, mark in marks do
 			local on = glow(hour)
-			stage:put(marks[hour], at, Vector3.new(wide, wide, wide) * (1 - on))
-			stage:put(lit[hour], at, wide * 1.15 * on)
+			local wide = (if hour % 3 == 0 then 0.62 else 0.42) * (1 + 0.2 * on) * size
+			mark.Part.Color = DIM:Lerp(LIGHT, math.clamp(on, 0, 1))
+			stage:put(mark, frame * thrown(hour * 30, 12.5 * size + shiver(hour), age, mix(2, 12, own(hour, 0.377)), mix(32, 75, own(hour, 0.618))), wide)
 		end
 		for index, pointer in hands do
 			local long = (if index == 1 then 1.05 else 0.7) * size
-			local own = if index == 1 then angle else angle / 12
-			stage:put(pointer, frame * CFrame.new(0, 0, -0.3 * index) * turn(0, 0, own) * CFrame.new(0, 4 * long, 0), Vector3.new(1.3, long, 0.6) * (if size > 0.01 then 1 else 0))
+			-- Both point up at twelve.
+			local way = if index == 1 then angle else (angle - 360) / 6
+			if outside then
+				pointer.Part.Color = (if index == 1 then WHITE else BRASS):Lerp(INK, 0.3)
+				local short = if index == 1 then 0.38 else 0.26
+				stage:put(pointer, frame * CFrame.new(0, 0, -0.3 * index) * turn(0, 0, way) * CFrame.new(0, (6.8 + 5 * short) * size, 0), Vector3.new(0.9, short, 0.5) * size)
+			else
+				stage:put(pointer, frame * CFrame.new(0, 0, -0.3 * index) * thrown(way, 4 * long, age, 22, 32 + 4 * index), Vector3.new(1.3, long, 0.6) * (if size > 0.01 then 1 else 0))
+			end
 		end
 	end
+	local function face(frame: CFrame, size: number, clear: number)
+		for index, disc in faces do
+			local wide = FACES[index].Wide * size
+			disc.Part.Transparency = mix(FACES[index].Clear, 1, clear)
+			stage:put(disc, frame * CFrame.new(0, 0, 4.9 - 1.1 * index), if clear < 0.98 then Vector3.new(wide, wide, 0.1) else 0)
+		end
+	end
+	-- Everything far away turns with the long hand. The wheels stay beside the clock, wide times as far from it. shift turns the stars around the fish.
+	local function clockwork(t: number, angle: number, shift: number, grown: (number) -> number, wide: number)
+		for index, wheel in WHEELS do
+			local size = wheel.Size * grown(index)
+			local place = stage:behind(wheel.Far) * CFrame.new(wheel.Side * wide, wheel.High * wide + 0.6 * math.sin(t * 0.8 + index), 0) * turn(0, 0, angle * wheel.Turns + 2 * t)
+			for number, teeth in wheels[index].Teeth do
+				stage:put(teeth, place * turn(0, 0, number * 30) * FACING, size)
+			end
+			stage:put(wheels[index].Rim, place * FACING, size * 1.03)
+			stage:put(wheels[index].Needle, place * CFrame.new(0, 0, -0.5), Vector3.new(1.8, 0.9 * size, 0.6) * math.min(size, 1))
+		end
+		for index, star in stars do
+			local far = mix(48, 92, own(index, 0.618)) * wide
+			local place = turn(0, -206 - shift - (index - 7.5) * 11 - (angle - 360) * 0.04, 0) * CFrame.new(0, far * mix(-0.34, 0.36, own(index, 0.377)) + math.sin(t + index), -far)
+			stage:put(star, place * turn(0, 0, t * 25 + index * 40), mix(0.24, 0.5, own(index, 0.731)) * (1 + 0.3 * math.sin(t * 2.6 + index * 2)) * grown(index % 4 + 1))
+		end
+	end
+
 	local cues = {
 		{ At = 0, Run = function()
 			leave()
@@ -1227,15 +1502,18 @@ function SHOWS.Eternal(stage: any): Show
 	end })
 	table.insert(cues, { At = BOOM, Run = function()
 		stage:shake(2.2, 18)
-		stage:effect("ShowShatter", Vector3.zero, 1.7, LIGHT)
-		stage:effect("ShowBurst", Vector3.zero, 2, LIGHT)
+		stage:effect("ShowShatter", Vector3.zero, 1.5, LIGHT)
+		stage:effect("ShowBurst", Vector3.zero, 0.9, LIGHT) -- small, so the pieces stay easy to see
 		Sfx.play("Shatter", 1, 0.75)
 		Sfx.play("Shards", 1, 0.9)
 		Sfx.play("BiteBoom", 1.4, 0.65)
 		Sfx.play("Blast", 1, 0.8)
 	end })
+	table.insert(cues, { At = BOOM + 0.3, Run = function()
+		Sfx.play("Lunge", 1.2, 0.6) -- the pieces fly past
+	end })
 	return {
-		Length = 6.1,
+		Length = 6.5,
 		Hits = { { TWELVE, 0.9 }, { BOOM, 1.2 } },
 		Leave = leave,
 		Cues = cues,
@@ -1243,30 +1521,50 @@ function SHOWS.Eternal(stage: any): Show
 			stage:showSky()
 			local turned = smooth(t, 0, BACK)
 			local boom = smooth(t, BOOM, BOOM + 0.4, Style.Quint, Direction.Out)
-			local rush = smooth(t, BACK, BOOM, Style.Quad, Direction.In) * (1 - boom)
-			stage:look(mix(22 - 50 * stage.calm, 22, turned), mix(0.25, 0.04, turned), mix(20, 16.5, turned) - 2.5 * rush + 6 * boom, nil, 2.2)
+			local back = smooth(t, BACK, BOOM, Style.Quad, Direction.In)
+			local rush = back * (1 - boom)
+			local yaw = mix(22 - 50 * stage.calm, 22, turned) + 8 * stage.calm * smooth(t, TWELVE, 6.5)
+			stage:look(yaw, mix(0.25, 0.04, turned), mix(20, 16.5, turned) - 1.5 * rush + 5 * boom, nil, 2.2)
 
 			local tick, age = 0, 0
 			for _, at in HOUR do
 				tick = math.max(tick, kick(t, at, 9))
 				age += smooth(t, at, at + 0.2, Style.Back, Direction.Out) / 12
 			end
+			local strike = kick(t, TWELVE, 2.5) * smooth(t, TWELVE, TWELVE + 0.06)
 			local come = smooth(t, 0, 0.7, Style.Back, Direction.Out)
-			local size = come * (1 + 0.03 * tick + 0.08 * rush)
-			local frame = stage:behind(9)
-			clock(frame, t, size * (1 - boom), hand(t), 12.5 * size + 16 * boom, function(hour)
-				return smooth(t, HOUR[hour], HOUR[hour] + 0.1) * (1 - smooth(rush, 0.08 * (12 - hour), 0.08 * (12 - hour) + 0.1))
+			local size = come * (1 + 0.03 * tick + 0.05 * rush)
+			local frame, angle = stage:behind(9), hand(t)
+			clock(frame, size, angle, math.max(t - BOOM, 0), function(hour)
+				return 0.35 * rush * stage.calm * math.sin(t * 55 + hour * 2.4) -- it shakes before it breaks
+			end, function(hour)
+				if t >= BOOM then
+					return 1
+				end
+				local on = smooth(t, HOUR[hour] - 0.06, HOUR[hour] + 0.02) + strike * (if hour == 12 then 3 else 1)
+				return on * (1 - smooth(back, 0.075 * (12 - hour), 0.075 * (12 - hour) + 0.1))
 			end)
+			-- The rims are whole until it breaks. Then splinters are in their place.
+			local whole = if t < BOOM then size else 0
 			for index, rim in rims do
-				local wide = ({ 3.3, 2.85, 1.75 })[index] * size + 3 * boom
-				stage:put(rim, frame * CFrame.new(0, 0, 0.5) * FACING * turn(0, hand(t) * ({ 0, 0.25, 0 })[index], 0), Vector3.new(wide, 1, wide))
+				local wide = RIMS[index] * whole
+				stage:put(rim, frame * CFrame.new(0, 0, 0.5) * FACING * turn(0, if index == 2 then -angle * 0.25 else 0, 0), Vector3.new(wide, math.min(wide, 1), wide))
 			end
+			for index, pane in panes do
+				local broken = if t < BOOM then 0 else mix(0.5, 0.95, own(index, 0.731))
+				stage:put(pane, frame * thrown(index * 30 - 15, 15.3, t - BOOM, mix(2, 11, own(index, 0.618)), mix(28, 78, own(index, 0.377))), broken)
+			end
+			face(frame, size * (1 + 0.7 * boom), 0.85 * boom - 0.9 * strike * (1 - boom))
 			-- Copies of the long hand trail behind it when time runs back.
 			for index, ghost in ghosts do
-				stage:put(ghost, frame * turn(0, 0, hand(t) + index * 14) * CFrame.new(0, 4, 0), Vector3.new(1.1, 1, 0.5) * rush * (1 - 0.15 * index))
+				stage:put(ghost, frame * turn(0, 0, angle + index * 14) * CFrame.new(0, 4, 0), Vector3.new(1.1, 1, 0.5) * rush * (1 - 0.15 * index))
 			end
-			-- It grows up with the hours, and time runs back into it.
-			stage:fish(CFrame.new(0, 0.3 * math.sin(t * 1.7), 0) * turn(0, 25 + 12 * math.sin(t * 0.9), 0), mix(0.25, 0.95, age) * smooth(t, 0.1, 0.6) + 0.03 * tick + 0.2 * boom, 0.12 + 0.1 * tick + 0.5 * rush + boom)
+			clockwork(t, angle + 120 * boom * stage.calm, 0, function(index)
+				return smooth(t, 0.12 * index, 0.7 + 0.14 * index, Style.Back, Direction.Out)
+			end, 1 + 0.3 * boom)
+			-- It grows up with the hours and gets younger again, until the clock breaks.
+			local grown = mix(0.25, 1, age) * smooth(t, 0.1, 0.6) - 0.35 * back * (1 - boom)
+			stage:fish(CFrame.new(0, 0.3 * math.sin(t * 1.7), 0) * turn(0, 25 + 12 * math.sin(t * 0.9), 0), grown + 0.03 * tick + 0.12 * boom, 0.06 + 0.06 * tick + 0.3 * rush + boom)
 		end,
 		-- A calm clock turns behind it, and goes out hour by hour.
 		After = function(t)
@@ -1274,13 +1572,20 @@ function SHOWS.Eternal(stage: any): Show
 			local left = gone(t)
 			local out = smooth(t, 0, 1, Style.Back, Direction.Out)
 			local frame = stage:behind(13)
-			clock(frame, t, 0.95 * out * (1 - smooth(left, 0.6, 1)), t * 40, 12.5 * out, function(hour)
+			clock(frame, 0.95 * out * (1 - smooth(left, 0.6, 1)), t * 40, 0, function()
+				return 0
+			end, function(hour)
 				return 1 - smooth(left, 0.05 * hour, 0.05 * hour + 0.2)
-			end)
+			end, true)
 			for index, rim in rims do
-				local wide = ({ 3.2, 2.8, 1.7 })[index] * out * (1 - left)
-				stage:put(rim, frame * CFrame.new(0, 0, 0.5) * FACING * turn(0, t * ({ 0, 10, 0 })[index], 0), Vector3.new(wide, 1 - left, wide))
+				local wide = RIMS[index] * 0.97 * out * (1 - left)
+				stage:put(rim, frame * CFrame.new(0, 0, 0.5) * FACING * turn(0, if index == 2 then -t * 10 else 0, 0), Vector3.new(wide, 1 - left, wide))
 			end
+			face(frame, 0.95 * out, mix(0.3, 1, left))
+			-- The camera starts on another side here, and circles on.
+			clockwork(t, 360 + t * 40, 40, function(index)
+				return out * (1 - smooth(left, 0.08 * index, 0.5 + 0.08 * index))
+			end, 1.2) -- the camera is closer here
 		end,
 	}
 end
