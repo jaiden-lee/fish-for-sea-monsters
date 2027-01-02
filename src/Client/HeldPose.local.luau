@@ -1,14 +1,11 @@
 --!strict
 -- How players hold a big fish: both arms up, with the fish over their head. Everyone sees it.
 -- BackpackService puts the fish there and the tag on the Tool. Every held fish hides while its owner fishes or trains.
--- The camera never changes for it (asked for by Kai). When the fish hides its own player, it's see-through on their screen.
+-- The camera never changes for it (asked for by Kai). The fish always stays solid too.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-
-local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 
 local FISH_TAG = "HeldFish"
 -- Straight up and a little to the outside. The other joints of the arms are straight.
@@ -43,35 +40,6 @@ end
 local function remove(tool: Instance)
 	held[tool] = nil
 end
-
--- Fades the player's own big fish while it's between them and the camera. Others always see it solid.
-local sight = RaycastParams.new()
-sight.FilterType = Enum.RaycastFilterType.Include
-local faded = 0
-RunService.PreRender:Connect(function(deltaTime: number)
-	for tool, hold in held do
-		local character, model = hold.Player.Character, hold.Model
-		local head = character and character:FindFirstChild("Head") :: BasePart?
-		if hold.Player ~= localPlayer or not tool:GetAttribute("Overhead") or not model or not model.Parent or not head then
-			continue
-		end
-		local parts = {}
-		for _, part in model:GetDescendants() do
-			if part:IsA("BasePart") then
-				table.insert(parts, part)
-				part.CanQuery = true -- only for this one ray, so the fish never blocks a tap
-			end
-		end
-		sight.FilterDescendantsInstances = { model }
-		-- From the head, because a ray that starts inside the fish doesn't hit it.
-		local hidden = workspace:Raycast(head.Position, workspace.CurrentCamera.CFrame.Position - head.Position, sight) ~= nil
-		faded += ((if hidden then GameConfig.Backpack.HeldFade else 0) - faded) * (1 - math.exp(-10 * deltaTime))
-		for _, part in parts do
-			part.CanQuery = false
-			part.LocalTransparencyModifier = if faded < 0.01 then 0 else faded
-		end
-	end
-end)
 
 -- The Animator writes the arm pose before PreSimulation, so change it here.
 RunService.PreSimulation:Connect(function()

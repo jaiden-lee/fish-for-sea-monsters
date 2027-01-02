@@ -496,7 +496,6 @@ GameConfig.Backpack = {
 	HeldGap = 0.15, -- studs between a player's head and the fish over it
 	HeldRise = 0.2, -- in the hand: how far the middle of the fish is above the hand, as a share of its height
 	HeldForward = 0.1, -- and in front of it, as a share of its length
-	HeldFade = 0.8, -- how see-through a big fish is for its own player while it's between them and their camera
 	HeldLabelGap = 0.3, -- studs between the fish in a hand and the text over it
 	DragDistance = 8, -- pixels to move before a press becomes a drag
 	TouchHoldTime = 0.2, -- seconds a finger rests on a scrolling list before it drags
