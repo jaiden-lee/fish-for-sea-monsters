@@ -156,7 +156,7 @@ All 87 creatures were made this way. The game uses the ones in `ReplicatedStorag
 
 
 - The owner is the group Angree Games (647954370), because it owns the game. The name is `<Name>Swim`.
-- After an import, Studio keeps the animation in `ServerStorage.RBX_ANIMSAVES.<Name>.<Name>Swim`. If a creature is there twice, use the last one.
+- After an import, Studio keeps the animation in `ServerStorage.RBX_ANIMSAVES.<Name>.<Name>Swim`. If a creature is there twice, use the last one. **Delete that folder once the animation is uploaded and checked:** every server loads it, and nothing in the game uses it. On January 2, 2027 it had grown to 389 copies, about 1.85 million objects.
 - Upload with `AssetService:CreatePlatformContentAsync(clip, Enum.AssetType.Animation, { Name, Description, CreatorId, CreatorType = Enum.AssetCreatorType.Group })` through the Studio MCP.
 - To replace one, pass only `{ UpdateTarget = "rbxassetid://<id>" }`. The ID stays the same, so scripts don't change.
 - **Things that keep turning (`spin`) can jump at 180°.** Roblox's own playback did this to the ring of The First Tide, although every key was right: up to 13° back and forth for 5 frames, once per loop. The FBX and the preview don't show it.
