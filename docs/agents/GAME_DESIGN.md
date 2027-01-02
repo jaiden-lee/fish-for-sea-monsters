@@ -608,7 +608,7 @@ Sizes are placeholders. Default walk speed is 16 studs per second.
 - Fish in your pen earn money every second.
 - Open pens with ankle-deep water and rope fences. No glass tanks.
 - Every fish rides high at the surface, so most of its body shows. Small fish are scaled up.
-- Every fish swims in a circle around its own slot, and none of them hop (asked for by Kai on December 27, 2026). Bigger ones swim wider and slower circles, and big ones near the fence move toward the middle so they stay inside. The numbers are `Pond` in `src/Shared/GameConfig.luau`.
+- Every fish swims in a circle around its own slot, and none of them hop (asked for by Kai on December 27, 2026). Bigger ones swim wider and slower circles, and big ones near the fence move toward the middle so they stay inside. The numbers are `Pond` in `src/Shared/GameConfig.luau`. To keep full servers fast, fish far away move a bit less often, and fish out of view pause (`Sight` in `GameConfig`).
 - Heads, fins and tentacles can stick out past the ropes. Only the base has to fit the slot.
 - Make small fish chunky, so they're easy to see.
 - Turn off collisions on fish so players can't get stuck.

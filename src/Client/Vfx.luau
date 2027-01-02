@@ -27,7 +27,7 @@ export type Options = {
 	Parent: Instance?, -- the effect goes away with it
 	On: BasePart?, -- a Mesh that grows moves along with this part
 }
-export type Lasting = { stop: () -> () }
+export type Lasting = { stop: () -> (), set: (isOn: boolean) -> () } -- set pauses it, and starts it again
 
 local settings = GameConfig.Vfx
 local WHITE = Color3.new(1, 1, 1)
@@ -558,6 +558,11 @@ function Vfx.start(name: string, on: BasePart, given: Options?): Lasting
 	end
 	local stopped = false
 	return {
+		set = function(isOn)
+			for _, emitter in emitters do
+				emitter.Enabled = isOn and not stopped
+			end
+		end,
 		stop = function()
 			if stopped then
 				return

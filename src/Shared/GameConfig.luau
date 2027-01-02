@@ -618,6 +618,7 @@ export type SkyLook = {
 }
 GameConfig.WeatherSky = {
 	ChangeTime = 4, -- how long it takes to come and to go
+	CloudEvery = 1 / 30, -- seconds between two moves of the clouds
 	UnderWater = 6, -- studs below the surface where it's gone
 	ShowDistance = 900, -- from the middle of the hole
 	FallWide = 80, -- the square around the camera where things fall
@@ -639,12 +640,24 @@ GameConfig.WeatherSky = {
 	} :: { [string]: SkyLook },
 }
 
+-- How often things move that are only for looks, such as fish in ponds. See Sight in src/Client. Distances are studs from the camera.
+GameConfig.Sight = {
+	Near = 80, -- closer than this they move every frame
+	Far = 160,
+	MiddleEvery = 1 / 30, -- seconds between moves from Near to Far
+	FarEvery = 1 / 15, -- and farther away
+	UnseenEvery = 0.25, -- and out of view
+	Margin = 8, -- studs around a thing that count as in view, for its name and its shadow on the water
+	PauseEvery = 0.1, -- seconds between looking which swim animations can pause
+}
+
 -- What floats around a fish with a mutation from the weather. Lengths are shares of the fish's length.
 GameConfig.FishAuras = {
 	Cloud = { Long = 0.6, Above = 0.16 }, -- Above is from its back to the middle of the cloud
 	LabelRise = 0.3, -- its name in the pond goes this much higher, to make room for the cloud
 	WindSpeed = 2.6, -- how fast the gusts circle it
 	StarSpeed = 1.1,
+	BitsDistance = 110, -- studs from the camera. Farther away there are no drops, flakes or sparkles, the same as the names of the fish
 	ZapEvery = 2.2, -- seconds between two bolts from a cloud
 }
 

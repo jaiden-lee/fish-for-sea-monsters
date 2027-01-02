@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FishModel = require(Shared:WaitForChild("FishModel"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
+local Sight = require(script.Parent:WaitForChild("Sight"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 
 local settings = GameConfig.FishAuras
@@ -28,6 +29,10 @@ type Aura = {
 	Pieces: { Piece },
 	NextZap: number,
 	Zaps: boolean,
+	Bits: { Vfx.Lasting }, -- drops, flakes and sparkles
+	BitsOn: boolean,
+	Grown: number, -- how big the pieces are now
+	MovedAt: number,
 }
 local auras: { [Model]: Aura } = {}
 
@@ -109,6 +114,9 @@ local function remove(model: Instance)
 		for _, piece in aura.Pieces do
 			piece.Part:Destroy()
 		end
+		for _, bits in aura.Bits do
+			bits.stop() -- a held fish comes back after fishing, and gets new ones
+		end
 	end
 end
 
@@ -131,6 +139,10 @@ local function add(instance: Instance)
 		Pieces = {},
 		NextZap = os.clock() + math.random() * settings.ZapEvery,
 		Zaps = false,
+		Bits = {},
+		BitsOn = true,
+		Grown = 0,
+		MovedAt = 0,
 	}
 	auras[model] = aura
 
@@ -139,12 +151,12 @@ local function add(instance: Instance)
 	if weather and BUILD[weather] then
 		local color = Palette.Mutation[weather]
 		local cloud = BUILD[weather](aura, color)
-		Vfx.start(`Aura{weather}`, cloud or body, { Scale = options.Scale, Color = color })
+		table.insert(aura.Bits, Vfx.start(`Aura{weather}`, cloud or body, { Scale = options.Scale, Color = color }))
 	end
 	local mutation = model:GetAttribute("Mutation") :: string
 	local look = GameConfig.Mutations[mutation]
 	if look and look.Twinkle then
-		Vfx.start("AuraGem", body, { Scale = options.Scale, Color = Palette.Mutation[mutation], Amount = look.Twinkle })
+		table.insert(aura.Bits, Vfx.start("AuraGem", body, { Scale = options.Scale, Color = Palette.Mutation[mutation], Amount = look.Twinkle }))
 	end
 	for _, piece in aura.Pieces do
 		piece.Part.Parent = Vfx.folder()
@@ -157,24 +169,50 @@ for _, model in CollectionService:GetTagged(FishModel.AURA_TAG) do
 	task.spawn(add, model)
 end
 
+local moved: { BasePart } = {}
+local frames: { CFrame } = {}
 RunService.PreRender:Connect(function()
 	local time = os.clock()
+	Sight.look()
+	table.clear(moved)
+	table.clear(frames)
 	for model, aura in auras do
+		local at = aura.Body.Position
+		local every = Sight.every(at, aura.Length)
+		if time - aura.MovedAt < every then
+			continue
+		end
+		aura.MovedAt = time
+		local bitsOn = Sight.distance(at) < settings.BitsDistance + aura.Length and Sight.isSeen(at, aura.Length)
+		if bitsOn ~= aura.BitsOn then
+			aura.BitsOn = bitsOn
+			for _, bits in aura.Bits do
+				bits.set(bitsOn)
+			end
+		end
 		if #aura.Pieces == 0 then
 			continue
 		end
 		-- A caught fish grows during its reveal.
 		local grown = model:GetScale() / aura.Scale
 		local length = aura.Length * grown
-		local middle = CFrame.new(aura.Body.Position) -- pieces stay upright, whatever the fish does
+		local middle = CFrame.new(at) -- pieces stay upright, whatever the fish does
+		local resized = grown ~= aura.Grown
+		aura.Grown = grown
 		for _, piece in aura.Pieces do
 			local place = piece.Place(time)
-			piece.Part.Size = piece.Size * length
-			piece.Part.CFrame = middle * (place - place.Position + place.Position * length)
+			if resized then
+				piece.Part.Size = piece.Size * length
+			end
+			table.insert(moved, piece.Part)
+			table.insert(frames, middle * (place - place.Position + place.Position * length))
 		end
-		if aura.Zaps and time > aura.NextZap then
+		if aura.Zaps and aura.BitsOn and time > aura.NextZap then
 			aura.NextZap = time + settings.ZapEvery * (0.6 + math.random() * 0.8)
 			Vfx.play("FishZap", aura.Body.Position + Vector3.yAxis * aura.Top * grown * 0.4, { Scale = length / 10, Color = Palette.Mutation.Lightning })
 		end
+	end
+	if #moved > 0 then
+		Workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end)

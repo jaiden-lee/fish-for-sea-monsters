@@ -174,6 +174,9 @@ Work in a temporary folder and delete it afterwards. The scripts can always make
 - No more than `MaxThrown` meshes fly at once. They share one connection and no physics.
 - Mark layers that aren't needed far away with `Extra`, and bright flashes with `Flash`. Reduce Motion leaves those out.
 - Never more than two flashes in a second.
+- **Anything there can be many of,** such as pond fish and what floats around them, asks `src/Client/Sight.luau` how often to move: every frame up close, less often far away, and hardly at all out of view. Move them together with `Workspace:BulkMoveTo`, never with `PivotTo` one by one. Pause their emitters with `set` from `Vfx.start`, and set a `Size` only when it changes.
+- **Whatever starts when something enters Workspace has to stop when it leaves.** A held fish comes and goes with every cast, and its animation and sparkles once piled up.
+- Test with six full ponds of 20 fish in a storm. On January 2, 2027 that went from 32.5 to 24.1 ms per frame in Studio, and clear weather without extra fish took about 20.
 - Effects run on the client only. The server sends what happened, never the effect. Rarity always comes from the server.
 
 ### Weather and things around a fish

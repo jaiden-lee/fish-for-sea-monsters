@@ -12,6 +12,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local FishModel = require(Shared:WaitForChild("FishModel"))
 local FishTraits = require(Shared:WaitForChild("FishTraits"))
+local Sight = require(script.Parent:WaitForChild("Sight"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 
 local settings = GameConfig.Pond
@@ -42,8 +43,11 @@ function PondFish.new(fish: Instance, pond: Instance, seed: number, labelTemplat
 	local look = GameConfig.Fish[fishId].Pond
 
 	local model = FishModel.make(fishId, mutation, FishModel.pondScale(fishId, fishSize), weather) :: Model
+	local pivot = model:GetPivot()
+	local parts: { { Part: BasePart, Offset: CFrame } } = {}
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
+			table.insert(parts, { Part = part, Offset = pivot:ToObjectSpace(part.CFrame) })
 			part.Anchored = true
 			part.CanCollide = false
 			part.CanQuery = false
@@ -81,6 +85,9 @@ function PondFish.new(fish: Instance, pond: Instance, seed: number, labelTemplat
 
 	return setmetatable({
 		model = model,
+		parts = parts,
+		reach = radius + length / 2, -- studs around home that it can be in
+		movedAt = os.clock() - math.random(), -- so they don't all move on the same frames
 		ripple = ripple,
 		home = (pond:GetAttribute("Frame") :: CFrame) * CFrame.new(middle), -- at the water surface
 		radius = radius,
@@ -94,7 +101,12 @@ end
 
 export type PondFish = typeof(PondFish.new(...))
 
-function PondFish.step(self: PondFish)
+-- Adds where its parts go to two lists, so all fish can move together. Fish that are far away or out of view move less often.
+function PondFish.step(self: PondFish, clock: number, moved: { BasePart }, frames: { CFrame })
+	if not self.inAir and clock - self.movedAt < Sight.every(self.home.Position, self.reach) then
+		return
+	end
+	self.movedAt = clock
 	local now = Workspace:GetServerTimeNow() % 100000 + self.seed * 2.3
 	local lift = math.sin(now * 2) * settings.BobHeight
 	local drop = 1 - math.min((os.clock() - self.placedAt) / settings.DropTime, 1)
@@ -109,8 +121,13 @@ function PondFish.step(self: PondFish)
 	lift += drop * settings.DropHeight
 
 	local spot = self.home * CFrame.new(offset)
-	self.model:PivotTo(spot * CFrame.new(0, self.height + lift, 0) * turn)
-	self.ripple.CFrame = spot * CFrame.Angles(0, 0, math.pi / 2)
+	local place = spot * CFrame.new(0, self.height + lift, 0) * turn
+	for _, item in self.parts do
+		table.insert(moved, item.Part)
+		table.insert(frames, place * item.Offset)
+	end
+	table.insert(moved, self.ripple)
+	table.insert(frames, spot * CFrame.Angles(0, 0, math.pi / 2))
 
 	-- A splash when it lands in the water.
 	if inAir ~= self.inAir then

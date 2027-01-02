@@ -56,7 +56,7 @@ end
 
 -- Clouds ----------------------------------------------------------------------
 
-type Cloud = { Model: Model, Angle: number, Radius: number, Height: number }
+type Cloud = { Model: Model, Blocks: { { Part: BasePart, Offset: CFrame } }, Angle: number, Radius: number, Height: number }
 
 local folder = Instance.new("Folder")
 folder.Name = "Weather"
@@ -75,13 +75,17 @@ local function newClouds(kind: string): { Cloud }
 		local model = (meshes:WaitForChild("StudCloud") :: Model):Clone() -- the same blocks as the clouds of the map
 		model:ScaleTo(random:NextNumber(settings.Cloud.MinWide, settings.Cloud.MaxWide) / model:GetExtentsSize().Z)
 		local color = Palette.Weather[kind].Cloud:Lerp(WHITE, random:NextNumber(0, 0.12))
+		local pivot = model:GetPivot()
+		local blocks = {}
 		for _, block in model:GetChildren() :: { any } do
+			table.insert(blocks, { Part = block, Offset = pivot:ToObjectSpace(block.CFrame) })
 			block.SurfaceAppearance.Color = color
 			block.Transparency = 1
 		end
 		model.Parent = folder
 		local cloud: Cloud = {
 			Model = model,
+			Blocks = blocks,
 			Angle = (index + random:NextNumber(-0.3, 0.3)) / count * math.pi * 2,
 			Radius = random:NextNumber(settings.Cloud.MinRadius, settings.Cloud.MaxRadius),
 			Height = random:NextNumber(settings.Cloud.MinHeight, settings.Cloud.MaxHeight),
@@ -239,6 +243,7 @@ local function stop()
 	end)
 end
 
+local cloudsWait = 0 -- seconds since the clouds moved
 RunService.PreRender:Connect(function(dt)
 	local camera = Workspace.CurrentCamera :: Camera
 	grade.Parent = camera
@@ -263,11 +268,21 @@ RunService.PreRender:Connect(function(dt)
 	if not shown then
 		return
 	end
-	for _, cloud in now.Clouds do
-		cloud.Angle += dt * math.rad(settings.Cloud.Speed) * look.Wind
+	cloudsWait += dt
+	local moved: { BasePart }, frames: { CFrame } = {}, {}
+	for _, cloud in if cloudsWait >= settings.CloudEvery then now.Clouds else {} do
+		cloud.Angle += cloudsWait * math.rad(settings.Cloud.Speed) * look.Wind
 		local out = Vector3.new(math.cos(cloud.Angle), 0, math.sin(cloud.Angle))
 		local place = middle + out * cloud.Radius + Vector3.yAxis * cloud.Height
-		cloud.Model:PivotTo(CFrame.lookAlong(place, Vector3.yAxis:Cross(out))) -- its long side faces the island
+		local frame = CFrame.lookAlong(place, Vector3.yAxis:Cross(out)) -- its long side faces the island
+		for _, block in cloud.Blocks do
+			table.insert(moved, block.Part)
+			table.insert(frames, frame * block.Offset)
+		end
+	end
+	if #moved > 0 then
+		cloudsWait = 0
+		Workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 	if now.Fall then
 		local ahead = at + camera.CFrame.LookVector * Vector3.new(1, 0, 1) * settings.FallWide * 0.3

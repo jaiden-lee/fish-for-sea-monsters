@@ -19,6 +19,7 @@ local MyPond = require(script.Parent:WaitForChild("MyPond"))
 local PondFish = require(script.Parent:WaitForChild("PondFish"))
 local PondSigns = require(script.Parent:WaitForChild("PondSigns"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local Sight = require(script.Parent:WaitForChild("Sight"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local player = Players.LocalPlayer
@@ -285,9 +286,18 @@ for _, pond in ponds:GetChildren() do
 	watchPond(pond)
 end
 
+local moved: { BasePart } = {}
+local frames: { CFrame } = {}
 RunService.PreRender:Connect(function()
 	refreshPlacing()
+	Sight.look()
+	table.clear(moved)
+	table.clear(frames)
+	local clock = os.clock()
 	for _, fish in shown do
-		fish:step()
+		fish:step(clock, moved, frames)
+	end
+	if #moved > 0 then
+		Workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end)

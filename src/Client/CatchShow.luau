@@ -39,7 +39,7 @@ local SEA_TILE = 50.4 -- units that the picture of the sea covers. Swell in make
 local INK, PEARL, BUTTER, FOAM = Palette.Ink, Palette.Pearl, Palette.Butter, Palette.Map.Foam
 local GOLD = Palette.Rarity.Legendary
 
-type Piece = { Part: MeshPart, Size: Vector3, Origin: Vector3 }
+type Piece = { Part: MeshPart, Size: Vector3, Origin: Vector3, Now: Vector3? } -- Now is the size it has on the screen
 type Rig = { Model: Model, Part: MeshPart, Bones: { { Bone: Bone, In: Vector3, Side: Vector3 } }, By: number }
 type Ribbon = { Beam: Beam, From: Attachment, To: Attachment }
 type Show = {
@@ -153,7 +153,10 @@ function Stage.putWorld(_self: any, piece: Piece, world: CFrame, growth: Vector3
 	end
 	part.LocalTransparencyModifier = 0
 	local size = (piece.Size * growth):Max(Vector3.one * TINY)
-	part.Size = size
+	if piece.Now ~= size then -- most pieces only move, and a new size costs much more
+		piece.Now = size
+		part.Size = size
+	end
 	part.CFrame = world * CFrame.new(-piece.Origin * size)
 end
 
