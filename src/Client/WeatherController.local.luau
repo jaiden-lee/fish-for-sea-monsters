@@ -103,12 +103,13 @@ local function resize()
 end
 
 local function refreshVisible()
-	gui.Enabled = not UiStyle.isHudHidden()
+	gui.Enabled = not UiStyle.isExtraHidden()
 	setDetails(false)
 end
 
 player:GetAttributeChangedSignal("InScene"):Connect(refreshVisible)
 player:GetAttributeChangedSignal("InWelcome"):Connect(refreshVisible)
+player:GetAttributeChangedSignal("TutorialStep"):Connect(refreshVisible)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
 refreshVisible()

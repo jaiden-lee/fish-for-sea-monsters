@@ -409,14 +409,45 @@ def MoonMarks():                                                                
     for i in range(13):
         z = 1 - 2 * (i + .5) / 13; k = (1 - z * z) ** .5; d = Vector((cos(g * i) * k, sin(g * i) * k, z)); s = r.uniform(.45, 1.25); b.append(move(stack([(s, -.5), (s, .03)], 16), d * (25 - s * s) ** .5, d.to_track_quat("Z", "X").to_matrix()))
     return b
+@piece
+def Planet(): return [stack([(5 * sin(pi * i / 11), -5 * cos(pi * i / 11)) for i in range(1, 11)], 22)]     # a small studded planet. Same size and Origin as Globe, so MoonMarks fit on it
+@piece
+def PlanetBig(): return Globe()                                                     # a giant planet with studs, rounder
+@piece
+def Meteor():                                                                       # a lump of rock with flat sides, few triangles, to use many of
+    r = random.Random(11); p, f, _ = ball((0, 0, 0), 1, 2); hills = [(Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))).normalized(), r.uniform(-.28, .3)) for _ in range(9)]
+    return [([v * 4.4 * (1 + sum(h * max(0, v.dot(d)) ** 3 for d, h in hills)) * Vector((1.15, .9, .95)).dot(Vector((abs(v.x), abs(v.y), abs(v.z))).normalized()) ** .5 for v in p], f, True)]
+@piece
+def Cog():                                                                          # a gear wheel with 12 teeth and 4 spokes, lying flat
+    def teeth(a, r, z): return (r + (.95 if round(a / tau * 48) % 4 < 2 else 0) if r > 4 else r), z
+    p, f, _ = spin([(4.5, -.6), (4.5, .6), (3.4, .6), (3.4, -.6)], 48, teeth); b = [(p, f, True), stack([(1.1, -.8), (1.1, .8)], 10, sharp=True)]
+    for k in range(2): b.append(move(loft([[(x, y, z) for x, z in ((-3.7, -.38), (3.7, -.38), (3.7, .38), (-3.7, .38))] for y in (-.5, .5)], sharp=True), (0, 0, 0), Matrix.Rotation(pi / 2 * k + .4, 3, "Z")))
+    return b
+@piece
+def Feather():                                                                      # a broad wing feather with its tip up, 2.8 wide. It bows to the front (-Z in Roblox), so both wings can use it
+    rows = []
+    for z, w, d in ((-5, .12, .08), (-4.2, .2, .12), (-3.5, .85, .17), (-2, 1.2, .21), (0, 1.38, .22), (1.6, 1.4, .21), (1.9, 1.16, .2), (2.9, 1.25, .19), (4, .95, .16), (4.7, .5, .12), (5, .1, .06)):
+        y = .55 * (z / 5) ** 2 - .2; rows.append([(w, y, z), (.16, y + d, z), (-.16, y + d, z), (-w, y, z), (-.16, y - d * 1.25, z), (.16, y - d * 1.25, z)])
+    return [loft(rows)]
+@piece
+def Column():                                                                       # a temple column that broke off at the bottom. Upside down it's a stump on its base. 16 tall, Origin in the middle
+    def flute(a, r, z):
+        k = 1 if z > 5.6 else 1 - .09 * abs(cos(a * 4)) ** 3
+        return r * k, z + ((.9 * sin(a * 2 + 1) + .6 * cos(a * 5)) * max(0, (-6.2 - z) / 1.8) if z < -6.2 else 0)
+    shaft = stack([(.9, -8), (1.45, -7.6), (1.55, -6), (1.5, -1), (1.4, 4), (1.36, 5.5), (1.75, 5.8), (1.75, 6.2), (1.45, 6.5), (2.1, 7.2)], 16, flute)
+    def slab(low, high, w): return stack([(w * 2 ** .5 - .2, low), (w * 2 ** .5, low + .12), (w * 2 ** .5, high - .12), (w * 2 ** .5 - .2, high)], 4, None, True)
+    turned = Matrix.Rotation(pi / 4, 3, "Z")
+    return [shaft, move(slab(7, 8, 2.15), (0, 0, 0), turned)]
+@piece
+def StudBank(): return CloudBank()                                                  # the same cloud with studs, for clouds close to a scene
 
 
 # Solid things have the square studs of the game, small and the same size on every model (asked for by Kai). Light and glass stay
 # smooth, and water is in WATER below. One stud is STUD units in a cutscene, where the fish is 10 units long. SHOWN is how many times its own size CatchShow usually
 # shows a mesh, so change it when that changes. studio_vfx_kit.luau puts the picture Studs on them, which lies over the color.
 STUD = .8
-SHOWN = dict(Shell=1.5, ShellInside=1.5, Coral=1.5, Tentacle=1.55, LionHead=4.08, LionMuzzle=4.08, LionJaw=4.08, ManeLock=4.6, ManeLockLeft=4.6, ChainLink=1.13, IsleRock=1.25, IsleGrass=1.25, IsleTrunk=1.55, IsleBloom=1.6, SeaArch=2.9)
-FACING = dict(Shell=(.2, .2, 1), ShellInside=(.2, .2, 1), LionHead=(1, 2.4, .6), LionMuzzle=(.6, 4, .4), LionJaw=(.7, 1.6, 1), ManeLock=(.3, 1, .1), ManeLockLeft=(.3, 1, .1))      # the side that counts most, for a model that is seen from one side
+SHOWN = dict(Shell=1.5, ShellInside=1.5, Coral=1.5, Tentacle=1.55, LionHead=4.08, LionMuzzle=4.08, LionJaw=4.08, ManeLock=4.6, ManeLockLeft=4.6, ChainLink=1.13, IsleRock=1.25, IsleGrass=1.25, IsleTrunk=1.55, IsleBloom=1.6, SeaArch=2.9, Planet=.32, PlanetBig=3.8, Meteor=.45, Cog=2.2, Feather=1, Column=1.5, StudBank=3.4)
+FACING = dict(Shell=(.2, .2, 1), ShellInside=(.2, .2, 1), LionHead=(1, 2.4, .6), LionMuzzle=(.6, 4, .4), LionJaw=(.7, 1.6, 1), ManeLock=(.3, 1, .1), ManeLockLeft=(.3, 1, .1), Cog=(1, 1, 1.4), Feather=(.3, 2, .3))      # the side that counts most, for a model that is seen from one side
 def lay_studs(bm, size, facing):
     """Lays the picture flat on every side, like wrapping a box. Neighbors agree on a side first, so the seams are clean. The picture is 2 x 2 studs."""
     uv = bm.loops.layers.uv.new("UV"); bm.faces.index_update(); n = [f.normal.copy() for f in bm.faces]; near = [{g.index for e in f.edges for g in e.link_faces} for f in bm.faces]

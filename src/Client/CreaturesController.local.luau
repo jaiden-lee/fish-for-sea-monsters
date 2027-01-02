@@ -179,13 +179,14 @@ player:GetAttributeChangedSignal("IndexOpen"):Connect(function()
 	end
 end)
 local function refreshVisible()
-	if UiStyle.isHudHidden() then
+	if UiStyle.isExtraHidden() then
 		setOpen(false)
 	end
-	gui.Enabled = not UiStyle.isHudHidden()
+	gui.Enabled = not UiStyle.isExtraHidden()
 end
 player:GetAttributeChangedSignal("InScene"):Connect(refreshVisible)
 player:GetAttributeChangedSignal("InWelcome"):Connect(refreshVisible)
+player:GetAttributeChangedSignal("TutorialStep"):Connect(refreshVisible)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(resize)
 

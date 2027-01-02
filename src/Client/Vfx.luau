@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Effects = require(Shared:WaitForChild("Effects"))
+local Power = require(script.Parent:WaitForChild("Power"))
 
 type Layer = Effects.Layer
 export type Options = {
@@ -423,7 +424,7 @@ local function throwMesh(layer: Layer, at: CFrame, options: Options, host: Insta
 	end
 	local scale = options.Scale or 1
 	local widest = math.max(template.Size.X, template.Size.Y, template.Size.Z)
-	local count = math.min(math.round((layer.Count :: number) * (options.Amount or 1)), settings.MaxThrown - #thrown)
+	local count = math.min(math.round((layer.Count :: number) * (options.Amount or 1) * Power.amount()), settings.MaxThrown - #thrown)
 	for _ = 1, count do
 		local lean = math.rad(layer.Spread or 0)
 		-- Evenly over the part of a ball that Spread reaches, so they don't bunch up in the middle.
@@ -508,7 +509,7 @@ function Vfx.play(name: string, at: Vector3 | CFrame, given: Options?)
 				local emitter = newEmitter(layer, options)
 				if emitter then
 					emitter.Parent = if layer.Radius then newHost(frame, layer.Radius * 2 * scale, host) else host
-					emitter:Emit(math.max(math.round((layer.Count or 1) * (if (layer.Count or 1) > 3 then options.Amount or 1 else 1)), 1))
+					emitter:Emit(math.max(math.round((layer.Count or 1) * (if (layer.Count or 1) > 3 then (options.Amount or 1) * Power.amount() else 1)), 1))
 				end
 			end
 		end
@@ -550,7 +551,7 @@ function Vfx.start(name: string, on: BasePart, given: Options?): Lasting
 			table.insert(hosts, ball)
 			host = ball
 		end
-		emitter.Rate = (layer.Rate or 0) * (options.Amount or 1)
+		emitter.Rate = (layer.Rate or 0) * (options.Amount or 1) * Power.amount()
 		emitter.Enabled = true
 		emitter.Parent = host
 		longest = math.max(longest, (layer.Life or { 1, 1 })[2])

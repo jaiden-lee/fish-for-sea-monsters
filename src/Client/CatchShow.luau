@@ -376,8 +376,8 @@ function Stage.dim(self: any, alpha: number, color: Color3)
 end
 
 -- Leaves the world for an empty place of one color, far away from the map. The cutscene puts the light back when it ends.
--- Returns how far it moved.
-function Stage.void(self: any, color: Color3, shade: Color3): Vector3
+-- clouds is the color of the studded clouds painted on its sky, and clear how see-through they are. Returns how far it moved.
+function Stage.void(self: any, color: Color3, shade: Color3, clouds: Color3?, clear: number?): Vector3
 	local cutscene = self.cutscene
 	-- Always the same height. Counted from the hook, a deep cast would end up inside the island.
 	local offset = Vector3.yAxis * (settings.VoidHeight - self.center.Y)
@@ -390,6 +390,14 @@ function Stage.void(self: any, color: Color3, shade: Color3): Vector3
 	Lighting.Brightness = settings.VoidSun
 	Lighting.ColorShift_Top = Color3.new()
 	self.sky = self:piece("Globe", color, true)
+	self.skyClouds = {}
+	if clouds then
+		for third = 1, 3 do -- of a circle. Each has the picture twice, so there's no seam
+			local band = self:ribbon("StudSky", clouds, NumberSequence.new(clear or 0.75), 1, 0.006)
+			band.Beam.TextureMode, band.Beam.TextureLength = Enum.TextureMode.Stretch, 2
+			self.skyClouds[third] = band
+		end
+	end
 	self:showSky()
 	return offset
 end
@@ -397,6 +405,12 @@ end
 function Stage.showSky(self: any)
 	if self.sky then
 		self:putWorld(self.sky, CFrame.new(self.center), Vector3.one * settings.VoidSize)
+		local far = math.min(134, 740 / self.unit) -- just inside of that
+		for third, band in self.skyClouds do
+			local from = CFrame.Angles(0, math.rad(third * 120), 0) * CFrame.new(0, 0, far)
+			local to = CFrame.Angles(0, math.rad(third * 120 + 120), 0) * CFrame.new(0, 0, far)
+			self:putRibbon(band, from, to, 1.04 * far, 1.04 * far, 0.77 * far, 0.77 * far)
+		end
 	end
 end
 
@@ -830,8 +844,9 @@ end
 
 --------------------------------------------------------------------------
 -- Ascended: it climbs to the light. Rings come down one after another, and every one it swims through becomes a step below it.
+-- All of it is in an empty place with a sky of its own, so floating islands and ruins can pass by while the night turns into a pink sky.
 function SHOWS.Ascended(stage: any): Show
-	local NIGHT, DUSK = Palette.Map.DeepWater:Lerp(INK, 0.45), Palette.World.CoralPink:Lerp(INK, 0.35)
+	local NIGHT, DUSK = Palette.Map.DeepWater:Lerp(INK, 0.45), Palette.World.CoralPink:Lerp(INK, 0.44)
 	local FIRE = Palette.Rarity.Ascended:Lerp(INK, 0.4) -- darker, or Neon turns yellow
 	local PASS, HOLD, BOOM, LAST = { 1.2, 1.9, 2.5, 2.95, 3.3 }, 3.65, 4.1, 4.98
 	local FALL = 1.1 -- seconds a ring takes to reach the fish
@@ -842,7 +857,105 @@ function SHOWS.Ascended(stage: any): Show
 	local beams = { stage:piece("LightCone", Palette.World.Sky, true, 1), stage:piece("LightCone", PEARL, true, 1) }
 	local rings = stage:pieceList(#PASS, "OrbitRing", FIRE, true)
 	local lines = stage:pieceList(16, "SpeedLine", FOAM, true, 0.5)
-	local clouds = stage:pieceList(12, "CloudBank", Palette.World.CoralPink:Lerp(PEARL, 0.55))
+	local clouds = stage:pieceList(12, "StudBank", Palette.World.CoralPink:Lerp(PEARL, 0.55))
+
+	-- The world it climbs through. Angles go around the fish, and 0 is straight behind it, seen from its face. All of it is farther away than the
+	-- camera, so nothing comes between the two. High is where it ends, in units, and Drop is how far it falls past the fish on the way there.
+	local PINK = Palette.World.CoralPink
+	local isles, ISLES = {}, {
+		{ Angle = 2, Far = 60, High = 9, Size = 1.4, Drop = 62, Tree = true },
+		{ Angle = -68, Far = 52, High = -3, Size = 1.25, Drop = 74, Tree = false },
+		{ Angle = 42, Far = 72, High = 15, Size = 1.5, Drop = 52, Tree = true },
+		{ Angle = 110, Far = 50, High = -5, Size = 1.2, Drop = 74, Tree = false },
+		{ Angle = 165, Far = 64, High = 10, Size = 1.5, Drop = 60, Tree = true },
+		{ Angle = 235, Far = 54, High = 0, Size = 1.3, Drop = 70, Tree = false },
+	}
+	for index, spot in ISLES do
+		isles[index] = {
+			Rock = stage:piece("IsleRock", Palette.Map.Cliff:Lerp(PINK, 0.4)),
+			Grass = stage:piece("IsleGrass", Palette.Map.Lantern:Lerp(PINK, 0.35)),
+			Trunk = if spot.Tree then stage:piece("IsleTrunk", Palette.World.WoodDark) else nil,
+			Bloom = if spot.Tree then stage:piece("IsleBloom", PINK:Lerp(PEARL, 0.45)) else nil,
+		}
+	end
+	-- Broken columns of a temple in the sky. Lean is in degrees, and around 180 it's a stump on its base.
+	local columns, COLUMNS = stage:pieceList(10, "Column", PEARL:Lerp(PINK, 0.22)), {
+		{ Angle = -52, Far = 76, High = 9, Lean = 12, Drop = 50 },
+		{ Angle = 20, Far = 50, High = -7, Lean = -15, Drop = 76 },
+		{ Angle = -90, Far = 60, High = 10, Lean = 20, Drop = 64 },
+		{ Angle = 64, Far = 52, High = 4, Lean = -10, Drop = 72 },
+		{ Angle = 88, Far = 74, High = -2, Lean = 165, Drop = 52 },
+		{ Angle = 138, Far = 56, High = 6, Lean = 14, Drop = 68 },
+		{ Angle = 196, Far = 50, High = -6, Lean = -160, Drop = 76 },
+		-- It leaves these three far below
+		{ Angle = -12, Far = 56, High = -92, Lean = 24, Drop = 118 },
+		{ Angle = -44, Far = 50, High = -80, Lean = -18, Drop = 112 },
+		{ Angle = 30, Far = 58, High = -100, Lean = 150, Drop = 136 },
+	}
+	local banks = stage:pieceList(8, "StudBank", PINK:Lerp(PEARL, 0.3)) -- a row at the horizon
+	local stars, random = {}, Random.new(3) -- always the same sky
+	for index = 1, 10 do
+		stars[index] = {
+			Piece = stage:piece("Star", if index % 3 == 0 then BUTTER else PEARL, true),
+			Angle = index * 36 + random:NextNumber(-12, 12),
+			High = random:NextNumber(12, 70),
+			Size = random:NextNumber(0.5, 1),
+		}
+	end
+
+	local function around(angle: number, far: number, high: number): CFrame
+		return turn(0, angle, 0) * CFrame.new(0, high, far)
+	end
+	local settled: string? = nil -- the part of the show that the still things were put in their place for
+	-- close is how close the light is, from 0 to 1. Everything falls with it, a big step for every ring.
+	local function world(t: number, close: number, part: string)
+		local climb = 1 - close
+		local reach = math.min(1, 700 / (115 * stage.unit)) -- a giant fish would push it out of the sky
+		for index, isle in isles do
+			local spot = ISLES[index]
+			local place = around(spot.Angle, spot.Far * reach, (spot.High + spot.Drop * climb + 0.7 * math.sin(t * 0.8 + index * 1.9)) * reach)
+				* turn(2 * math.sin(t * 0.6 + index), index * 70, 2 * math.cos(t * 0.5 + index))
+			local size = spot.Size * reach
+			stage:put(isle.Rock, place, size)
+			stage:put(isle.Grass, place, size)
+			if isle.Trunk and isle.Bloom then
+				stage:put(isle.Trunk, place, size * 1.25)
+				stage:put(isle.Bloom, place, size * 1.3)
+			end
+		end
+		if climb > 0.001 then
+			settled = nil
+		elseif settled == part then
+			return -- the rest stands still now
+		else
+			settled = part
+		end
+		local color = NIGHT:Lerp(DUSK, close)
+		local sky = stage.sky
+		if sky then
+			sky.Part.Color = color
+			stage:showSky()
+		end
+		-- Far things fade into the color of the sky.
+		Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = color, 55 * stage.unit, 260 * stage.unit
+		local shade = PINK:Lerp(PEARL, 0.45):Lerp(INK, mix(0.55, 0.22, close))
+		Lighting.Ambient, Lighting.OutdoorAmbient = shade, shade
+		for index, column in columns do
+			local spot = COLUMNS[index]
+			local lean = turn(0, index * 50, spot.Lean + 14 * climb) -- they tip slowly while they pass
+			stage:put(column, around(spot.Angle, spot.Far * reach, (spot.High + spot.Drop * climb) * reach) * lean, 1.5 * reach)
+		end
+		for index, bank in banks do
+			stage:put(bank, around(index * 45 + 8, 104 * reach, (-25 + 5 * (index % 2) + 34 * climb) * reach), Vector3.new(5.5, 3.6, 3.4) * reach)
+		end
+		for index, star in stars do -- they go out as it gets light
+			local size = star.Size * (1 - smooth(close, 0.3, 0.72)) * (1 + 0.3 * math.sin(t * 2.5 + index * 2))
+			stage:put(star.Piece, around(star.Angle, 112 * reach, (star.High + 14 * climb) * reach), size * reach)
+		end
+	end
+	local function leave()
+		stage:void(NIGHT, PINK:Lerp(INK, 0.5), PINK:Lerp(PEARL, 0.55), 0.6)
+	end
 
 	-- How close the light is, from 0 to 1. Every ring brings it a big step closer, and the last step is the biggest.
 	local function closeness(t: number): number
@@ -854,6 +967,7 @@ function SHOWS.Ascended(stage: any): Show
 	end
 
 	local cues = {
+		{ At = 0, Run = leave },
 		{ At = 0.05, Run = function()
 			Sfx.play("SceneStart", 1, 1.1)
 			Sfx.play("RiseLong", 1.1, 1.3)
@@ -876,6 +990,7 @@ function SHOWS.Ascended(stage: any): Show
 		stage:shake(1.6, 14)
 		stage:effect("ShowOpen", Vector3.new(0, -8, 0), 1.5, FIRE) -- low, so its rings don't cross the fish
 		stage:effect("ShowEmbers", Vector3.new(0, -4, 0), 1.5, FIRE)
+		Vfx.start("ShowPetals", stage:holder(), { Scale = stage.unit, Color = PINK:Lerp(PEARL, 0.4) }) -- from the trees on the islands
 		Sfx.play("BiteBoom", 1.3, 0.85)
 		Sfx.play("Blast", 0.7, 0.9)
 		Sfx.play("Sweep", 1.2, 0.9)
@@ -888,6 +1003,7 @@ function SHOWS.Ascended(stage: any): Show
 	end })
 	return {
 		Length = 5.3,
+		Leave = leave,
 		Hits = { { PASS[1], 0.3 }, { PASS[5], 0.5 }, { BOOM, 1.1 }, { LAST, 0.3 } },
 		Cues = cues,
 		Update = function(t)
@@ -895,7 +1011,7 @@ function SHOWS.Ascended(stage: any): Show
 			local boom = smooth(t, BOOM, BOOM + 0.45, Style.Quint, Direction.Out)
 			local hold = smooth(t, HOLD, BOOM, Style.Quad, Direction.In) * (1 - boom)
 			-- The dark water turns into a pink sky.
-			stage:dim(mix(0.85, 0.96, close) * smooth(t, 0, 1), NIGHT:Lerp(DUSK, close))
+			world(t, close, "climb")
 			-- First it looks up to the light, then down on the steps and clouds.
 			local yaw = mix(VIEW - 60 * stage.calm, VIEW, smooth(t, 0, PASS[5])) + 8 * smooth(t, BOOM, 5.3) * stage.calm
 			stage:look(yaw, mix(-0.3, 0.16, smooth(t, 0.3, 2.6)), mix(18, 14, smooth(t, 0.5, PASS[5])) - 2 * hold + 5 * boom, Vector3.new(0, 1, 0), 1.7)
@@ -929,7 +1045,7 @@ function SHOWS.Ascended(stage: any): Show
 			local wide = across * (1.28 + 0.04 * math.sin(t * 3))
 			stage:put(sun, stage:behind(13) * CFrame.new(0, up, 0), Vector3.new(across, across, 0.03))
 			stage:put(halo, stage:behind(14) * CFrame.new(0, up, 0), Vector3.new(wide, wide, 0.03))
-			-- They lean to the camera, so they leave the picture before the fog swallows them.
+			-- They lean to the camera, so their ends are outside of the picture.
 			for index, ray in rays do
 				local broad = if index % 2 == 0 then 1.5 else 0.9
 				stage:put(ray, stage:behind(15) * CFrame.new(0, up, 0) * turn(0, 0, index * 36 + t * 12) * turn(-45, 0, 0), Vector3.new(broad, 3.5, 0.3) * boom)
@@ -961,9 +1077,10 @@ function SHOWS.Ascended(stage: any): Show
 			end
 		end,
 		-- A soft sun low behind it, over a row of clouds and two of its steps. All of it stays behind the fish, so the text has room.
+		-- The islands and the pink sky stay.
 		After = function(t)
 			local left = gone(t)
-			stage:dim(0.6 * (1 - left), DUSK)
+			world(5.3 + t, 1, "after")
 			sun.Part.Transparency, halo.Part.Transparency = mix(0.55, 1, left), mix(0.82, 1, left)
 			local low = stage:behind(26) * CFrame.new(0, -0.5 - 5 * left, 0)
 			stage:put(sun, low, Vector3.new(2.4, 2.4, 0.03))
@@ -993,16 +1110,16 @@ function SHOWS.Divine(stage: any): Show
 	-- Every wing has three rows, from the long golden one at the back to the short one in front. Long is for its first and last feather while
 	-- it's open, and Shut while it's closed. They aren't Neon, so the light gives every feather its own edge.
 	local LAYERS = {
-		{ Count = 9, Long = { 1.75, 0.9 }, Shut = 1.05, Wide = 2.8, Color = GOLD:Lerp(Palette.Map.Lantern, 0.5):Lerp(INK, 0.06) },
-		{ Count = 7, Long = { 1.15, 0.7 }, Shut = 0.72, Wide = 3, Color = PEARL:Lerp(INK, 0.12) },
-		{ Count = 5, Long = { 0.65, 0.45 }, Shut = 0.42, Wide = 2.8, Color = PEARL:Lerp(INK, 0.04) },
+		{ Count = 9, Long = { 1.75, 0.9 }, Shut = 1.05, Wide = 2.8, Color = GOLD:Lerp(Palette.Map.Lantern, 0.6):Lerp(INK, 0.24) },
+		{ Count = 7, Long = { 1.15, 0.7 }, Shut = 0.72, Wide = 3, Color = PEARL:Lerp(INK, 0.32) },
+		{ Count = 5, Long = { 0.65, 0.45 }, Shut = 0.42, Wide = 2.8, Color = PEARL:Lerp(INK, 0.24) },
 	}
 	local feathers = {}
 	for side = -1, 1, 2 do
 		for row, layer in LAYERS do
 			for number = 1, layer.Count do
 				local color = layer.Color:Lerp(INK, if number % 2 == 0 then 0.1 else 0) -- two shades take turns
-				table.insert(feathers, { Piece = stage:piece("SpeedLine", color), Side = side, Layer = layer, Share = (number - 1) / (layer.Count - 1), Back = 0.55 * (1 - row) - 0.14 * (number - 1) })
+				table.insert(feathers, { Piece = stage:piece("Feather", color), Side = side, Layer = layer, Share = (number - 1) / (layer.Count - 1), Back = 0.55 * (1 - row) - 0.14 * (number - 1) })
 			end
 		end
 	end
@@ -1010,10 +1127,49 @@ function SHOWS.Divine(stage: any): Show
 	local rays = { stage:piece("RayFan", LIGHT, true, 0.88), stage:piece("RayFan", PEARL:Lerp(INK, 0.3), true, 0.94) }
 	local beam = stage:piece("LightCone", LIGHT, true, 0.93)
 	local glows = { stage:piece("Globe", LIGHT, true), stage:piece("Globe", LIGHT, true, 0.74), stage:piece("Globe", LIGHT, true, 0.88) } -- flat, one behind the other
-	local clouds = stage:pieceList(10, "CloudBank", PEARL:Lerp(Palette.World.Sky, 0.6):Lerp(DUSK, 0.15))
+	local clouds = stage:pieceList(20, "StudBank", PEARL:Lerp(Palette.World.Sky, 0.6):Lerp(DUSK, 0.15))
+
+	-- The ruins of a temple stand on a ring of clouds, and islands float behind them. Angles go around the fish, and 0 is straight behind it,
+	-- seen from its face. All of it is farther away than the camera, so nothing comes between the two.
+	local MARBLE = PEARL:Lerp(Palette.World.Sky, 0.3)
+	local GATES = { -42, 52, 175 } -- two columns with a third one across. The second one has fallen down
+	local SINGLES = { -- High is of its middle. Lean is in degrees, and 180 is a stump on its base
+		{ Angle = -12, Far = 62, High = -17, Lean = 3 },
+		{ Angle = 24, Far = 60, High = -17, Lean = 184 },
+		{ Angle = 95, Far = 59, High = -16, Lean = -5 },
+		{ Angle = 130, Far = 62, High = -19, Lean = 14 },
+		{ Angle = 225, Far = 59, High = -17, Lean = 4 },
+		{ Angle = 262, Far = 61, High = -15, Lean = 177 },
+	}
+	local CLOUDS = { -42, 52, 175, -12, 24, 95, 130, 225, 262, 298 } -- one under every ruin
+	local columns = stage:pieceList(3 * #GATES + #SINGLES, "Column", MARBLE)
+	local arches, ARCHES = stage:pieceList(2, "SeaArch", MARBLE:Lerp(DUSK, 0.15)), { { Angle = -74, Far = 72 }, { Angle = 76, Far = 74 } }
+	local isles, ISLES = {}, {
+		{ Angle = -30, Far = 92, High = 13, Size = 1.5, Tree = true },
+		{ Angle = 38, Far = 84, High = 20, Size = 1.35, Tree = true },
+		{ Angle = 205, Far = 88, High = 12, Size = 1.5, Tree = false },
+	}
+	for index, spot in ISLES do
+		isles[index] = {
+			Rock = stage:piece("IsleRock", Palette.Map.Stone:Lerp(MARBLE, 0.45)),
+			Grass = stage:piece("IsleGrass", GOLD:Lerp(PEARL, 0.25)),
+			Trunk = if spot.Tree then stage:piece("IsleTrunk", Palette.World.WoodDark) else nil,
+			Bloom = if spot.Tree then stage:piece("IsleBloom", PEARL:Lerp(Palette.World.CoralPink, 0.2)) else nil,
+		}
+	end
+	local stars, random = {}, Random.new(5) -- always the same sky
+	for index = 1, 8 do
+		stars[index] = {
+			Piece = stage:piece("Star", if index % 2 == 0 then LIGHT else PEARL:Lerp(INK, 0.25), true),
+			Angle = index * 45 + random:NextNumber(-15, 15),
+			High = random:NextNumber(26, 62),
+			Size = random:NextNumber(0.5, 1),
+		}
+	end
+	local loose = stage:pieceList(5, "Feather", PEARL:Lerp(INK, 0.3)) -- they come off when it opens, and sail down beside it
 
 	local function leave()
-		stage:void(DUSK, Palette.World.Sky:Lerp(INK, 0.18))
+		stage:void(DUSK, Palette.World.Sky:Lerp(INK, 0.18), Palette.World.CoralPink:Lerp(PEARL, 0.3), 0.52)
 	end
 	-- fold gets where a feather is, from 0 at the top to 1 at the bottom, and returns 0 for open and 1 for closed in front of the fish.
 	-- Closed, they hang from an arch and their tips meet in the middle. They open like a fan, around the outside. beat swings them to the front.
@@ -1030,17 +1186,70 @@ function SHOWS.Divine(stage: any): Show
 			stage:put(
 				feather.Piece,
 				frame * CFrame.new(side * root.X * size, root.Y * size, (root.Z + feather.Back) * size) * turn(0, side * (mix(12, -36, shut) + beat * (1 - 0.5 * share)), 0) * turn(0, 0, -side * angle) * CFrame.new(0, 5 * long * size, 0),
-				Vector3.new(layer.Wide * (1 - 0.2 * share), long, 0.45) * size
+				Vector3.new(layer.Wide / 2.8 * (1 - 0.2 * share), long, 0.8) * size -- a feather is 2.8 wide
 			)
 		end
 	end
-	-- A ring of clouds far below, all the way around.
-	local function sky(t: number)
+	local function around(angle: number, far: number, high: number): CFrame
+		return turn(0, angle, 0) * CFrame.new(0, high, far)
+	end
+	local settled: string? = nil -- the part of the show that the still things were put in their place for
+	-- Rings of clouds far below, all the way around, with the ruins on the first one.
+	local function sky(t: number, part: string)
+		local reach = math.min(1, 700 / (115 * stage.unit)) -- a giant fish would push it out of the sky
+		for index = 11, 20 do
+			stage:put(clouds[index], around(index * 36 + 12 + t * 0.6, 82 * reach, (-23 + 0.5 * math.sin(t * 0.8 + index * 2)) * reach), Vector3.new(5, 4.2, 3.6) * reach)
+		end
+		for index, isle in isles do
+			local spot = ISLES[index]
+			local place = around(spot.Angle, spot.Far * reach, (spot.High + 0.8 * math.sin(t * 0.7 + index * 2)) * reach) * turn(1.5 * math.sin(t * 0.5 + index), index * 80, 1.5 * math.cos(t * 0.6 + index))
+			local size = spot.Size * reach
+			stage:put(isle.Rock, place, size)
+			stage:put(isle.Grass, place, size)
+			if isle.Trunk and isle.Bloom then
+				stage:put(isle.Trunk, place, size * 1.25)
+				stage:put(isle.Bloom, place, size * 1.3)
+			end
+		end
+		for index, star in stars do
+			stage:put(star.Piece, around(star.Angle, 112 * reach, star.High * reach), star.Size * reach * (1 + 0.3 * math.sin(t * 2.2 + index * 2)))
+		end
+		if settled == part then
+			return -- the rest stands still
+		end
+		settled = part
 		stage:showSky()
-		for index, cloud in clouds do
-			local low = index % 2 == 0
-			local size = if low then Vector3.new(8.5, 5.5, 4) else Vector3.new(8, 6.5, 4)
-			stage:put(cloud, turn(0, index * 36 + 12 + t * (if low then 0.8 else 0.5), 0) * CFrame.new(0, (if low then -27 else -23) + 0.5 * math.sin(t * 0.8 + index * 2), if low then 60 else 78), size)
+		-- Far things fade into the color of the sky.
+		Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = DUSK, 70 * stage.unit, 330 * stage.unit
+		for index, angle in CLOUDS do
+			stage:put(clouds[index], around(angle, 56 * reach, (if index % 2 == 0 then -28 else -26.5) * reach), (if index <= #GATES then Vector3.new(5.4, 5, 3.6) else Vector3.new(3.8, 4.8, 3.4)) * reach)
+		end
+		local big = 1.5 * reach
+		for index, angle in GATES do
+			local isBroken = index == 2
+			local first = 3 * index - 2
+			stage:put(columns[first], around(angle - 9.6, 60 * reach, -17 * reach) * turn(0, 20, if isBroken then 5 else 0), big)
+			stage:put(columns[first + 1], around(angle + 9.6, 60 * reach, (if isBroken then -25 else -17) * reach) * turn(0, 60, if isBroken then -9 else 0), big)
+			-- It lies on top of both, or leans against the one that still stands.
+			stage:put(columns[first + 2], if isBroken then around(angle + 1, 58 * reach, -14 * reach) * turn(0, 0, 52) else around(angle, 59 * reach, -2.6 * reach) * turn(0, 0, 91), big)
+		end
+		for index, spot in SINGLES do
+			stage:put(columns[3 * #GATES + index], around(spot.Angle, spot.Far * reach, spot.High * reach) * turn(0, index * 40, spot.Lean), big)
+		end
+		for index, arch in arches do
+			local spot = ARCHES[index]
+			stage:put(arch, around(spot.Angle, spot.Far * reach, -25 * reach) * turn(0, 25, 0), 2.9 * reach)
+		end
+	end
+	-- They swing from side to side as they sink. Always in front of the clouds and beside the wings, never over the fish.
+	local function drop(t: number)
+		for index, feather in loose do
+			local age = (t - OPEN - 0.12 * index) / 2.4
+			local side = if index % 2 == 0 then 1 else -1
+			local swing = math.sin(t * 3.2 + index * 2) * stage.calm
+			local out = (9 + 2.4 * index) * smooth(age, 0, 0.35, Style.Quint, Direction.Out)
+			local size = if age > 0 and age < 1 then 0.3 * smooth(age, 0, 0.1) * (1 - smooth(age, 0.75, 1)) else 0
+			stage:put(feather, stage:behind(4 + index) * CFrame.new(side * out + 1.4 * swing, mix(9 - index, -11, age), 0) * turn(25 * swing, 30 * index, 90 + 35 * swing), size)
 		end
 	end
 	local function crown(frame: CFrame, size: number, t: number)
@@ -1108,7 +1317,8 @@ function SHOWS.Divine(stage: any): Show
 			local near = smooth(t, 0.6, 2.8)
 			local yaw = mix(26 * stage.calm, 0, smooth(t, 0, 2.6)) - 7 * smooth(t, OPEN, 5.6)
 			stage:look(yaw, mix(0.28, 0.09, near), mix(17, 12.5, near) - 0.7 * hold + 4.5 * open + 1.5 * boom, Vector3.new(0, mix(-0.5, 2, open), 0), 1.8)
-			sky(t)
+			sky(t, "show")
+			drop(t)
 
 			local stroke = smooth(t, FLAP - 0.4, FLAP + 0.45)
 			local beat = 3 * math.sin(t * 2.2) - 30 * math.sin(2 * math.pi * stroke) -- one big flap: back, then to the front
@@ -1141,9 +1351,9 @@ function SHOWS.Divine(stage: any): Show
 			local wide = 2.4 * come * (1 + 0.3 * open)
 			stage:put(beam, CFrame.new(stage:behind(18).Position * Vector3.new(1, 0, 1) + Vector3.new(0, 55, 0)) * turn(0, 0, 180), Vector3.new(wide, 9, wide))
 		end,
-		-- The wings stay behind it and beat slowly, then fold down and shrink away. The clouds and a faint light stay.
+		-- The wings stay behind it and beat slowly, then fold down and shrink away. The clouds, ruins and a faint light stay.
 		After = function(t)
-			sky(t)
+			sky(5.15 + t, "after")
 			local left = gone(t)
 			local out = smooth(t, 0, 0.9, Style.Back, Direction.Out)
 			wings(stage:behind(9) * CFrame.new(0, -1, 0), 0.9 * (1 - left), 10 * math.sin(t * 2.4), function(share)
@@ -1177,7 +1387,7 @@ function SHOWS.Celestial(stage: any): Show
 	local LEAN = turn(8, 0, 10)
 	local globes, trails = {}, {}
 	for index, planet in PLANETS do
-		globes[index] = stage:piece("Globe", planet.Color)
+		globes[index] = stage:piece("Planet", planet.Color) -- with studs
 		-- Three arcs of light that follow each planet, thinner and fainter to the end.
 		trails[index] = {}
 		for part, clear in { { 0.15, 0.5 }, { 0.5, 0.75 }, { 0.75, 1 } } do
@@ -1188,6 +1398,7 @@ function SHOWS.Celestial(stage: any): Show
 		end
 	end
 	local belt, marks = stage:piece("RippleRing", BUTTER:Lerp(INK, 0.3), true, 0.25), stage:piece("MoonMarks", PLANETS[3].Color:Lerp(INK, 0.25))
+	local smallMarks, moon = stage:piece("MoonMarks", PLANETS[5].Color:Lerp(INK, 0.3)), stage:piece("Planet", PEARL:Lerp(INK, 0.12)) -- the last one has craters and a moon
 	local flames = { stage:piece("Corona", FIRE, true, 0.12), stage:piece("Corona", VIOLET:Lerp(INK, 0.35), true, 0.45) }
 	local halo = stage:ribbon("Glow", VIOLET:Lerp(PEARL, 0.3), NumberSequence.new(0), 1, 0) -- behind the fish, so its outline shows
 	local FACING = turn(-90, 0, 0) -- turns something flat to the camera
@@ -1217,6 +1428,49 @@ function SHOWS.Celestial(stage: any): Show
 		}
 	end
 
+	local still = {} -- these stay where they are, so they are placed only once
+	for index = 1, 12 do
+		local up, around = math.rad(random:NextNumber(-48, 30)), math.rad(index * 30 + random:NextNumber(-12, 12))
+		still[index] = {
+			Piece = stage:piece("Star", PEARL:Lerp(VIOLET, 0.35):Lerp(INK, 0.3), true),
+			At = CFrame.lookAt(Vector3.new(math.sin(around) * math.cos(up), math.sin(up), math.cos(around) * math.cos(up)) * 1.02, Vector3.zero),
+			Size = Vector3.one * random:NextNumber(0.25, 0.5),
+		}
+	end
+
+	-- A giant planet with rings, left of the sun at the end. It's far, so it's a bit the color of space.
+	local GIANT = turn(0, 18, 0) * turn(15, 0, 0) * CFrame.new(0, 0, 0.92) * turn(28, 0, 20)
+	table.insert(still, { Piece = stage:piece("PlanetBig", Palette.World.CoralPink:Lerp(VIOLET, 0.5):Lerp(SPACE, 0.3)), At = GIANT, Size = Vector3.one * 3.8 })
+	table.insert(still, { Piece = stage:piece("RippleRing", BUTTER:Lerp(INK, 0.45), true, 0.15), At = GIANT, Size = Vector3.new(5.8, 1, 5.8) })
+	table.insert(still, { Piece = stage:piece("RippleRing", VIOLET:Lerp(INK, 0.35), true, 0.35), At = GIANT, Size = Vector3.new(6.9, 1, 6.9) })
+	local giantMoon = stage:piece("Planet", Palette.Map.Shallows:Lerp(SPACE, 0.35))
+	local placedIn = "" -- the part of the scene that they were placed in
+
+	-- A belt of rocks farther out than the camera, so none of them comes between it and the fish.
+	local rocks = {}
+	for index = 1, 22 do
+		local color = (if index % 3 == 0 then VIOLET elseif index % 3 == 1 then Palette.Map.Stone else Palette.World.CoralPink):Lerp(SPACE, 0.35)
+		rocks[index] = {
+			Piece = stage:piece("Meteor", color),
+			Angle = index * 360 / 22 + random:NextNumber(-6, 6),
+			Far = random:NextNumber(64, 80),
+			High = random:NextNumber(-4, 4),
+			Size = Vector3.new(random:NextNumber(0.9, 1.2), random:NextNumber(0.8, 1), 1) * random:NextNumber(0.28, 0.62),
+			Turn = random:NextNumber(0, 360),
+			Spin = random:NextNumber(-40, 40), -- degrees per second
+		}
+	end
+
+	-- Two comets cross behind everything. Angles go around the fish, and 0 is behind it.
+	local COMETS_EVERY = 6.2
+	local comets = {
+		{ At = 0.7, Time = 2.6, From = Vector2.new(95, -4), To = Vector2.new(-15, -34), Color = Palette.Mutation.Frozen },
+		{ At = 2.7, Time = 2.3, From = Vector2.new(-75, -6), To = Vector2.new(30, -26), Color = BUTTER },
+	}
+	for _, comet in comets :: { any } do
+		comet.Head, comet.Tail = stage:piece("Star", comet.Color:Lerp(INK, 0.15), true), stage:piece("SpeedLine", comet.Color:Lerp(INK, 0.3), true, 0.45)
+	end
+
 	-- Bends a ribbon around the middle of a plane, from one angle on.
 	local function arc(ribbon: any, plane: CFrame, far: number, from: number, sweep: number, wide: number, wideEnd: number)
 		local along = if sweep < 0 then 90 else -90
@@ -1226,9 +1480,34 @@ function SHOWS.Celestial(stage: any): Show
 		end
 		stage:putRibbon(ribbon, spot(from), spot(from + sweep), wide, wideEnd, bend, bend)
 	end
-	local function backdrop(t: number)
+	-- pull is how many times as far away the rocks are. They spin faster while it's below 1. place says which part of the scene this is.
+	local function backdrop(t: number, pull: number, place: string)
 		stage:showSky()
 		local far = math.min(130, 700 / stage.unit) -- a giant fish would push it out of the sky
+		local by = far / 130
+		if placedIn ~= place then
+			placedIn = place
+			for _, item in still do
+				stage:put(item.Piece, CFrame.new(item.At.Position * far) * item.At.Rotation, item.Size * by)
+			end
+		end
+		stage:put(giantMoon, CFrame.new(GIANT.Position * far) * GIANT.Rotation * turn(0, 200 - t * 9, 0) * CFrame.new(43 * by, 3 * by, 0), 0.75 * by)
+		for _, rock in rocks do
+			local out = CFrame.new(rock.Far * pull * by, rock.High * by, 0)
+			stage:put(rock.Piece, LEAN * turn(0, rock.Angle - t * 2.5 - 90 * (1 - pull), 0) * out * turn(rock.Turn + t * rock.Spin, rock.Turn * 2, 0), rock.Size * by)
+		end
+		for _, comet in comets :: { any } do
+			local way = ((t - comet.At) % COMETS_EVERY) / comet.Time
+			local shown = if t > comet.At and way < 1 then math.sin(math.pi * way) ^ 0.6 * by else 0
+			local function spot(share: number): Vector3
+				local angle, up = mix(comet.From.X, comet.To.X, share), mix(comet.From.Y, comet.To.Y, share)
+				return (turn(0, angle, 0) * turn(-up, 0, 0) * CFrame.new(0, 0, 108 * by)).Position
+			end
+			local at = spot(way)
+			local ahead = (spot(way + 0.02) - at).Unit
+			stage:put(comet.Head, CFrame.lookAt(at, Vector3.zero) * turn(0, 0, t * 160), 0.8 * shown)
+			stage:put(comet.Tail, CFrame.lookAlong(at - ahead * 17 * shown, ahead) * turn(-90, 0, 0), Vector3.new(2.6, 3.6, 2.6) * shown)
+		end
 		for _, band in bands do
 			for part, ribbon in band.Arcs do
 				ribbon.Beam.TextureLength = far * stage.unit * math.pi * 2 / 9 -- three pictures in every arc, so they join
@@ -1241,7 +1520,7 @@ function SHOWS.Celestial(stage: any): Show
 	end
 
 	local function leave()
-		stage:void(SPACE, Palette.WaterLight.TheVoid.Shade)
+		stage:void(SPACE, Palette.WaterLight.TheVoid.Shade, VIOLET, 0.62)
 		stage:holder() -- takes the ribbons along
 	end
 	local cues = {
@@ -1293,8 +1572,9 @@ function SHOWS.Celestial(stage: any): Show
 		Leave = leave,
 		Cues = cues,
 		Update = function(t)
-			backdrop(t)
 			local boom = smooth(t, BOOM, BOOM + 0.4, Style.Quint, Direction.Out)
+			-- The sun pulls at the rocks too, and then throws them back.
+			backdrop(t, 1 - 0.1 * stage.calm * smooth(t, FALL, BOOM, Style.Quad, Direction.In) * (1 - boom) + 0.12 * boom, "Show")
 			local eaten = 0
 			for index, planet in PLANETS do
 				local out = smooth(t, 0.35 + 0.08 * index, 1.2 + 0.1 * index, Style.Back, Direction.Out)
@@ -1309,6 +1589,9 @@ function SHOWS.Celestial(stage: any): Show
 					stage:put(belt, spot * turn(24, 0, 12), Vector3.new(big * 1.6, big * 1.5, big * 1.6))
 				elseif index == 3 then
 					stage:put(marks, spot * turn(0, t * 60, 0), big * 1.02)
+				elseif index == 5 then
+					stage:put(smallMarks, spot * turn(0, t * 60, 0), big * 1.02)
+					stage:put(moon, spot * turn(20, t * 190 * stage.calm, 0) * CFrame.new(9 * big, 0, 0), big * 0.3)
 				end
 				local drawn = smooth(t, 0.5 + 0.08 * index, 1.7 + 0.08 * index, Style.Quad, Direction.Out)
 				local wide = 0.34 * drawn * (1 - smooth(falls, 0, 0.6))
@@ -1336,7 +1619,7 @@ function SHOWS.Celestial(stage: any): Show
 		end,
 		-- The planets come back out on one wide orbit behind it, low enough to stay away from the text.
 		After = function(t)
-			backdrop(6 + t)
+			backdrop(6 + t, 1.12, "Catch")
 			local left = gone(t)
 			local out = smooth(t, 0, 1.1, Style.Back, Direction.Out)
 			for index, planet in PLANETS do
@@ -1348,6 +1631,9 @@ function SHOWS.Celestial(stage: any): Show
 					stage:put(belt, spot * turn(60, 0, 15), Vector3.new(big * 1.6, big * 1.5, big * 1.6))
 				elseif index == 3 then
 					stage:put(marks, spot, big * 1.02)
+				elseif index == 5 then
+					stage:put(smallMarks, spot, big * 1.02)
+					stage:put(moon, spot * turn(20, t * 120, 0) * CFrame.new(9 * big, 0, 0), big * 0.3)
 				end
 			end
 			for index, flame in flames do
@@ -1409,8 +1695,42 @@ function SHOWS.Eternal(stage: any): Show
 		stars[index] = stage:piece("Star", if index % 3 == 0 then LIGHT else WHITE, true)
 	end
 
+	-- A world that lives by the clock: islands that float in big gears, more gears, ruins, clouds and green light in the sky. Its trees grow
+	-- up with the hours and get young again when time runs back. Angles go around the fish, positive to the left, and 0 is behind the clock.
+	local function hazy(color: Color3, by: number): Color3 -- farther things are more the color of the sky
+		return color:Lerp(NIGHT, by)
+	end
+	-- Angle, how far, how high, size, and how much its gear leans, or nil for none
+	local ISLES: { { any } } = { { -50, 58, 12, 1.1, 9 }, { 47, 58, -15, 1.25, -7 }, { 104, 62, 8, 1.35 }, { -108, 60, -9, 1.2, 8 }, { 168, 78, 14, 1.45 } }
+	local isles: { { [string]: any } } = {}
+	for index, spot in ISLES do
+		isles[index] = {
+			Rock = stage:piece("IsleRock", hazy(Palette.Map.Cliff:Lerp(INK, 0.15), 0.3)),
+			Grass = stage:piece("IsleGrass", hazy(Palette.Map.Leaf, 0.25)),
+			Trunk = stage:piece("IsleTrunk", hazy(Palette.World.WoodDark, 0.2)),
+			Bloom = stage:piece("IsleBloom", hazy(Palette.Map.Shallows:Lerp(PEARL, 0.35), 0.4)),
+			Gear = if spot[5] then stage:piece("Cog", hazy(Palette.Map.Lantern:Lerp(INK, 0.3), 0.3)) else nil,
+		}
+	end
+	-- Angle, how far, how high, size, how fast it turns with the long hand, and how it leans
+	local GEARS = { { 24, 88, 34, 2.3, 0.5, -70 }, { -27, 92, -32, 2.5, -0.5, -110 }, { 78, 84, 27, 2.1, -0.5, -60 }, { -84, 86, 30, 2.4, 0.5, -75 }, { 205, 90, -14, 2.3, 0.5, -95 } }
+	local gears = {}
+	for index in GEARS do
+		gears[index] = stage:piece("Cog", hazy((if index % 2 == 0 then Palette.Map.Lantern else Palette.Map.Iron):Lerp(INK, 0.25), 0.5))
+	end
+	-- Angle, how far, how high, size, and how it's turned
+	local RUINS = { { -70, 104, -20, 2.9, 25 }, { 66, 108, 2, 2.6, -40 }, { 140, 104, -16, 3, 70 }, { -150, 106, 6, 2.8, 10 } }
+	local ruins = stage:pieceList(#RUINS, "SeaArch", hazy(Palette.Map.Cliff, 0.66))
+	local mists = stage:pieceList(8, "StudBank", NIGHT:Lerp(Palette.Map.Shallows, 0.14))
+	local lights = {}
+	for index, color in { TEAL, Palette.Glow:Lerp(TEAL, 0.5), TEAL } do
+		local clear = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(0.7, 0.55), NumberSequenceKeypoint.new(1, 1) })
+		lights[index] = stage:ribbon("Aurora", color, clear, 95, 0.02)
+	end
+
 	local function leave()
-		stage:void(NIGHT, Palette.WaterLight.Unknown.Shade)
+		stage:void(NIGHT, Palette.WaterLight.Unknown.Shade, TEAL, 0.62)
+		stage:holder() -- takes the ribbons along
 	end
 	-- Always the same number from 0 to 1 for a piece, so they all differ.
 	local function own(index: number, by: number): number
@@ -1472,6 +1792,53 @@ function SHOWS.Eternal(stage: any): Show
 			local far = mix(48, 92, own(index, 0.618)) * wide
 			local place = turn(0, -206 - shift - (index - 7.5) * 11 - (angle - 360) * 0.04, 0) * CFrame.new(0, far * mix(-0.34, 0.36, own(index, 0.377)) + math.sin(t + index), -far)
 			stage:put(star, place * turn(0, 0, t * 25 + index * 40), mix(0.24, 0.5, own(index, 0.731)) * (1 + 0.3 * math.sin(t * 2.6 + index * 2)) * grown(index % 4 + 1))
+		end
+	end
+
+	-- lead turns all of it around the fish, angle is where the long hand is, age is how old the trees are, from 0 to 1, grown how big
+	-- everything is, and apart how many times as far away.
+	local function world(t: number, lead: number, angle: number, age: number, grown: number, apart: number)
+		local by = math.min(1, 700 / stage.unit / 130) -- a giant fish would push it out of the sky
+		local lean = (apart - 1) * 60
+		local shift = lead - (angle - 360) * 0.012
+		local function around(at: number, far: number, high: number): CFrame
+			return turn(0, at + shift, 0) * CFrame.new(0, high * apart * by, far * apart * by)
+		end
+		for index, isle in isles do
+			local spot = ISLES[index]
+			local size = spot[4] * grown * by
+			local ground = around(spot[1], spot[2], spot[3] + 0.7 * math.sin(t * 0.8 + index * 1.9)) * turn(2 * math.sin(t * 0.6 + index) + lean, spot[1] * 2, 2 * math.cos(t * 0.5 + index) - lean * 0.7)
+			stage:put(isle.Rock, ground, size)
+			stage:put(isle.Grass, ground, size)
+			-- The tree keeps standing in the ground while it grows.
+			local tree = size * 1.25 * mix(0.35, 1, age)
+			local foot = ground * CFrame.new(0, 0.6 * size * (1 - age), 0)
+			stage:put(isle.Trunk, foot, tree)
+			stage:put(isle.Bloom, foot * turn(1.5 * math.sin(t * 1.3 + index), 0, 1.5 * math.sin(t * 1.1)), tree)
+			if isle.Gear then
+				stage:put(isle.Gear, ground * CFrame.new(0, -2.6 * size, 0) * turn(spot[5], 0, spot[5] * 0.6) * turn(0, -angle * 0.5 - 3 * t, 0), 2 * size / spot[4])
+			end
+		end
+		for index, gear in gears do
+			local spot = GEARS[index]
+			stage:put(gear, around(spot[1], spot[2], spot[3] + 0.6 * math.sin(t * 0.7 + index * 2)) * turn(spot[6] + lean, 0, 0) * turn(0, angle * spot[5] + 2 * t, 0), spot[4] * grown * by)
+		end
+		for index, ruin in ruins do
+			local spot = RUINS[index]
+			stage:put(ruin, around(spot[1], spot[2], spot[3] + 0.8 * math.sin(t * 0.5 + index)) * turn(lean * 0.6, spot[5], 8 - lean * 0.5), spot[4] * grown * by)
+		end
+		for index, mist in mists do
+			local low = index % 2 == 0
+			local place = turn(0, lead + index * 45 + 10 + t * (if low then 1.2 else 0.8), 0) * CFrame.new(0, (if low then -40 else -33) * by, (if low then 104 else 118) * by)
+			stage:put(mist, place, Vector3.new(7.5, 3.4, 3) * by)
+		end
+		for index, light in lights do
+			-- They follow the round sky from one end to the other.
+			local from = index * 120 - 75 + 4 * math.sin(t * 0.3 + index * 2)
+			local function spot(at: number): CFrame
+				return turn(0, lead + at, 0) * CFrame.new(0, 34 * by, 126 * by)
+			end
+			stage:putRibbon(light, spot(from), spot(from + 105), 44 * grown * by, 44 * grown * by, 83 * by, 83 * by)
 		end
 	end
 
@@ -1565,6 +1932,8 @@ function SHOWS.Eternal(stage: any): Show
 			clockwork(t, angle + 120 * boom * stage.calm, 0, function(index)
 				return smooth(t, 0.12 * index, 0.7 + 0.14 * index, Style.Back, Direction.Out)
 			end, 1 + 0.3 * boom)
+			-- It turns along with the camera for the most part, so the islands stay beside the clock.
+			world(t, 0.7 * (22 - yaw) - 22, angle, age * (1 - back), smooth(t, 0, 0.8, Style.Quint, Direction.Out), 1 + 0.18 * boom)
 			-- It grows up with the hours and gets younger again, until the clock breaks.
 			local grown = mix(0.25, 1, age) * smooth(t, 0.1, 0.6) - 0.35 * back * (1 - boom)
 			stage:fish(CFrame.new(0, 0.3 * math.sin(t * 1.7), 0) * turn(0, 25 + 12 * math.sin(t * 0.9), 0), grown + 0.03 * tick + 0.12 * boom, 0.06 + 0.06 * tick + 0.3 * rush + boom)
@@ -1589,6 +1958,7 @@ function SHOWS.Eternal(stage: any): Show
 			clockwork(t, 360 + t * 40, 40, function(index)
 				return out * (1 - smooth(left, 0.08 * index, 0.5 + 0.08 * index))
 			end, 1.2) -- the camera is closer here
+			world(7 + t, 0, 360 + t * 40, smooth(t, 0, 1.2, Style.Back, Direction.Out), 1, 1.05) -- time is whole again, and the trees are back
 		end,
 	}
 end
@@ -1606,7 +1976,7 @@ function SHOWS.Secret(stage: any): Show
 	local FACING = turn(-90, 0, 0) -- turns something flat to the camera
 
 	local function leave()
-		stage:void(Palette.Water.Unknown:Lerp(INK, 0.5), Palette.WaterLight.MidnightZone.Shade)
+		stage:void(Palette.Water.Unknown:Lerp(INK, 0.5), Palette.WaterLight.MidnightZone.Shade, Palette.Rarity.Secret, 0.76)
 	end
 	local function lock(index: number)
 		return function()

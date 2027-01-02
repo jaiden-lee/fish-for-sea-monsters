@@ -179,7 +179,16 @@ def stud_fall():
     rng = np.random.default_rng(4); s = np.zeros((8, 4), int)
     for c in range(4): s[:, c] = np.roll([5, 5, 3, 3, 2, 1, 2, 3], c * 3 + rng.integers(0, 2))
     s[6, 1] = 4; return stud_picture(s, 64, .92)
-COLORED = dict(StudWave=stud_wave, StudFall=stud_fall)
+
+def stud_sky(n=32, px=32):
+    """Cartoon clouds of square studs, white with four strengths, for a sky of any color. Repeats up and down and fades at the sides,
+    because the top of a picture points along a Beam, so its sides are the top and bottom of the sky."""
+    i, j = np.mgrid[0:n, 0:n]; a, v = i / n * np.pi * 2, j / (n - 1) * 2 - 1       # a goes around the sky, v from one edge to the other
+    s = .55 * np.sin(a * 2 + 3 * v) + .45 * np.sin(v * 9 + 1.4 * np.sin(a) + .8 * np.sin(a * 3 + 1)) + .3 * np.sin(a * 5 - v * 6 + 2) + np.random.default_rng(6).uniform(-.18, .18, (n, n))
+    level = np.select([s > .75, s > .3, s > -.15], [1, .62, .32], .1) * (1 - fade(abs(v), .55, 1)); big = level.repeat(px, 0).repeat(px, 1)
+    y, x = np.mgrid[0:n * px, 0:n * px]; X, Y = (x % px + .5) / px * 2 - 1, (y % px + .5) / px * 2 - 1; d = np.maximum(abs(X), abs(Y)); edge = (d > .5) & (d < .64)
+    alpha = big * np.select([edge & (X + Y < 0), edge, d <= .5], [1, .55, .85], .74); out = np.full((n * px, n * px, 4), 255, np.uint8); out[..., 3] = (alpha * 255).round(); return Image.fromarray(out)
+COLORED = dict(StudWave=stud_wave, StudFall=stud_fall, StudSky=stud_sky)
 
 
 def make(name):

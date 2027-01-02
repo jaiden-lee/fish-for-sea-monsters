@@ -12,6 +12,8 @@ local ORIGIN = {
 	BigHook = { 0.339, 0.3817, -0 },
 	ChainLink = { 0.0049, -0.005, -0.0184 },
 	CloudBank = { -0.0141, -0.2183, -0.0429 },
+	Cog = { 0, -0, -0 },
+	Column = { 0, 0.0411, -0 },
 	Cocoon = { 0.0421, -0.0268, 0.027 },
 	ColumnFoam = { 0.0082, -0.5, -0 },
 	Coral = { 0.0072, -0.4254, -0.0094 },
@@ -19,6 +21,7 @@ local ORIGIN = {
 	Crack = { -0.0206, 0.0185, -0 },
 	CrownFoam = { 0.0226, -0.5, -0.0051 },
 	Droplet = { 0, -0.1301, -0 },
+	Feather = { 0, -0, 0.0249 },
 	FoamBall = { -0.006, -0.0041, -0.0299 },
 	Globe = { 0, -0, -0 },
 	Helix = { 0, -0.4981, -0 },
@@ -39,9 +42,12 @@ local ORIGIN = {
 	LionTongue = { 0, 0.1946, 0.5256 },
 	ManeLock = { 0.1097, -0.5, -0.2121 },
 	ManeLockLeft = { -0.1097, -0.5, -0.2121 },
+	Meteor = { -0.0735, 0.0375, 0.009 },
 	MoonMarks = { -0.0035, -0.0014, -0.0111 },
 	OrbitRing = { 0, -0, -0 },
 	Pane = { -0.0357, -0.0769, -0 },
+	Planet = { 0, -0, -0 },
+	PlanetBig = { 0, -0, -0 },
 	Puff = { -0.04, 0.0154, 0.0439 },
 	RayFan = { 0, 0, -0 },
 	RippleRing = { 0, -0, -0 },
@@ -60,6 +66,7 @@ local ORIGIN = {
 	SpoutLace = { 0.1545, -0.4977, -0.0011 },
 	SpoutTop = { -0.0484, 0.0318, -0.0282 },
 	Star = { 0, -0, -0 },
+	StudBank = { -0.0141, -0.2183, -0.0429 },
 	Swoosh = { -0.0079, -0, -0.2041 },
 	TideCrown = { 0.0128, -0.5, -0.0049 },
 	TideWave = { 0, -0.5, -0 },
@@ -74,6 +81,7 @@ local STUDS = "rbxassetid://114448604728842"
 local STUDDED = {
 	Shell = true, ShellInside = true, Coral = true, Tentacle = true, LionHead = true, LionMuzzle = true, LionJaw = true, ManeLock = true, ManeLockLeft = true,
 	ChainLink = true, IsleRock = true, IsleGrass = true, IsleTrunk = true, IsleBloom = true, SeaArch = true,
+	Planet = true, PlanetBig = true, Meteor = true, Cog = true, Feather = true, Column = true, StudBank = true,
 }
 -- WATER of make_vfx_meshes.py. Its picture has the studs and colors of the map's water, and white at the top.
 local WAVE = "rbxassetid://135269506681566"

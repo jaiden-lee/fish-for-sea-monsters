@@ -440,7 +440,8 @@ GameConfig.Training = {
 	SwaySpeed = 1.6,
 	GlowSpeed = 2.2, -- the glowing parts get darker and lighter
 	GlowDim = 0.3, -- how much darker, from 0 to 1
-	IdleDistance = 200, -- studs from the camera. Stations nobody uses stand still when they're farther away
+	IdleDistance = 120, -- studs from the camera. Stations nobody uses stand still when they're farther away
+	IdleEvery = 1 / 30, -- seconds between moves of a station nobody uses
 	NewScale = 0.7, -- size of the effect when a new station shows
 	SwapTime = 0.3, -- seconds the old station stays after that
 }
@@ -641,6 +642,16 @@ GameConfig.WeatherSky = {
 }
 
 -- How often things move that are only for looks, such as fish in ponds. See Sight in src/Client. Distances are studs from the camera.
+-- The lighter version for phones and slow computers. See src/Client/Power.luau.
+GameConfig.Power = {
+	Amount = 0.6, -- times as many bits in effects and weather
+	StartAfter = 15, -- seconds after joining before a computer is checked
+	CheckTime = 5, -- seconds of each check
+	SlowBelow = 40, -- frames per second
+	SlowChecks = 3, -- this many slow checks in a row make it light
+	Nearer = 0.55, -- times the distances in Sight and MapMotion where things start to move less often
+}
+
 GameConfig.Sight = {
 	Near = 80, -- closer than this they move every frame
 	Far = 160,
@@ -701,6 +712,7 @@ GameConfig.Tutorial = {
 	FirstBoostGap = 1, -- seconds until the first x2 button
 	PlaceAt = 0.6, -- where the marker for placing a fish is, from the entrance of the pond to its middle
 
+	TapTextAt = 52, -- studs from the middle of their pond where the text says to tap the water
 	FinishTime = 30, -- seconds that it shows the way to the next region at the end
 	TextGap = 8, -- pixels under the teleport buttons
 	MinTextHeight = 34, -- pixels
@@ -968,7 +980,8 @@ GameConfig.RarityColors = Palette.Rarity
 GameConfig.MapMotion = {
 	ShowDistance = 500, -- from the middle of the hole to the camera. Nothing moves farther away
 	SmallDistance = 240, -- from the camera. Flowers, floats, foam and the water in pens stop moving farther away
-	SmoothDistance = 130, -- from the camera. Plants, floats and foam move every frame up to here, and every second frame farther away
+	SmoothDistance = 90, -- from the camera. Everything but the fish moves every frame up to here
+	FarDistance = 150, -- every second frame up to here, and every fourth farther away
 	Wind = { Length = 130, Mix = 0.12 }, -- a gust rolls over the island in waves this long. Mix makes plants differ a little
 	Palm = { Sway = 3.5, Time = 4.5 },
 	Flowers = { Sway = 6, Time = 3.2 },

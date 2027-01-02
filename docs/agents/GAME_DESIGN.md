@@ -94,10 +94,10 @@ How a cast works. The flow is Allison's idea. How it's built, and all numbers, c
 | Epic | Ribbons of light wind up around the fish and burst |
 | Legendary | A giant clam rises on its own reef. Three small clams give it their pearls, and it opens on golden light |
 | Mythic | Tentacles curl around a crystal with the fish inside, and crush it |
-| Ascended | It climbs to a sun while the dark sky turns pink. Rings fall past it and become steps below it, then shoot up around it |
-| Divine | High over the clouds, two big wings are closed around it. They open wide under a halo |
-| Celestial | It's the dark sun of a little world. The planets line up, fall into it, and it lights up |
-| Eternal | A giant clock counts to twelve while the fish grows up. Then time runs backwards and breaks |
+| Ascended | It climbs to a sun while the dark sky turns pink, past floating islands and broken columns. Rings fall past it and become steps below it, then shoot up around it |
+| Divine | High over the clouds, two big wings of studded feathers are closed around it, between the ruins of a temple. They open wide under a halo |
+| Celestial | It's the dark sun of a little world, with a belt of rocks, comets and a giant ringed planet far behind. The planets line up, fall into it, and it lights up |
+| Eternal | A giant clock counts to twelve while the fish grows up. Around it, gears turn and the trees on floating islands grow up too. Then time runs backwards and breaks |
 | Secret | The water breaks like glass. The fish is in an empty place, with rings of light |
 | Forgotten | Each creature has its own, from the ideas under [Secret and Forgotten](#secret-and-forgotten-creatures-proposed): Krill Lion's golden lion, The First Tide's rising world, with floating islands on a moonlit sea, and Last Cast's eclipse and chains |
 
@@ -207,7 +207,8 @@ Allison asked for this on December 29, 2026, and agreed with the plan. It gives 
 | 6. Lucky cast | Six gold dice and always a Lime Pop, a Legendary |
 | 7. Place it in the pond | Then the game sends them to Kelp Forest |
 
-- One line of text says what to do. Arrows on the ground, a glowing ring and a floating icon show where, and only for the current step.
+- **Only what they need (asked for by Kai):** Shop, Index, Plot, Market, My Creatures and the weather timer stay hidden until the tutorial is over.
+- One line of text says what to do. At the pond it says "Tap the water to put your Pip in!". Arrows on the ground, a glowing ring and a floating icon show where, and only for the current step.
 - **No depth in the text (asked for by Allison):** it says "Reach Kelp Forest". The step ends when the player can really fish there, at 50 m. The training bar counts training, not meters, and ends at 60.
 - The whole tutorial is in Coral Reef, also after Kelp Forest opens. The region changes when it's over.
 - The Lime Pop from the tutorial can never be sold, and until the tutorial is over nothing can.

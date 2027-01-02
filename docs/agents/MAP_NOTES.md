@@ -25,7 +25,7 @@ The map comes from the [build-map skill](../../.claude/skills/build-map/SKILL.md
 
 - [ ] **See-through water.** It's the `Transparency` of each part in `WaterSheets`: the hole is 0.12, the sea 0.15 and the pens 0.25. Higher is clearer.
 - [ ] **Bobber.** Is it easy to see in the hole? Casting works on this map now.
-- [ ] **Speed on a phone.** Not tested. The map moves about 230 parts and 140 bones, minus what's behind the camera. If it's too much, lower `SmoothDistance` and `SmallDistance` first.
+- [ ] **Speed on a phone.** Not tested. The map moves about 230 parts and 140 bones, minus what's behind the camera. On phones and slow devices `src/Client/Power.luau` already moves less of it, less often. If it's still too much, lower `SmoothDistance`, `SmallDistance` and `Nearer` in `Power` first.
 
 ## Could be better
 

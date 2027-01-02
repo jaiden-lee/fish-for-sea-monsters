@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local Power = require(script.Parent:WaitForChild("Power"))
 local config = GameConfig.MapMotion
 local map = Workspace:WaitForChild("Map"):WaitForChild("BeaconFalls", math.huge) :: Model
 local origin = map:GetPivot() -- the middle of the hole, at the water surface
@@ -22,9 +23,8 @@ type Moving = {
 	home: CFrame,
 	offset: number,
 	small: boolean,
-	slow: boolean,
-	odd: boolean, -- which frames it moves on when it's slow and far away
-	everyFrame: boolean,
+	odd: number, -- which of its frames it moves on, so they take turns
+	every: number, -- it moves once in this many frames
 	middle: Vector3, -- it never leaves the ball with this middle and radius
 	radius: number,
 	pivot: CFrame?,
@@ -34,7 +34,7 @@ type Moving = {
 local moving: { [BasePart]: Moving } = {}
 local SMALL = { MapFloat = true, MapFoam = true, MapFlowers = true } -- these rest when the camera is far away
 
-local SLOW = { MapPalm = true, MapFlowers = true, MapFloat = true, MapFoam = true } -- far from the camera, these move every second frame, which nobody can see
+local STAYS = { MapPalm = true, MapFlowers = true, MapFloat = true, MapFoam = true } -- these only lean or bob
 
 -- WeatherController makes the wind stronger in a storm.
 local windStrength = 1
@@ -176,7 +176,7 @@ local moves: { [string]: (Moving, number) -> CFrame } = {
 }
 
 local dirty = true -- the list below needs to be made again
-local nextOdd = false
+local nextOdd = 0
 
 local function add(tag: string, part: Instance)
 	if part:IsA("BasePart") and part:IsDescendantOf(map) then
@@ -186,7 +186,7 @@ local function add(tag: string, part: Instance)
 			offset = (at.X * 0.8 + at.Z * 0.6) / (config.Wind.Length * scale) + offset * config.Wind.Mix
 		end
 		local middle, radius = part.Position, math.huge
-		if SLOW[tag] then -- these stay where they are. The extra is for how far they lean or bob
+		if STAYS[tag] then -- these stay where they are. The extra is for how far they lean or bob
 			radius = part.Size.Magnitude / 2 + 4 * scale
 		elseif tag == "MapWaterRow" then
 			local river = readRiver(part:GetAttribute("Path") :: string)
@@ -197,15 +197,14 @@ local function add(tag: string, part: Instance)
 			middle = origin * ((low + high) / 2 + Vector3.xAxis * (part:GetAttribute("X") :: number) * scale)
 			radius = (high - low).Magnitude / 2 + part.Size.Magnitude
 		end
-		nextOdd = not nextOdd
+		nextOdd += 1
 		moving[part] = {
 			part = part,
 			home = part.CFrame,
 			offset = offset,
 			small = SMALL[tag] == true,
-			slow = SLOW[tag] == true,
-			odd = nextOdd,
-			everyFrame = true,
+			odd = if tag == "MapWaterRow" then 0 else nextOdd, -- the slabs of a river move together, or gaps would show
+			every = 1,
 			middle = middle,
 			radius = radius,
 			move = moves[tag],
@@ -290,8 +289,13 @@ for _, part in CollectionService:GetTagged("MapWater") do
 	addSheet(part)
 end
 
--- The sea moves on odd frames and the other water on even ones. It's so slow that nobody can see it.
-local function moveWater(time: number, eye: Vector3, look: Vector3, odd: boolean)
+-- The sea and the other water take turns, every second frame, or every fourth on a phone. It's so slow that nobody can see it.
+local function moveWater(time: number, eye: Vector3, look: Vector3, frame: number)
+	local every = if Power.isLight() then 4 else 2
+	if frame % (every / 2) ~= 0 then
+		return
+	end
+	local odd = frame % every == 0
 	local water = config.Water
 	local rise, bend = time / water.RiseTime * 2 * math.pi, time / water.BendTime * 2 * math.pi
 	local bendSize, riseSize = water.Bend * scale, water.Rise * scale / 2
@@ -326,20 +330,31 @@ local function list(eye: Vector3, now: number)
 	end
 	dirty, listedAt = false, now
 	table.clear(active)
+	local light = Power.isLight()
+	local nearer = if light then GameConfig.Power.Nearer else 1
 	for _, item in moving do
 		local distance = (item.middle - eye).Magnitude
-		if item.small and distance > config.SmallDistance then
+		if item.small and distance > config.SmallDistance * nearer then
 			continue
 		elseif item.move == moves.MapShadow and shadowShown == 0 then
 			continue
 		end
-		item.everyFrame = not item.slow or distance < config.SmoothDistance
+		if item.move == moves.MapFish or item.move == moves.MapShadow then
+			item.every = if light then 2 else 1
+		else
+			-- From the closest it can be. Plants and floats are so slow that a phone never moves them every frame.
+			local close = if item.radius < math.huge then distance - item.radius else distance
+			item.every = if close < config.SmoothDistance * nearer then 1 elseif close < config.FarDistance * nearer then 2 else 4
+			if light and item.move ~= moves.MapWaterRow then
+				item.every = math.max(item.every, 2)
+			end
+		end
 		table.insert(active, item)
 	end
 end
 
 local started = os.clock()
-local odd = false
+local frame = 0
 local parts: { BasePart } = {}
 local frames: { CFrame } = {}
 RunService.PreRender:Connect(function()
@@ -354,12 +369,12 @@ RunService.PreRender:Connect(function()
 	local now = os.clock()
 	local time = now - started
 	moveShadow(time)
-	odd = not odd
-	moveWater(time, eye, look, odd)
+	frame += 1
+	moveWater(time, eye, look, frame)
 	list(eye, now)
 	local count = 0
 	for _, item in active do
-		if (item.everyFrame or item.odd == odd) and (item.middle - eye):Dot(look) > -item.radius then -- not behind the camera
+		if (frame + item.odd) % item.every == 0 and (item.middle - eye):Dot(look) > -item.radius then -- not behind the camera
 			count += 1
 			parts[count], frames[count] = item.part, item.move(item, time)
 		end

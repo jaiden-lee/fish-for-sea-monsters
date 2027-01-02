@@ -20,7 +20,7 @@ local backpackButton = player.PlayerGui:WaitForChild("TopbarGui"):WaitForChild("
 local top = root.Position
 
 local function refresh()
-	root.Visible = not UiStyle.isHudHidden()
+	root.Visible = not UiStyle.isExtraHidden()
 	-- Grey while they wait for a free pond.
 	UiStyle.paint(plotButton, if MyPond.get() then "Orange" else "Gray")
 end
@@ -45,6 +45,7 @@ shopButton.Activated:Connect(function()
 end)
 player:GetAttributeChangedSignal("InScene"):Connect(refresh)
 player:GetAttributeChangedSignal("InWelcome"):Connect(refresh)
+player:GetAttributeChangedSignal("TutorialStep"):Connect(refresh)
 for _, pond in ponds:GetChildren() do
 	pond:GetAttributeChangedSignal("OwnerId"):Connect(refresh)
 end

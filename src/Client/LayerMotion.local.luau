@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local Power = require(script.Parent:WaitForChild("Power"))
 local config = GameConfig.LayerMotion
 local layers = Workspace:WaitForChild("Map"):WaitForChild("FishingLayers", math.huge) :: Model
 
@@ -142,7 +143,12 @@ end
 
 local parts: { BasePart } = {}
 local frames: { CFrame } = {}
+local odd = false
 RunService.PreRender:Connect(function()
+	odd = not odd
+	if odd and Power.isLight() then -- it's all slow, so a phone moves it every second frame
+		return
+	end
 	local camera = Workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
 	table.clear(parts)

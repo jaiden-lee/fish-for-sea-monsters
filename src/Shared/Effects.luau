@@ -85,6 +85,7 @@ Effects.Pictures = {
 	SeaLight = { Id = 73012024362805, Frames = 1 },
 	Falling = { Id = 73662399632680, Frames = 1 },
 	Aurora = { Id = 77680925598836, Frames = 1 },
+	StudSky = { Id = 109071016785664, Frames = 1 }, -- clouds of square studs for a sky of any color
 	-- Water with the studs and colors of the map's water. StudWave is already on the water meshes.
 	StudSea = { Id = 129480189277705, Frames = 1 }, -- the same picture as the sea of the map
 	StudFall = { Id = 71571840253538, Frames = 1 },

@@ -288,6 +288,8 @@ local function runSpot(pond: Instance)
 	local arms: { Arm } = {}
 	local clock = 0 -- seconds of animation played since they started
 	local lastPart = "" -- of the round, to play each sound once
+	local idleAt = 0 -- when it last moved while nobody used it
+	local laidFor: Station? = nil -- the ropes hang still for this one, so they don't have to be laid again
 
 	RunService.PreRender:Connect(function(dt)
 		local owner, character = trainingOwner(pond)
@@ -315,9 +317,18 @@ local function runSpot(pond: Instance)
 				end
 			end
 			down, pulled = anchorAt(clock)
-		elseif (Workspace.CurrentCamera.CFrame.Position - top).Magnitude > settings.IdleDistance then
+		elseif laidFor == station then
+			local camera = Workspace.CurrentCamera.CFrame
+			local away = top - camera.Position
+			local now = os.clock()
+			if away.Magnitude > settings.IdleDistance or away:Dot(camera.LookVector) < -20 or now - idleAt < settings.IdleEvery then
+				return
+			end
+			idleAt = now
+			moveStation(station :: Station, stand, hangsAt, 0)
 			return
 		end
+		laidFor = if character then nil else station
 
 		spot:SetAttribute("Down", down) -- studs, for the camera
 		local hang = top - UP * down

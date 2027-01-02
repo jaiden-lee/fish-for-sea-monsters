@@ -93,6 +93,7 @@ Made for the catch animations in `CatchShow.luau`, but free to use anywhere:
 | `Lion…` and `ManeLock` | A lion's head with a jaw that opens, and one lock of its mane |
 | `IsleRock`, `IsleGrass`, `IsleTrunk`, `IsleBloom` | A floating island with a cherry tree, in four colors. They share one origin |
 | `StudCloud` | A cloud of three studded blocks, 10 studs long. A Model made of the map's own cloud blocks, so it isn't in the kit. Color its `SurfaceAppearance`s. **Use this one above water** |
+| `StudBank`, `Column`, `Feather`, `Cog`, `Planet`, `PlanetBig`, `Meteor` | Studded things for a background: a cloud, a broken marble column, a feather, a gear, a small and a giant planet, a rock in space |
 | `SeaArch`, `CloudBank`, `MoonMarks` | A rock arch, a long cloud, and craters for a `Globe` of the same size |
 
 These are light enough to throw many of, with a `Count`:
@@ -127,6 +128,8 @@ All pictures are white with smooth edges, so any color works. Their top is up.
 **Pictures that slide:** `SeaLight` (light on water), `Falling` (a waterfall) and `Aurora` repeat without a seam. Use them on a `Beam` or a `Texture`, or with `stage:sea` and `stage:ribbon` in `CatchShow.luau`. The top of a picture points along the beam. Draw a new one with `tile`, or an empty border shows as a line.
 
 **Water of the map:** `StudSea` is the same picture as the sea on the map. `StudWave` is for pieces that stand up: dark at the bottom, white at the top. `StudFall` is for falling water and slides on a `Beam`.
+
+**`StudSky`** is clouds made of square studs, for an empty sky of any color. `stage:void` wraps it around the whole scene: give it the color of the clouds and how see-through they are, from 0.5 to 0.75.
 
 **`Studs`** lies over the color of solid models. See below.
 
@@ -177,6 +180,7 @@ Work in a temporary folder and delete it afterwards. The scripts can always make
 - **Anything there can be many of,** such as pond fish and what floats around them, asks `src/Client/Sight.luau` how often to move: every frame up close, less often far away, and hardly at all out of view. Move them together with `Workspace:BulkMoveTo`, never with `PivotTo` one by one. Pause their emitters with `set` from `Vfx.start`, and set a `Size` only when it changes.
 - **Whatever starts when something enters Workspace has to stop when it leaves.** A held fish comes and goes with every cast, and its animation and sparkles once piled up.
 - Test with six full ponds of 20 fish in a storm. On January 2, 2027 that went from 32.5 to 24.1 ms per frame in Studio, and clear weather without extra fish took about 20.
+- **Phones come first (asked for by Kai),** because most players use one. `src/Client/Power.luau` says if this is a phone or a slow device. `Vfx` then throws fewer bits, things far away stop moving sooner, and big water moves less often. Ask `Power.isLight()` in anything new that is heavy.
 - Effects run on the client only. The server sends what happened, never the effect. Rarity always comes from the server.
 
 ### Weather and things around a fish

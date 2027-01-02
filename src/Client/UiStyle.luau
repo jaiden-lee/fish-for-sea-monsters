@@ -236,6 +236,11 @@ function UiStyle.isHudHidden(): boolean
 	return player:GetAttribute("InScene") == true or player:GetAttribute("InWelcome") == true
 end
 
+-- The same, but also during the tutorial. For everything a new player doesn't need yet, so the next step is easy to see.
+function UiStyle.isExtraHidden(): boolean
+	return UiStyle.isHudHidden() or Players.LocalPlayer:GetAttribute("TutorialStep") ~= ""
+end
+
 -- How big everything around the edge of the screen is, compared to its design. It's the same for all of them.
 function UiStyle.hudScale(): number
 	local settings = GameConfig.Hud

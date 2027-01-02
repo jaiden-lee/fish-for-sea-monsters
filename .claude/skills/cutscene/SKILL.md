@@ -83,6 +83,8 @@ An empty background makes a big moment feel small. The First Tide is the example
 - **Everything moves, slowly.** Clouds drift, islands float, and pictures slide with `stage:sea` and `stage:ribbon` (sea, waterfalls, northern lights).
 - **It takes part in the story.** The sea is still before the drop lands, and the islands rise with the creature.
 - Fog in the color of the sky (`Lighting.FogColor`) makes the horizon soft.
+- **No flat skies (asked for by Kai).** Pass a cloud color to `stage:void`, and it paints faint studded clouds on the sky.
+- Things that never move are placed once, not every frame. Big pale things need a darker color, or the light washes out their studs.
 - Keep the middle calm, so the fish stays the clearest thing.
 
 ## 5. Sound

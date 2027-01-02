@@ -112,8 +112,19 @@ local function isHoldingFish(): boolean
 	return inventory:FindFirstChild(inventory:GetAttribute("Held") :: string) ~= nil
 end
 
+-- Close enough to their own pond to place a fish in it.
+local function isAtPond(): boolean
+	local root, pond = rootPart(), MyPond.get()
+	local model = pond and pondModels:FindFirstChild(pond.Name) :: any
+	local floor = model and model:FindFirstChild("Floor") :: BasePart?
+	return root ~= nil and floor ~= nil and ((root.Position - floor.Position) * Vector3.new(1, 0, 1)).Magnitude < settings.TapTextAt
+end
+
 local function placeText(fishId: string, praise: string): string
 	local name = GameConfig.Fish[fishId].Name
+	if isHoldingFish() and isAtPond() then
+		return `Tap the water to put your {name} in!`
+	end
 	return if isHoldingFish()
 		then `{praise} Put your {name} in your pond to earn money`
 		else `Pick your {name} at the bottom, then put it in your pond`

@@ -46,7 +46,11 @@ local function refreshText()
 	end
 	panel.Line.Text = TutorialGuide.text()
 	panel.Step.Text = stepNumber(step)
-	local below = travelRoot.AbsolutePosition.Y + travelRoot.AbsoluteSize.Y - gui.AbsolutePosition.Y
+	-- The teleport buttons are only there after the last step. Until then this has their place.
+	local below = travelRoot.AbsolutePosition.Y - gui.AbsolutePosition.Y
+	if travelRoot.Visible then
+		below += travelRoot.AbsoluteSize.Y
+	end
 	-- Training has its own things at the top, so there it goes above the Leave button.
 	if isTraining then
 		panel.Position = UDim2.fromScale(0.5, settings.TrainingTextAt)

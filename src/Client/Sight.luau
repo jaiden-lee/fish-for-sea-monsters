@@ -9,7 +9,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local settings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig")).Sight
+local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local Power = require(script.Parent:WaitForChild("Power"))
+local settings = GameConfig.Sight
 
 local Sight = {}
 
@@ -45,6 +47,9 @@ function Sight.every(position: Vector3, radius: number): number
 		return settings.UnseenEvery
 	end
 	local distance = (position - eye).Magnitude - radius
+	if Power.isLight() then
+		distance /= GameConfig.Power.Nearer
+	end
 	return if distance < settings.Near then 0 elseif distance < settings.Far then settings.MiddleEvery else settings.FarEvery
 end
 
